@@ -3,6 +3,7 @@
   "kind": "rust:bin",
   "dependencies": [
     "@underpaint/camera",
+    "@underpaint/desk",
     "@underpaint/draw",
     "@underpaint/facts",
     "@underpaint/lint",

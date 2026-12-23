@@ -10,6 +10,7 @@ mod review;
 mod setting;
 mod words;
 
+pub use deeds::{Deed, deeds};
 pub use limits::{Limits, SEEDANCE_2_5};
 pub use review::{Cut, Questions, Review, cuts, review};
 

@@ -22,7 +22,9 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
    empty `still` of your own scene, so that doors and fire stand where the scene has them.
    For a second angle on the same room, `underpaint plates` draws the empty place from every camera. Have each one painted with the picture of the place as its
    model, and give it to the shot as its `image`.
-5. Tell the person the price and the settings, and **wait for a yes**. Ask for at least two takes of a short clip: one take shows what can happen, and
+5. In a clone of the Underpaint repository, offer the film desk: `underpaint desk <scene> packages/underpaint_viewer/public`, then `bun run dev` in
+   `packages/underpaint_viewer`. The person plays the scene, looks round the stage and reads the reason for each key frame. It costs nothing.
+6. Tell the person the price and the settings, and **wait for a yes**. Ask for at least two takes of a short clip: one take shows what can happen, and
    not what usually does. Draft in the cheapest model that reads a guide film.
 
 `request.json` holds the settings for Seedance 2.5. Upload `clay.mp4` as the reference video, and the pictures in the order that it lists. The same three things
@@ -37,7 +39,8 @@ work with any model that takes a reference video.
    the frame.**
 4. Look twice at what video models get wrong most: who stands on which side, how high the camera is, whose sleeve is in a close-up without faces, an arm
    held out for too long, which side of a letter is up, what is on the wall behind them after a cut, and a camera that moves when it should not.
-5. Report the noes first, each with the shot and the second. Say what you did not check, sound included.
+5. For more than one take, give them all to `underpaint desk`: the person sees each one in step with the plan.
+6. Report the noes first, each with the shot and the second. Say what you did not check, sound included.
 
 ## Which repair
 

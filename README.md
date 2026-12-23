@@ -229,6 +229,18 @@ things from a long one. `--guide` chooses `plain`, `empty` or `jointed`: one sce
 `underpaint review` takes the finished video. It measures its length and finds its cuts, puts plan and take
 side by side on one page, and prints a short list for each shot that is answered with yes or no.
 
+### Look round in it
+
+`underpaint desk` writes a scene for the film desk, a page for people. Two pictures play side by side: the stage in 3D, the grey film, the guide or
+a finished take. Under them are the shots, what everybody does, and a storyboard of the key frames that Underpaint found, each with its reason. A click on a person shows
+who they are, what they do and when, and goes to them on the stage.
+
+```sh
+underpaint desk examples/letter.scene.json packages/underpaint_viewer/public take-1.mp4
+bun install
+cd packages/underpaint_viewer && bun run dev
+```
+
 ## What it does
 
 | Part             | What it does                                                                                                                                 | State                                                                   |
@@ -242,6 +254,7 @@ side by side on one page, and prints a short list for each shot that is answered
 | **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                | Works                                                                   |
 | **Guides**       | One plain solid for each person, nobody at all, or jointed bodies. Each with its own prompt and request                                      | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
 | **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                              | Works. People are not yet found in a video                              |
+| **Film desk**    | A page to play a scene, look round the stage, step through its key frames and people, and compare takes                                      | Works, for looking only. It needs this repository                       |
 | **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing. For Claude, ChatGPT and Codex                                                 | Works, 5 skills                                                         |
 | **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                   | Works                                                                   |
 | **Physics**      | Cloth, ropes and things that knock each other over                                                                                           | Designed                                                                |

@@ -13,13 +13,14 @@ const NEAR: f32 = 1.3;
 
 /// One thing that somebody does in the picture.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Deed {
-    pub(crate) who: String,
+pub struct Deed {
+    /// Their name, as a reader would write it.
+    pub who: String,
     /// "walks up to Wren, slowly": what they do, and then how.
-    pub(crate) does: String,
+    pub does: String,
     /// The scene's clock. A thing that is done at once has no end.
-    start: f32,
-    end: Option<f32>,
+    pub start: f32,
+    pub end: Option<f32>,
 }
 
 impl Deed {
@@ -41,7 +42,7 @@ pub(crate) fn stop(words: &str) -> &'static str {
 }
 
 /// Everything that is done in the picture.
-pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
+pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
     let scene = stage.scene();
     // A model that reads about somebody outside the picture puts them in it.
     let shown: BTreeSet<String> = [0.02, 0.25, 0.5, 0.75, 0.98]

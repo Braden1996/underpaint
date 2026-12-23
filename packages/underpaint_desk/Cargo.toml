@@ -1,0 +1,20 @@
+[package]
+name = "underpaint_desk"
+description = "What a viewer shows of a scene: its key frames, and where everything is all the time."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+underpaint_draw.workspace = true
+underpaint_facts.workspace = true
+underpaint_motion.workspace = true
+underpaint_pack.workspace = true
+underpaint_schema.workspace = true
+
+[lints]
+workspace = true

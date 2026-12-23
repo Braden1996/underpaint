@@ -1,5 +1,6 @@
 //! The `underpaint` command. Reports go to standard output, as text or as JSON.
 
+mod desk;
 mod facts;
 mod film;
 mod pack;
@@ -26,6 +27,7 @@ underpaint prompt <scene> [--guide <kind>]    the words for the video model, to 
 underpaint plates <scene> <folder>            the empty place from every camera, to paint pictures from
 underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
                  [--guide plain | empty | jointed]
+underpaint desk <scene> <folder> [<take>...]   everything that the viewer shows, with finished films beside it
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
@@ -98,6 +100,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["pack", path, to, "--guide", name] => {
             pack::pack(&read(path)?, path, to, guide(name)?, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["desk", path, to, takes @ ..] => {
+            desk::write(&read(path)?, path, to, takes, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["review", path, video, to] => {
