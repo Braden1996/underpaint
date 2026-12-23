@@ -1,6 +1,6 @@
 /target
 /.sergeant/
 *.mp4
-/node_modules
+node_modules/
 /packages/underpaint_viewer/dist
 /packages/underpaint_viewer/public
