@@ -64,6 +64,16 @@ pub struct Meeting {
     pub to: Vec2,
 }
 
+/// Who has a prop, in which hand and when. A gift ends one and starts the next.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Held<'a> {
+    pub prop: &'a str,
+    pub who: &'a str,
+    pub hand: Hand,
+    pub start: f32,
+    pub end: f32,
+}
+
 /// A scene that can be asked where everything is.
 #[derive(Debug, Clone)]
 pub struct Stage<'a> {
@@ -113,6 +123,17 @@ impl<'a> Stage<'a> {
     pub fn place(&self, name: &str, time: f32) -> Option<Vec2> {
         let index = self.scene.cast.iter().position(|person| person.id == name)?;
         self.tracks.get(index).map(|track| track.place(time))
+    }
+
+    /// Every time that somebody has a prop.
+    pub fn held(&self) -> impl Iterator<Item = Held<'a>> + '_ {
+        self.keeps.iter().map(|keep| Held {
+            prop: keep.prop,
+            who: &self.scene.cast[keep.person].id,
+            hand: keep.hand,
+            start: keep.start,
+            end: keep.end,
+        })
     }
 
     /// Every contact that the scene asks for, measured at the second when it has to be there.

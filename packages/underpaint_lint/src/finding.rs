@@ -18,6 +18,8 @@ pub enum Rule {
     OutOfReach,
     /// Somebody gives away a thing that they do not hold.
     NotHeld,
+    /// A door swings through somebody.
+    SwingsInto,
     /// Somebody sits down where there is no seat.
     MissesSeat,
     /// A line has more words than can be said in its time.
@@ -32,6 +34,8 @@ pub enum Rule {
     JumpCut,
     /// The story's clock moves between two shots.
     TimeJump,
+    /// Something that the scene says must be true is not.
+    Unmet,
 }
 
 impl Rule {
@@ -44,6 +48,7 @@ impl Rule {
             Self::WalkThrough => "walk-through",
             Self::OutOfReach => "out-of-reach",
             Self::NotHeld => "not-held",
+            Self::SwingsInto => "swings-into",
             Self::MissesSeat => "misses-seat",
             Self::RushedLine => "rushed-line",
             Self::CameraBlocked => "camera-blocked",
@@ -51,6 +56,7 @@ impl Rule {
             Self::CrossesLine => "crosses-line",
             Self::JumpCut => "jump-cut",
             Self::TimeJump => "time-jump",
+            Self::Unmet => "unmet",
         }
     }
 }

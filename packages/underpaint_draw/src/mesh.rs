@@ -101,24 +101,36 @@ impl Mesh {
         }
     }
 
+    /// Bodies without clothes. Whoever is near enough gets eyes and a mouth.
+    pub(crate) fn clay(moment: &Moment, near: impl Fn(&Figure) -> bool) -> Self {
+        let mut mesh = Self::bare(moment);
+        for (index, figure) in moment.people.iter().enumerate().filter(|(_, figure)| near(figure)) {
+            mesh.eyes(index, figure);
+        }
+        mesh
+    }
+
+    fn eyes(&mut self, index: usize, figure: &Figure) {
+        let tall = figure.height;
+        let (side, at) = on_face(figure);
+        self.part(Owner::Person(index), Skin::Eyes);
+        for sign in [-1.0, 1.0] {
+            let eye = at(0.0012, sign * 0.0185, 0.0);
+            self.limb(eye - side * (0.0025 * tall), eye + side * (0.0025 * tall), 0.0058 * tall, 0.0058 * tall);
+        }
+        let lip = 0.0026 + 0.0065 * figure.jaw;
+        let down = -0.043 - 0.003 * figure.jaw;
+        self.limb(at(0.0022, -0.011, down), at(0.0022, 0.011, down), lip * tall, lip * tall);
+    }
+
     fn dress(&mut self, index: usize, figure: &Figure, person: &Performer) {
         let tall = figure.height;
         let marks = &figure.marks;
-        let side = right_of(figure.gaze);
         if let Some(head) = figure.bones.iter().find(|bone| bone.part == Limb::Head) {
             let tilt = (marks.crown - marks.chin).normalize_or(Vec3::Z);
-            let face = tilt.cross(side);
-            let at = |ahead: f32, aside: f32, up: f32| {
-                marks.eyes + (face * ahead + side * aside + tilt * up) * tall
-            };
-            self.part(Owner::Person(index), Skin::Eyes);
-            for sign in [-1.0, 1.0] {
-                let eye = at(0.0012, sign * 0.0185, 0.0);
-                self.limb(eye - side * (0.0025 * tall), eye + side * (0.0025 * tall), 0.0058 * tall, 0.0058 * tall);
-            }
-            let lip = 0.0026 + 0.0065 * figure.jaw;
-            let down = -0.043 - 0.003 * figure.jaw;
-            self.limb(at(0.0022, -0.011, down), at(0.0022, 0.011, down), lip * tall, lip * tall);
+            let face = tilt.cross(right_of(figure.gaze));
+            let (_, at) = on_face(figure);
+            self.eyes(index, figure);
             self.part(Owner::Person(index), Skin::Skin);
             for sign in [-1.0, 1.0] {
                 self.limb(at(-0.044, sign * 0.048, -0.014), at(-0.047, sign * 0.051, 0.004), 0.0075 * tall, 0.009 * tall);
@@ -148,6 +160,10 @@ impl Mesh {
                 }
             }
         }
+        // A collar, so that no neck shows between the shoulders from behind.
+        self.part(Owner::Person(index), Skin::Top);
+        let nape = marks.shoulders - figure.chest * (0.012 * tall);
+        self.limb(nape, marks.chest - figure.chest * (0.012 * tall), 0.036 * tall, 0.07 * tall);
         self.skirt(index, figure, person.wears.cut);
     }
 
@@ -168,7 +184,7 @@ impl Mesh {
         };
         let waist = figure.marks.waist;
         let hips = figure.bones.first().map_or(waist, |bone| bone.from);
-        let mut rings = vec![(waist, 0.074 * tall, 0.07 * tall), (hips, 0.098 * tall, 0.088 * tall)];
+        let mut rings = vec![(waist, 0.074 * tall, 0.07 * tall), (hips, 0.112 * tall, 0.098 * tall)];
         match cut {
             Cut::Plain => return,
             Cut::Coat => rings.push(round(*a, *b, 0.03, 0.118)),
@@ -320,4 +336,14 @@ impl Mesh {
             self.face([base, base + last - 1, base + last]);
         }
     }
+}
+
+/// The way to the right of a face, and the places on it: ahead, aside and up from between the eyes.
+fn on_face(figure: &Figure) -> (Vec3, impl Fn(f32, f32, f32) -> Vec3 + use<>) {
+    let marks = figure.marks;
+    let tall = figure.height;
+    let side = right_of(figure.gaze);
+    let tilt = (marks.crown - marks.chin).normalize_or(Vec3::Z);
+    let face = tilt.cross(side);
+    (side, move |ahead: f32, aside: f32, up: f32| marks.eyes + (face * ahead + side * aside + tilt * up) * tall)
 }

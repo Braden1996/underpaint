@@ -6,11 +6,13 @@
 //! Distances are metres and times are seconds. A place on the ground is `[east, north]`. A
 //! bearing is in degrees, clockwise from north.
 
+mod expect;
 mod paint;
 mod shot;
 mod stage;
 mod store;
 
+pub use expect::{Expect, Way};
 pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
 pub use shot::{Angle, Move, Operator, Shot, Side, Size};
 pub use stage::{Action, Grip, Ground, Hand, Pace, Performer, Pose, Prop, Spot};
@@ -54,6 +56,9 @@ pub struct Scene {
     /// The shots in the order they are cut together.
     #[serde(default)]
     pub shots: Vec<Shot>,
+    /// What must be true when the scene is filmed. `check` proves each one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expect: Vec<Expect>,
 }
 
 const fn wide_picture() -> [u16; 2] {

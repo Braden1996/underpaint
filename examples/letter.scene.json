@@ -1,4 +1,62 @@
 {
+  "expect": [
+    {
+      "kind": "showsFace",
+      "shot": "brother",
+      "who": "wren"
+    },
+    {
+      "kind": "holds",
+      "who": "wren",
+      "prop": "letter",
+      "time": 7.5
+    },
+    {
+      "kind": "sees",
+      "shot": "hand-over",
+      "what": "letter"
+    },
+    {
+      "kind": "holds",
+      "who": "osric",
+      "prop": "letter",
+      "time": 8
+    },
+    {
+      "kind": "showsFace",
+      "shot": "denies",
+      "who": "osric"
+    },
+    {
+      "kind": "leftOf",
+      "shot": "denies",
+      "what": "osric",
+      "of": "wren"
+    },
+    {
+      "kind": "hides",
+      "shot": "hand-over",
+      "what": "door"
+    },
+    {
+      "kind": "sees",
+      "shot": "blow",
+      "what": "osric",
+      "least": 0.4
+    },
+    {
+      "kind": "goes",
+      "shot": "leaves",
+      "what": "wren",
+      "way": "farther"
+    },
+    {
+      "kind": "cameraHeight",
+      "shot": "leaves",
+      "least": 0.1,
+      "most": 0.8
+    }
+  ],
   "version": 1,
   "id": "the-letter",
   "fps": 24,
@@ -300,7 +358,7 @@
           "prop": "door",
           "hand": "right",
           "hinge": "left",
-          "degrees": 80,
+          "degrees": -80,
           "start": 14.8,
           "end": 16
         }

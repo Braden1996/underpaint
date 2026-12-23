@@ -1,5 +1,6 @@
 //! The `underpaint` command. Reports go to standard output, as text or as JSON.
 
+mod facts;
 mod film;
 mod pack;
 
@@ -12,6 +13,7 @@ use underpaint_schema::{Scene, from_json, from_msgpack, to_json, to_msgpack};
 
 const HELP: &str = "\
 underpaint check <scene> [--json]             find what is wrong, and how to fix it
+underpaint facts <scene> [--json]             what every shot shows, in words and numbers
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
@@ -45,6 +47,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             let found = lint(&read(path)?);
             writeln!(out, "{}", serde_json::to_string_pretty(&found)?)?;
             Ok(verdict(&found))
+        }
+        ["facts", path] | ["facts", path, "--json"] | ["facts", "--json", path] => {
+            facts::write(&read(path)?, words.len() == 3, out)?;
+            Ok(ExitCode::SUCCESS)
         }
         ["convert", from, to] => {
             let scene = read(from)?;

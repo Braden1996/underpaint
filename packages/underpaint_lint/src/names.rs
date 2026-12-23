@@ -47,6 +47,17 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
             point(&shot.id, shot.from, over);
         }
     }
+    for expect in &scene.expect {
+        for name in expect.names() {
+            point("expect", 0.0, name);
+        }
+    }
+    let shots: BTreeSet<&str> = scene.shots.iter().map(|shot| shot.id.as_str()).collect();
+    for name in scene.expect.iter().filter_map(underpaint_schema::Expect::shot).filter(|name| !shots.contains(name)) {
+        let fix = nearest(&shots, name)
+            .map_or_else(|| format!("add a shot \"{name}\""), |near| format!("write \"{near}\""));
+        found.push(finding(Rule::UnknownName, "expect", 0.0, format!("no shot is named \"{name}\""), fix));
+    }
     found
 }
 

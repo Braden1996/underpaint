@@ -1,7 +1,7 @@
 {
   "name": "@underpaint/pack",
   "kind": "rust:lib",
-  "dependencies": ["@underpaint/camera", "@underpaint/draw", "@underpaint/lint", "@underpaint/motion", "@underpaint/schema"],
+  "dependencies": ["@underpaint/draw", "@underpaint/facts", "@underpaint/motion", "@underpaint/schema"],
   // What the tests read from outside this crate.
   "test": { "reads": ["//examples/gate.scene.json"] },
 }

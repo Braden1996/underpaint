@@ -485,6 +485,7 @@ dependencies = [
  "serde_json",
  "underpaint_camera",
  "underpaint_draw",
+ "underpaint_facts",
  "underpaint_lint",
  "underpaint_motion",
  "underpaint_pack",
@@ -507,12 +508,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "underpaint_facts"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "libm",
+ "serde",
+ "underpaint_camera",
+ "underpaint_motion",
+ "underpaint_schema",
+]
+
+[[package]]
 name = "underpaint_lint"
 version = "0.0.0"
 dependencies = [
  "glam",
  "serde",
  "underpaint_camera",
+ "underpaint_facts",
  "underpaint_motion",
  "underpaint_schema",
 ]
@@ -533,9 +547,8 @@ dependencies = [
  "glam",
  "serde",
  "serde_json",
- "underpaint_camera",
  "underpaint_draw",
- "underpaint_lint",
+ "underpaint_facts",
  "underpaint_motion",
  "underpaint_schema",
 ]

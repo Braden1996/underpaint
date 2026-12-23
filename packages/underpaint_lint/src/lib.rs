@@ -4,6 +4,7 @@
 //! measured, what the limit is, and one change that would settle it.
 
 mod cut;
+mod expect;
 mod finding;
 mod names;
 mod sight;
@@ -11,7 +12,6 @@ mod touch;
 mod walk;
 
 pub use finding::{Finding, Rule, Severity};
-pub use sight::hides;
 
 use underpaint_schema::Scene;
 
@@ -22,6 +22,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(touch::check(scene));
     found.extend(sight::check(scene));
     found.extend(cut::check(scene));
+    found.extend(expect::check(scene));
     found
 }
 

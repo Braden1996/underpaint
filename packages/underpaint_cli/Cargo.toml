@@ -17,6 +17,7 @@ schemars.workspace = true
 serde_json.workspace = true
 underpaint_camera.workspace = true
 underpaint_draw.workspace = true
+underpaint_facts.workspace = true
 underpaint_lint.workspace = true
 underpaint_motion.workspace = true
 underpaint_pack.workspace = true

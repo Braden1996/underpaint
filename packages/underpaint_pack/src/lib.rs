@@ -4,7 +4,6 @@
 //! figure is, so the words do. Both come from the same scene and cannot disagree.
 
 mod limits;
-mod seen;
 mod words;
 
 pub use limits::{Limits, SEEDANCE_2_5};

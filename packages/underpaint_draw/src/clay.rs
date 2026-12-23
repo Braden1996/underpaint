@@ -8,7 +8,7 @@ use glam::Vec3;
 use underpaint_camera::View;
 use underpaint_motion::Moment;
 
-use crate::mesh::{Mesh, Owner};
+use crate::mesh::{Mesh, Owner, Skin};
 use crate::num::{byte, nearest, real};
 use crate::picture::Picture;
 use crate::shadow::{Shadow, focus};
@@ -26,18 +26,31 @@ pub const COLOURS: [(&str, [f32; 3]); 6] = [
     ("orange", [1.0, 0.54, 0.1]),
 ];
 
+const DARK: (&str, [f32; 3]) = ("dark", [0.12; 3]);
+
 /// The direction of the sun, from the ground: high, behind the camera's left shoulder in a view to the north.
 /// Its length is one.
 const SUN: Vec3 = Vec3::new(-0.579_065, -0.419_323, 0.699_871);
 const SKY: f32 = 0.83;
 const GROUND: f32 = 0.7;
 const PERSON: f32 = 0.86;
-const PROP: f32 = 0.6;
+/// A head this tall, as a share of the picture, gets eyes and a mouth. Smaller, they are specks
+/// that a model reads as dirt. More detail everywhere makes the finished film look like clay.
+const FACE: f32 = 0.16;
+/// Walls are darker than furniture, and small things are pale, so that a letter can be found in a hand.
+const WALL: f32 = 0.42;
+const FURNITURE: f32 = 0.62;
+const SMALL: f32 = 1.05;
 
 /// Draws what this camera sees, one sample for each pixel.
 pub fn clay(moment: &Moment, view: &View, width: usize, height: usize) -> Picture {
-    let mesh = Mesh::bare(moment);
+    let mesh = Mesh::clay(moment, |person| {
+        let far = (person.marks.eyes - view.eye).dot(view.ahead);
+        let head = person.marks.crown.distance(person.marks.chin) * view.lens * view.aspect / 36.0;
+        far > 0.0 && head / far > FACE
+    });
     let shadow = Shadow::new(&mesh, focus(view), SUN);
+    let tones: Vec<f32> = moment.props.iter().map(|prop| tone(prop.size)).collect();
     let covers = surfaces(&mesh, view, width, height);
     let mut light = Vec::with_capacity(width * height);
     let mut people = Vec::with_capacity(width * height);
@@ -47,11 +60,18 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize) -> Pictur
         let ray = view.ray(across, up);
         let hit = meet(&mesh, cover, ray, view.eye);
         let owner = hit.and_then(|hit| hit.part).map(|part| mesh.parts[part].owner);
+        let dark = hit.and_then(|hit| hit.part).is_some_and(|part| mesh.parts[part].skin == Skin::Eyes);
         people.push(match owner {
+            Some(Owner::Person(_)) if dark => Some(&DARK),
             Some(Owner::Person(person)) => COLOURS.get(person),
             Some(Owner::Prop(_)) | None => None,
         });
-        light.push(shade(hit, owner, ray, view.eye, &shadow));
+        let tone = match owner {
+            Some(Owner::Person(_)) => PERSON,
+            Some(Owner::Prop(index)) => tones.get(index).copied().unwrap_or(FURNITURE),
+            None => GROUND,
+        };
+        light.push(shade(hit, owner.is_none(), tone, ray, view.eye, &shadow));
     }
     let light = soften(&light, width, height);
     let pixels = light.iter().zip(people);
@@ -61,19 +81,25 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize) -> Pictur
     Picture { width, height, rgb: rgb.collect() }
 }
 
-fn shade(hit: Option<Hit>, owner: Option<Owner>, ray: Vec3, eye: Vec3, shadow: &Shadow) -> f32 {
+fn tone(size: Vec3) -> f32 {
+    match size.max_element() {
+        long if long < 0.6 => SMALL,
+        long if long > 2.4 => WALL,
+        _ => FURNITURE,
+    }
+}
+
+fn shade(hit: Option<Hit>, ground: bool, tone: f32, ray: Vec3, eye: Vec3, shadow: &Shadow) -> f32 {
     let Some(hit) = hit else { return SKY + ray.normalize().z * 0.16 };
-    let tone = match owner {
-        Some(Owner::Person(_)) => PERSON,
-        Some(Owner::Prop(_)) => PROP,
-        None => GROUND * tiles(hit.place, hit.far),
-    };
+    let tone = if ground { tone * tiles(hit.place, hit.far) } else { tone };
     let normal = hit.normal.normalize_or(Vec3::Z);
     let sun = normal.dot(SUN).max(0.0);
     let sun = if sun > 0.0 { sun * shadow.lit(hit.place, normal) } else { 0.0 };
     // The sky lights what faces up, and the ground lights a little of what faces down.
     let open = normal.z * 0.5 + 0.5;
-    let light = 0.62 * sun + 0.26 * open + 0.26;
+    // Two weak lamps from the side that nothing blocks, so that the corners of a closed room show.
+    let sides = 0.13 * normal.x.max(0.0) + 0.05 * (-normal.x).max(0.0) + 0.09 * normal.y.max(0.0);
+    let light = 0.5 * sun + 0.3 * open + 0.3 + sides;
     let far = (hit.place - eye).length() - 8.0;
     let haze = if far > 0.0 { 1.0 - 1.0 / (1.0 + far * 0.014 + far * far * 0.0001) } else { 0.0 };
     let surface = (tone * light).sqrt() * 0.98;

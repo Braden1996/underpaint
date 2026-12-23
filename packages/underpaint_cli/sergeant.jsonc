@@ -4,6 +4,7 @@
   "dependencies": [
     "@underpaint/camera",
     "@underpaint/draw",
+    "@underpaint/facts",
     "@underpaint/lint",
     "@underpaint/motion",
     "@underpaint/pack",

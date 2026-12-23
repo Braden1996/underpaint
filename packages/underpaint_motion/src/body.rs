@@ -290,24 +290,25 @@ fn settle(cue: &Cue, frame: &Frame, hips: Vec3, tall: f32, feet: (&mut [Vec3; 2]
     Torso { hips: at, up: turn * Vec3::Z, ahead: turn * frame.ahead, stiff, turn }
 }
 
-/// How far a body leans, in radians, before its arm is long enough. A few steps of a search come
-/// within a millimetre.
+/// How far a body leans, in radians, before its arm is long enough. To a place that stays out of
+/// reach it leans as far as that helps: to a high place not at all, because the shoulder sinks.
 fn lean_to(hips: Vec3, place: Vec3, frame: &Frame, tall: f32) -> f32 {
-    const MOST: f32 = 0.7;
+    const STEPS: u8 = 24;
     let short = |lean: f32| {
         let (sin, cos) = libm::sincosf(lean);
-        let shoulder = hips + (Vec3::Z * cos + frame.ahead * sin) * (0.267 * tall);
-        shoulder.distance(place) - (ARM + PALM) * tall * 0.985
+        let shoulder = hips + (Vec3::Z * cos + frame.ahead * sin) * (0.277 * tall);
+        (shoulder.distance(place) - (ARM + PALM) * tall * 0.985).max(0.0)
     };
-    if short(0.0) <= 0.0 {
-        return 0.0;
+    let mut best = (short(0.0), 0.0);
+    for step in 1..=STEPS {
+        let lean = f32::from(step) * 0.03;
+        let left = short(lean);
+        if best.0 <= 0.0 || left >= best.0 {
+            break;
+        }
+        best = (left, lean);
     }
-    let (mut low, mut high) = (0.0, MOST);
-    for _ in 0..9 {
-        let middle = f32::midpoint(low, high);
-        if short(middle) > 0.0 { low = middle } else { high = middle }
-    }
-    high
+    best.1
 }
 
 /// Where the wrist is, between its rest and what it reaches for.

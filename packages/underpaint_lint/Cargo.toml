@@ -11,6 +11,7 @@ publish.workspace = true
 glam.workspace = true
 serde.workspace = true
 underpaint_camera.workspace = true
+underpaint_facts.workspace = true
 underpaint_motion.workspace = true
 underpaint_schema.workspace = true
 

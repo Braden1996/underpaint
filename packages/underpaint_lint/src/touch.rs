@@ -1,7 +1,7 @@
 //! Hands get where they go, seats are under those who sit, and lines can be said in time.
 
 use glam::Vec2;
-use underpaint_motion::{Meeting, Stage, forward};
+use underpaint_motion::{Meeting, Part, Stage, forward};
 use underpaint_schema::{Action, Hand, Performer, Pose, Scene};
 
 use crate::{Finding, Rule, Severity};
@@ -22,6 +22,7 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
                 Action::Pose { pose: Pose::Sit, on: Some(on), start, .. } => {
                     found.extend(beside(&stage, person, on, *start));
                 }
+                Action::Open { prop, start, end, .. } => found.extend(swept(scene, person, prop, (*start, *end))),
                 Action::Say { line, start, end } => found.extend(rushed(person, line, (*start, *end))),
                 Action::Give { prop, start, .. } if !holds(person, prop, *start) => found.push(Finding {
                     rule: Rule::NotHeld,
@@ -68,6 +69,52 @@ fn missed(scene: &Scene, meeting: &Meeting) -> Option<Finding> {
         } else {
             format!("stand at [{:.2}, {:.2}] by then", stand.x, stand.y)
         },
+    })
+}
+
+/// Whom an opening door goes through first, and when.
+fn sweeps(scene: &Scene, name: &str, (start, end): (f32, f32)) -> Option<(String, f32)> {
+    let stage = Stage::new(scene);
+    (1..=12_u8).find_map(|step| {
+        let time = start + (end - start) * f32::from(step) / 12.0;
+        let moment = stage.at(time);
+        let door = moment.props.iter().find(|prop| prop.id == name)?;
+        let hit = moment.people.iter().find(|person| {
+            // The arm that opens it touches it, so only the body and the legs count.
+            let bones = person.bones.iter().filter(|bone| matches!(bone.part, Part::Trunk | Part::Thigh | Part::Shin));
+            bones.map(|bone| (bone.from.midpoint(bone.to), bone.from_radius.min(bone.to_radius))).any(|(at, thick)| {
+                (door.local(at).abs() - door.size / 2.0).max_element() < thick * 0.5
+            })
+        })?;
+        Some((hit.id.clone(), time))
+    })
+}
+
+fn swept(scene: &Scene, person: &Performer, name: &str, times: (f32, f32)) -> Option<Finding> {
+    let (hit, at) = sweeps(scene, name, times)?;
+    let mut other = scene.clone();
+    for action in other.cast.iter_mut().flat_map(|person| &mut person.actions) {
+        if let Action::Open { prop, degrees, start, .. } = action
+            && prop == name
+            && start.total_cmp(&times.0).is_eq()
+        {
+            *degrees = -*degrees;
+        }
+    }
+    let fix = if sweeps(&other, name, times).is_none() {
+        "swing it the other way: change the sign of \"degrees\"".to_owned()
+    } else {
+        format!("have {hit} stand farther from it")
+    };
+    Some(Finding {
+        rule: Rule::SwingsInto,
+        severity: Severity::Error,
+        who: person.id.clone(),
+        at,
+        measured: None,
+        limit: None,
+        message: format!("\"{name}\" swings through {hit}"),
+        fix,
     })
 }
 

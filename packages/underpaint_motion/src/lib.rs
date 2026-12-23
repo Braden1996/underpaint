@@ -16,5 +16,5 @@ mod track;
 
 pub use body::{Bone, Figure, Marks, Part};
 pub use joint::{bearing_of, forward, right_of, turn_between};
-pub use stage::{Meeting, Moment, Solid, Stage};
+pub use stage::{Held, Meeting, Moment, Solid, Stage};
 pub use time::{lerp, smooth};
