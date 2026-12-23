@@ -43,7 +43,7 @@ const wren = actor("wren", {
   wears: { cut: "coat", head: "short", top: "#3f5a3a", hair: "#8c3b1e" },
 });
 
-wren.hold(letter).look(osric);
+wren.hold(letter, { grip: "upright" }).look(osric);
 osric
   .look(fire)
   .act("warms both hands at the fire", 0.7)

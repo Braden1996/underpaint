@@ -36,7 +36,8 @@ Give every shot a job before you give it a camera.
     `underpaint facts <file>`: is the camera as high as you meant, and is everybody where you think?
 11. **Look.** `underpaint sheet <file> sheet.png`, then open the picture. Read it from top to bottom as if you had never seen
     the script. If two rows teach the same thing, remove one. If you cannot tell what a frame is about, change its size before anything else.
-12. **Show.** `underpaint film <file> film.mp4`. Give the person the film and the sheet, and say which shot you trust least.
+12. **Show.** `underpaint film <file> film.mp4`. **Watch it yourself first**, at 6 frames for each second: does anybody turn
+    away, snap round, or lose what they hold? A sheet of three frames hid exactly that in our own demo. Give the person the film and the sheet, and say which shot you trust least.
 
 `underpaint plan` shows where the cameras stand. In a room, take the wall behind the camera away with `without`.
 

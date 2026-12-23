@@ -44,6 +44,8 @@ One chain for each person, in the order in which it happens. Use `direct-the-act
 - `.at(osric.now - 0.6)` overlaps. People do not take turns like chess players.
 - `meanwhile` is for what goes on during something else: the listener, too.
 - Somebody who sits from the start: `nora.already("sit", 9, bench)`. A scene does not have to begin with people who walk in.
+- A thing that somebody reads or shows is held up: `hold(letter, { grip: "upright" })`. It stays up when it is given to somebody else. Without it, the
+  thing hangs beside the leg, outside every close shot.
 - Arrive first, then speak. A line is said to somebody: `look` at them before it, or away, and mean it.
 
 ## 5. Film it
