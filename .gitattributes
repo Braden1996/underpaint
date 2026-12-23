@@ -1,0 +1,2 @@
+# The same bytes on every machine, whatever Git is told to do with line endings.
+* text=auto eol=lf

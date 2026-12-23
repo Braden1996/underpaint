@@ -9,10 +9,19 @@
       "full": { "steps": [{ "verb": "check" }, { "verb": "test" }, { "verb": "build" }] },
     },
   },
-  "rust": { "cache": "local", "preset": "strict" },
+  "rust": {
+    "cache": "local",
+    "preset": "strict",
+  },
   // A crate may depend only on layers above it in this list. docs/architecture.md says why.
   "boundaries": {
     "noUnitCycles": true,
-    "layers": [["@underpaint/schema"], ["@underpaint/lint"], ["@underpaint/cli"]],
+    "layers": [
+      ["@underpaint/schema"],
+      ["@underpaint/motion"],
+      ["@underpaint/camera"],
+      ["@underpaint/draw", "@underpaint/lint"],
+      ["@underpaint/cli"],
+    ],
   },
 }

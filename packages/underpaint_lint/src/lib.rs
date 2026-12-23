@@ -6,6 +6,7 @@
 mod cut;
 mod finding;
 mod names;
+mod sight;
 mod walk;
 
 pub use finding::{Finding, Rule, Severity};
@@ -16,6 +17,7 @@ use underpaint_schema::Scene;
 pub fn lint(scene: &Scene) -> Vec<Finding> {
     let mut found = names::check(scene);
     found.extend(walk::check(scene));
+    found.extend(sight::check(scene));
     found.extend(cut::check(scene));
     found
 }
@@ -36,21 +38,36 @@ mod tests {
 
     #[test]
     fn a_good_scene_is_quiet() {
-        assert_eq!(lint(&read(include_bytes!("../../../examples/gate.scene.json"))), []);
+        assert_eq!(lint(&read(&std::fs::read("../../examples/gate.scene.json").unwrap())), []);
+    }
+
+    #[test]
+    fn the_example_for_agents_is_quiet() {
+        let page = std::fs::read_to_string("../../README.agents.md").unwrap();
+        let example = page.split("```json\n").nth(1).and_then(|rest| rest.split("```").next()).unwrap();
+        assert_eq!(lint(&read(example.as_bytes())), []);
     }
 
     #[test]
     fn each_fault_is_found_once() {
-        let found = lint(&read(include_bytes!("../../../examples/gate-broken.scene.json")));
+        let found = lint(&read(&std::fs::read("../../examples/gate-broken.scene.json").unwrap()));
         assert_eq!(
             rules(&found),
-            [Rule::UnknownName, Rule::WalkPace, Rule::WalkThrough, Rule::CrossesLine, Rule::TimeJump]
+            [
+                Rule::UnknownName,
+                Rule::WalkPace,
+                Rule::WalkThrough,
+                Rule::CameraBlocked,
+                Rule::HiddenSubject,
+                Rule::CrossesLine,
+                Rule::TimeJump
+            ]
         );
     }
 
     #[test]
     fn a_shot_may_break_a_rule_for_a_reason() {
-        let mut scene = read(include_bytes!("../../../examples/gate-broken.scene.json"));
+        let mut scene = read(&std::fs::read("../../examples/gate-broken.scene.json").unwrap());
         for shot in &mut scene.shots {
             shot.allow.insert("crosses-line".to_owned(), "the fight turns round".to_owned());
         }

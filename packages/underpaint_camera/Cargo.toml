@@ -1,0 +1,17 @@
+[package]
+name = "underpaint_camera"
+description = "From shot words to a camera."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+libm.workspace = true
+underpaint_motion.workspace = true
+underpaint_schema.workspace = true
+
+[lints]
+workspace = true

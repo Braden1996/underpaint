@@ -1,0 +1,120 @@
+//! Pictures of a scene, written to files.
+
+use std::fs;
+use std::io::Write as _;
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+use rayon::prelude::*;
+use underpaint_camera::view;
+use underpaint_draw::{Detail, Picture, frame};
+use underpaint_motion::Stage;
+use underpaint_schema::{Scene, Shot};
+
+use crate::Fault;
+
+/// Frames drawn at once, so that a long film does not fill the memory.
+const BATCH: usize = 96;
+
+fn aspect(scene: &Scene) -> f32 {
+    let [width, height] = scene.picture;
+    f32::from(width) / f32::from(height.max(1))
+}
+
+pub(crate) fn sheet(scene: &Scene, to: &str) -> Result<(), Fault> {
+    let picture = underpaint_draw::sheet(&Stage::new(scene), aspect(scene))?;
+    Ok(fs::write(to, picture.png()?)?)
+}
+
+pub(crate) fn plan(scene: &Scene, to: &str) -> Result<(), Fault> {
+    let picture = underpaint_draw::plan(&Stage::new(scene), aspect(scene))?;
+    Ok(fs::write(to, picture.png()?)?)
+}
+
+pub(crate) fn still(scene: &Scene, seconds: f32, to: &str) -> Result<(), Fault> {
+    let mut left = seconds.max(0.0);
+    for shot in &scene.shots {
+        if left < shot.seconds {
+            let picture = draw(&Stage::new(scene), shot, shot.from + left, Detail::Fine)?;
+            return Ok(fs::write(to, picture.png()?)?);
+        }
+        left -= shot.seconds;
+    }
+    Err(format!("the film ends before {seconds} s").into())
+}
+
+/// Draws the shots in the order they are cut together. The answer is the number of frames.
+pub(crate) fn film(scene: &Scene, to: &str) -> Result<usize, Fault> {
+    let stage = Stage::new(scene);
+    let fps = f32::from(scene.fps.max(1));
+    let mut frames: Vec<(&Shot, f32)> = Vec::new();
+    for shot in &scene.shots {
+        let times = (0_u16..).map(|count| f32::from(count) / fps).take_while(|time| time + 0.5 / fps < shot.seconds);
+        frames.extend(times.map(|time| (shot, shot.from + time)));
+    }
+    let mut write = if Path::new(to).extension().is_some_and(|extension| extension == "mp4") {
+        Output::video(scene, to)?
+    } else {
+        fs::create_dir_all(to)?;
+        Output::Folder(to.to_owned())
+    };
+    for (batch, part) in frames.chunks(BATCH).enumerate() {
+        let drawn: Vec<Picture> =
+            part.par_iter().map(|(shot, time)| draw(&stage, shot, *time, Detail::Quick)).collect::<Result<_, _>>()?;
+        write.add(batch * BATCH, &drawn)?;
+    }
+    write.finish()?;
+    Ok(frames.len())
+}
+
+fn draw(stage: &Stage<'_>, shot: &Shot, time: f32, detail: Detail) -> Result<Picture, Fault> {
+    let scene = stage.scene();
+    let camera = view(stage, shot, time, aspect(scene))
+        .ok_or_else(|| format!("{}: nothing is named \"{}\"", shot.id, shot.of))?;
+    let [width, height] = scene.picture.map(usize::from);
+    Ok(frame(&stage.at(time), &camera, width, height, detail))
+}
+
+/// Where the frames go.
+enum Output {
+    Folder(String),
+    Video(std::process::Child),
+}
+
+impl Output {
+    /// ffmpeg writes the video, because every system has a trusted build of it.
+    fn video(scene: &Scene, to: &str) -> Result<Self, Fault> {
+        let [width, height] = scene.picture;
+        let child = Command::new("ffmpeg")
+            .args(["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"])
+            .args(["-s", &format!("{width}x{height}"), "-r", &scene.fps.to_string(), "-i", "-"])
+            .args(["-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-movflags", "+faststart", to])
+            .stdin(Stdio::piped())
+            .spawn()
+            .map_err(|error| format!("ffmpeg did not start ({error}). Install it, or give a folder to get frames"))?;
+        Ok(Self::Video(child))
+    }
+
+    fn add(&mut self, first: usize, frames: &[Picture]) -> Result<(), Fault> {
+        match self {
+            Self::Folder(to) => frames.par_iter().enumerate().try_for_each(|(index, frame)| {
+                let name = format!("{:05}.png", first + index + 1);
+                Ok(fs::write(Path::new(to).join(name), frame.png()?)?)
+            }),
+            Self::Video(child) => {
+                let pipe = child.stdin.as_mut().ok_or("ffmpeg closed its input")?;
+                frames.iter().try_for_each(|frame| Ok(pipe.write_all(&frame.rgb)?))
+            }
+        }
+    }
+
+    fn finish(self) -> Result<(), Fault> {
+        if let Self::Video(mut child) = self {
+            drop(child.stdin.take());
+            if !child.wait()?.success() {
+                return Err("ffmpeg could not write the video".into());
+            }
+        }
+        Ok(())
+    }
+}

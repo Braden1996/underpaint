@@ -8,7 +8,7 @@
 
 ![MIT licence](https://img.shields.io/badge/licence-MIT-17181A?style=flat-square)
 ![Rust 2024](https://img.shields.io/badge/rust-2024-17181A?style=flat-square)
-![Stage: first slice](https://img.shields.io/badge/stage-first_slice-E4502B?style=flat-square)
+![Stage: early](https://img.shields.io/badge/stage-early-E4502B?style=flat-square)
 
 </div>
 
@@ -30,7 +30,7 @@ the video model.
 
 ```mermaid
 flowchart LR
-    A["Agent writes<br/>the scene"] --> B["Check<br/><i>about 2 ms</i>"]
+    A["Agent writes<br/>the scene"] --> B["Check<br/><i>about 3 ms</i>"]
     B -- "finding + fix" --> A
     B --> C["Grey film<br/>and contact sheet"]
     C -- "agent looks" --> A
@@ -43,9 +43,8 @@ There is no editor with buttons, on purpose. A person says what they want and ju
 the work in between, and can go round the loop many times before one frame of paid video is made.
 
 > [!NOTE]
-> This repository is at its first slice. The scene format, the linter and the command below work today. The grey
-> film, natural movement and the video hand-over are designed and not built. Each table on this page says which
-> is which.
+> This repository is young. The scene format, the linter, the camera and the grey film work today. Recorded movement,
+> physics and the video hand-over are designed and not built. Each table on this page says which is which.
 
 ## See it work
 
@@ -55,9 +54,9 @@ guarded gate:
 
 ```jsonc
 "shots": [
-  { "id": "guard-waits", "from": 5, "seconds": 3, "of": "guard", "over": "mara",
+  { "id": "guard-waits", "from": 7.5, "seconds": 2.5, "of": "guard", "over": "mara",
     "size": "medium", "side": "front left", "lens": 50 },
-  { "id": "mara-answers", "from": 8, "seconds": 3, "of": "mara", "over": "guard",
+  { "id": "mara-answers", "from": 10, "seconds": 2.5, "of": "mara", "over": "guard",
     "size": "close", "side": "front left", "lens": 85, "move": ["push in"] }
 ]
 ```
@@ -72,66 +71,72 @@ error   unknown-name   mara at 6.0 s
         fix: write "guard"
 
 warning walk-pace      mara at 0.5 s
-        13.0 m in 4.0 s is 3.2 m/s, and the limit here is 1.9
-        fix: end the walk at 9.8 s, or choose another pace
+        9.5 m in 3.5 s is 2.7 m/s, and the limit here is 1.9
+        fix: end the walk at 7.3 s, or choose another pace
 
-error   walk-through   mara at 4.1 s
-        mara walks into "gate"
-        fix: stop before it, or add a walk that goes round "gate"
+error   walk-through   mara at 1.9 s
+        mara walks into "cart"
+        fix: stop before it, or add a walk that goes round "cart"
 
-warning crosses-line   mara-answers at 8.0 s
+error   camera-blocked arrival at 2.8 s
+        the camera is inside "left-wall"
+        fix: film it from "left"
+
+error   hidden-subject lantern-light at 13.0 s
+        "guard" hides lantern for 100% of the shot
+        fix: film it from "front right"
+
+warning crosses-line   mara-answers at 10.0 s
         the cut from "guard-waits" crosses the line, so the two people swap places
         fix: put the camera on the subject's other side
 
-warning time-jump      lantern-light at 12.0 s
-        the clock goes from 11.0 s to 12.0 s at the cut
-        fix: start at 11.0 s, or allow it with a reason
+warning time-jump      lantern-light at 13.0 s
+        the clock goes from 12.5 s to 13.0 s at the cut
+        fix: start at 12.5 s, or allow it with a reason
 
-2 errors, 3 warnings
+4 errors, 3 warnings
 ```
 
 Every finding says who, when, what was measured, and one change that settles it. With `--json` an agent gets the
-same thing as data.
+same thing as data. A fix for a camera is tried before it is offered: the side that Underpaint names has nothing in the
+way.
+
+When the scene is quiet, look at it. `underpaint sheet` draws three frames of every shot, with cameras that were
+worked out from words such as "medium", "over" and "front left":
+
+![A contact sheet with four shots: an arrival at a gate, a guard seen over a shoulder, a face, and a lantern.](docs/brand/sheet.png)
+
+`underpaint plan` draws the same scene from above, and `underpaint film` makes the film.
 
 ## The toolkit
 
-| Part             | What it does                                                                                                | State                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| **Scene format** | One typed description of the stage, the people and the shots. JSON to read, MessagePack to store.           | Works                                 |
-| **Linter**       | Names, walking speed, walking through things, crossing the line, jump cuts, jumps in time.                  | Works, 7 rules                        |
-| **Agent plugin** | Skills that teach an agent to block a scene, direct it and settle findings. For Claude, ChatGPT and Codex.  | Works, 3 skills                       |
-| **Code mode**    | Scenes as short TypeScript programs, with types printed from the Rust code. No Node to install.             | Designed                              |
-| **Bodies**       | Movement from recorded people. Joint ranges, balance, foot contact and reach are checked on every frame.    | Designed, checks tried in a prototype |
-| **Camera**       | You ask for "medium close, over his shoulder". Underpaint finds the camera, and proves the face is visible. | Designed                              |
-| **Grey film**    | Every frame with light and shadow, on any machine. No graphics card needed.                                 | Prototype                             |
-| **Coverage**     | Act a scene once and film it from many cameras. Compare takes side by side on one contact sheet.            | Designed                              |
-| **Physics**      | Doors, dropped props, cloth and falls, with the same result on every machine.                               | Designed                              |
-| **Hand-over**    | Video, depth, blurred reference, first frames and prompt, each cut to what one video model accepts.         | Designed                              |
-| **Film review**  | Measures the finished video against the plan: who moved, who swapped sides, what the camera did.            | Research                              |
-
-<div align="center">
-
-![A plain grey film frame: three jointed figures on a lane between hedges and a fence, with a tower behind them.](docs/brand/prototype-frame.jpg)
-
-<sub>A frame drawn by the Rust prototype, on a processor alone.</sub>
-
-</div>
+| Part             | What it does                                                                                                            | State                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| **Scene format** | One typed description of the stage, the people and the shots. JSON to read, MessagePack to store.                       | Works                |
+| **Linter**       | Names, walking speed, walking through things, blocked cameras, hidden faces, crossing the line, jump cuts.              | Works, 9 rules       |
+| **Agent plugin** | Skills that teach an agent to block a scene, direct it and settle findings. For Claude, ChatGPT and Codex.              | Works, 3 skills      |
+| **Code mode**    | Scenes as short TypeScript programs, with types printed from the Rust code. No Node to install.                         | Designed             |
+| **Bodies**       | People who walk, look and hold things, with feet that stay planted. Next: movement recorded from real people.           | Works, computed walk |
+| **Camera**       | You ask for "medium, over his shoulder". Underpaint finds the place to stand, and follows like a tripod, dolly or hand. | Works                |
+| **Grey film**    | Every frame with light and shadow, on any machine. No graphics card needed. Also a contact sheet and an overhead plan.  | Works                |
+| **Coverage**     | Act a scene once and film it from many cameras. Compare takes side by side on one contact sheet.                        | Designed             |
+| **Physics**      | Doors, dropped props, cloth and falls, with the same result on every machine.                                           | Designed             |
+| **Hand-over**    | Video, depth, blurred reference, first frames and prompt, each cut to what one video model accepts.                     | Designed             |
+| **Film review**  | Measures the finished video against the plan: who moved, who swapped sides, what the camera did.                        | Research             |
 
 ## Fast enough to think with
 
 An agent that waits six minutes for a preview will guess instead of look. Speed is a feature of the design, and
 every number here was measured.
 
-| Step                                                      | Time    | Measured on             |
-| --------------------------------------------------------- | ------- | ----------------------- |
-| `underpaint check` on the example, program start included | 2 ms    | This repository         |
-| Read a scene with 200 props from MessagePack              | 0.08 ms | Prototype               |
-| Start a script engine and run a scene program             | 2.7 ms  | Prototype               |
-| Check three moving bodies for ten seconds (240 frames)    | 1.8 ms  | Prototype, simple rules |
-| Draw 240 frames at 1280 × 536 with shadows                | 6.8 s   | Prototype               |
+| Step                                                                  | Time   | Measured on     |
+| --------------------------------------------------------------------- | ------ | --------------- |
+| `underpaint check` on the example, program start and cameras included | 3 ms   | This repository |
+| `underpaint sheet`, twelve frames on one page                         | 0.3 s  | This repository |
+| `underpaint film`, 14 seconds at 1280 × 536 with shadows              | 9.7 s  | This repository |
+| Start a script engine and run a scene program                         | 2.7 ms | Prototype       |
 
-All on a small cloud machine with four processor cores and no graphics card. The prototype's movement was made up
-for the test, so treat its numbers as the size of the answer and not as a promise.
+All on a small cloud machine with four processor cores and no graphics card.
 
 ## For agents
 
@@ -161,10 +166,12 @@ The same folder, [`plugins/underpaint`](plugins/underpaint), carries the manifes
 ## Build it
 
 You need [Rust](https://rustup.rs) and [Sergeant](https://github.com/Braden1996/sergeant-releases), which runs every check.
+To write an `.mp4` you also need [ffmpeg](https://ffmpeg.org).
 
 ```console
 git clone https://github.com/Braden1996/underpaint && cd underpaint
 cargo run -- check examples/gate.scene.json
+cargo run --release -- film examples/gate.scene.json gate.mp4
 
 sgt check    # format, lints, types and crate layers
 sgt test
@@ -180,4 +187,5 @@ sgt test
 ## Licence
 
 [MIT](LICENSE). The people in the banner do not exist: it is an illustration, made with an image model over a
-frame from the prototype. It is not output from Underpaint.
+frame from an early prototype. It is not output from Underpaint. The letters on sheets
+and plans are Instrument Sans, under the [SIL Open Font License](packages/underpaint_draw/src/font/OFL.txt).

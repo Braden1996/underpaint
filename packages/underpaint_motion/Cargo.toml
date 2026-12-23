@@ -1,0 +1,16 @@
+[package]
+name = "underpaint_motion"
+description = "Where everybody is, and how they stand, at any second."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+libm.workspace = true
+underpaint_schema.workspace = true
+
+[lints]
+workspace = true

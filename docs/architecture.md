@@ -7,17 +7,17 @@ the same bytes.
 
 A crate may depend only on layers above it. `sgt check` enforces the list in `sergeant.jsonc`.
 
-| Layer | Crate                | Owns                                                                   | State    |
-| ----- | -------------------- | ---------------------------------------------------------------------- | -------- |
-| 1     | `underpaint_schema`  | Every type an agent can write, JSON and MessagePack, the JSON Schema   | Works    |
-| 2     | `underpaint_motion`  | Recorded clips, blending, planted feet, hands that reach their target  | Designed |
-| 2     | `underpaint_camera`  | From "medium close, over his shoulder" to a camera, and how it follows | Designed |
-| 3     | `underpaint_physics` | Doors, dropped props, cloth and falls, on Rapier's deterministic build | Designed |
-| 4     | `underpaint_lint`    | The rules and their findings                                           | Works    |
-| 4     | `underpaint_draw`    | Grey frames, depth, contact sheets and overhead plans                  | Designed |
-| 5     | `underpaint_export`  | Video, OpenTimelineIO, OpenUSD and one profile for each video model    | Designed |
-| 6     | `underpaint_code`    | Runs a TypeScript scene in an engine inside the program                | Designed |
-| 7     | `underpaint_cli`     | The command, its reports and its exit codes                            | Works    |
+| Layer | Crate                | Owns                                                                   | State                |
+| ----- | -------------------- | ---------------------------------------------------------------------- | -------------------- |
+| 1     | `underpaint_schema`  | Every type an agent can write, JSON and MessagePack, the JSON Schema   | Works                |
+| 2     | `underpaint_motion`  | Where everybody is at any second. Recorded clips come here             | Works, computed walk |
+| 3     | `underpaint_camera`  | From "medium, over his shoulder" to a camera, and how it follows       | Works                |
+| 4     | `underpaint_lint`    | The rules and their findings                                           | Works                |
+| 4     | `underpaint_draw`    | Grey frames, contact sheets and overhead plans                         | Works                |
+| 5     | `underpaint_cli`     | The command, its reports and its exit codes                            | Works                |
+|       | `underpaint_physics` | Doors, dropped props, cloth and falls, on Rapier's deterministic build | Designed             |
+|       | `underpaint_export`  | OpenTimelineIO, OpenUSD and one profile for each video model           | Designed             |
+|       | `underpaint_code`    | Runs a TypeScript scene in an engine inside the program                | Designed             |
 
 The designed crates are not in the repository. Each is added with its first working part, never as an empty folder.
 
@@ -78,7 +78,9 @@ Limits on joints do not make a walk look natural. They only make it possible. Re
 
 ## Rules for the whole system
 
-- **The same everywhere.** No clock, no unseeded random numbers, no order from a hash map. Tests compare bytes.
+- **Any frame first.** A stage is a function of time. No frame needs the one before it, so every core can draw at once.
+- **The same everywhere.** Sines come from one library and not from the system. A test compares the bytes of four frames on
+  Linux, macOS and Windows. No clock, no unseeded random numbers, no order from a hash map. Tests compare bytes.
 - **Never silent.** What cannot be done is a finding and not a guess.
 - **Measured, not claimed.** After the camera is placed, the frame is measured, and the report gives the size it found.
 - **Nothing leaves the machine.** No telemetry, and no account.

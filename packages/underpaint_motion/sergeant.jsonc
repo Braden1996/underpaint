@@ -1,0 +1,1 @@
+{ "name": "@underpaint/motion", "kind": "rust:lib", "dependencies": ["@underpaint/schema"] }

@@ -6,6 +6,7 @@
     { "id": "gate", "at": [0, 12], "size": [3, 0.2, 2.4] },
     { "id": "left-wall", "at": [-5.5, 12], "size": [8, 0.6, 3] },
     { "id": "right-wall", "at": [5.5, 12], "size": [8, 0.6, 3] },
+    { "id": "cart", "at": [0.4, 5], "size": [1.2, 2, 1.1] },
     { "id": "lantern", "at": [0.3, 0], "size": [0.2, 0.2, 0.35], "lift": 0.8 }
   ],
   "cast": [
@@ -16,7 +17,7 @@
       "facing": 0,
       "actions": [
         { "kind": "hold", "prop": "lantern", "hand": "right", "start": 0, "end": 14 },
-        { "kind": "walk", "to": [0, 13], "pace": "walk", "start": 0.5, "end": 4.5 },
+        { "kind": "walk", "to": [0, 9.5], "pace": "walk", "start": 0.5, "end": 4 },
         { "kind": "look", "at": "guards", "start": 6 }
       ]
     },
@@ -32,7 +33,7 @@
     {
       "id": "arrival",
       "from": 0,
-      "seconds": 5,
+      "seconds": 7.5,
       "of": "mara",
       "size": "wide",
       "side": "front left",
@@ -41,8 +42,8 @@
     },
     {
       "id": "guard-waits",
-      "from": 5,
-      "seconds": 3,
+      "from": 7.5,
+      "seconds": 2.5,
       "of": "guard",
       "over": "mara",
       "size": "medium",
@@ -51,8 +52,8 @@
     },
     {
       "id": "mara-answers",
-      "from": 8,
-      "seconds": 3,
+      "from": 10,
+      "seconds": 2.5,
       "of": "mara",
       "over": "guard",
       "size": "close",
@@ -60,6 +61,14 @@
       "lens": 85,
       "move": ["push in"]
     },
-    { "id": "lantern-light", "from": 12, "seconds": 3, "of": "lantern", "size": "extreme close", "lens": 100 }
+    {
+      "id": "lantern-light",
+      "from": 13,
+      "seconds": 1,
+      "of": "lantern",
+      "size": "extreme close",
+      "side": "front",
+      "lens": 100
+    }
   ]
 }
