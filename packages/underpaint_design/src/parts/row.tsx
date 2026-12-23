@@ -41,6 +41,15 @@ const styles = stylex.create({
   /** Happening at this second. */
   now: { color: color.ink },
   lead: { display: "grid", placeItems: "center", flex: "none", width: "16px" },
+  thumb: {
+    flex: "none",
+    width: "64px",
+    marginBlock: space.s4,
+    aspectRatio: "2.2",
+    objectFit: "cover",
+    borderRadius: corner.small,
+    backgroundColor: color.well,
+  },
   title: {
     padding: 0,
     overflow: "hidden",
@@ -104,6 +113,11 @@ export const Root = (props: RootProps): ReactElement => {
 /** What kind of thing this is: an icon, a status, a face. */
 export const Lead = ({ icon, children }: { icon?: IconName; children?: ReactNode }): ReactElement => (
   <span {...stylex.props(styles.lead)}>{icon === undefined ? children : <Icon name={icon} />}</span>
+);
+
+/** A small picture of what the row stands for. */
+export const Thumb = ({ src }: { src: string | undefined }): ReactElement => (
+  <img src={src} alt="" loading="lazy" draggable={false} {...stylex.props(styles.thumb)} />
 );
 
 interface TitleProps extends Omit<ComponentProps<"button">, "className" | "style" | "onClick"> {

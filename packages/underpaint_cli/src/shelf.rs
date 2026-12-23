@@ -34,6 +34,10 @@ impl Shelf {
         Ok(Self { root: fs::canonicalize(root)? })
     }
 
+    pub(crate) fn root(&self) -> &Path {
+        &self.root
+    }
+
     /// The names of the scenes, in the order of the alphabet.
     pub(crate) fn scenes(&self) -> Result<Vec<String>, Fault> {
         let mut found: Vec<String> = names(&self.root)?.into_iter().filter(|name| self.is_scene(name)).collect();

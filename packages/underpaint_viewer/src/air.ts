@@ -124,6 +124,11 @@ export class Weather {
     scene.add(all, this.#sun, this.#sun.target, this.#sky);
   }
 
+  /** Whether there is a sky. The light stays. */
+  set shown(shown: boolean) {
+    this.#sky.visible = shown;
+  }
+
   /** The sky goes with whoever looks, and the sun throws its shadows where they look. */
   follow(camera: PerspectiveCamera, middle: Vector3): void {
     this.#sky.position.setFromMatrixPosition(camera.matrixWorld);

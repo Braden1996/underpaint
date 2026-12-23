@@ -54,12 +54,14 @@ interface PeekProps {
   side?: Side;
   /** Milliseconds before it comes. */
   delay?: number;
+  /** No card, for as long as something else stands beside it. */
+  off?: boolean;
   children: ReactElement;
 }
 
 /** Shows what a small thing stands for, as a card beside it. */
-export const Peek = ({ card, side = "top", delay = 80, children }: PeekProps): ReactElement => (
-  <Tooltip.Root disableHoverablePopup>
+export const Peek = ({ card, side = "top", delay = 80, off = false, children }: PeekProps): ReactElement => (
+  <Tooltip.Root disableHoverablePopup disabled={off}>
     <Tooltip.Trigger delay={delay} render={children} />
     <Tooltip.Portal>
       <Tooltip.Positioner side={side} sideOffset={8} collisionPadding={8} {...stylex.props(surface.above)}>

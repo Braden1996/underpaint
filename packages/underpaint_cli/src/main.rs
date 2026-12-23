@@ -3,6 +3,7 @@
 mod desk;
 mod facts;
 mod film;
+mod movie;
 mod open;
 mod pack;
 mod review;
@@ -30,8 +31,10 @@ underpaint plates <scene> <folder>            the empty place from every camera,
 underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
                  [--guide plain | empty | jointed]
 underpaint keys <scene> [--json]              the frames that are worth a picture for the video model, and why
-underpaint open <scene or folder>             the desk: play the scene, look round, compare takes. Follows every change
-underpaint desk <scene> <folder> [<take>...]  the same as files, for a page that needs no server
+underpaint brief <scene or folder>            the whole movie in words, worked out from its scenes: people, props, every shot
+underpaint open <scene or folder>             the desk: play the movie, look round, compare takes. Follows every change
+underpaint desk <scene or folder> <to> [<take>...]
+                                              the same as files, for a page that needs no server
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
@@ -107,6 +110,11 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             pack::pack(&read(path)?, path, to, guide(name)?, out)?;
             Ok(ExitCode::SUCCESS)
         }
+        ["brief", path] => {
+            let movie = movie::Movie::open(Path::new(path))?;
+            write!(out, "{}", underpaint_desk::brief(&movie.title, &movie.read()?))?;
+            Ok(ExitCode::SUCCESS)
+        }
         ["open", path] => {
             open::open(path, None, out)?;
             Ok(ExitCode::SUCCESS)
@@ -120,7 +128,7 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             Ok(ExitCode::SUCCESS)
         }
         ["desk", path, to, takes @ ..] => {
-            desk::write(&read(path)?, path, to, takes, out)?;
+            desk::write(path, to, takes, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["review", path, video, to] => {

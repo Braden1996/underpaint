@@ -12,6 +12,7 @@ import {
 } from "three";
 
 import type { Performer } from "./desk.ts";
+import { Blob } from "./blob.ts";
 import { cap, cloth, limb } from "./forms.ts";
 
 const UP = new Vector3(0, 0, 1);
@@ -31,6 +32,9 @@ interface Part {
 /** One person on the stage: body, face, hair and clothes. */
 export class Body {
   readonly group: Group = new Group();
+  /** The body as it is, and the solid that stands in for it in the guide film. */
+  readonly #detailed: Group = new Group();
+  readonly #blob: Blob;
   readonly #parts: Part[];
   readonly #skirt: Mesh<BufferGeometry, MeshStandardMaterial> | undefined;
   readonly #head: number;
@@ -38,8 +42,17 @@ export class Body {
   readonly place: Vector3 = new Vector3();
   readonly crown: Vector3 = new Vector3();
 
-  constructor(person: Performer, names: string[], first: number[], skirt: number[], top: string) {
+  constructor(
+    person: Performer,
+    names: string[],
+    first: number[],
+    skirt: number[],
+    paint: { top: string; guide: string },
+  ) {
+    const { top, guide } = paint;
     this.group.name = person.id;
+    this.#blob = new Blob(person, names, first, guide);
+    this.group.add(this.#detailed, this.#blob.group);
     this.#head = names.indexOf("head") * PART;
     this.#parts = names.map((name, index) => {
       const at = index * PART;
@@ -65,7 +78,7 @@ export class Body {
     const mesh = new Mesh(shape, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    this.group.add(mesh);
+    this.#detailed.add(mesh);
     return mesh;
   }
 
@@ -73,7 +86,14 @@ export class Body {
     scene.add(this.group);
   }
 
+  /** Shows the solid instead of the body. */
+  set plain(on: boolean) {
+    this.#detailed.visible = !on;
+    this.#blob.group.visible = on;
+  }
+
   pose(numbers: number[], skirt: number[], chosen: boolean): void {
+    this.#blob.pose(numbers);
     const turn = new Quaternion();
     for (const [index, { mesh, long, thick }] of this.#parts.entries()) {
       const at = index * PART;

@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 
-import { color, corner, leading, motion, size, space } from "../tokens.stylex.ts";
+import { color, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   grid: (least: number) => ({
@@ -28,6 +28,17 @@ const styles = stylex.create({
     objectFit: "cover",
     backgroundColor: color.well,
   }),
+  over: {
+    position: "absolute",
+    zIndex: 1,
+    top: space.s6,
+    right: space.s6,
+    display: "flex",
+    gap: space.s4,
+    opacity: { default: 0, ":is(article:hover > *, :focus-within)": 1, [media.finger]: 1 },
+    transitionProperty: "opacity",
+    transitionDuration: motion.leave,
+  },
   words: { display: "flex", flexDirection: "column", gap: space.s8, flex: "1", padding: space.s12 },
   meta: {
     display: "flex",
@@ -67,12 +78,25 @@ export const Grid = ({ least = 260, children }: { least?: number; children: Reac
 interface RootProps {
   /** Showing at this second. */
   now?: boolean;
+  /** Told how far across the pointer is, from 0 to 1, and nothing once it has left. */
+  onPoint?: (share: number | undefined) => void;
   children: ReactNode;
 }
 
 /** A thing with a picture. */
-export const Root = ({ now = false, children }: RootProps): ReactElement => (
-  <article {...stylex.props(styles.tile, now && styles.now)}>{children}</article>
+export const Root = ({ now = false, onPoint, children }: RootProps): ReactElement => (
+  <article
+    onPointerMove={(event) => {
+      const box = event.currentTarget.getBoundingClientRect();
+      onPoint?.((event.clientX - box.left) / box.width);
+    }}
+    onPointerLeave={() => {
+      onPoint?.(undefined);
+    }}
+    {...stylex.props(styles.tile, now && styles.now)}
+  >
+    {children}
+  </article>
 );
 
 export const Picture = ({ src, shape }: { src: string | undefined; shape: number }): ReactElement => (
@@ -81,6 +105,11 @@ export const Picture = ({ src, shape }: { src: string | undefined; shape: number
 
 export const Words = ({ children }: { children: ReactNode }): ReactElement => (
   <div {...stylex.props(styles.words)}>{children}</div>
+);
+
+/** Buttons over the picture, at its right. They come with the pointer. */
+export const Over = ({ children }: { children: ReactNode }): ReactElement => (
+  <div {...stylex.props(styles.over)}>{children}</div>
 );
 
 /** Small words above the name, at both sides. */

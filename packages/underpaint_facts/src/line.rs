@@ -8,7 +8,9 @@ pub fn hides<'a>(moment: &'a Moment, subject: &str, from: Vec3, to: Vec3) -> Opt
     // A thing is not hidden by its own parts, nor somebody by what they wear.
     let whole = moment.props.iter().find(|prop| prop.id == subject).and_then(|prop| prop.root.as_deref());
     let whole = whole.unwrap_or(subject);
-    let others = moment.props.iter().filter(|prop| !prop.away && !prop.open() && !prop.belongs(whole));
+    // Most things are far from the line, and to know that costs least.
+    let near = moment.props.iter().filter(|prop| beside(prop, from, to));
+    let others = near.filter(|prop| !prop.away && !prop.open() && !prop.belongs(whole));
     let prop = others.filter(|prop| prop.id != subject).find(|prop| through(prop, from, to));
     let person = moment.people.iter().find(|person| {
         person.id != subject
@@ -18,6 +20,14 @@ pub fn hides<'a>(moment: &'a Moment, subject: &str, from: Vec3, to: Vec3) -> Opt
             })
     });
     prop.map(|prop| prop.id.as_str()).or_else(|| person.map(|person| person.id.as_str()))
+}
+
+/// Whether the ball round a thing touches the line.
+fn beside(prop: &Solid, from: Vec3, to: Vec3) -> bool {
+    let way = to - from;
+    let share = (prop.centre - from).dot(way) / way.length_squared().max(1e-9);
+    let gap = from + way * share.clamp(0.0, 1.0) - prop.centre;
+    gap.length_squared() <= prop.size.length_squared() / 4.0 + 1e-6
 }
 
 fn through(prop: &Solid, from: Vec3, to: Vec3) -> bool {

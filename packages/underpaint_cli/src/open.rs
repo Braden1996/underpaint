@@ -2,48 +2,78 @@
 
 use std::collections::HashMap;
 use std::fs::{self, File};
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::io::{self, Read as _, Seek as _, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::{env, thread};
 
+use rayon::prelude::*;
 use serde::Serialize;
 use tiny_http::{HTTPVersion, Header, Request, Response, Server, StatusCode};
+use underpaint_desk::tracks;
 use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::desk::{Contents, Film, Picture, Sheet, images, sheet};
-use crate::film::still;
+use crate::film::still_of;
+use crate::movie::Movie;
 use crate::shelf::Shelf;
 
 /// Requests at once. A film is one long request, and the pictures come while it runs.
 const HANDS: usize = 6;
 /// Pictures of key frames that are kept. They are small, and a change makes new ones.
-const KEPT: usize = 256;
+const KEPT: usize = 1024;
+/// Pixels across a small still, twice what a tile takes.
+const THUMB: usize = 480;
 const PORT: u16 = 4400;
 
 type Answer = Response<Box<dyn io::Read + Send>>;
+
+/// A scene that was read.
+#[derive(Clone)]
+struct Known {
+    /// The state of the folder at that time.
+    revision: u64,
+    /// Another number for another scene.
+    mark: u64,
+    scene: Arc<Scene>,
+}
 
 struct Desk {
     shelf: Shelf,
     /// The scene that the page shows first.
     first: String,
     app: PathBuf,
+    /// The scenes as they are now.
+    read: Mutex<HashMap<String, Known>>,
+    /// What the desk shows of each scene. A change to one script leaves the others as they are.
+    sheets: Mutex<HashMap<String, (u64, Arc<Sheet>)>>,
     /// Pictures, by the state of the folder, the scene and the millisecond.
     stills: Mutex<HashMap<String, Arc<Vec<u8>>>>,
+    /// The brief, and the title and the scenes that it was worked out from.
+    brief: Mutex<(String, Vec<u64>, String)>,
 }
 
 /// Serves `path`, a scene or a folder, until somebody stops it.
 pub(crate) fn open(path: &str, app: Option<&str>, out: &mut impl io::Write) -> Result<(), Fault> {
     let path = Path::new(path);
-    fs::metadata(path).map_err(|error| format!("{}: {error}", path.display()))?;
-    let folder = if path.is_dir() { path } else { path.parent().unwrap_or(path) };
-    let shelf = Shelf::new(if folder.as_os_str().is_empty() { Path::new(".") } else { folder })?;
-    let scenes = shelf.scenes()?;
-    let asked = path.file_name().and_then(|name| name.to_str()).filter(|name| scenes.iter().any(|one| one == name));
-    let first = asked.or_else(|| scenes.first().map(String::as_str));
-    let first = first.ok_or_else(|| format!("{}: no scene is in this folder", folder.display()))?.to_owned();
-    let desk = Arc::new(Desk { shelf, first, app: page(app)?, stills: Mutex::default() });
+    let asked = Movie::open(path)?;
+    // One scene is opened in the movie that it belongs to.
+    let folder = asked.shelf.root().to_owned();
+    let movie = Movie::of(Shelf::new(&folder)?)?;
+    let first = asked.scenes.iter().find(|name| movie.scenes.contains(name)).or_else(|| movie.scenes.first());
+    let first = first.cloned().unwrap_or_default();
+    let desk = Desk {
+        shelf: movie.shelf,
+        first,
+        app: page(app)?,
+        read: Mutex::default(),
+        sheets: Mutex::default(),
+        stills: Mutex::default(),
+        brief: Mutex::default(),
+    };
+    let desk = Arc::new(desk);
     // Only this computer can reach it. The next free door, when another desk is open.
     let server = (PORT..PORT + 20).find_map(|port| Server::http(("127.0.0.1", port)).ok());
     let server = Arc::new(server.ok_or("no free port between 4400 and 4419")?);
@@ -104,7 +134,9 @@ impl Desk {
             "/api/scenes" => self.contents(),
             "/api/revision" => Ok(words(200, &self.shelf.revision().to_string())),
             "/api/desk" => self.sheet(&asked("scene")),
-            "/api/still" => self.still(&asked("scene"), &asked("at")),
+            "/api/tracks" => self.scene(&asked("scene")).and_then(|known| json(&tracks(&known.scene))),
+            "/api/brief" => self.brief(),
+            "/api/still" => self.still(&asked("scene"), &asked("at"), &asked("wide")),
             "/api/file" => self.file(&asked("name"), request),
             _ => self.part(path),
         };
@@ -112,20 +144,59 @@ impl Desk {
     }
 
     fn contents(&self) -> Result<Answer, Fault> {
-        json(&Contents { scenes: self.shelf.scenes()?, first: &self.first })
+        let Movie { title, scenes, .. } = self.movie()?;
+        json(&Contents { title, scenes, first: &self.first })
     }
 
-    fn scene(&self, name: &str) -> Result<(Scene, String), Fault> {
+    fn movie(&self) -> Result<Movie, Fault> {
+        Movie::of(Shelf::new(self.shelf.root())?)
+    }
+
+    fn brief(&self) -> Result<Answer, Fault> {
+        let movie = self.movie()?;
+        let known = movie.scenes.par_iter().map(|name| self.scene(name)).collect::<Result<Vec<Known>, Fault>>()?;
+        let marks: Vec<u64> = known.iter().map(|known| known.mark).collect();
+        let mut last = self.brief.lock().unwrap_or_else(PoisonError::into_inner);
+        if last.0 != movie.title || last.1 != marks {
+            let scenes: Vec<Scene> = known.iter().map(|known| (*known.scene).clone()).collect();
+            let brief = underpaint_desk::brief(&movie.title, &scenes);
+            *last = (movie.title, marks, brief);
+        }
+        Ok(words(200, &last.2))
+    }
+
+    /// A script takes a quarter of a second to run, and a page asks for many pictures of one scene.
+    fn scene(&self, name: &str) -> Result<Known, Fault> {
+        let revision = self.shelf.revision();
+        let known = self.read.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned();
+        if let Some(known) = known.filter(|known| known.revision == revision) {
+            return Ok(known);
+        }
         let path = self.shelf.path(name).ok_or_else(|| format!("{name}: no such scene in this folder"))?;
-        Ok((crate::read(&path)?, path))
+        let scene = Arc::new(crate::read(&path)?);
+        let mut sum = DefaultHasher::new();
+        serde_json::to_vec(&*scene)?.hash(&mut sum);
+        // A page reads whole numbers up to 2^53.
+        let known = Known { revision, mark: sum.finish() >> 11, scene };
+        let mut read = self.read.lock().unwrap_or_else(PoisonError::into_inner);
+        read.insert(name.to_owned(), known.clone());
+        Ok(known)
     }
 
     fn sheet(&self, name: &str) -> Result<Answer, Fault> {
-        let (scene, path) = self.scene(name)?;
-        let revision = self.shelf.revision();
-        let mut sheet: Sheet<'_> = sheet(&scene, &path);
-        let still = |time: f32| format!("api/still?scene={}&at={time}&of={revision}", encoded(name));
+        let Known { revision, mark, scene } = self.scene(name)?;
+        let known = self.sheets.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned();
+        let known = known.filter(|(of, _)| *of == mark).map(|(_, sheet)| sheet);
+        let known = known.unwrap_or_else(|| {
+            let sheet = Arc::new(sheet(&scene, name));
+            let mut sheets = self.sheets.lock().unwrap_or_else(PoisonError::into_inner);
+            sheets.insert(name.to_owned(), (mark, Arc::clone(&sheet)));
+            sheet
+        });
+        let mut sheet = (*known).clone();
+        let still = |time: f32| format!("api/still?scene={}&at={time}&of={mark}", encoded(name));
         sheet.stills = sheet.desk.keys.iter().map(|key| still(key.film)).collect();
+        sheet.thumbs = sheet.stills.iter().map(|still| format!("{still}&wide={THUMB}")).collect();
         let file = |name: &str| format!("api/file?name={}&of={revision}", encoded(name));
         let takes = self.shelf.takes(name).into_iter().enumerate();
         sheet.takes = takes.map(|(at, name)| Film { name: format!("Take {}", at + 1), file: file(&name) }).collect();
@@ -134,14 +205,16 @@ impl Desk {
         json(&sheet)
     }
 
-    fn still(&self, name: &str, at: &str) -> Result<Answer, Fault> {
+    fn still(&self, name: &str, at: &str, wide: &str) -> Result<Answer, Fault> {
         let time: f32 = at.parse()?;
-        let key = format!("{} {time:.3} {name}", self.shelf.revision());
+        let Known { mark, scene, .. } = self.scene(name)?;
+        let wide = wide.parse().unwrap_or_else(|_| usize::from(scene.picture[0]));
+        let key = format!("{mark} {time:.3} {wide} {name}");
         let known = self.stills.lock().unwrap_or_else(PoisonError::into_inner).get(&key).cloned();
         let picture = if let Some(picture) = known {
             picture
         } else {
-            let picture = Arc::new(still(&self.scene(name)?.0, time)?);
+            let picture = Arc::new(still_of(&scene, time, wide)?);
             let mut stills = self.stills.lock().unwrap_or_else(PoisonError::into_inner);
             if stills.len() >= KEPT {
                 stills.clear();

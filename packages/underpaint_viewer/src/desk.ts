@@ -16,11 +16,25 @@ export interface Frame {
   props: number[][];
 }
 
+/** What people of the theatre call it. */
+export type Craft = "blocking" | "business" | "performance" | "dialogue";
+
+/** Something that somebody does. */
 export interface Deed {
   who: string;
   does: string;
+  craft: Craft;
+  /** The words of a spoken line. */
+  line?: string;
   start: number;
   end?: number;
+}
+
+/** A stretch of a shot in which somebody or something is in the picture. */
+export interface Sight {
+  of: string;
+  start: number;
+  end: number;
 }
 
 export interface Shot {
@@ -28,7 +42,14 @@ export interface Shot {
   start: number;
   end: number;
   deeds: Deed[];
-  track: { parts: string[][]; frames: Frame[] };
+  sights: Sight[];
+}
+
+/** Where everybody and everything is during one shot. */
+export interface Track {
+  /** The names of the parts of each body. */
+  parts: string[][];
+  frames: Frame[];
 }
 
 /** What happens at a key frame. */
@@ -43,6 +64,8 @@ export interface Key {
   fixes: string;
   /** From 0 to 1. */
   worth: number;
+  /** Whether a video model needs a picture of it. The others are for whoever reads the storyboard. */
+  paint: boolean;
   people: string[];
 }
 
@@ -63,6 +86,8 @@ export interface Prop {
   material?: string;
   colour?: string;
   look?: string;
+  /** What it belongs to: a person who wears it, or a thing that it is a part of. */
+  on?: string;
   /** With a reach of 0 it shines and lights nothing. */
   glow?: { colour: string; reach: number };
 }
@@ -71,6 +96,7 @@ export interface Performer {
   id: string;
   height: number;
   look?: string;
+  build?: { head?: number; wide?: number };
   wears?: { cut?: string; head?: string; top?: string; legs?: string; hair?: string; skin?: string };
 }
 
@@ -102,6 +128,7 @@ export interface Air {
   exposure: number;
 }
 
+/** One scene, with its own clock. */
 export interface Desk {
   /** The name of the file that says all this. */
   script: string;
@@ -119,28 +146,17 @@ export interface Desk {
   keys: Key[];
   /** Their colour in the guide film, and that of their top when the scene names none. */
   people: { id: string; guide: Triple; top: string }[];
+  /** The props that somebody uses or wears, or that move. The others dress the set. */
+  handled: string[];
   air: Air;
   findings: Finding[];
   prompt: string;
+  /** One picture for each key frame, and the same small. */
   stills: string[];
+  thumbs: string[];
   takes: { name: string; file: string }[];
   pictures: { of: string; file: string }[];
 }
-
-export const seconds = (desk: Desk): number => desk.shots.at(-1)?.end ?? 0;
-
-export const shotAt = (desk: Desk, time: number): Shot => {
-  const found = desk.shots.find((shot) => time < shot.end) ?? desk.shots.at(-1);
-  if (!found) throw new Error("this scene has no shots");
-  return found;
-};
-
-/** The last key frame that has come by, in the shot that is showing. */
-export const keyAt = (desk: Desk, time: number): number => {
-  const shot = shotAt(desk, time).id;
-  const last = desk.keys.findLastIndex((key) => key.shot === shot && key.film <= time + 0.05);
-  return last < 0 ? desk.keys.findIndex((key) => key.shot === shot) : last;
-};
 
 /** "stone-cross" as a reader would write it. */
 export const named = (id: string): string => {
@@ -151,12 +167,12 @@ export const named = (id: string): string => {
 /** "0:08.01" */
 export const clock = (time: number): string => `${Math.floor(time / 60)}:${(time % 60).toFixed(2).padStart(5, "0")}`;
 
-/** The second of the film at a second of the scene. */
-export const filmed = (desk: Desk, scene: number): number => {
-  const plans = desk.scene.shots.map((plan, index) => ({ from: plan.from, shot: desk.shots[index] }));
-  const found = plans.find(({ from, shot }) => shot && scene >= from && scene <= from + shot.end - shot.start);
-  return found?.shot ? scene - found.from + found.shot.start : 0;
-};
+/** "0:08", for what is no finer than a second. */
+export const short = (time: number): string =>
+  `${Math.floor(Math.round(time) / 60)}:${String(Math.round(time) % 60).padStart(2, "0")}`;
+
+/** "2.5 s", or "1:12" from a minute on. */
+export const lasting = (time: number): string => (time < 59.95 ? `${Number(time.toFixed(1))} s` : short(time));
 
 export const css = ([red, green, blue]: Triple): string =>
   `rgb(${[red, green, blue].map((part) => Math.round(part * 255)).join(" ")})`;

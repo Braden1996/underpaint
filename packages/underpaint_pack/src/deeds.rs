@@ -3,13 +3,43 @@
 use std::collections::BTreeSet;
 
 use glam::Vec2;
+use serde::Serialize;
 use underpaint_motion::Stage;
 use underpaint_schema::{Action, Hand, Pace, Performer, Pose, Scene, Shot, Spot};
 
-use crate::words::{clock, named, plain, subject, visible};
+use crate::words::{clock, named, owned, plain, subject, visible};
 
 /// Metres from the end of a walk to what somebody walked to.
 const NEAR: f32 = 1.3;
+
+/// What a film crew calls it. All four together are the action of a scene.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Craft {
+    /// Where somebody goes and how they stand: walks, turns, sits down.
+    Blocking,
+    /// What hands do with things and people.
+    Business,
+    /// Looks, faces and bodies.
+    Performance,
+    Dialogue,
+}
+
+impl Craft {
+    const fn of(action: &Action) -> Self {
+        match action {
+            Action::Walk { .. } | Action::Turn { .. } | Action::Pose { .. } => Self::Blocking,
+            Action::Hold { .. }
+            | Action::Reach { .. }
+            | Action::Give { .. }
+            | Action::Strike { .. }
+            | Action::Open { .. }
+            | Action::Change { .. } => Self::Business,
+            Action::Look { .. } | Action::Act { .. } => Self::Performance,
+            Action::Say { .. } => Self::Dialogue,
+        }
+    }
+}
 
 /// One thing that somebody does in the picture.
 #[derive(Debug, Clone, PartialEq)]
@@ -18,6 +48,9 @@ pub struct Deed {
     pub who: String,
     /// "walks up to Wren, slowly": what they do, and then how.
     pub does: String,
+    pub craft: Craft,
+    /// The words of a spoken line.
+    pub line: Option<String>,
     /// The scene's clock. A thing that is done at once has no end.
     pub start: f32,
     pub end: Option<f32>,
@@ -33,6 +66,24 @@ impl Deed {
             |end| format!("From {} to {} seconds", at(self.start), at(end)),
         );
         format!("{when} {} {}{}", self.who, self.does, stop(&self.does))
+    }
+}
+
+/// The thing that somebody uses or holds, if the action has one.
+pub fn thing(action: &Action) -> Option<&str> {
+    match action {
+        Action::Hold { prop, .. }
+        | Action::Give { prop, .. }
+        | Action::Open { prop, .. }
+        | Action::Change { prop, .. } => Some(prop),
+        Action::Reach { at, .. } => Some(at),
+        Action::Walk { .. }
+        | Action::Look { .. }
+        | Action::Turn { .. }
+        | Action::Strike { .. }
+        | Action::Pose { .. }
+        | Action::Say { .. }
+        | Action::Act { .. } => None,
     }
 }
 
@@ -63,7 +114,14 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
     for held in stage.held().filter(|held| shown.contains(held.who) && runs(held.start, held.end - 0.05)) {
         if held.start <= shot.from || !given(held.prop, held.start) {
             let does = format!("holds the {} in the {} hand", plain(held.prop), side(held.hand));
-            deeds.push(Deed { who: named(held.who), does, start: held.start.max(shot.from), end: None });
+            deeds.push(Deed {
+                who: named(held.who),
+                does,
+                craft: Craft::Business,
+                line: None,
+                start: held.start.max(shot.from),
+                end: None,
+            });
         }
     }
     let next_to = |one: &&Shot, other: f32, at: f32| one.id != shot.id && (other - at).abs() < 0.05;
@@ -87,7 +145,7 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
                 }
                 Action::Say { .. } if carried.is_some() => Some("is still speaking".to_owned()),
                 Action::Pose { pose, on, .. } if start < shot.from - 0.5 && shown.contains(&person.id) => {
-                    let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", plain(prop)));
+                    let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", owned(scene, prop)));
                     let how = action.told().filter(|_| carried.is_none());
                     let how = how.map_or_else(String::new, |how| format!(", {how}"));
                     Some(format!("{}{on}{how}", rests(*pose)))
@@ -123,9 +181,18 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
                 | Action::Act { .. } => done(stage, person, action),
             };
             let end = (end > start).then_some(end);
-            deeds.extend(does.map(|does| Deed { who: named(&person.id), does, start, end }));
+            let line = if let Action::Say { line, .. } = action { Some(line.clone()) } else { None };
+            let craft = Craft::of(action);
+            deeds.extend(does.map(|does| Deed { who: named(&person.id), does, craft, line, start, end }));
         }
     }
+    once(stage, &mut deeds);
+    deeds.sort_by(|a, b| a.start.max(shot.from).total_cmp(&b.start.max(shot.from)));
+    deeds
+}
+
+/// Leaves out what another sentence says already.
+fn once(stage: &Stage<'_>, deeds: &mut Vec<Deed>) {
     // "holds the letter" says nothing new beside "turns the letter to the light".
     let hands = stage.held().map(|held| (named(held.who), plain(held.prop)));
     for (who, prop) in hands {
@@ -141,8 +208,6 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
         let Some(at) = deed.does.strip_prefix("looks at ").filter(|_| deed.end.is_none()) else { return true };
         !told.iter().any(|(who, does)| *who == deed.who && *does != deed.does && does.contains(at))
     });
-    deeds.sort_by(|a, b| a.start.max(shot.from).total_cmp(&b.start.max(shot.from)));
-    deeds
 }
 
 fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String> {
@@ -167,7 +232,7 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
             format!("hits {} with {with}, and the blow lands", spot_of(scene, at, *spot))
         }
         Action::Pose { pose, on, .. } => {
-            let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", plain(prop)));
+            let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", owned(scene, prop)));
             format!("{}{on}", poses(*pose))
         }
         // `Stage::held` knows who has a thing at any second.

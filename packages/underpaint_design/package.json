@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./tokens.stylex.ts": "./src/tokens.stylex.ts",
+    "./tint.ts": "./src/tint.ts",
     "./base.css": "./src/base.css"
   },
   "dependencies": {

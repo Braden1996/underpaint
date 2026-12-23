@@ -1,175 +1,199 @@
-import { Button, Card, Chip, Icon, Page, Properties, Row, Status, Text } from "@underpaint/design";
-import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
+import { Card, Chip, Page, Properties, Text } from "@underpaint/design";
+import { color, corner, leading, size, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 
-import { named, pictureOf, seconds } from "../desk.ts";
-import { sceneMark } from "../marks.tsx";
-import { stateOfScene } from "../states.ts";
-import { useStudio } from "../studio.ts";
-import { useNarrow } from "../width.ts";
-import { CastCard, TakesCard } from "./facts.tsx";
+import { Copy } from "../copy.tsx";
+import { lasting, short } from "../desk.ts";
+import { type Line, linesIn } from "../markdown.ts";
+import { type Scene, total } from "../movie.ts";
+import type { Place } from "../places.ts";
+import { howOf, useStudio } from "../studio.ts";
 
 const styles = stylex.create({
-  facts: { paddingTop: space.s16 },
-  place: { width: "100%", borderRadius: corner.small },
-  prompt: {
-    padding: space.s16,
-    borderRadius: corner.row,
-    backgroundColor: color.card,
-    boxShadow: color.lift,
-    whiteSpace: "pre-wrap",
-    overflowWrap: "anywhere",
-    userSelect: "text",
+  intro: { display: "flex", alignItems: "center", gap: space.s16, paddingBottom: space.s16 },
+  words: { flex: "1" },
+  body: { userSelect: "text", overflowWrap: "anywhere" },
+  head: {
+    paddingTop: space.s24,
+    paddingBottom: space.s8,
+    fontSize: size.read,
+    lineHeight: leading.read,
+    fontWeight: 600,
+    color: color.ink,
   },
+  item: { paddingBlock: "3px", paddingLeft: "14px", textIndent: "-14px" },
+  deeper: { marginLeft: "20px" },
+  text: { paddingBottom: space.s12 },
+  link: {
+    fontWeight: 600,
+    color: { default: color.ink, ":hover": color.accentInk },
+    borderRadius: corner.small,
+    outlineColor: color.accent,
+  },
+  shots: { display: "flex", gap: space.s4, paddingBottom: space.s12 },
+  shot: (share: number) => ({ flex: `${share} ${share} 0` }),
+  still: { width: "100%", height: "72px", objectFit: "cover", borderRadius: corner.small, backgroundColor: color.well },
 });
 
-/** The scene in words: how it looks, what stands in it, and what a video model is told. */
+/** The whole movie in words, as a video model gets it. Nobody writes it: it is worked out from the scripts every time. */
 export const Brief = (): ReactElement => {
-  const { desk } = useStudio();
-  const narrow = useNarrow();
-  const things = desk.scene.props.filter(({ look }) => look !== undefined);
+  const { movie, brief, live } = useStudio();
+  const [words, put] = useState<string>();
+  useEffect(() => {
+    let late = false;
+    const read = async (): Promise<void> => {
+      const next = await brief();
+      if (!late) put(next);
+    };
+    void read();
+    return () => {
+      late = true;
+    };
+    // Another movie object means that a script has changed.
+  }, [brief, movie]);
   return (
     <Page.Column>
-      <Page.Head>
-        <Text as="h2" look="title">
-          {named(desk.scene.id)}
-        </Text>
-      </Page.Head>
-      <Text look="read">{desk.scene.look}</Text>
-      {narrow ? (
-        <div {...stylex.props(styles.facts)}>
-          <SceneFacts look="bar" />
+      <div {...stylex.props(styles.intro)}>
+        <div {...stylex.props(styles.words)}>
+          <Text look="note">
+            {live
+              ? "Worked out from the scenes, just now. Nobody writes it, so it always says what the movie does."
+              : "Worked out from the scenes when this page was made. Nobody writes it."}
+          </Text>
         </div>
-      ) : undefined}
-      <Page.Part title="Words for the video model" end={<Copy text={desk.prompt} />}>
-        <div {...stylex.props(styles.prompt)}>
-          <Text>{desk.prompt}</Text>
-        </div>
-      </Page.Part>
-      <Page.Part title="Props">
-        {things.map(({ id, look, colour }) => (
-          <Row.Root key={id}>
-            <Row.Lead>
-              <Icon name="prop" />
-            </Row.Lead>
-            <Text as="span" look="strong" cut>
-              {named(id)}
-            </Text>
-            <Row.Detail>{look}</Row.Detail>
-            {colour === undefined ? undefined : (
-              <Row.End>
-                <Swatch colour={colour} />
-              </Row.End>
-            )}
-          </Row.Root>
+        <Copy text={brief} label="Copy the brief" />
+      </div>
+      <div {...stylex.props(styles.body)}>
+        {words === undefined ? <Text look="note">Reading every scene…</Text> : undefined}
+        {linesIn(words ?? "").map((line, at) => (
+          // The lines have no names, and the whole of it is new after every change.
+          <Said key={`${at} ${line.kind}`} line={line} />
         ))}
-      </Page.Part>
+      </div>
     </Page.Column>
   );
 };
 
-const dot = stylex.create({
-  paint: (colour: string) => ({
-    width: "12px",
-    height: "12px",
-    borderRadius: corner.round,
-    backgroundColor: colour,
-    boxShadow: `inset 0 0 0 0.5px ${color.edge}`,
-  }),
-});
-
-const Swatch = ({ colour }: { colour: string }): ReactElement => <i {...stylex.props(dot.paint(colour))} />;
-
-const SceneFacts = ({ look = "list" }: { look?: "list" | "bar" }): ReactElement => {
-  const { desk, open } = useStudio();
-  const chip = look === "list" ? "bare" : "fill";
-  const state = stateOfScene(desk);
+const Said = ({ line }: { line: Line }): ReactElement => {
+  const { movie } = useStudio();
+  const { kind, words } = line;
+  if (kind === "title") {
+    return (
+      <Text as="h2" look="title">
+        {words}
+      </Text>
+    );
+  }
+  if (kind === "head") {
+    const scene = movie.scenes.find(({ number }) => words.startsWith(`Scene ${number}.`));
+    return (
+      <>
+        <h3 {...stylex.props(styles.head)}>{scene ? <Link to={sceneOf(scene)}>{words}</Link> : words}</h3>
+        {scene ? <Stills of={scene} /> : undefined}
+      </>
+    );
+  }
+  if (kind === "text") {
+    return (
+      <div {...stylex.props(styles.text)}>
+        <Text>{words}</Text>
+      </div>
+    );
+  }
+  const { name } = line;
+  const person = movie.cast.find((one) => one.name === name);
+  const thing = [...movie.props, ...movie.dressing].find((one) => one.name === name);
+  const place: Place | undefined = person ? { kind: "person", id: person.id } : thing && { kind: "prop", id: thing.id };
   return (
-    <Properties.Root look={look}>
-      <Properties.Item name="Status">
-        <Chip look={chip} icon={<Status of={state.progress} share={state.share} />}>
-          {state.name}
-        </Chip>
-      </Properties.Item>
-      <Properties.Item name="Script">
-        <Chip look={chip} icon={sceneMark(desk.script)}>
-          {desk.script}
-        </Chip>
-      </Properties.Item>
-      <Properties.Item name="Length">
-        <Chip look={chip} icon="clock">
-          {`${seconds(desk).toFixed(1)} s`}
-        </Chip>
-      </Properties.Item>
-      <Properties.Item name="Shots">
-        <Chip
-          look={chip}
-          icon="shots"
-          onClick={() => {
-            open({ kind: "shots" });
-          }}
-        >
-          {`${desk.shots.length} shots, ${desk.keys.length} key frames`}
-        </Chip>
-      </Properties.Item>
-      <Properties.Item name="Picture">
-        <Chip look={chip} icon="size">
-          {desk.scene.picture.join(" × ")}
-        </Chip>
-      </Properties.Item>
-      {desk.scene.light?.sky === undefined ? undefined : (
-        <Properties.Item name="Sky">
-          <Chip look={chip} icon="sun">
-            {named(desk.scene.light.sky)}
-          </Chip>
-        </Properties.Item>
-      )}
-    </Properties.Root>
+    <div {...stylex.props(styles.item, line.deep && styles.deeper)}>
+      <Text>
+        {"– "}
+        {name === undefined ? undefined : place ? <Link to={place}>{name}</Link> : <strong>{name}</strong>}
+        {words}
+      </Text>
+    </div>
   );
 };
 
+const sceneOf = ({ script }: Scene): Place => ({ kind: "scene", scene: script });
+
+const Link = ({ to, children }: { to: Place; children: string }): ReactElement => {
+  const { open } = useStudio();
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        open(to, howOf(event));
+      }}
+      {...stylex.props(styles.link)}
+    >
+      {children}
+    </button>
+  );
+};
+
+/** The first picture of each shot, as wide as the shot is long. */
+const Stills = ({ of }: { of: Scene }): ReactElement => (
+  <div {...stylex.props(styles.shots)}>
+    {of.shots.map((shot) => (
+      <div key={shot.id} {...stylex.props(styles.shot(shot.end - shot.start))}>
+        <img
+          src={of.thumbs.at(of.keys.findIndex((key) => key.shot === shot.id))}
+          alt=""
+          loading="lazy"
+          {...stylex.props(styles.still)}
+        />
+      </div>
+    ))}
+  </div>
+);
+
 export const BriefRail = (): ReactElement => {
-  const { desk } = useStudio();
-  const place = pictureOf(desk, "place");
+  const { movie, open } = useStudio();
+  const shots = movie.scenes.flatMap((scene) => scene.shots);
+  const paint = movie.frames.filter(({ key }) => key.paint).length;
+  const billed = movie.cast.filter((person) => person.billed).length;
+  const spoken = movie.cast.reduce((sum, { speaks }) => sum + speaks, 0);
+  const facts = [
+    ["Duration", "clock", short(movie.seconds)],
+    ["Scenes", "scene", String(movie.scenes.length)],
+    ["Shots", "camera", `${shots.length}, ${lasting(total(shots) / Math.max(1, shots.length))} on average`],
+    ["Key frames", "diamond", `${movie.frames.length}, ${paint} for the model`],
+    ["Cast", "person", `${billed}, and ${movie.cast.length - billed} extras`],
+    ["Props", "prop", `${movie.props.length}, ${movie.dressing.length} on the set`],
+    ["Speaking", "line", spoken > 0 ? lasting(spoken) : "Nobody speaks"],
+  ] as const;
   return (
     <>
-      <Card.Root title="Properties">
-        <SceneFacts />
+      <Card.Root title="The movie">
+        <Properties.Root>
+          {facts.map(([name, icon, value]) => (
+            <Properties.Item key={name} name={name}>
+              <Chip
+                look="bare"
+                icon={icon}
+                onClick={
+                  name === "Shots" || name === "Scenes"
+                    ? () => {
+                        open({ kind: "board" });
+                      }
+                    : undefined
+                }
+              >
+                {value}
+              </Chip>
+            </Properties.Item>
+          ))}
+        </Properties.Root>
       </Card.Root>
-      <CastCard title="Cast" of={desk.people.map(({ id }) => id)} />
-      <TakesCard />
-      {place === undefined ? undefined : (
-        <Card.Root title="The place">
+      {movie.look === "" ? undefined : (
+        <Card.Root title="Look of every scene">
           <Card.Body>
-            <img src={place} alt="The place" {...stylex.props(styles.place)} />
+            <Text>{movie.look}</Text>
           </Card.Body>
         </Card.Root>
       )}
     </>
-  );
-};
-
-const Copy = ({ text }: { text: string }): ReactElement => {
-  const [done, finish] = useState(false);
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(text);
-      finish(true);
-      setTimeout(finish, 1500, false);
-    } catch {
-      // A page inside another page may not have the right to copy. The words can still be selected.
-    }
-  };
-  return (
-    <Button
-      small
-      icon={done ? "check" : "copy"}
-      onClick={() => {
-        void copy();
-      }}
-    >
-      {done ? "Copied" : "Copy"}
-    </Button>
   );
 };

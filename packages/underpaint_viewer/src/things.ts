@@ -31,6 +31,7 @@ export class Thing {
   readonly #light: PointLight | undefined;
   /** The size that the tube of a ring was made for. */
   #made = "";
+  readonly #colours: readonly [own: Color, grey: Color];
   /** Whether it is too small to be seen in this frame. */
   gone = false;
   /** Whether the film crew took it away for this shot. */
@@ -43,6 +44,8 @@ export class Thing {
       roughness: 0.9,
       side: DoubleSide,
     });
+    const { r, g, b } = material.color;
+    this.#colours = [material.color.clone(), new Color().setScalar(0.2126 * r + 0.7152 * g + 0.0722 * b)];
     this.mesh = new Mesh(shape, material);
     this.mesh.matrixAutoUpdate = false;
     this.mesh.castShadow = true;
@@ -77,6 +80,11 @@ export class Thing {
     if (!this.#light || !this.prop.glow) return;
     this.#light.position.copy(middle);
     this.#light.intensity = FULL * this.prop.glow.reach ** 2 * shine;
+  }
+
+  /** Grey, as in the guide film. */
+  set plain(on: boolean) {
+    this.mesh.material.color.copy(this.#colours[on ? 1 : 0]);
   }
 
   /** What is not seen throws its shadow all the same, so no sun comes in through a wall that was taken away. */

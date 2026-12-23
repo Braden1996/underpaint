@@ -3,32 +3,88 @@ import type { ReactElement, ReactNode } from "react";
 
 import { named } from "../desk.ts";
 import { describe } from "../marks.tsx";
-import { isPicture, useStudio } from "../studio.ts";
+import { sceneOf, shotOf } from "../find.ts";
+import type { Place } from "../places.ts";
+import { isPicture, type Studio, useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
 import { Board } from "./board.tsx";
 import { Brief, BriefRail } from "./brief.tsx";
 import { KeyPage, KeyRail, KeySteps } from "./key.tsx";
-import { PersonPage, PersonRail } from "./person.tsx";
 import { Problems } from "./problems.tsx";
+import { ScenePage, SceneRail } from "./scene.tsx";
 import { ShotPage, ShotRail } from "./shot.tsx";
-import { ShotList } from "./shots.tsx";
+import { SubjectPage, SubjectRail } from "./subject.tsx";
 import { StageRail, StageTools, TakeTools, Viewport } from "./viewport.tsx";
+
+interface Parts {
+  page?: ReactNode;
+  /** The cards at its right. */
+  rail?: ReactNode;
+  /** The line of tools under its name. */
+  tools?: ReactNode;
+}
+
+const partsOf = ({ movie }: Studio, place: Place): Parts => {
+  const scene = "scene" in place ? sceneOf(movie, place.scene) : undefined;
+  switch (place.kind) {
+    case "stage":
+      return { page: <Viewport />, rail: <StageRail />, tools: <StageTools /> };
+    case "take":
+      return { page: <Viewport />, tools: <TakeTools /> };
+    case "board":
+      return { page: <Board /> };
+    case "brief":
+      return { page: <Brief />, rail: <BriefRail /> };
+    case "problems":
+      return { page: <Problems /> };
+    case "scene":
+      return { page: <ScenePage key={place.scene} script={place.scene} />, rail: <SceneRail script={place.scene} /> };
+    case "shot": {
+      const shot = shotOf(scene, place.id);
+      if (!scene || !shot) return {};
+      return {
+        page: <ShotPage key={`${scene.script} ${shot.id}`} scene={scene} shot={shot} />,
+        rail: <ShotRail scene={scene} shot={shot} />,
+      };
+    }
+    case "key":
+      return scene
+        ? { page: <KeyPage scene={scene} at={place.at} />, rail: <KeyRail scene={scene} at={place.at} /> }
+        : {};
+    default: {
+      const all = place.kind === "person" ? movie.cast : [...movie.props, ...movie.dressing];
+      const of = all.find(({ id }) => id === place.id);
+      return of ? { page: <SubjectPage key={of.id} of={of} />, rail: <SubjectRail of={of} /> } : {};
+    }
+  }
+};
+
+/** The way from the movie down to this page. */
+const above = ({ movie }: Studio, place: Place): { name: string; place: Place }[] => {
+  const scene = "scene" in place ? sceneOf(movie, place.scene) : undefined;
+  if (!scene || place.kind === "scene") return [];
+  const way = [{ name: `${scene.number}. ${scene.name}`, place: { kind: "scene", scene: scene.script } as const }];
+  const shot = place.kind === "key" ? scene.keys.at(place.at)?.shot : undefined;
+  return shot === undefined
+    ? way
+    : [...way, { name: named(shot), place: { kind: "shot", scene: scene.script, id: shot } }];
+};
 
 /** The page in front: where it is, what can be done with it, itself, and the cards about it. */
 export const Sheet = (): ReactElement => {
   const studio = useStudio();
-  const { place, desk, rail, show, open } = studio;
+  const { movie, place, rail, show, open } = studio;
   const narrow = useNarrow();
   const { name, icon } = describe(studio, place);
-  const beside = railOf(studio.place);
-  const isInShot = place.kind === "key" ? desk.keys[place.at]?.shot : undefined;
+  const parts = partsOf(studio, place);
+  const scene = place.kind === "key" ? sceneOf(movie, place.scene) : undefined;
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <Page.Bar
         end={
           <>
-            {place.kind === "key" ? <KeySteps at={place.at} /> : undefined}
-            {beside && !narrow ? (
+            {place.kind === "key" && scene ? <KeySteps scene={scene} at={place.at} /> : undefined}
+            {parts.rail && !narrow ? (
               <IconButton
                 icon="rail"
                 label={rail ? "Fold the details away" : "Show the details"}
@@ -44,66 +100,27 @@ export const Sheet = (): ReactElement => {
       >
         <Page.Crumb
           onClick={() => {
-            open({ kind: "brief" });
+            open({ kind: "board" });
           }}
         >
-          {named(desk.scene.id)}
+          {movie.title}
         </Page.Crumb>
-        {isInShot === undefined ? undefined : (
+        {above(studio, place).map((step) => (
           <Page.Crumb
+            key={step.name}
             onClick={() => {
-              open({ kind: "shot", id: isInShot });
+              open(step.place);
             }}
           >
-            {named(isInShot)}
+            {step.name}
           </Page.Crumb>
-        )}
+        ))}
         <Page.Crumb icon={icon}>{name}</Page.Crumb>
       </Page.Bar>
-      {place.kind === "stage" ? <StageTools /> : undefined}
-      {place.kind === "take" ? <TakeTools /> : undefined}
-      <Page.Body flush={isPicture(place)} rail={rail && !narrow ? beside : undefined}>
-        {isPicture(place) ? <Viewport /> : <Reading />}
+      {parts.tools}
+      <Page.Body flush={isPicture(place)} rail={rail && !narrow ? parts.rail : undefined}>
+        {parts.page}
       </Page.Body>
     </div>
   );
-};
-
-const railOf = (place: ReturnType<typeof useStudio>["place"]): ReactNode => {
-  switch (place.kind) {
-    case "stage":
-      return <StageRail />;
-    case "shot":
-      return <ShotRail id={place.id} />;
-    case "key":
-      return <KeyRail at={place.at} />;
-    case "person":
-      return <PersonRail id={place.id} />;
-    case "brief":
-      return <BriefRail />;
-    default:
-      return undefined;
-  }
-};
-
-const Reading = (): ReactElement | undefined => {
-  const { place } = useStudio();
-  switch (place.kind) {
-    case "board":
-      return <Board />;
-    case "shots":
-      return <ShotList />;
-    case "brief":
-      return <Brief />;
-    case "problems":
-      return <Problems />;
-    case "shot":
-      return <ShotPage key={place.id} id={place.id} />;
-    case "key":
-      return <KeyPage at={place.at} />;
-    case "person":
-      return <PersonPage key={place.id} id={place.id} />;
-    default:
-      return undefined;
-  }
 };

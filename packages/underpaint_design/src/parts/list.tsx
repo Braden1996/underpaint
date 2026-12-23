@@ -47,7 +47,16 @@ const styles = stylex.create({
   },
   arrow: { display: "grid", placeItems: "center", width: "16px", color: color.faint },
   icon: { display: "grid", placeItems: "center", width: "16px" },
-  count: { fontWeight: 400, color: color.quiet, fontVariantNumeric: "tabular-nums" },
+  detail: {
+    flex: "1",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontWeight: 400,
+    color: color.quiet,
+    fontVariantNumeric: "tabular-nums",
+  },
+  end: { display: "flex", alignItems: "center", gap: space.s8, flex: "none", paddingRight: space.s8 },
 });
 
 interface Props {
@@ -55,12 +64,15 @@ interface Props {
   icon: ReactNode;
   /** The colour of the state that all of them share. */
   tone?: Progress;
-  count: number;
+  /** More about all of them, in quiet words after the name. */
+  detail?: ReactNode;
+  /** At the right, with buttons of its own. */
+  end?: ReactNode;
   children: ReactNode;
 }
 
 /** Rows that have something in common, under a line that says what. */
-export const Group = ({ title, icon, tone = "waiting", count, children }: Props): ReactElement => {
+export const Group = ({ title, icon, tone = "waiting", detail, end, children }: Props): ReactElement => {
   const [open, fold] = useState(true);
   return (
     <Collapsible.Root open={open} onOpenChange={fold} {...stylex.props(styles.group)}>
@@ -71,8 +83,9 @@ export const Group = ({ title, icon, tone = "waiting", count, children }: Props)
           </span>
           <span {...stylex.props(styles.icon)}>{icon}</span>
           {title}
-          <span {...stylex.props(styles.count)}>{count}</span>
+          <span {...stylex.props(styles.detail)}>{detail}</span>
         </Collapsible.Trigger>
+        <span {...stylex.props(styles.end)}>{end}</span>
       </h2>
       <Collapsible.Panel>{children}</Collapsible.Panel>
     </Collapsible.Root>

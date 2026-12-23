@@ -8,8 +8,9 @@ import { Contents } from "./contents.tsx";
 import { useHotkeys } from "./hotkeys.ts";
 import { describe } from "./marks.tsx";
 import { Sheet } from "./pages/sheet.tsx";
-import { closeTab, frontOf, goAhead, goBack, standing } from "./places.ts";
-import { CAMERA, isPicture, STAGE, useStudio } from "./studio.ts";
+import { sceneAt } from "./find.ts";
+import { closeTab, frontOf, goAhead, goBack, moveTab, standing } from "./places.ts";
+import { CAMERA, isPicture, STAGE, usePresent, useStretch, useStudio } from "./studio.ts";
 import { Timeline, Transport } from "./timeline.tsx";
 import { useNarrow } from "./width.ts";
 
@@ -90,9 +91,23 @@ const Strip = (): ReactElement => {
         }}
       />
       <div {...stylex.props(styles.tabs)}>
-        <Tabs.Root label="Open pages">
+        <Tabs.Root
+          label="Open pages"
+          onMove={(from, to) => {
+            show({ tabs: moveTab(tabs, from, to) });
+          }}
+          end={
+            <IconButton
+              icon="plus"
+              label="Open something in a new tab"
+              onClick={() => {
+                show({ finding: "tab" });
+              }}
+            />
+          }
+        >
           {tabs.list.map((tab) => {
-            const { name, icon } = describe(studio, standing(studio.desk, tab.place));
+            const { name, icon } = describe(studio, standing(studio.movie, tab.place));
             return (
               <Tabs.Tab
                 key={tab.id}
@@ -113,13 +128,6 @@ const Strip = (): ReactElement => {
               </Tabs.Tab>
             );
           })}
-          <IconButton
-            icon="plus"
-            label="Open something in a new tab"
-            onClick={() => {
-              show({ finding: "tab" });
-            }}
-          />
         </Tabs.Root>
       </div>
     </>
@@ -128,7 +136,8 @@ const Strip = (): ReactElement => {
 
 /** A page with the clock under it, and the tracks when they are wanted. */
 const Docked = ({ children }: { children: ReactNode }): ReactElement => {
-  const { place, dock, people } = useStudio();
+  const { place, dock } = useStudio();
+  const people = usePresent(useStretch());
   const open = isPicture(place) ? dock.picture : dock.read;
   if (open) {
     return (
@@ -136,7 +145,7 @@ const Docked = ({ children }: { children: ReactNode }): ReactElement => {
         upright
         parts={[
           { id: "page", least: 160, content: children },
-          { id: "time", size: 158 + Math.min(4, people.length) * 54, least: 120, content: <Timeline /> },
+          { id: "time", size: 190 + Math.min(4, people.length) * 38, least: 120, content: <Timeline /> },
         ]}
       />
     );
@@ -153,15 +162,16 @@ const Docked = ({ children }: { children: ReactNode }): ReactElement => {
 
 /** Notes are the comments of a published page. A click on one brings back its picture and its second. */
 const useNoteLinks = (): void => {
-  const { desk, notes, player, show, seek, open } = useStudio();
+  const { movie, notes, player, show, seek, open } = useStudio();
   useEffect(() => {
     void notes.connect();
   }, [notes]);
   useEffect(() => {
     notes.onReveal = ({ view, time }) => {
-      const take = desk.takes.find(({ name }) => name === view);
+      const scene = sceneAt(movie, time);
+      const take = scene.takes.find(({ name }) => name === view);
       if (view === STAGE || view === CAMERA) show({ through: view === CAMERA });
-      open(take ? { kind: "take", id: take.name } : { kind: "stage" });
+      open(take ? { kind: "take", scene: scene.script, id: take.name } : { kind: "stage" });
       seek(time);
     };
     const place = (): void => {
@@ -173,5 +183,5 @@ const useNoteLinks = (): void => {
       stop();
       removeEventListener("resize", place);
     };
-  }, [desk, notes, player, show, seek, open]);
+  }, [movie, notes, player, show, seek, open]);
 };

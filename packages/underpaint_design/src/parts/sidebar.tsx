@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, type ReactNode, useState } from "react";
 
 import { color, control, corner, media, motion, size, space } from "../tokens.stylex.ts";
+import { Scroll } from "./scroll.tsx";
 import { Arrow } from "./tree.tsx";
 
 const styles = stylex.create({
@@ -15,7 +16,7 @@ const styles = stylex.create({
     height: control.bar,
     paddingInline: space.s12,
   },
-  scroll: { flex: "1", minHeight: 0, overflowY: "auto", paddingInline: space.s12, scrollbarWidth: "none" },
+  lists: { paddingInline: space.s12, paddingBottom: space.s16 },
   foot: {
     display: "flex",
     alignItems: "center",
@@ -43,6 +44,7 @@ const styles = stylex.create({
     outlineOffset: "-2px",
   },
   arrow: { color: color.faint },
+  count: { fontWeight: 450, color: color.faint, fontVariantNumeric: "tabular-nums" },
   panel: {
     overflow: "hidden",
     height: { default: "var(--collapsible-panel-height)", ":is([data-starting-style], [data-ending-style])": 0 },
@@ -63,8 +65,11 @@ export const Head = ({ children }: { children: ReactNode }): ReactElement => (
   <div {...stylex.props(styles.head)}>{children}</div>
 );
 
-export const Scroll = ({ children }: { children: ReactNode }): ReactElement => (
-  <div {...stylex.props(styles.scroll)}>{children}</div>
+/** The lists. What scrolls out at the top fades into the ground. */
+export const Lists = ({ children }: { children: ReactNode }): ReactElement => (
+  <Scroll over="frame">
+    <div {...stylex.props(styles.lists)}>{children}</div>
+  </Scroll>
 );
 
 export const Foot = ({ children }: { children: ReactNode }): ReactElement => (
@@ -76,14 +81,23 @@ export const Links = ({ children }: { children: ReactNode }): ReactElement => (
   <div {...stylex.props(styles.links)}>{children}</div>
 );
 
+interface GroupProps {
+  title: string;
+  count?: number;
+  /** Whether its rows are in sight at first. */
+  open?: boolean;
+  children: ReactNode;
+}
+
 /** Rows under a name that folds them away. */
-export const Group = ({ title, children }: { title: string; children: ReactNode }): ReactElement => {
-  const [open, fold] = useState(true);
+export const Group = ({ title, count, open: first = true, children }: GroupProps): ReactElement => {
+  const [open, fold] = useState(first);
   return (
     <Collapsible.Root open={open} onOpenChange={fold} {...stylex.props(styles.group)}>
       <h2 {...stylex.props(styles.title)}>
         <Collapsible.Trigger {...stylex.props(styles.name)}>
           {title}
+          {count === undefined ? undefined : <span {...stylex.props(styles.count)}>{count}</span>}
           <span {...stylex.props(styles.arrow)}>
             <Arrow open={open} />
           </span>

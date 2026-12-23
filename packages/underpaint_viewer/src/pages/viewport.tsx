@@ -1,16 +1,17 @@
-import { Button, Card, IconButton, Page, Row, Text } from "@underpaint/design";
+import { Button, Card, IconButton, Page, type Segment, Segments, Text } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
-import { named, shotAt } from "../desk.ts";
+import { named } from "../desk.ts";
+import { sceneOf, shotAt } from "../find.ts";
+import type { Scene } from "../movie.ts";
 import { useNotes } from "../notes.ts";
 import { useMoment } from "../player.ts";
 import { Stage } from "../stage.tsx";
-import { seenIn } from "../states.ts";
-import { CAMERA, howOf, STAGE, useStudio } from "../studio.ts";
+import { CAMERA, type Dress, howOf, STAGE, useScene, useStudio } from "../studio.ts";
 import { Take } from "../take.tsx";
-import { CastCard, Deeds, ShotFacts, shotOf, TakesCard } from "./facts.tsx";
+import { Deeds, PeopleCard, PropsCard, ShotFacts, ShotsCard, TakesCard } from "./facts.tsx";
 
 const styles = stylex.create({
   area: {
@@ -36,11 +37,13 @@ const styles = stylex.create({
 
 /** The stage, or a finished take with the stage beside it. */
 export const Viewport = (): ReactElement => {
-  const { place, through, beside, desk } = useStudio();
+  const { place, through, beside, movie } = useStudio();
   const area = useRef<HTMLDivElement>(null);
   const [above, stack] = useState(false);
-  const film = place.kind === "take" ? desk.takes.find(({ name }) => name === place.id) : undefined;
-  const [wide, high] = desk.scene.picture;
+  const now = useScene();
+  const scene = place.kind === "take" ? (sceneOf(movie, place.scene) ?? now) : now;
+  const film = place.kind === "take" ? scene.takes.find(({ name }) => name === place.id) : undefined;
+  const [wide, high] = scene.scene.picture;
   useLayoutEffect(() => {
     const box = area.current;
     if (!box) return undefined;
@@ -59,12 +62,12 @@ export const Viewport = (): ReactElement => {
     <div ref={area} {...stylex.props(styles.area, above && styles.above)}>
       {film && !beside ? undefined : (
         <Pane whole={!through && !film}>
-          <Stage name={through || film ? CAMERA : STAGE} through={through || film !== undefined} />
+          <Stage name={through || film ? CAMERA : STAGE} through={through || film !== undefined} double={!film} />
         </Pane>
       )}
       {film ? (
         <Pane>
-          <Take key={film.file} name={film.name} file={film.file} />
+          <Take key={film.file} scene={scene} name={film.name} file={film.file} />
         </Pane>
       ) : undefined}
     </div>
@@ -94,19 +97,61 @@ const NoteButton = (): ReactElement | undefined => {
   );
 };
 
+const VIEWS: readonly Segment<"orbit" | "camera">[] = [
+  { value: "orbit", name: "Orbit", icon: "stage", tip: "Walk round the stage" },
+  { value: "camera", name: "Camera", icon: "camera", tip: "What the film sees" },
+];
+
+const DRESSES: readonly Segment<Dress>[] = [
+  { value: "detailed", name: "Detailed", icon: "person", tip: "People as they are, in the light of the film" },
+  { value: "blobs", name: "Blobs", icon: "blob", tip: "What the video model is shown: a solid for each person" },
+];
+
 export const StageTools = (): ReactElement => {
-  const { through, show } = useStudio();
-  const from = (camera: boolean) => () => {
-    show({ through: camera });
-  };
+  const { through, dress, second, captions, show } = useStudio();
   return (
-    <Page.Tools end={<NoteButton />}>
-      <Button icon="stage" pressed={!through} onClick={from(false)}>
-        Orbit
-      </Button>
-      <Button icon="camera" pressed={through} onClick={from(true)}>
-        Camera
-      </Button>
+    <Page.Tools
+      end={
+        <>
+          <NoteButton />
+          <IconButton
+            icon="caption"
+            label={captions ? "Hide the spoken lines" : "Show the spoken lines"}
+            pressed={captions}
+            onClick={() => {
+              show({ captions: !captions });
+            }}
+          />
+          <IconButton
+            icon="float"
+            label={second.on ? "Hide the second view" : "Show the second view"}
+            hotkey="V"
+            pressed={second.on}
+            onClick={() => {
+              show({ second: { ...second, on: !second.on } });
+            }}
+          />
+        </>
+      }
+    >
+      <Segments
+        label="View"
+        of={VIEWS}
+        value={through ? "camera" : "orbit"}
+        hotkey="C"
+        onChange={(view) => {
+          show({ through: view === "camera" });
+        }}
+      />
+      <Segments
+        label="How people are drawn"
+        of={DRESSES}
+        value={dress}
+        hotkey="B"
+        onChange={(next) => {
+          show({ dress: next });
+        }}
+      />
     </Page.Tools>
   );
 };
@@ -128,30 +173,33 @@ export const TakeTools = (): ReactElement => {
   );
 };
 
-/** The person that somebody clicked, and the shot that is playing. */
-export const StageRail = (): ReactElement | undefined => {
-  const { desk, player, chosen } = useStudio();
-  const now = useMoment(player, (time) => shotAt(desk, time).id);
-  const shot = shotOf(desk, now);
-  if (!shot) return undefined;
+/** The person that somebody clicked, and the shot that is showing. */
+export const StageRail = (): ReactElement => {
+  const { movie, player, chosen } = useStudio();
+  const scene = useScene();
+  const shot = useMoment(player, (time) => shotAt(scene, time));
   return (
     <>
-      {chosen === undefined ? undefined : <Chosen id={chosen} />}
-      <Card.Root title={named(now)}>
-        <ShotFacts shot={shot} />
+      {chosen === undefined ? undefined : <Chosen id={chosen} scene={scene} />}
+      <Card.Root title={named(shot.id)}>
+        <ShotFacts scene={scene} shot={shot} />
       </Card.Root>
-      <CastCard title="In this shot" of={seenIn(desk, now)} />
-      <TakesCard />
+      <PeopleCard title="In this shot" of={[shot]} />
+      <PropsCard title="Props" shots={[shot]} of={movie.props} />
+      <ShotsCard scene={scene} />
+      <TakesCard scene={scene} />
     </>
   );
 };
 
-const Chosen = ({ id }: { id: string }): ReactElement => {
-  const { desk, show, open } = useStudio();
-  const deeds = desk.shots.flatMap((shot) => shot.deeds.filter(({ who }) => who === named(id)));
+const Chosen = ({ id, scene }: { id: string; scene: Scene }): ReactElement | undefined => {
+  const { movie, show, open } = useStudio();
+  const person = movie.cast.find((one) => one.id === id);
+  if (!person) return undefined;
+  const deeds = scene.shots.flatMap((shot) => shot.deeds.filter(({ who }) => who === person.name));
   return (
     <Card.Root
-      title={named(id)}
+      title={person.name}
       end={
         <IconButton
           icon="close"
@@ -165,21 +213,22 @@ const Chosen = ({ id }: { id: string }): ReactElement => {
       }
     >
       <div {...stylex.props(styles.person)}>
-        <Text look="note">{desk.scene.cast.find((one) => one.id === id)?.look}</Text>
+        <Text look="note">{person.looks.at(0)?.look.words}</Text>
       </div>
       <Card.Rows>
         <Deeds of={deeds} />
-        <Row.Root>
-          <Row.Lead icon="arrow-right" />
-          <Row.Title
-            onClick={(event) => {
-              open({ kind: "person", id }, howOf(event));
-            }}
-          >
-            {`Open ${named(id)}`}
-          </Row.Title>
-        </Row.Root>
       </Card.Rows>
+      <div {...stylex.props(styles.person)}>
+        <Button
+          small
+          icon="arrow-right"
+          onClick={(event) => {
+            open({ kind: "person", id }, howOf(event));
+          }}
+        >
+          {`Open ${person.name}`}
+        </Button>
+      </div>
     </Card.Root>
   );
 };

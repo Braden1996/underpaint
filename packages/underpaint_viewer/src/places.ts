@@ -1,16 +1,18 @@
-import type { Desk } from "./desk.ts";
+import { sceneOf, shotOf } from "./find.ts";
+import type { Movie } from "./movie.ts";
 
 /** Everything on the desk that has a page of its own. A tab shows one of them. */
 export type Place =
   | { kind: "stage" }
   | { kind: "board" }
-  | { kind: "shots" }
   | { kind: "brief" }
   | { kind: "problems" }
-  | { kind: "shot"; id: string }
+  | { kind: "scene"; scene: string }
+  | { kind: "shot"; scene: string; id: string }
+  | { kind: "key"; scene: string; at: number }
+  | { kind: "take"; scene: string; id: string }
   | { kind: "person"; id: string }
-  | { kind: "key"; at: number }
-  | { kind: "take"; id: string };
+  | { kind: "prop"; id: string };
 
 export interface Tab {
   id: number;
@@ -35,6 +37,7 @@ export const FIRST: Tabs = { list: [{ id: 0, place: { kind: "stage" }, back: [],
 /** Two places are the same page. */
 export const isSame = (one: Place, other: Place): boolean =>
   one.kind === other.kind &&
+  ("scene" in one && "scene" in other ? one.scene === other.scene : true) &&
   ("id" in one && "id" in other ? one.id === other.id : true) &&
   ("at" in one && "at" in other ? one.at === other.at : true);
 
@@ -71,6 +74,12 @@ export const closeTab = (tabs: Tabs, id: number): Tabs => {
   return { list, front };
 };
 
+/** Puts a tab at the place of another one. */
+export const moveTab = (tabs: Tabs, from: number, to: number): Tabs => {
+  const tab = tabs.list.at(from);
+  return tab ? { ...tabs, list: tabs.list.toSpliced(from, 1).toSpliced(to, 0, tab) } : tabs;
+};
+
 export const goBack = (tabs: Tabs): Tabs =>
   withFront(tabs, (tab) => {
     const place = tab.back.at(-1);
@@ -83,12 +92,16 @@ export const goAhead = (tabs: Tabs): Tabs =>
     return place ? { ...tab, place, ahead: tab.ahead.slice(0, -1), back: [...tab.back, tab.place] } : tab;
   });
 
-/** The place itself, or the stage when a change to the script took it away. */
-export const standing = (desk: Desk, place: Place): Place => (isThere(desk, place) ? place : { kind: "stage" });
+/** The place itself, or the stage when a change to a script took it away. */
+export const standing = (movie: Movie, place: Place): Place => (isThere(movie, place) ? place : { kind: "stage" });
 
-const isThere = (desk: Desk, place: Place): boolean => {
-  if (place.kind === "key") return desk.keys.at(place.at) !== undefined;
-  if (place.kind === "shot") return desk.shots.some(({ id }) => id === place.id);
-  if (place.kind === "person") return desk.people.some(({ id }) => id === place.id);
-  return place.kind !== "take" || desk.takes.some(({ name }) => name === place.id);
+const isThere = (movie: Movie, place: Place): boolean => {
+  if (place.kind === "person") return movie.cast.some(({ id }) => id === place.id);
+  if (place.kind === "prop") return [...movie.props, ...movie.dressing].some(({ id }) => id === place.id);
+  if (!("scene" in place)) return true;
+  const scene = sceneOf(movie, place.scene);
+  if (place.kind === "shot") return shotOf(scene, place.id) !== undefined;
+  if (place.kind === "key") return scene?.keys.at(place.at) !== undefined;
+  if (place.kind === "take") return scene?.takes.some(({ name }) => name === place.id) ?? false;
+  return scene !== undefined;
 };

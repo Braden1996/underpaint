@@ -4,26 +4,37 @@
 //! and everything is all the time, as plain numbers. So it can never show another scene than the one that was
 //! checked.
 
+mod brief;
 mod chance;
 mod keys;
+mod sight;
 mod track;
 
+pub use brief::{brief, name_of};
 pub use keys::{Key, Kind, keys};
+pub use sight::Sight;
 pub use track::{Frame, RATE, Track, track};
 
+use rayon::prelude::*;
 use serde::Serialize;
 use underpaint_draw::{Air, COLOURS, usual_top};
 use underpaint_motion::Stage;
-use underpaint_pack::deeds;
+use underpaint_pack::{Craft, deeds};
 use underpaint_schema::{Colour, Scene};
+
+use crate::brief::handled;
+use crate::sight::sights;
 
 /// Everything about one scene that does not come from a finished film.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Desk<'a> {
-    pub scene: &'a Scene,
+pub struct Desk {
+    /// Without what people do and how things move, which `deeds` and `tracks` say.
+    pub scene: Scene,
     pub shots: Vec<Shown>,
     pub keys: Vec<Key>,
     pub people: Vec<Person>,
+    /// The props that play a part: somebody uses them or wears them, or they move. The others dress the set.
+    pub handled: Vec<String>,
     pub air: Sky,
 }
 
@@ -34,7 +45,8 @@ pub struct Shown {
     pub start: f32,
     pub end: f32,
     pub deeds: Vec<Told>,
-    pub track: Track,
+    /// Who and what is in the picture, and when.
+    pub sights: Vec<Sight>,
 }
 
 /// What somebody does, in the seconds of the finished film.
@@ -42,6 +54,10 @@ pub struct Shown {
 pub struct Told {
     pub who: String,
     pub does: String,
+    pub craft: Craft,
+    /// The words of a spoken line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
     pub start: f32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end: Option<f32>,
@@ -88,8 +104,14 @@ impl From<Air> for Sky {
     }
 }
 
-/// Everything that a viewer shows.
-pub fn desk(scene: &Scene) -> Desk<'_> {
+/// Where everybody and everything is, shot by shot. It is a hundred times larger than all the rest together.
+pub fn tracks(scene: &Scene) -> Vec<Track> {
+    let stage = Stage::new(scene);
+    scene.shots.par_iter().map(|shot| track(scene, &stage, shot)).collect()
+}
+
+/// Everything that a viewer shows, without the movement.
+pub fn desk(scene: &Scene) -> Desk {
     let stage = Stage::new(scene);
     let mut film = 0.0;
     let mut shots = Vec::new();
@@ -98,14 +120,20 @@ pub fn desk(scene: &Scene) -> Desk<'_> {
         // No earlier and no later than the shot.
         let at = |time: f32| time.clamp(shot.from, last) - shot.from + film;
         let told = deeds(&stage, shot).into_iter();
-        let told =
-            told.map(|deed| Told { who: deed.who, does: deed.does, start: at(deed.start), end: deed.end.map(at) });
+        let told = told.map(|deed| Told {
+            who: deed.who,
+            does: deed.does,
+            craft: deed.craft,
+            line: deed.line,
+            start: at(deed.start),
+            end: deed.end.map(at),
+        });
         shots.push(Shown {
             id: shot.id.clone(),
             start: film,
             end: film + shot.seconds,
             deeds: told.collect(),
-            track: track(scene, &stage, shot),
+            sights: sights(&stage, shot, film),
         });
         film += shot.seconds;
     }
@@ -114,5 +142,9 @@ pub fn desk(scene: &Scene) -> Desk<'_> {
     let people = people
         .map(|(index, person)| Person { id: person.id.clone(), guide: guide(index), top: usual_top(index) })
         .collect();
-    Desk { scene, shots, keys: keys(&stage), people, air: Air::new(&scene.light).into() }
+    let handled = handled(scene).into_iter().map(str::to_owned).collect();
+    let mut still = scene.clone();
+    still.cast.iter_mut().for_each(|person| person.actions.clear());
+    still.props.iter_mut().for_each(|prop| prop.moves.clear());
+    Desk { scene: still, shots, keys: keys(&stage), people, handled, air: Air::new(&scene.light).into() }
 }

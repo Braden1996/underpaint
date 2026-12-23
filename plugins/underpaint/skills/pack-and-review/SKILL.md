@@ -22,9 +22,10 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
    empty `still` of your own scene, so that doors and fire stand where the scene has them.
    For a second angle on the same room, `underpaint plates` draws the empty place from every camera. Have each one painted with the picture of the place as its
    model, and give it to the shot as its `image`.
-5. `underpaint keys <scene>` names the few frames that are worth a painted picture, and what each one settles. Paint those, one file each, and never a grid: models copy a
+5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those, one file each, and never a grid: models copy a
    grid as a collage. Three to six for one clip.
-   Offer the desk: `underpaint open <folder>` prints an address. The person plays the scene, looks round the stage and reads the storyboard. It costs nothing.
+   Offer the desk: `underpaint open <folder>` prints an address. The person plays the movie, a scene or one shot, looks round the stage and reads the storyboard. It costs nothing.
+   `underpaint brief <folder>` is the whole movie in words, for a person or as context for a model. Do not keep a copy: it is worked out from the scripts.
 6. Tell the person the price and the settings, and **wait for a yes**. Ask for at least two takes of a short clip: one take shows what can happen, and
    not what usually does. Draft in the cheapest model that reads a guide film.
 

@@ -23,6 +23,12 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
     color: color.quiet,
   },
+  lines: (lines: number) => ({
+    display: "-webkit-box",
+    overflow: "hidden",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: lines,
+  }),
   cut: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 });
 
@@ -33,9 +39,11 @@ interface Props {
   as?: "p" | "span" | "h1" | "h2" | "h3" | "time";
   /** On one line, with dots where it does not fit. */
   cut?: boolean;
+  /** On at most this many lines, with dots after the last. */
+  lines?: number;
   children: ReactNode;
 }
 
-export const Text = ({ look = "body", as: Tag = "p", cut = false, children }: Props): ReactElement => (
-  <Tag {...stylex.props(styles[look], cut && styles.cut)}>{children}</Tag>
+export const Text = ({ look = "body", as: Tag = "p", cut = false, lines, children }: Props): ReactElement => (
+  <Tag {...stylex.props(styles[look], cut && styles.cut, lines !== undefined && styles.lines(lines))}>{children}</Tag>
 );

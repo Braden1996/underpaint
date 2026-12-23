@@ -33,10 +33,20 @@ pub(crate) fn plan(scene: &Scene, to: &str) -> Result<(), Fault> {
 
 /// One frame as a PNG, by its time in the film.
 pub(crate) fn still(scene: &Scene, seconds: f32) -> Result<Vec<u8>, Fault> {
+    still_of(scene, seconds, usize::from(scene.picture[0]))
+}
+
+/// The same, this many pixels wide. A small one is ready much sooner.
+pub(crate) fn still_of(scene: &Scene, seconds: f32, width: usize) -> Result<Vec<u8>, Fault> {
+    let [wide, high] = scene.picture.map(usize::from);
+    let width = width.clamp(16, wide.max(16));
+    let height = (high * width).div_ceil(wide.max(1));
     let mut left = seconds.max(0.0);
     for shot in &scene.shots {
         if left < shot.seconds {
-            let picture = draw(&Stage::new(scene), shot, shot.from + left, Detail::Fine)?;
+            let (stage, time) = (Stage::new(scene), shot.from + left);
+            let view = camera(&stage, shot, time)?;
+            let picture = frame(scene, &stage.filmed(shot, time), &view, width, height, Detail::Fine);
             return Ok(picture.png()?);
         }
         left -= shot.seconds;
@@ -105,15 +115,13 @@ fn shoot(scene: &Scene, write: &mut Output, done: usize, who: For) -> Result<usi
     Ok(frames.len())
 }
 
-fn draw(stage: &Stage<'_>, shot: &Shot, time: f32, detail: Detail) -> Result<Picture, Fault> {
-    let [width, height] = stage.scene().picture.map(usize::from);
-    Ok(frame(stage.scene(), &stage.filmed(shot, time), &camera(stage, shot, time)?, width, height, detail))
-}
-
 fn film_frame(stage: &Stage<'_>, shot: &Shot, time: f32, who: For) -> Result<Picture, Fault> {
-    let For::Model(guide) = who else { return draw(stage, shot, time, Detail::Quick) };
     let [width, height] = stage.scene().picture.map(usize::from);
-    Ok(clay(&stage.filmed(shot, time), &camera(stage, shot, time)?, width, height, guide))
+    let (moment, view) = (stage.filmed(shot, time), camera(stage, shot, time)?);
+    Ok(match who {
+        For::Eyes => frame(stage.scene(), &moment, &view, width, height, Detail::Quick),
+        For::Model(guide) => clay(&moment, &view, width, height, guide),
+    })
 }
 
 fn camera(stage: &Stage<'_>, shot: &Shot, time: f32) -> Result<View, Fault> {

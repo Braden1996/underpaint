@@ -1,19 +1,35 @@
-import { Avatar, Text } from "@underpaint/design";
+import { Avatar, Floating, IconButton, Ring, Text } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
-import { type PointerEvent, type ReactElement, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { Captions } from "./captions.tsx";
 import { Cover } from "./cover.tsx";
-import { shotAt } from "./desk.ts";
 import { Fit } from "./fit.tsx";
+import { Speaking } from "./marks.tsx";
+import { keyAt, sceneAt, shotAt } from "./find.ts";
 import { useTime } from "./player.ts";
 import { poseAt } from "./pose.ts";
+import { markOf, useTracks } from "./reels.ts";
 import { Set3D } from "./set.ts";
-import { useStudio } from "./studio.ts";
+import { useScene, useStudio } from "./studio.ts";
+import { Theatre } from "./theatre.ts";
 
 const styles = stylex.create({
+  whole: { position: "relative", width: "100%", height: "100%" },
   canvas: { position: "absolute", inset: 0, width: "100%", height: "100%", touchAction: "none", cursor: "grab" },
   still: { cursor: "default" },
+  second: { width: "100%", height: "100%" },
+  /** Until the movement of a scene is here. */
+  wait: {
+    position: "absolute",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    objectFit: "contain",
+    backgroundColor: color.well,
+  },
+  ring: { position: "absolute", right: space.s12, bottom: space.s12, color: color.ink },
   name: {
     position: "absolute",
     top: 0,
@@ -29,123 +45,232 @@ const styles = stylex.create({
     boxShadow: { default: color.shadow, ":is([aria-pressed='true'])": `0 0 0 1.5px ${color.accent}` },
     outlineColor: color.accent,
   },
-  fault: { display: "grid", placeItems: "center", height: "100%" },
+  /** Somebody of the crowd has a face and no name. */
+  small: { paddingRight: "3px", opacity: { default: 0.75, ":hover": 1 } },
+  fault: { display: "grid", placeItems: "center", height: "100%", padding: space.s24 },
 });
 
-type Stand = Set3D["stand"];
+interface Props {
+  /** What the notes on it are called. */
+  name: string;
+  through: boolean;
+  /** Whether the other view may float over it. */
+  double?: boolean;
+  /** Looks at one person or thing, and goes along with it. */
+  about?: string;
+  /** Shows nothing but that. */
+  alone?: boolean;
+}
 
 /** The scene in three dimensions, at the second of the clock. */
-export const Stage = ({ name, through }: { name: string; through: boolean }): ReactElement => {
-  const { desk, player, people, chosen, show, open } = useStudio();
+export const Stage = ({ name, through, double = false, about, alone = false }: Props): ReactElement => {
+  const studio = useStudio();
+  const { movie, player, reels, chosen, dress, second, show } = studio;
   const canvas = useRef<HTMLCanvasElement>(null);
-  const names = useRef<(HTMLButtonElement | null)[]>([]);
+  const small = useRef<HTMLCanvasElement>(null);
+  const names = useRef(new Map<string, HTMLButtonElement>());
+  const theatre = useRef<Theatre>(undefined);
   const set = useRef<Set3D>(undefined);
-  const kept = useRef<{ scene: string; stand: Stand }>(undefined);
   const down = useRef([0, 0]);
   const [fault, fail] = useState(false);
   const time = useTime(player);
+  const scene = useScene();
+  const tracks = useTracks(reels, scene);
+  const mark = markOf(scene);
+  const isDouble = double && second.on;
 
-  useEffect(() => {
+  // Everything below needs it, so it is made before the first of them runs.
+  useLayoutEffect(() => {
     const place = canvas.current;
     const frame = place?.parentElement;
     if (!place || !frame) return undefined;
-    let made: Set3D;
+    let made: Theatre;
     try {
-      made = new Set3D(place, desk);
+      made = new Theatre(place);
     } catch {
       fail(true);
       return undefined;
     }
-    set.current = made;
-    // A change to the script leaves the viewer where they stand.
-    if (kept.current?.scene === desk.scene.id) made.stand = kept.current.stand;
-    made.onDraw = (heads) => {
-      for (const [index, tag] of names.current.entries()) {
-        const head = heads[index];
-        if (!tag) continue;
-        tag.style.visibility = head ? "visible" : "hidden";
-        if (head) {
-          const [x, y] = [head[0] * frame.clientWidth, head[1] * frame.clientHeight];
-          tag.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-        }
-      }
-    };
+    theatre.current = made;
     const sizes = new ResizeObserver(() => {
       made.size(frame.clientWidth, frame.clientHeight);
     });
     sizes.observe(frame);
     return () => {
       sizes.disconnect();
-      kept.current = { scene: desk.scene.id, stand: made.stand };
+      theatre.current = undefined;
       set.current = undefined;
       made.end();
     };
-  }, [desk]);
-  useEffect(() => set.current?.look(through), [through, desk]);
+  }, []);
   useEffect(() => {
-    const shot = shotAt(desk, time);
-    set.current?.pose(poseAt(shot, time), shot, chosen);
-  }, [desk, time, chosen]);
+    // The clock waits for a scene that is still on its way, so that nobody misses its first second.
+    player.waits = (next) => {
+      const coming = sceneAt(movie, next);
+      if (reels.of(coming)) return false;
+      void reels.want(coming);
+      return true;
+    };
+    return () => {
+      player.waits = () => false;
+    };
+  }, [player, movie, reels]);
   useEffect(() => {
-    if (chosen !== undefined) set.current?.goTo(chosen);
-  }, [chosen]);
+    if (!theatre.current || !tracks) return;
+    set.current = new Set3D(scene, tracks);
+    theatre.current.put(set.current);
+    // Another scene object with the same mark says the same.
+  }, [mark, tracks]);
+  useEffect(() => {
+    set.current?.wear(dress);
+    theatre.current?.draw();
+  }, [dress, mark, tracks]);
+  useEffect(() => theatre.current?.look(through), [through, mark, tracks]);
+  useLayoutEffect(() => {
+    theatre.current?.also(isDouble ? (small.current ?? undefined) : undefined);
+  }, [isDouble, second.width, mark, tracks]);
+  useEffect(() => {
+    const { current: made } = theatre;
+    if (!made || !tracks || time < scene.start || time >= scene.end) return;
+    const shot = shotAt(scene, time);
+    const track = tracks.at(scene.shots.indexOf(shot));
+    if (!track) return;
+    set.current?.pose(poseAt(shot, track, time), shot, about === undefined ? chosen : undefined);
+    made.hurries = player.playing;
+    made.moved();
+  }, [scene, tracks, time, chosen, about, player]);
+  useEffect(() => {
+    set.current?.alone(alone ? about : undefined);
+    if (about !== undefined) theatre.current?.goTo(about, true);
+  }, [about, alone, mark, tracks]);
+  useEffect(() => {
+    if (chosen !== undefined && about === undefined && !through) theatre.current?.goTo(chosen);
+  }, [chosen, about, through]);
+  const cast = useMemo(
+    () => scene.people.flatMap(({ id }) => movie.cast.find((person) => person.id === id) ?? []),
+    [scene, movie],
+  );
+  useLayoutEffect(() => {
+    const [made, frame] = [theatre.current, canvas.current?.parentElement];
+    if (!made || !frame) return;
+    made.onDraw = (heads) => {
+      for (const [index, { id }] of cast.entries()) {
+        const [head, tag] = [heads.at(index), names.current.get(id)];
+        if (!tag) continue;
+        tag.style.visibility = head ? "visible" : "hidden";
+        if (!head) continue;
+        const [x, y] = [head[0] * frame.clientWidth, head[1] * frame.clientHeight];
+        tag.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+      }
+    };
+    made.draw();
+  }, [cast, through, about, tracks]);
 
-  const choose = (id: string | undefined): void => {
-    show({ chosen: id });
-  };
   const release = (event: PointerEvent): void => {
     const [x = 0, y = 0] = down.current;
     // A drag turns the view and chooses nobody.
-    if (Math.hypot(event.clientX - x, event.clientY - y) > 5) return;
+    if (about !== undefined || Math.hypot(event.clientX - x, event.clientY - y) > 5) return;
     const box = event.currentTarget.getBoundingClientRect();
     const across = ((event.clientX - box.left) / box.width) * 2 - 1;
-    choose(set.current?.whoAt(across, 1 - ((event.clientY - box.top) / box.height) * 2));
+    show({ chosen: theatre.current?.whoAt(across, 1 - ((event.clientY - box.top) / box.height) * 2) });
   };
 
-  const [wide, high] = desk.scene.picture;
+  const [wide, high] = scene.scene.picture;
   if (fault) {
     return (
       <div {...stylex.props(styles.fault)}>
-        <Text>This browser cannot draw in 3D. The takes and the storyboard still work.</Text>
+        <Text>This browser cannot draw in 3D. The storyboard, the pages and the takes still work.</Text>
       </div>
     );
   }
   return (
-    <Fit shape={through ? wide / high : undefined}>
-      <canvas
-        ref={canvas}
-        aria-label="The stage in three dimensions"
-        onPointerDown={(event) => {
-          down.current = [event.clientX, event.clientY];
-        }}
-        onPointerUp={release}
-        {...stylex.props(styles.canvas, through && styles.still)}
-      />
-      {through
-        ? undefined
-        : people.map((person, index) => (
-            <button
-              key={person.id}
-              ref={(tag) => {
-                names.current[index] = tag;
-              }}
-              type="button"
-              aria-pressed={person.id === chosen}
-              onClick={() => {
-                choose(person.id === chosen ? undefined : person.id);
-              }}
-              onDoubleClick={() => {
-                open({ kind: "person", id: person.id });
-              }}
-              {...stylex.props(styles.name)}
-            >
-              <Avatar {...person} width={18} />
-              <Text as="span" look={person.id === chosen ? "strong" : "body"}>
-                {person.name}
-              </Text>
-            </button>
-          ))}
-      <Cover view={name} />
-    </Fit>
+    <div {...stylex.props(styles.whole)}>
+      <Fit shape={through ? wide / high : undefined}>
+        <canvas
+          ref={canvas}
+          aria-label="The stage in three dimensions"
+          onPointerDown={(event) => {
+            down.current = [event.clientX, event.clientY];
+          }}
+          onPointerUp={release}
+          {...stylex.props(styles.canvas, through && styles.still)}
+        />
+        {through || about !== undefined
+          ? undefined
+          : cast.map((person) => (
+              <button
+                key={person.id}
+                ref={(tag) => {
+                  if (tag) names.current.set(person.id, tag);
+                  else names.current.delete(person.id);
+                }}
+                type="button"
+                aria-label={person.name}
+                aria-pressed={person.id === chosen}
+                onClick={() => {
+                  show({ chosen: person.id === chosen ? undefined : person.id });
+                }}
+                onDoubleClick={() => {
+                  studio.open({ kind: "person", id: person.id });
+                }}
+                {...stylex.props(styles.name, !person.billed && styles.small)}
+              >
+                <Avatar {...person} width={18} />
+                {person.billed ? (
+                  <Text as="span" look={person.id === chosen ? "strong" : "body"}>
+                    {person.name}
+                  </Text>
+                ) : undefined}
+                <Speaking of={person} />
+              </button>
+            ))}
+        {tracks ? undefined : (
+          <>
+            <img src={scene.thumbs.at(keyAt(scene, time))} alt="" {...stylex.props(styles.wait)} />
+            <span {...stylex.props(styles.ring)}>
+              <Ring share={0.3} />
+            </span>
+          </>
+        )}
+        {about === undefined ? <Captions /> : undefined}
+        <Cover view={name} />
+      </Fit>
+      {isDouble ? (
+        <Floating
+          title={through ? "Orbit" : "Camera"}
+          shape={through ? 1.7 : wide / high}
+          seat={second}
+          onSeat={(seat) => {
+            show({ second: { ...second, ...seat } });
+          }}
+          tools={
+            <>
+              <IconButton
+                icon="swap"
+                label="Swap the two views"
+                hotkey="C"
+                small
+                look="floating"
+                onClick={() => {
+                  show({ through: !through });
+                }}
+              />
+              <IconButton
+                icon="close"
+                label="Hide this view"
+                hotkey="V"
+                small
+                look="floating"
+                onClick={() => {
+                  show({ second: { ...second, on: false } });
+                }}
+              />
+            </>
+          }
+        >
+          <canvas ref={small} aria-label="The other view" {...stylex.props(styles.second)} />
+        </Floating>
+      ) : undefined}
+    </div>
   );
 };

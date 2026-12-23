@@ -7,37 +7,43 @@ use std::path::{Path, PathBuf};
 
 use rayon::prelude::*;
 use serde::Serialize;
-use underpaint_desk::{Desk, desk};
+use underpaint_desk::{Desk, desk, tracks};
 use underpaint_draw::Guide;
 use underpaint_lint::{Finding, lint};
 use underpaint_schema::Scene;
 
 use crate::Fault;
-use crate::film::still;
+use crate::film::still_of;
+use crate::movie::Movie;
+
+/// Pixels across a still that is written to a file. A page on the internet has to load all of them.
+const WIDE: usize = 832;
 
 /// What the page reads.
-#[derive(Serialize)]
-pub(crate) struct Sheet<'a> {
+#[derive(Clone, Serialize)]
+pub(crate) struct Sheet {
     /// The name of the file, "the-letter.ts".
     pub script: String,
     #[serde(flatten)]
-    pub desk: Desk<'a>,
+    pub desk: Desk,
     pub findings: Vec<Finding>,
     pub prompt: String,
     /// One picture for each key frame, in the same order.
     pub stills: Vec<String>,
+    /// The same pictures, small, for lists.
+    pub thumbs: Vec<String>,
     pub takes: Vec<Film>,
     /// The pictures that go to the video model.
     pub pictures: Vec<Picture>,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub(crate) struct Film {
     pub name: String,
     pub file: String,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub(crate) struct Picture {
     /// A person, a shot, or `place`.
     pub of: String,
@@ -45,14 +51,14 @@ pub(crate) struct Picture {
 }
 
 /// The scene with nothing beside it yet.
-pub(crate) fn sheet<'a>(scene: &'a Scene, path: &str) -> Sheet<'a> {
-    let script = Path::new(path).file_name().and_then(OsStr::to_str).unwrap_or(path).to_owned();
+pub(crate) fn sheet(scene: &Scene, name: &str) -> Sheet {
     Sheet {
-        script,
+        script: name.to_owned(),
         desk: desk(scene),
         findings: lint(scene),
         prompt: underpaint_pack::prompt(scene, Guide::default()),
         stills: Vec::new(),
+        thumbs: Vec::new(),
         takes: Vec::new(),
         pictures: Vec::new(),
     }
@@ -66,47 +72,58 @@ pub(crate) fn images(scene: &Scene) -> Vec<(String, String)> {
     cast.chain(place).chain(shots).filter_map(|(of, image)| image.map(|image| (of, image))).collect()
 }
 
-/// The scenes that a page can choose from.
-#[derive(Serialize)]
+/// A movie: the scenes that a page shows, in their order.
+#[derive(Clone, Serialize)]
 pub(crate) struct Contents<'a> {
+    pub title: String,
     pub scenes: Vec<String>,
     /// The one that it shows first.
     pub first: &'a str,
 }
 
-/// Every scene that has been written to this folder.
-fn written(page: &Path) -> io::Result<Vec<String>> {
-    let mut scenes = Vec::new();
-    for entry in fs::read_dir(page)? {
-        let entry = entry?;
-        if entry.path().join("desk.json").is_file() {
-            scenes.extend(entry.file_name().into_string());
-        }
+/// Writes the movie at `path`, a folder of scenes or one scene, to the folder `to`: the page can show it without a server.
+///
+/// Each scene gets a folder of its own. `takes` are the finished films of a single scene. Those of a folder of scenes are
+/// found in its `takes`.
+pub(crate) fn write(path: &str, to: &str, takes: &[&str], out: &mut impl io::Write) -> Result<(), Fault> {
+    let movie = Movie::open(Path::new(path))?;
+    if !takes.is_empty() && movie.scenes.len() != 1 {
+        return Err("films can be named for one scene only. For a folder, put them in its takes/".into());
     }
-    scenes.sort();
-    Ok(scenes)
+    let page = Path::new(to);
+    fs::create_dir_all(page)?;
+    let scenes = movie.read()?;
+    for (scene, name) in scenes.iter().zip(&movie.scenes) {
+        let found: Vec<PathBuf> = if takes.is_empty() {
+            movie.shelf.takes(name).iter().map(|take| movie.shelf.root().join(take)).collect()
+        } else {
+            takes.iter().map(PathBuf::from).collect()
+        };
+        put(scene, name, movie.shelf.root(), &page.join(name), &found, out)?;
+    }
+    fs::write(page.join("brief.md"), underpaint_desk::brief(&movie.title, &scenes))?;
+    let first = movie.scenes.first().map_or("", String::as_str);
+    let contents = Contents { title: movie.title.clone(), scenes: movie.scenes.clone(), first };
+    fs::write(page.join("scenes.json"), serde_json::to_vec(&contents)?)?;
+    Ok(())
 }
 
-/// Writes everything about the scene at `path` to its own folder in `to`. `takes` are finished films.
-///
-/// More scenes can go to the same folder, one after the other. The page then shows the last one first.
-pub(crate) fn write(
+/// Everything about one scene.
+fn put(
     scene: &Scene,
-    path: &str,
-    to: &str,
-    takes: &[&str],
+    name: &str,
+    beside: &Path,
+    to: &Path,
+    takes: &[PathBuf],
     out: &mut impl io::Write,
 ) -> Result<(), Fault> {
-    let mut sheet = sheet(scene, path);
-    let page = Path::new(to);
-    let to = &page.join(&sheet.script);
+    let mut sheet = sheet(scene, name);
     fs::create_dir_all(to)?;
     for (index, take) in takes.iter().enumerate() {
         let file = format!("take-{}.mp4", index + 1);
-        copy(Path::new(take), &to.join(&file))?;
+        copy(take, &to.join(&file))?;
         sheet.takes.push(Film { name: format!("Take {}", index + 1), file });
     }
-    let beside = Path::new(path).parent().unwrap_or_else(|| Path::new(""));
     for (of, image) in images(scene) {
         let kind = Path::new(&image).extension().and_then(OsStr::to_str).unwrap_or("png");
         let file = format!("picture-{of}.{kind}");
@@ -115,14 +132,14 @@ pub(crate) fn write(
     }
     // Last, because it takes the longest: a wrong file name is found before it.
     sheet.stills = (1..=sheet.desk.keys.len()).map(|key| format!("key-{key}.png")).collect();
+    sheet.thumbs.clone_from(&sheet.stills);
     let files: Vec<PathBuf> = sheet.stills.iter().map(|file| to.join(file)).collect();
     sheet.desk.keys.par_iter().zip(files).try_for_each(|(key, file)| {
-        fs::write(file, still(scene, key.film)?)?;
+        fs::write(file, still_of(scene, key.film, WIDE)?)?;
         Ok::<(), Fault>(())
     })?;
     fs::write(to.join("desk.json"), serde_json::to_vec(&sheet)?)?;
-    let contents = Contents { scenes: written(page)?, first: &sheet.script };
-    fs::write(page.join("scenes.json"), serde_json::to_vec(&contents)?)?;
+    fs::write(to.join("tracks.json"), serde_json::to_vec(&tracks(scene))?)?;
     let (shots, keys) = (scene.shots.len(), sheet.desk.keys.len());
     writeln!(out, "{}: {shots} shots, {keys} key frames, {} takes", to.display(), takes.len())?;
     Ok(())

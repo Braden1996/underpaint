@@ -3,7 +3,8 @@ import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
-import { clock, filmed } from "../desk.ts";
+import { clock } from "../desk.ts";
+import { filmed } from "../find.ts";
 import { useStudio } from "../studio.ts";
 
 const styles = stylex.create({
@@ -23,43 +24,46 @@ const styles = stylex.create({
   mark: { display: "grid", color: color.fault },
 });
 
-/** What stopped the script, and what the checks found in the scene. */
+/** What stopped a script, and what the checks found in the scenes. */
 export const Problems = (): ReactElement => {
-  const { desk, fault, watch } = useStudio();
+  const { movie, faults, watch } = useStudio();
   return (
     <Page.Column wide>
-      {fault === undefined ? undefined : (
-        <div {...stylex.props(styles.fault)}>
+      {[...faults].map(([script, fault]) => (
+        <div key={script} {...stylex.props(styles.fault)}>
+          <Text look="strong">{script}</Text>
           <Text>{fault}</Text>
         </div>
-      )}
-      {fault === undefined && desk.findings.length === 0 ? (
+      ))}
+      {faults.size === 0 && movie.scenes.every(({ findings }) => findings.length === 0) ? (
         <div {...stylex.props(styles.none)}>
           <Status of="done" />
-          <Text>The script runs, and every check passes</Text>
+          <Text>Every script runs, and every check passes</Text>
         </div>
       ) : undefined}
-      {desk.findings.map((finding) => (
-        <div key={`${finding.rule} ${finding.who} ${finding.at}`} {...stylex.props(styles.one)}>
-          <Row.Root look="list">
-            <span {...stylex.props(styles.mark)}>
-              <Row.Lead icon="fault" />
-            </span>
-            <Row.Title
-              strong
-              onClick={() => {
-                watch(filmed(desk, finding.at));
-              }}
-            >
-              {finding.message}
-            </Row.Title>
-            <Row.End>{clock(filmed(desk, finding.at))}</Row.End>
-          </Row.Root>
-          <div {...stylex.props(styles.fix)}>
-            <Text look="note">{finding.fix}</Text>
+      {movie.scenes.flatMap((scene) =>
+        scene.findings.map((finding) => (
+          <div key={`${scene.script} ${finding.rule} ${finding.who} ${finding.at}`} {...stylex.props(styles.one)}>
+            <Row.Root look="list">
+              <span {...stylex.props(styles.mark)}>
+                <Row.Lead icon="fault" />
+              </span>
+              <Row.Title
+                strong
+                onClick={() => {
+                  watch(filmed(scene, finding.at));
+                }}
+              >
+                {finding.message}
+              </Row.Title>
+              <Row.End>{`${scene.name}, ${clock(filmed(scene, finding.at))}`}</Row.End>
+            </Row.Root>
+            <div {...stylex.props(styles.fix)}>
+              <Text look="note">{finding.fix}</Text>
+            </div>
           </div>
-        </div>
-      ))}
+        )),
+      )}
     </Page.Column>
   );
 };

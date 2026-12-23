@@ -1,19 +1,28 @@
 import type { IconName } from "@underpaint/design";
 
-import type { Kind, Plan } from "./desk.ts";
+import type { Craft, Kind, Plan } from "./desk.ts";
 import type { Place } from "./places.ts";
 
 /** Every kind of thing on the desk has one icon and one name, wherever it stands. */
 export const things: Record<Place["kind"], { icon: IconName; name: string }> = {
   stage: { icon: "stage", name: "Stage" },
   board: { icon: "board", name: "Storyboard" },
-  shots: { icon: "shots", name: "Shots" },
   brief: { icon: "brief", name: "Brief" },
   problems: { icon: "fault", name: "Problems" },
+  scene: { icon: "scene", name: "Scene" },
   shot: { icon: "camera", name: "Shot" },
   person: { icon: "person", name: "Person" },
+  prop: { icon: "prop", name: "Prop" },
   key: { icon: "diamond", name: "Key frame" },
   take: { icon: "take", name: "Take" },
+};
+
+/** What somebody does, in the words of the theatre. */
+export const crafts: Record<Craft, { icon: IconName; name: string; means: string }> = {
+  blocking: { icon: "blocking", name: "Blocking", means: "Where they stand, go and turn" },
+  business: { icon: "contact", name: "Business", means: "What their hands do with things" },
+  performance: { icon: "performance", name: "Performance", means: "Looks and gestures" },
+  dialogue: { icon: "line", name: "Dialogue", means: "What they say" },
 };
 
 /** What makes a frame a key frame. */

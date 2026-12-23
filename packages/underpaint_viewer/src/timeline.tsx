@@ -1,15 +1,17 @@
-import { Avatar, Button, IconButton, Options, Text, Tree } from "@underpaint/design";
-import { color, corner, size, space } from "@underpaint/design/tokens.stylex.ts";
+import { Avatar, Button, IconButton, type IconName, Menu, Options, Text, Tree } from "@underpaint/design";
+import { color, size, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type PointerEvent, type ReactElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { clock, named, seconds, shotAt } from "./desk.ts";
+import { clock, named } from "./desk.ts";
+import { sceneAt, shotAt } from "./find.ts";
 import { names } from "./names.stylex.ts";
 import { useNotes } from "./notes.ts";
-import { type Player, useMoment, usePlaying } from "./player.ts";
-import { isPicture, step, turnDock, useStudio } from "./studio.ts";
+import { Playhead } from "./playhead.tsx";
+import { type Player, type Stretch, useLoop, useMoment, usePlaying } from "./player.ts";
+import { isPicture, type Scope, step, turnDock, usePresent, useStretch, useStudio } from "./studio.ts";
+import { Keys, NoteTrack, PersonTrack, Ruler, Scenes, Shots } from "./tracks.tsx";
 import { useNarrow } from "./width.ts";
-import { Keys, NoteTrack, PersonTrack, Ruler, Shots } from "./tracks.tsx";
 
 const styles = stylex.create({
   timeline: { display: "flex", flexDirection: "column", height: "100%" },
@@ -33,38 +35,20 @@ const styles = stylex.create({
     position: "absolute",
     top: 0,
     bottom: 0,
-    left: names.width,
+    left: `calc(${names.width} + ${space.s6})`,
     right: space.s12,
     pointerEvents: "none",
     zIndex: 4,
   },
-  line: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    width: "1px",
-    marginLeft: "-0.5px",
-    backgroundColor: color.ink,
-  },
-  grip: {
-    position: "absolute",
-    top: "3px",
-    left: "50%",
-    width: "9px",
-    height: "14px",
-    translate: "-50% 0",
-    borderRadius: corner.small,
-    borderBottomLeftRadius: "5px",
-    borderBottomRightRadius: "5px",
-    backgroundColor: color.ink,
-  },
-  ghost: { width: "1px", backgroundColor: color.edge, opacity: 0 },
+  ghost: { position: "absolute", top: 0, bottom: 0, left: 0, width: "1px", backgroundColor: color.edge, opacity: 0 },
+  mark: { display: "flex", alignItems: "center", gap: space.s8, overflow: "hidden" },
 });
 
 /** Who does what, and when. A drag anywhere on it moves the clock. */
 export const Timeline = (): ReactElement => {
-  const { desk, player, people, notes, hidden, show } = useStudio();
+  const { movie, player, notes, hidden, show, scope } = useStudio();
+  const stretch = useStretch();
+  const people = usePresent(stretch);
   useNotes(notes);
   const [zoom, magnify] = useState(1);
   const scroll = useRef<HTMLDivElement>(null);
@@ -72,14 +56,14 @@ export const Timeline = (): ReactElement => {
   const held = useRef<{ x: number; share: number }>(undefined);
   const over = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
-  const total = seconds(desk);
+  const [from, to] = stretch;
 
   const shareAt = (event: PointerEvent): number => {
     const box = over.current?.getBoundingClientRect();
     return box ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) : 0;
   };
   const scrub = (event: PointerEvent): void => {
-    player.seek(shareAt(event) * total);
+    player.seek(from + shareAt(event) * (to - from - 0.002));
   };
   useEffect(() => {
     const box = scroll.current;
@@ -101,7 +85,7 @@ export const Timeline = (): ReactElement => {
     const [box, hold, first] = [scroll.current, held.current, Number.parseFloat(names.width)];
     if (box && hold) box.scrollLeft = first + hold.share * (box.scrollWidth - first) - hold.x;
   }, [zoom]);
-  useFollow(player, scroll, total, zoom);
+  useFollow(player, scroll, stretch, zoom);
 
   return (
     <section aria-label="Timeline" {...stylex.props(styles.timeline)}>
@@ -130,18 +114,21 @@ export const Timeline = (): ReactElement => {
           }}
           {...stylex.props(styles.inside(zoom))}
         >
-          <Ruler total={total} zoom={zoom} />
-          {hidden.has("shots") ? undefined : <Shots />}
-          {hidden.has("keys") ? undefined : <Keys />}
-          {hidden.has("notes") ? undefined : <NoteTrack />}
+          <Ruler of={stretch} zoom={zoom} />
+          {scope === "movie" && movie.scenes.length > 1 && !hidden.has("scenes") ? (
+            <Scenes of={stretch} zoom={zoom} />
+          ) : undefined}
+          {hidden.has("shots") ? undefined : <Shots of={stretch} zoom={zoom} />}
+          {hidden.has("keys") ? undefined : <Keys of={stretch} />}
+          {hidden.has("notes") ? undefined : <NoteTrack of={stretch} />}
           {people
             .filter(({ id }) => !hidden.has(id))
             .map((person) => (
-              <PersonTrack key={person.id} person={person} />
+              <PersonTrack key={person.id} person={person} of={stretch} zoom={zoom} />
             ))}
           <div ref={over} {...stylex.props(styles.over)}>
-            <div ref={ghost} {...stylex.props(styles.line, styles.ghost)} />
-            <Head player={player} total={total} />
+            <div ref={ghost} {...stylex.props(styles.ghost)} />
+            <Playhead from={from} to={to} />
           </div>
         </div>
       </div>
@@ -153,7 +140,7 @@ export const Timeline = (): ReactElement => {
 const useFollow = (
   player: Player,
   scroll: { readonly current: HTMLDivElement | null },
-  total: number,
+  [from, to]: Stretch,
   zoom: number,
 ): void => {
   useEffect(() => {
@@ -162,27 +149,46 @@ const useFollow = (
       const box = scroll.current;
       if (!box) return;
       const first = Number.parseFloat(names.width);
-      const at = first + (player.time / total) * (box.scrollWidth - first);
+      const at = first + ((player.time - from) / (to - from)) * (box.scrollWidth - first);
       const seen = at - box.scrollLeft;
       if (seen < first || seen > box.clientWidth - 24) box.scrollLeft = at - box.clientWidth * 0.3;
     });
-  }, [player, scroll, total, zoom]);
+  }, [player, scroll, from, to, zoom]);
 };
 
-/** The white line. It moves without drawing the timeline again. */
-const Head = ({ player, total }: { player: Player; total: number }): ReactElement => {
-  const line = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const move = (): void => {
-      if (line.current) line.current.style.left = `${(player.time / total) * 100}%`;
-    };
-    move();
-    return player.watch(move);
-  }, [player, total]);
+const SCOPES: Record<Scope, { icon: IconName; name: string; means: string }> = {
+  movie: { icon: "take", name: "Movie", means: "The whole movie" },
+  scene: { icon: "scene", name: "Scene", means: "Only this scene" },
+  shot: { icon: "camera", name: "Shot", means: "Only this shot" },
+};
+
+/** How much of the movie plays, and how much of it the tracks show. */
+const ScopeMenu = (): ReactElement => {
+  const { scope, show } = useStudio();
   return (
-    <div ref={line} {...stylex.props(styles.line)}>
-      <span {...stylex.props(styles.grip)} />
-    </div>
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button icon={SCOPES[scope].icon} detail={SCOPES[scope].name} opens>
+            Play
+          </Button>
+        }
+      />
+      <Menu.Content align="end">
+        <Menu.Choices
+          value={scope}
+          onChange={(next) => {
+            show({ scope: next === "scene" || next === "shot" ? next : "movie" });
+          }}
+        >
+          {(["movie", "scene", "shot"] as const).map((one) => (
+            <Menu.Choice key={one} value={one} icon={SCOPES[one].icon}>
+              {SCOPES[one].means}
+            </Menu.Choice>
+          ))}
+        </Menu.Choices>
+      </Menu.Content>
+    </Menu.Root>
   );
 };
 
@@ -196,19 +202,28 @@ interface TransportProps {
 /** Plays, stops, and goes from key to key. It is there on every page. */
 export const Transport = ({ zoomed = false, fit }: TransportProps): ReactElement => {
   const studio = useStudio();
-  const { desk, player, place, dock } = studio;
+  const { movie, player, place, dock } = studio;
   const narrow = useNarrow();
   const playing = usePlaying(player);
-  const shot = useMoment(player, (time) => shotAt(desk, time).id);
-  const now = useMoment(player, clock);
+  const loop = useLoop(player);
+  const scene = useMoment(player, (time) => sceneAt(movie, time));
+  const shot = useMoment(player, (time) => shotAt(scene, time).id);
+  const [from, to] = useStretch();
+  // A shot that plays alone has a clock of its own.
+  const now = useMoment(player, (time) => clock(Math.max(0, time - from)));
   const isOpen = isPicture(place) ? dock.picture : dock.read;
   return (
     <div {...stylex.props(styles.bar, narrow && styles.tight)}>
       <div {...stylex.props(!narrow && styles.shot)}>
         {narrow ? undefined : (
-          <Text look="strong" cut>
-            {named(shot)}
-          </Text>
+          <div {...stylex.props(styles.mark)}>
+            <Text look="strong" cut>
+              {named(shot)}
+            </Text>
+            <Text look="note" cut>
+              {`${scene.number}. ${scene.name}`}
+            </Text>
+          </div>
         )}
       </div>
       <div {...stylex.props(styles.play)}>
@@ -238,16 +253,26 @@ export const Transport = ({ zoomed = false, fit }: TransportProps): ReactElement
             step(studio, 1);
           }}
         />
+        <IconButton
+          icon="loop"
+          label={loop ? "Stop at the end" : "Play round and round"}
+          hotkey="L"
+          pressed={loop}
+          onClick={() => {
+            player.repeat(!loop);
+          }}
+        />
       </div>
       <div {...stylex.props(styles.end)}>
         <span {...stylex.props(styles.now)}>{now}</span>
         {narrow ? undefined : (
           <Text as="span" look="time">
-            {clock(seconds(desk))}
+            {clock(to - from)}
           </Text>
         )}
-        {zoomed && fit ? <IconButton icon="fit" label="Show the whole film" onClick={fit} /> : undefined}
-        {isOpen ? <TrackOptions /> : undefined}
+        {zoomed && fit ? <IconButton icon="fit" label="Show all of it" onClick={fit} /> : undefined}
+        {narrow ? undefined : <ScopeMenu />}
+        {isOpen && !narrow ? <TrackOptions /> : undefined}
         <IconButton
           icon="dock"
           label={isOpen ? "Put the tracks away" : "Show the tracks"}
@@ -264,7 +289,8 @@ export const Transport = ({ zoomed = false, fit }: TransportProps): ReactElement
 
 /** Which tracks are in sight. The cast can go one by one, or all at once. */
 const TrackOptions = (): ReactElement => {
-  const { people, notes, hidden, show } = useStudio();
+  const { movie, notes, hidden, show, scope } = useStudio();
+  const people = usePresent(useStretch());
   const turn = (ids: readonly string[], on: boolean): void => {
     const next = new Set(hidden);
     for (const id of ids) {
@@ -274,7 +300,8 @@ const TrackOptions = (): ReactElement => {
     show({ hidden: next });
   };
   const cast = people.map(({ id }) => id);
-  const all = ["shots", "keys", ...(notes.list.length > 0 ? ["notes"] : []), ...cast];
+  const isLong = scope === "movie" && movie.scenes.length > 1;
+  const all = [...(isLong ? ["scenes"] : []), "shots", "keys", ...(notes.list.length > 0 ? ["notes"] : []), ...cast];
   const seen = all.filter((id) => !hidden.has(id)).length;
   const one = (id: string): { on: boolean; onChange: (on: boolean) => void } => ({
     on: !hidden.has(id),
@@ -292,7 +319,12 @@ const TrackOptions = (): ReactElement => {
         }
       />
       <Options.Content>
-        <Options.Switch icon="shots" {...one("shots")}>
+        {isLong ? (
+          <Options.Switch icon="scene" {...one("scenes")}>
+            Scenes
+          </Options.Switch>
+        ) : undefined}
+        <Options.Switch icon="camera" {...one("shots")}>
           Shots
         </Options.Switch>
         <Options.Switch icon="diamond" {...one("keys")}>
