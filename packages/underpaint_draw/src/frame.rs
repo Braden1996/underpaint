@@ -41,10 +41,10 @@ pub const fn usual_top(index: usize) -> Colour {
 }
 
 /// Everything that is the same for each pixel of a frame.
-struct Set<'a> {
+pub(crate) struct Set<'a> {
     scene: &'a Scene,
     moment: &'a Moment,
-    mesh: Mesh,
+    pub mesh: Mesh,
     /// The colour and the material of each part of the mesh, and the light that it gives off.
     paints: Vec<(Material, Vec3, Vec3)>,
     ground: Vec3,
@@ -85,21 +85,21 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height: 
 }
 
 /// Bright light rolls off to white, as on film.
-fn develop(light: Vec3) -> Vec3 {
+pub(crate) fn develop(light: Vec3) -> Vec3 {
     let above = light * (light * 2.51 + Vec3::splat(0.03));
     let under = light * (light * 2.43 + Vec3::splat(0.59)) + Vec3::splat(0.14);
     (above / under).clamp(Vec3::ZERO, Vec3::ONE)
 }
 
 /// From light to the byte that a file stores for it.
-fn curve() -> Vec<u8> {
+pub(crate) fn curve() -> Vec<u8> {
     let store =
         |share: f32| if share <= 0.003_130_8 { share * 12.92 } else { 1.055 * libm::powf(share, 1.0 / 2.4) - 0.055 };
     (0..4096).map(|step| byte(store(real(step) / 4095.0))).collect()
 }
 
 impl<'a> Set<'a> {
-    fn new(scene: &'a Scene, moment: &'a Moment, view: &View, width: f32) -> Self {
+    pub(crate) fn new(scene: &'a Scene, moment: &'a Moment, view: &View, width: f32) -> Self {
         let mesh = Mesh::dressed(moment, scene);
         let air = Air::new(&scene.light);
         let paints = mesh.parts.iter().map(|part| look(scene, moment, part.owner, part.skin)).collect();
@@ -123,7 +123,7 @@ impl<'a> Set<'a> {
     }
 
     /// The light that comes to the eye along a ray.
-    fn see(&self, hit: Option<Hit>, ray: Vec3) -> Vec3 {
+    pub(crate) fn see(&self, hit: Option<Hit>, ray: Vec3) -> Vec3 {
         let long = ray.length();
         let way = ray / long;
         let far = hit.map_or(60.0, |hit| hit.far * long);

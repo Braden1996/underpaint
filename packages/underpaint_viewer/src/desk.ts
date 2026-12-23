@@ -156,6 +156,8 @@ export interface Desk {
   thumbs: string[];
   takes: { name: string; file: string }[];
   pictures: { of: string; file: string }[];
+  /** Everybody and everything drawn alone: a small square for beside a name, and the file with all their sides. */
+  portraits: { of: string; face: string; sheet: string }[];
 }
 
 /** "stone-cross" as a reader would write it. */

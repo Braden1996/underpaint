@@ -1,18 +1,16 @@
-import { Card, Chip, Page, Properties, Status, Text, Tile } from "@underpaint/design";
+import { Card, Page, Text, Tile } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
 import { Copy } from "../copy.tsx";
-import { lasting, named, pictureOf, short } from "../desk.ts";
-import { sceneMark } from "../marks.tsx";
+import { pictureOf } from "../desk.ts";
 import { sceneOf } from "../find.ts";
-import type { Scene } from "../movie.ts";
 import { Stage } from "../stage.tsx";
-import { stateOfScene } from "../states.ts";
-import { CAMERA, useStudio } from "../studio.ts";
+import { useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
-import { chip, type Look, PeopleCard, PropsCard, TakesCard } from "./facts.tsx";
+import { SceneFacts, TakesCard } from "./facts.tsx";
+import { SeenCard } from "./seen.tsx";
 import { ShotTile } from "./tiles.tsx";
 
 const styles = stylex.create({
@@ -58,10 +56,10 @@ export const ScenePage = ({ script }: { script: string }): ReactElement | undefi
         </div>
       ) : undefined}
       <div {...stylex.props(styles.live(wide / high))}>
-        <Stage name={CAMERA} through />
+        <Stage through />
       </div>
       <Page.Part title="Shots">
-        <Tile.Grid least={220}>
+        <Tile.Grid least={170}>
           {scene.shots.map((shot) => (
             <ShotTile key={shot.id} scene={scene} shot={shot} />
           ))}
@@ -76,55 +74,6 @@ export const ScenePage = ({ script }: { script: string }): ReactElement | undefi
   );
 };
 
-const SceneFacts = ({ scene, look = "list" }: { scene: Scene; look?: Look }): ReactElement => {
-  const state = stateOfScene(scene);
-  const { light, ground, picture } = scene.scene;
-  return (
-    <Properties.Root look={look}>
-      <Properties.Item name="Duration">
-        <Chip look={chip(look)} icon="clock">
-          <strong>{lasting(scene.end - scene.start)}</strong>
-        </Chip>
-        <Text as="span" look="time">{`from ${short(scene.start)}`}</Text>
-      </Properties.Item>
-      <Properties.Item name="Shots">
-        <Chip look={chip(look)} icon="camera">
-          {`${scene.shots.length} ${scene.shots.length === 1 ? "shot" : "shots"}, ${scene.keys.length} key frames`}
-        </Chip>
-      </Properties.Item>
-      {light?.sky === undefined ? undefined : (
-        <Properties.Item name="Sky">
-          <Chip look={chip(look)} icon="sun">
-            {named(light.sky)}
-          </Chip>
-        </Properties.Item>
-      )}
-      {ground === undefined ? undefined : (
-        <Properties.Item name="Ground">
-          <Chip look={chip(look)} icon="layers">
-            {named(ground.material)}
-          </Chip>
-        </Properties.Item>
-      )}
-      <Properties.Item name="Picture">
-        <Chip look={chip(look)} icon="size">
-          {picture.join(" × ")}
-        </Chip>
-      </Properties.Item>
-      <Properties.Item name="Script">
-        <Chip look={chip(look)} icon={sceneMark(scene.script)}>
-          {scene.script}
-        </Chip>
-      </Properties.Item>
-      <Properties.Item name="Status">
-        <Chip look={chip(look)} icon={<Status of={state.progress} share={state.share} />}>
-          {state.name}
-        </Chip>
-      </Properties.Item>
-    </Properties.Root>
-  );
-};
-
 export const SceneRail = ({ script }: { script: string }): ReactElement | undefined => {
   const { movie } = useStudio();
   const scene = sceneOf(movie, script);
@@ -135,9 +84,7 @@ export const SceneRail = ({ script }: { script: string }): ReactElement | undefi
       <Card.Root title="Properties">
         <SceneFacts scene={scene} />
       </Card.Root>
-      <PeopleCard title="In this scene" of={scene.shots} />
-      <PropsCard title="Props" shots={scene.shots} of={movie.props} />
-      <PropsCard title="Set dressing" shots={scene.shots} of={movie.dressing} />
+      <SeenCard title="In this scene" of={scene.shots} />
       <TakesCard scene={scene} />
       {place === undefined ? undefined : (
         <Card.Root title="The place">

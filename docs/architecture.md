@@ -34,6 +34,9 @@ as an empty folder.
 2. `tokens.stylex.ts` and `light.ts`: what each colour is for, dark and light, and the only sizes, gaps and corners there are.
 3. `parts/`: components. They take no class and no style from outside, so a page cannot bend one.
 
+Whatever stands before words is an **adornment**: an icon, a status, a face, a small picture. The part that it stands in says how large it is, once, with
+`Adornment room`. `Icon`, `Status` and `Avatar` read that size and need none of their own, so a row, a chip or a tab takes any of them.
+
 A component with parts is a family, such as `Row.Root`, `Row.Lead`, `Row.Title` and `Row.End`, or `Tree.Root`, `Tree.Item` and `Tree.Children`. A page puts the
 parts together, and they line up by themselves. So a tree draws its own lines, which end in the middle of whatever row they lead to.
 
@@ -55,12 +58,18 @@ What people do has the name that a film crew uses. The whole of it is the **acti
 | Page        | `places.ts`, `kinds.ts` | One icon and one name in the sidebar, the tabs, the search and the menus. A tab holds a place and its history |
 | Scene, shot | `states.ts`             | A circle that fills: staged, pictures under way, ready to film, filmed, or a problem. Read from what is there |
 | Key frame   | `kinds.ts`, `KeyMark`   | A diamond in ochre: filled when it is worth a picture for a video model, hollow when only a reader needs it   |
-| Person      | `Avatar`, `Speaking`    | A face or a letter in one hue for the whole movie, and small bars that move while the person speaks           |
-| Prop        | `looks.ts`              | The same properties as a person: words, form and colours                                                      |
+| Person      | `Avatar`, `Speaking`    | A face in a circle, in one hue for the whole movie, and small bars that move while the person speaks          |
+| Part played | `badges` in `kinds.ts`  | A badge on the avatar: a star for cast, a group for extras, a box for props, a house for set dressing         |
+| Prop        | `looks.ts`              | A picture in a square, and the same properties as a person: words, form and colours                           |
 | Action      | `crafts` in `kinds.ts`  | An icon for each craft: blocking, business, performance, dialogue                                             |
 | Camera      | `lenses` in `kinds.ts`  | Size, lens, angle, side and who holds it, each with an icon                                                   |
 
-Ochre means a key frame and nothing else. Indigo means finished, chosen or switched on. The rest is grey, so that the pictures have the colour. Icons are
+Every face is drawn by `underpaint_desk::portrait` from the script, with the renderer that draws the film, on a clear ground. So somebody who changes their clothes in a
+script has a new face at once. A finished picture that the script names comes first.
+
+A press on a scene, a shot or a key frame plays it in a window over the desk (`reach` in `studio.ts`), because most people only want to see it. The sidebar opens pages.
+
+Ochre means a key frame, and in a badge the cast. Indigo means finished, chosen or switched on. The rest is grey, so that the pictures have the colour. Icons are
 Iconic's, and ours on the same grid where it has none.
 
 ## One set of facts

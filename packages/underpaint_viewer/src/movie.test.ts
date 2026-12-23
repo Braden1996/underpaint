@@ -56,6 +56,7 @@ const desk = (script: string, look: string): Desk => ({
   thumbs: ["a", "b"],
   takes: [],
   pictures: [],
+  portraits: [{ of: "wren", face: `${script}.png`, sheet: "portraits.json" }],
 });
 
 const movie = movieOf("Two rooms", [
@@ -79,6 +80,12 @@ describe("a movie", () => {
   test("adds up how long somebody is seen and speaks", () => {
     const wren = movie.cast.at(0);
     expect([wren?.seen, wren?.speaks, wren?.looks.length]).toEqual([8, 8, 1]);
+  });
+
+  test("shows everybody as the first scene with that look draws them", () => {
+    const wren = movie.cast.at(0);
+    expect(wren).toMatchObject({ name: "Wren", role: "cast" });
+    expect(wren?.looks.at(0)?.drawn?.face).toBe("01-hall.ts.png");
   });
 
   test("ends a line with its shot", () => {

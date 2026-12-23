@@ -153,7 +153,7 @@ export const BriefRail = (): ReactElement => {
   const { movie, open } = useStudio();
   const shots = movie.scenes.flatMap((scene) => scene.shots);
   const paint = movie.frames.filter(({ key }) => key.paint).length;
-  const billed = movie.cast.filter((person) => person.billed).length;
+  const billed = movie.cast.filter((person) => person.role === "cast").length;
   const spoken = movie.cast.reduce((sum, { speaks }) => sum + speaks, 0);
   const facts = [
     ["Duration", "clock", short(movie.seconds)],

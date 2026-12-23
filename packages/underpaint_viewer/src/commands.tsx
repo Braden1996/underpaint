@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { named } from "./desk.ts";
 import { describe } from "./marks.tsx";
 import type { Place } from "./places.ts";
-import { type Studio, useStudio } from "./studio.ts";
+import { reach, type Studio, useStudio } from "./studio.ts";
 import { wear } from "./theme.ts";
 
 const VIEWS = ["stage", "board", "brief"] as const;
@@ -21,7 +21,10 @@ const itemsOf = (studio: Studio): Found[] => {
         lead: icon,
         trail: trail === undefined ? undefined : <Text look="time">{trail}</Text>,
         run: () => {
-          open(place, finding);
+          // A shot plays at once. Whoever wants its page asks for a tab.
+          if (finding === "here" && (place.kind === "shot" || place.kind === "scene" || place.kind === "key")) {
+            reach(studio, place);
+          } else open(place, finding);
         },
       };
     });

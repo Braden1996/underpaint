@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 
+import { Adornment } from "./adornment.tsx";
 import { color, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -9,6 +10,44 @@ const styles = stylex.create({
     gridTemplateColumns: `repeat(auto-fill, minmax(min(${least}px, 100%), 1fr))`,
     gap: space.s8,
   }),
+  fill: (least: number) => ({
+    display: "grid",
+    gridTemplateColumns: `repeat(auto-fit, minmax(min(${least}px, 100%), 1fr))`,
+    gap: space.s6,
+  }),
+  /** Nothing but the picture, with its words on it. */
+  label: {
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    paddingInline: space.s8,
+    paddingBottom: space.s6,
+    paddingTop: "22px",
+    color: "#fff",
+    fontSize: size.note,
+    lineHeight: leading.note,
+    fontWeight: 500,
+    backgroundImage: "linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.4) 55%, transparent)",
+  },
+  press: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    outline: "none",
+    "::after": {
+      content: "''",
+      position: "absolute",
+      insetInline: 0,
+      bottom: 0,
+      top: "-1000px",
+      borderRadius: corner.row,
+    },
+  },
+  trail: { marginLeft: "auto", flex: "none", opacity: 0.8, fontVariantNumeric: "tabular-nums" },
+  frameBox: { position: "relative", display: "flex", overflow: "hidden" },
   tile: {
     position: "relative",
     display: "flex",
@@ -65,10 +104,15 @@ const styles = stylex.create({
       boxShadow: { default: "none", ":is(button:focus-visible)": `inset 0 0 0 1.5px ${color.accent}` },
     },
   },
-  lead: { display: "grid", placeItems: "center", flex: "none", height: "18px", color: color.quiet },
+  lead: { display: "grid", color: color.quiet },
   name: { display: "-webkit-box", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 },
   foot: { display: "flex", alignItems: "center", gap: space.s6, marginTop: "auto", flexWrap: "wrap" },
 });
+
+/** Tiles in as many columns as fit. They fill the line, also when they are few. */
+export const Fill = ({ least, children }: { least: number; children: ReactNode }): ReactElement => (
+  <div {...stylex.props(styles.fill(least))}>{children}</div>
+);
 
 /** Tiles in as many columns as fit. */
 export const Grid = ({ least = 260, children }: { least?: number; children: ReactNode }): ReactElement => (
@@ -133,11 +177,46 @@ export const Title = ({ icon, onClick, children }: TitleProps): ReactElement => 
     }}
     {...stylex.props(styles.title)}
   >
-    {icon === undefined ? undefined : <span {...stylex.props(styles.lead)}>{icon}</span>}
+    {icon === undefined ? undefined : (
+      <span {...stylex.props(styles.lead)}>
+        <Adornment room={18}>{icon}</Adornment>
+      </span>
+    )}
     <span title={children} {...stylex.props(styles.name)}>
       {children}
     </span>
   </button>
+);
+
+interface LabelProps {
+  /** Before the name: what kind of thing it is. */
+  icon?: ReactNode;
+  /** At the right end. */
+  end?: ReactNode;
+  onClick: (event: MouseEvent) => void;
+  children: string;
+}
+
+/** A picture with its name on it. The whole picture can be pressed. */
+export const Labelled = (props: LabelProps & { picture: ReactNode }): ReactElement => (
+  <div {...stylex.props(styles.frameBox)}>
+    {props.picture}
+    <div {...stylex.props(styles.label)}>
+      {props.icon === undefined ? undefined : <Adornment room={16}>{props.icon}</Adornment>}
+      <button
+        type="button"
+        title={props.children}
+        onClick={props.onClick}
+        onAuxClick={(event) => {
+          if (event.button === 1) props.onClick(event);
+        }}
+        {...stylex.props(styles.press)}
+      >
+        {props.children}
+      </button>
+      <span {...stylex.props(styles.trail)}>{props.end}</span>
+    </div>
+  </div>
 );
 
 /** Its attributes, as chips. */

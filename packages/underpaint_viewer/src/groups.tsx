@@ -1,0 +1,240 @@
+import { Arrow, Avatar, Avatars, Icon, Text } from "@underpaint/design";
+import * as stylex from "@stylexjs/stylex";
+import { type ReactElement, useMemo } from "react";
+
+import { flagsOf } from "./flags.ts";
+import { crafts, roles } from "./kinds.ts";
+import { lay, type Laid } from "./lanes.ts";
+import { Speaking } from "./marks.tsx";
+import { faceOf } from "./faces.ts";
+import { type Character, isPerson, linesOf, type Role, type Subject } from "./movie.ts";
+import { useMoment } from "./player.ts";
+import { howOf, useStudio } from "./studio.ts";
+import { isIn, LANE, shareIn, styles, Track, type TrackProps, wideIn } from "./track.tsx";
+
+/** Seconds across the window from which on single deeds are too thin to read. */
+const LONG = 45;
+/** Faces beside the name of a group. */
+const FACES = 3;
+
+interface GroupProps extends TrackProps {
+  role: Role;
+  all: readonly Subject[];
+  zoom: number;
+}
+
+/**
+ * Everybody of one kind on one line: each stretch has as many stripes as there are people in the picture, in their own
+ * colours, and whoever speaks is bright. Unfolded, everybody has a line of their own under it.
+ */
+export const GroupTrack = ({ role, all, of, zoom }: GroupProps): ReactElement => {
+  const { folded, hidden, show } = useStudio();
+  const isFolded = folded.has(role);
+  const flags = useMemo(() => flagsOf(all, of), [all, of]);
+  return (
+    <>
+      <Track
+        height={30}
+        name={
+          <button
+            type="button"
+            aria-expanded={!isFolded}
+            onClick={() => {
+              const next = new Set(folded);
+              if (isFolded) next.delete(role);
+              else next.add(role);
+              show({ folded: next });
+            }}
+            {...stylex.props(styles.name, styles.group)}
+          >
+            <span {...stylex.props(styles.arrow)}>
+              <Arrow open={!isFolded} />
+            </span>
+            {roles[role].all}
+            <span {...stylex.props(styles.count)}>{all.length}</span>
+            <Present of={all} />
+          </button>
+        }
+      >
+        {flags.map(({ start, end, there }) => (
+          <span
+            key={start}
+            title={there.map(({ name }) => name).join(", ")}
+            {...stylex.props(styles.flag, styles.at(shareIn(of, start)), styles.wide(wideIn(of, end - start)))}
+          >
+            {there.map((one) => (
+              <i key={one.id} {...stylex.props(styles.stripe, isPerson(one) ? styles.hue(one.hue) : styles.plain)} />
+            ))}
+          </span>
+        ))}
+        {all.map((one) => (isPerson(one) && one.speaks > 0 ? <Lines key={one.id} person={one} of={of} /> : undefined))}
+      </Track>
+      {isFolded
+        ? undefined
+        : all
+            .filter(({ id }) => !hidden.has(id))
+            .map((one) =>
+              isPerson(one) ? (
+                <PersonTrack key={one.id} person={one} of={of} zoom={zoom} />
+              ) : (
+                <ThingTrack key={one.id} thing={one} of={of} />
+              ),
+            )}
+    </>
+  );
+};
+
+/** Who of a group is in the picture at this second. */
+const Present = ({ of }: { of: readonly Subject[] }): ReactElement | undefined => {
+  const { player } = useStudio();
+  const ids = useMoment(player, (time) =>
+    of
+      .filter(({ sights }) => sights.some(({ start, end }) => time >= start && time < end))
+      .map(({ id }) => id)
+      .join(" "),
+  );
+  if (ids === "") return undefined;
+  const there = ids.split(" ").flatMap((id) => of.find((one) => one.id === id) ?? []);
+  return (
+    <span {...stylex.props(styles.faces)}>
+      <Avatars of={there.slice(0, FACES).map(faceOf)} width={16} />
+    </span>
+  );
+};
+
+/** When a thing is in the picture. */
+const ThingTrack = ({ thing, of }: TrackProps & { thing: Subject }): ReactElement => (
+  <Track height={26} name={<SubjectName of={thing} />}>
+    {thing.sights
+      .filter(({ start, end }) => isIn(of, start, end))
+      .map(({ start, end }) => (
+        <i
+          key={start}
+          {...stylex.props(
+            styles.sight,
+            styles.mid,
+            styles.at(shareIn(of, start)),
+            styles.exactly(wideIn(of, end - start)),
+            styles.plain,
+          )}
+        />
+      ))}
+  </Track>
+);
+
+const SubjectName = ({ of }: { of: Subject }): ReactElement => {
+  const { chosen: picked, open } = useStudio();
+  const chosen = picked === of.id;
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        open({ kind: isPerson(of) ? "person" : "prop", id: of.id }, howOf(event));
+      }}
+      {...stylex.props(styles.name, styles.within, chosen && styles.chosen)}
+    >
+      <Avatar {...faceOf(of)} width={18} />
+      <Text as="span" look={chosen ? "strong" : "body"} cut>
+        {of.name}
+      </Text>
+      {isPerson(of) ? <Speaking of={of} /> : undefined}
+    </button>
+  );
+};
+
+interface PersonProps extends TrackProps {
+  person: Character;
+  zoom: number;
+}
+
+/** When somebody is in the picture, and what they do. Over a long stretch only what they say. */
+const PersonTrack = ({ person, of, zoom }: PersonProps): ReactElement => {
+  const { movie } = useStudio();
+  const [from, to] = of;
+  const isLong = (to - from) / zoom > LONG;
+  const laid = useMemo(() => {
+    if (isLong) return [];
+    const shots = movie.scenes.flatMap(({ shots: all }) => all).filter(({ start, end }) => start < to && end > from);
+    return lay(
+      shots.flatMap((shot) => shot.deeds.filter(({ who }) => who === person.name)),
+      to,
+    );
+  }, [movie, person.name, from, to, isLong]);
+  const lanes = Math.max(1, ...laid.map(({ lane }) => lane + 1));
+  return (
+    <Track height={lanes * LANE + 10} name={<SubjectName of={person} />}>
+      {person.sights
+        .filter(({ start, end }) => isIn(of, start, end))
+        .map(({ start, end }) => (
+          <i
+            key={start}
+            {...stylex.props(
+              styles.sight,
+              isLong && styles.long,
+              styles.at(shareIn(of, start)),
+              styles.exactly(wideIn(of, end - start)),
+              styles.deed(person.hue),
+            )}
+          />
+        ))}
+      {isLong ? <Lines person={person} of={of} /> : undefined}
+      {laid.map((one) => (
+        <Block key={`${one.deed.start} ${one.deed.does}`} {...one} person={person} of={of} />
+      ))}
+    </Track>
+  );
+};
+
+/** What somebody says, over a long stretch. */
+const Lines = ({ person, of }: TrackProps & { person: Character }): ReactElement => {
+  const { movie, seek } = useStudio();
+  const lines = movie.scenes.flatMap(({ shots }) => shots.flatMap((shot) => linesOf(shot, person.name)));
+  return (
+    <>
+      {lines.map(({ start, end, line }) => (
+        <button
+          key={start}
+          type="button"
+          title={`${person.name}: “${line}”`}
+          onClick={() => {
+            seek(start);
+          }}
+          {...stylex.props(
+            styles.said,
+            styles.at(shareIn(of, start)),
+            styles.exactly(wideIn(of, end - start)),
+            styles.voice(person.hue),
+          )}
+        />
+      ))}
+    </>
+  );
+};
+
+const Block = ({ deed, lane, room, person, of }: Laid & TrackProps & { person: Character }): ReactElement => {
+  const { player, seek } = useStudio();
+  const now = useMoment(player, (time) => time >= deed.start - 0.02 && time < (deed.end ?? deed.start + 0.4));
+  const says = deed.line !== undefined;
+  return (
+    <button
+      type="button"
+      title={`${crafts[deed.craft].name}. ${person.name} ${deed.does}`}
+      onClick={() => {
+        seek(deed.start);
+      }}
+      {...stylex.props(
+        styles.block,
+        styles.at(shareIn(of, deed.start)),
+        styles.wide(wideIn(of, room)),
+        styles.down(lane * LANE + 4),
+        styles.deed(person.hue),
+        deed.end === undefined && styles.moment,
+        says && styles.speech(person.hue),
+        now && styles.lit(person.hue),
+      )}
+    >
+      <Icon name={crafts[deed.craft].icon} size={12} />
+      <span {...stylex.props(styles.does)}>{says ? `“${deed.line}”` : deed.does}</span>
+    </button>
+  );
+};

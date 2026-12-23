@@ -244,20 +244,25 @@ A folder is one movie, and every script in it is a scene, in the order of the fi
 a title and another order. Change a script, and the desk changes with it, at the same second. If a script breaks, the last good scene stays. Films in `takes/`
 play beside the stage on one clock.
 
-- **The sidebar holds the whole movie:** scenes, their shots and key frames, the cast and the props. Each has a page of its own, and <kbd>⌘</kbd> click opens it in a new tab.
-- **The storyboard shows it over time:** one strip as long as the movie, and under it every scene with its shots.
+- **The sidebar holds the whole movie:** scenes, their shots and key frames, the cast and the props. Each has a page of its own, and <kbd>⌘</kbd> click
+  opens it in a new tab. The groups share the height, so all of them stay in sight.
+- **The storyboard shows it over time:** one strip as long as the movie, and under it every scene with its shots, as pictures or as a list. Two
+  fingers on a trackpad make the strip longer and the pictures larger.
+- **A press on a scene or a shot plays it** in a window over the desk, with everything about it underneath: who and what is seen, the action, the key frames and the finished
+  takes. <kbd>J</kbd> and <kbd>K</kbd> go to the next one and the one before.
 - **The stage** shows people as they are or as the blobs that the video model gets (<kbd>B</kbd>). The film camera floats over the free view, or the other way round
   (<kbd>C</kbd> swaps them, <kbd>V</kbd> hides it).
-- **The timeline** shows the movie, one scene or one shot, and plays just that, once or in a loop (<kbd>L</kbd>). It marks who is seen and who speaks. A press on a key frame moves the
+- **The timeline** shows the movie, one scene or one shot, and plays just that, once or in a loop (<kbd>L</kbd>). It marks who is seen and who speaks. The cast,
+  the extras and the props are groups that fold into one line of colours. A press on a key frame moves the
   clock there, and a second press says more about it.
-- **People and props** have the same page: how they look, when they are seen, and a view of them alone.
+- **People and props** have the same page: how they look, when they are seen, and their references. Their faces are drawn from the script, and so is a sheet that shows them from four
+  sides. A finished picture that a script names comes before the drawn face. A small badge tells cast (star), extras (group), props (box) and set dressing (house) apart.
 - **The brief** is the whole movie in words, for a person or a video model. Nobody writes it. `underpaint brief scenes/` works it out from the scripts, so it cannot go stale.
 
 The circle beside a shot fills as the work goes on: staged, pictures under way, ready to film, filmed. A filled diamond is a frame that is worth a picture for the video model,
 and a hollow one only helps a reader. `underpaint keys` prints both, and [Which frames are worth a picture](docs/key-frames.md) says how they are chosen. <kbd>⌘K</kbd> finds anything.
 
-`underpaint desk <scene or folder> <to>` writes the same as files, for a page without a server. Where that page is a Claude artifact, a person can put a note on a
-place in a picture, and the agent gets the second, the place and what was planned there.
+`underpaint desk <scene or folder> <to>` writes the same as files, for a page without a server.
 
 ## What it does
 

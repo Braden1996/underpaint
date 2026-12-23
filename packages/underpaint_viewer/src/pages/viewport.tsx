@@ -6,12 +6,12 @@ import { type ReactElement, type ReactNode, useLayoutEffect, useRef, useState } 
 import { named } from "../desk.ts";
 import { sceneOf, shotAt } from "../find.ts";
 import type { Scene } from "../movie.ts";
-import { useNotes } from "../notes.ts";
 import { useMoment } from "../player.ts";
 import { Stage } from "../stage.tsx";
-import { CAMERA, type Dress, howOf, STAGE, useScene, useStudio } from "../studio.ts";
+import { type Dress, howOf, useScene, useStudio } from "../studio.ts";
 import { Take } from "../take.tsx";
-import { Deeds, PeopleCard, PropsCard, ShotFacts, ShotsCard, TakesCard } from "./facts.tsx";
+import { Deeds, ShotFacts, TakesCard } from "./facts.tsx";
+import { SeenCard, ShotsCard } from "./seen.tsx";
 
 const styles = stylex.create({
   area: {
@@ -62,12 +62,12 @@ export const Viewport = (): ReactElement => {
     <div ref={area} {...stylex.props(styles.area, above && styles.above)}>
       {film && !beside ? undefined : (
         <Pane whole={!through && !film}>
-          <Stage name={through || film ? CAMERA : STAGE} through={through || film !== undefined} double={!film} />
+          <Stage through={through || film !== undefined} double={!film} />
         </Pane>
       )}
       {film ? (
         <Pane>
-          <Take key={film.file} scene={scene} name={film.name} file={film.file} />
+          <Take key={film.file} scene={scene} file={film.file} />
         </Pane>
       ) : undefined}
     </div>
@@ -77,25 +77,6 @@ export const Viewport = (): ReactElement => {
 const Pane = ({ whole = false, children }: { whole?: boolean; children: ReactNode }): ReactElement => (
   <div {...stylex.props(styles.pane, whole && styles.whole)}>{children}</div>
 );
-
-/** Only where the page is published, because a note is a comment on it. */
-const NoteButton = (): ReactElement | undefined => {
-  const { notes } = useStudio();
-  useNotes(notes);
-  if (!notes.ready) return undefined;
-  return (
-    <IconButton
-      icon="note"
-      label="Note on a picture"
-      hotkey="N"
-      look="pill"
-      pressed={notes.placing}
-      onClick={() => {
-        notes.toggle();
-      }}
-    />
-  );
-};
 
 const VIEWS: readonly Segment<"orbit" | "camera">[] = [
   { value: "orbit", name: "Orbit", icon: "stage", tip: "Walk round the stage" },
@@ -113,7 +94,6 @@ export const StageTools = (): ReactElement => {
     <Page.Tools
       end={
         <>
-          <NoteButton />
           <IconButton
             icon="caption"
             label={captions ? "Hide the spoken lines" : "Show the spoken lines"}
@@ -162,7 +142,7 @@ export const TakeTools = (): ReactElement => {
     show({ beside: next });
   };
   return (
-    <Page.Tools end={<NoteButton />}>
+    <Page.Tools>
       <Button icon="compare" pressed={beside} onClick={stand(true)}>
         Beside the stage
       </Button>
@@ -175,7 +155,7 @@ export const TakeTools = (): ReactElement => {
 
 /** The person that somebody clicked, and the shot that is showing. */
 export const StageRail = (): ReactElement => {
-  const { movie, player, chosen } = useStudio();
+  const { player, chosen } = useStudio();
   const scene = useScene();
   const shot = useMoment(player, (time) => shotAt(scene, time));
   return (
@@ -184,8 +164,7 @@ export const StageRail = (): ReactElement => {
       <Card.Root title={named(shot.id)}>
         <ShotFacts scene={scene} shot={shot} />
       </Card.Root>
-      <PeopleCard title="In this shot" of={[shot]} />
-      <PropsCard title="Props" shots={[shot]} of={movie.props} />
+      <SeenCard title="In this shot" of={[shot]} />
       <ShotsCard scene={scene} />
       <TakesCard scene={scene} />
     </>

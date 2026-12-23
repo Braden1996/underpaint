@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useEffect, useRef } from "react";
 
-import { Cover } from "./cover.tsx";
 import { Fit } from "./fit.tsx";
 import { usePlaying, useTime } from "./player.ts";
 import type { Scene } from "./movie.ts";
@@ -13,7 +12,7 @@ const styles = stylex.create({ film: { width: "100%", height: "100%", objectFit:
 const APART = 0.12;
 
 /** A finished film that keeps to the clock of the desk. */
-export const Take = ({ scene, name, file }: { scene: Scene; name: string; file: string }): ReactElement => {
+export const Take = ({ scene, file }: { scene: Scene; file: string }): ReactElement => {
   const { player } = useStudio();
   const video = useRef<HTMLVideoElement>(null);
   // A take begins with its scene.
@@ -32,7 +31,6 @@ export const Take = ({ scene, name, file }: { scene: Scene; name: string; file: 
   return (
     <Fit shape={wide / high}>
       <video ref={video} src={file} muted playsInline preload="auto" {...stylex.props(styles.film)} />
-      <Cover view={name} />
     </Fit>
   );
 };

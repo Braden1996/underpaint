@@ -4,13 +4,32 @@ import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement, ReactNode } from "react";
 
-import { Icon } from "../icons/icon.tsx";
-import type { IconName } from "../icons/shapes.ts";
 import { color, control, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
+import { type Adorned, Adornment } from "./adornment.tsx";
+import { Scroll } from "./scroll.tsx";
 import { surface } from "./surface.ts";
 
 const styles = stylex.create({
-  sheet: { minWidth: "248px", padding: space.s6 },
+  sheet: {
+    display: "flex",
+    flexDirection: "column",
+    width: "300px",
+    maxHeight: "min(460px, var(--available-height))",
+    overflow: "hidden",
+  },
+  inside: { padding: space.s6 },
+  /** Words at the left and a few choices at the right. */
+  line: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+    minHeight: control.item,
+    paddingInline: space.s8,
+    fontSize: size.small,
+    color: color.quiet,
+  },
+  end: { fontSize: size.note, fontWeight: 450, fontVariantNumeric: "tabular-nums", color: color.quiet },
   row: {
     display: "flex",
     alignItems: "center",
@@ -26,8 +45,8 @@ const styles = stylex.create({
     backgroundColor: { default: "transparent", ":hover": color.hover },
     userSelect: "none",
   },
-  lead: { display: "grid", placeItems: "center", flex: "none", width: "16px", color: color.quiet },
-  words: { flex: "1" },
+  lead: { display: "grid", marginLeft: "-2px", color: color.quiet },
+  words: { display: "flex", alignItems: "center", gap: space.s8, flex: "1" },
   off: { color: { default: color.quiet, ":hover": color.ink } },
   switch: {
     position: "relative",
@@ -72,7 +91,7 @@ const styles = stylex.create({
     outlineOffset: "2px",
     outlineColor: color.accent,
   },
-  line: { height: "0.5px", marginBlock: space.s6, marginInline: "-6px", backgroundColor: color.edge },
+  rule: { height: "0.5px", marginBlock: space.s6, marginInline: "-6px", backgroundColor: color.edge },
 });
 
 export const Root = Popover.Root;
@@ -83,7 +102,11 @@ export const Trigger = ({ render }: { render: ReactElement }): ReactElement => <
 export const Content = ({ children }: { children: ReactNode }): ReactElement => (
   <Popover.Portal>
     <Popover.Positioner sideOffset={6} collisionPadding={8} align="end" {...stylex.props(surface.above)}>
-      <Popover.Popup {...stylex.props(surface.popup, styles.sheet)}>{children}</Popover.Popup>
+      <Popover.Popup {...stylex.props(surface.popup, styles.sheet)}>
+        <Scroll over="float">
+          <div {...stylex.props(styles.inside)}>{children}</div>
+        </Scroll>
+      </Popover.Popup>
     </Popover.Positioner>
   </Popover.Portal>
 );
@@ -95,12 +118,21 @@ interface SettingProps {
 }
 
 /** A setting that counts at once. */
-export const Switch = ({ icon, on, onChange, children }: SettingProps & { icon: IconName }): ReactElement => (
+export const Switch = ({
+  icon,
+  end,
+  on,
+  onChange,
+  children,
+}: SettingProps & { icon: Adorned; end?: ReactNode }): ReactElement => (
   <label {...stylex.props(styles.row)}>
     <span {...stylex.props(styles.lead)}>
-      <Icon name={icon} />
+      <Adornment room={20} of={icon} />
     </span>
-    <span {...stylex.props(styles.words)}>{children}</span>
+    <span {...stylex.props(styles.words)}>
+      {children}
+      {end}
+    </span>
     <BaseSwitch.Root checked={on} onCheckedChange={onChange} {...stylex.props(styles.switch)}>
       <BaseSwitch.Thumb {...stylex.props(styles.thumb)} />
     </BaseSwitch.Root>
@@ -108,7 +140,13 @@ export const Switch = ({ icon, on, onChange, children }: SettingProps & { icon: 
 );
 
 /** One of several that may be on together. */
-export const Check = ({ on, onChange, lead, children }: SettingProps & { lead?: ReactNode }): ReactElement => (
+export const Check = ({
+  on,
+  onChange,
+  lead,
+  end,
+  children,
+}: SettingProps & { lead?: ReactNode; end?: ReactNode }): ReactElement => (
   <label {...stylex.props(styles.row, !on && styles.off)}>
     <Checkbox.Root checked={on} onCheckedChange={onChange} {...stylex.props(styles.box)}>
       <Checkbox.Indicator>
@@ -123,9 +161,18 @@ export const Check = ({ on, onChange, lead, children }: SettingProps & { lead?: 
         </svg>
       </Checkbox.Indicator>
     </Checkbox.Root>
-    {lead}
+    {lead === undefined ? undefined : <Adornment room={20}>{lead}</Adornment>}
     <span {...stylex.props(styles.words)}>{children}</span>
+    <span {...stylex.props(styles.end)}>{end}</span>
   </label>
 );
 
-export const Separator = (): ReactElement => <div {...stylex.props(styles.line)} />;
+/** What one of a few choices is about, with the choices beside it. */
+export const Line = ({ name, children }: { name: string; children: ReactNode }): ReactElement => (
+  <div {...stylex.props(styles.line)}>
+    {name}
+    {children}
+  </div>
+);
+
+export const Separator = (): ReactElement => <div {...stylex.props(styles.rule)} />;

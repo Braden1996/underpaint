@@ -35,6 +35,14 @@ export const color = stylex.defineVars({
   fault: madder.m400,
   shadow: `0 0 0 0.5px ${ash.a700}, 0 8px 28px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.3)`,
   lift: "0 0 0 0.5px rgb(255 255 255 / 0.09), 0 1px 1.5px rgb(0 0 0 / 0.35)",
+  /** What each badge on a face says, and the ground behind a thing. */
+  lead: ochre.o400,
+  crowd: "#a3a6b4",
+  thing: "#5fb3ec",
+  place: verdigris.v400,
+  ground: "#3d404b",
+  /** Behind a window that takes the whole desk. */
+  curtain: "rgb(4 4 6 / 0.72)",
   /** Lightness and strength of the colour of a person: words, and the block behind words. */
   personInk: "0.84 0.085",
   personFill: "0.4 0.085",

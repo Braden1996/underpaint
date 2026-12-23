@@ -4,6 +4,7 @@
 //! so a film is drawn on every core at once.
 
 mod clay;
+mod cutout;
 mod dress;
 mod frame;
 mod ink;
@@ -21,6 +22,7 @@ mod soft;
 mod surface;
 
 pub use clay::{COLOURS, Guide, clay};
+pub use cutout::{Crop, Cutout, cutout};
 pub use dress::{Hoop, Piece, skirt, worn};
 pub use frame::{Detail, frame, usual_top};
 pub use mesh::Skin;

@@ -1,12 +1,25 @@
-import { Avatar, Avatars, FileIcon, Icon, Peek, Status, Text, Tip, Voice, Weight } from "@underpaint/design";
+import {
+  Avatar,
+  Avatars,
+  FileIcon,
+  Icon,
+  Peek,
+  Shot as Picture,
+  Status,
+  Text,
+  Tip,
+  Voice,
+  Weight,
+} from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
 import { type Craft, type Key, named, type Shot, short } from "./desk.ts";
-import { crafts, kinds, things } from "./kinds.ts";
-import { sceneAt, sceneOf, shotAt, shotOf } from "./find.ts";
-import { type Character, linesOf, type Scene } from "./movie.ts";
+import { crafts, kinds, roles, things } from "./kinds.ts";
+import { keysOf, sceneAt, sceneOf, shotAt, shotOf } from "./find.ts";
+import { faceOf } from "./faces.ts";
+import { type Character, everything, linesOf, type Scene, type Subject } from "./movie.ts";
 import type { Place } from "./places.ts";
 import { useMoment } from "./player.ts";
 import { type State, stateOf, stateOfScene, weightOf } from "./states.ts";
@@ -22,21 +35,41 @@ const styles = stylex.create({
   number: { fontVariantNumeric: "tabular-nums" },
 });
 
-const StateMark = ({ of: { progress, share, name, means } }: { of: State }): ReactElement => (
+/** The first picture of a piece of film, and how far it is. Nothing is said of what is only staged. */
+const Film = ({ src, of: { progress, share, name } }: { src: string | undefined; of: State }): ReactElement => (
+  <Picture src={src} badge={progress === "waiting" ? undefined : <Status of={progress} share={share} label={name} />} />
+);
+
+const shotFilm = (scene: Scene, shot: Shot): ReactElement => (
+  <Film src={scene.thumbs.at(keysOf(scene, shot.id).at(0) ?? 0)} of={stateOf(scene, shot)} />
+);
+
+const sceneFilm = (scene: Scene): ReactElement => <Film src={scene.thumbs.at(0)} of={stateOfScene(scene)} />;
+
+const Told = ({ of: { name, means }, children }: { of: State; children: ReactElement }): ReactElement => (
   <Tip label={`${name}. ${means}`} side="right">
-    <span {...stylex.props(styles.hold)}>
-      <Status of={progress} share={share} label={name} />
-    </span>
+    <span {...stylex.props(styles.hold)}>{children}</span>
   </Tip>
 );
 
-/** How far a shot is. */
+/** How a shot begins, and how far it is. */
 export const ShotMark = ({ scene, shot }: { scene: Scene; shot: Shot }): ReactElement => (
-  <StateMark of={stateOf(scene, shot)} />
+  <Told of={stateOf(scene, shot)}>{shotFilm(scene, shot)}</Told>
 );
 
-/** How far a scene is. */
-export const SceneMark = ({ scene }: { scene: Scene }): ReactElement => <StateMark of={stateOfScene(scene)} />;
+/** How a scene begins, and how far it is. */
+export const SceneMark = ({ scene }: { scene: Scene }): ReactElement => (
+  <Told of={stateOfScene(scene)}>{sceneFilm(scene)}</Told>
+);
+
+/** The face of somebody or the look of something, with what they are to the movie. */
+export const SubjectMark = ({ of }: { of: Subject }): ReactElement => (
+  <Tip label={`${of.name}. ${roles[of.role].one}`}>
+    <span {...stylex.props(styles.hold)}>
+      <Avatar {...faceOf(of)} />
+    </span>
+  </Tip>
+);
 
 /** The mark of a key frame, as on every editing desk. It is hollow when a video model needs no picture of it. */
 export const KeyMark = ({ of, size = 14 }: { of?: Key; size?: number }): ReactElement => (
@@ -58,7 +91,7 @@ export const KindMark = ({ of, gold = false }: { of: Key; gold?: boolean }): Rea
 export const CraftMark = ({ of }: { of: Craft }): ReactElement => (
   <Tip label={`${crafts[of].name}. ${crafts[of].means}`} side="left">
     <span {...stylex.props(styles.hold, styles.quiet)}>
-      <Icon name={crafts[of].icon} size={15} />
+      <Icon name={crafts[of].icon} />
     </span>
   </Tip>
 );
@@ -92,11 +125,13 @@ export const Speaking = ({ of }: { of: Character }): ReactElement | undefined =>
 /** Some of the cast, on top of each other. */
 export const Faces = ({ of, most = 5 }: { of: readonly string[]; most?: number }): ReactElement | undefined => {
   const { movie } = useStudio();
-  const faces = movie.cast.filter(({ id }) => of.includes(id)).toSorted((a, b) => Number(b.billed) - Number(a.billed));
+  const faces = movie.cast
+    .filter(({ id }) => of.includes(id))
+    .toSorted((a, b) => Number(b.role === "cast") - Number(a.role === "cast"));
   if (faces.length === 0) return undefined;
   return (
     <>
-      <Avatars of={faces.slice(0, most)} />
+      <Avatars of={faces.slice(0, most).map(faceOf)} />
       {faces.length > most ? <Text as="span" look="time">{`+${faces.length - most}`}</Text> : undefined}
     </>
   );
@@ -140,8 +175,6 @@ export interface Described {
   trail?: string;
 }
 
-const marked = ({ progress, share, name }: State): ReactElement => <Status of={progress} share={share} label={name} />;
-
 /** The name and the mark of anything that has a page. Tabs, menus and the search all use it. */
 export const describe = ({ movie }: Pick<Studio, "movie">, place: Place): Described => {
   const own = <Icon name={things[place.kind].icon} />;
@@ -150,14 +183,14 @@ export const describe = ({ movie }: Pick<Studio, "movie">, place: Place): Descri
     case "scene":
       return {
         name: scene ? `${scene.number}. ${scene.name}` : place.scene,
-        icon: scene ? marked(stateOfScene(scene)) : own,
+        icon: scene ? sceneFilm(scene) : own,
         trail: short(scene?.start ?? 0),
       };
     case "shot": {
       const shot = shotOf(scene, place.id);
       return {
         name: named(place.id),
-        icon: scene && shot ? marked(stateOf(scene, shot)) : own,
+        icon: scene && shot ? shotFilm(scene, shot) : own,
         trail: short(shot?.start ?? 0),
       };
     }
@@ -169,12 +202,15 @@ export const describe = ({ movie }: Pick<Studio, "movie">, place: Place): Descri
         trail: short(key?.film ?? 0),
       };
     }
-    case "person": {
-      const person = movie.cast.find(({ id }) => id === place.id);
-      return { name: named(place.id), icon: person ? <Avatar {...person} width={16} /> : own };
+    case "person":
+    case "prop": {
+      const subject = everything(movie).find(({ id }) => id === place.id);
+      return {
+        name: named(place.id),
+        icon: subject ? <Avatar {...faceOf(subject)} /> : own,
+        ...(subject ? { trail: roles[subject.role].one } : {}),
+      };
     }
-    case "prop":
-      return { name: named(place.id), icon: own };
     case "take":
       return { name: place.id, icon: own, ...(scene ? { trail: scene.name } : {}) };
     default:

@@ -1,34 +1,39 @@
 import type { ReactElement } from "react";
 
+import { useIconSize } from "./room.ts";
 import { type IconName, lines, solid } from "./shapes.ts";
 
-/** A picture beside words. What it means has to be in those words, or in the label of its button. */
-export const Icon = ({ name, size = 16 }: { name: IconName; size?: number }): ReactElement => (
-  <svg width={size} height={size} viewBox="2.5 2.5 19 19" aria-hidden="true" style={{ flex: "none" }}>
-    {name in solid ? (
-      <path d={solid[name as keyof typeof solid]} fill="currentColor" />
-    ) : (
-      lines[name as keyof typeof lines].map((shape) => (
-        <path
-          key={shape}
-          d={shape}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))
-    )}
-  </svg>
-);
+/** A picture beside words, as large as the place that it stands in asks for. What it means has to be in those words, or in the label of its button. */
+export const Icon = ({ name, size }: { name: IconName; size?: number }): ReactElement => {
+  const wide = useIconSize(size);
+  return (
+    <svg width={wide} height={wide} viewBox="2.5 2.5 19 19" aria-hidden="true" style={{ flex: "none" }}>
+      {name in solid ? (
+        <path d={solid[name as keyof typeof solid]} fill="currentColor" />
+      ) : (
+        lines[name as keyof typeof lines].map((shape) => (
+          <path
+            key={shape}
+            d={shape}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))
+      )}
+    </svg>
+  );
+};
 
 /** What a scene is written in. */
 export const FileIcon = ({ name }: { name: string }): ReactElement => {
   const script = /\.m?[jt]s$/u.test(name);
+  const wide = useIconSize();
   const [ink, mark] = script ? ["#6aa5e8", "TS"] : ["#d9b25f", "{ }"];
   return (
-    <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" style={{ flex: "none" }}>
+    <svg width={wide} height={wide} viewBox="0 0 16 16" aria-hidden="true" style={{ flex: "none" }}>
       <rect
         x="1.6"
         y="1.6"

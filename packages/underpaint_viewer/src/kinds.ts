@@ -1,6 +1,7 @@
-import type { IconName } from "@underpaint/design";
+import type { Badge, IconName } from "@underpaint/design";
 
 import type { Craft, Kind, Plan } from "./desk.ts";
+import type { Role } from "./movie.ts";
 import type { Place } from "./places.ts";
 
 /** Every kind of thing on the desk has one icon and one name, wherever it stands. */
@@ -15,6 +16,22 @@ export const things: Record<Place["kind"], { icon: IconName; name: string }> = {
   prop: { icon: "prop", name: "Prop" },
   key: { icon: "diamond", name: "Key frame" },
   take: { icon: "take", name: "Take" },
+};
+
+/** The mark at the corner of every avatar. */
+export const badges: Record<Role, Badge> = {
+  cast: { icon: "star", tone: "lead" },
+  extra: { icon: "group", tone: "crowd" },
+  prop: { icon: "box", tone: "thing" },
+  dressing: { icon: "house", tone: "place" },
+};
+
+/** What each of them is called: one of them, and all of them. */
+export const roles: Record<Role, { one: string; all: string }> = {
+  cast: { one: "Cast", all: "Cast" },
+  extra: { one: "Extra", all: "Extras" },
+  prop: { one: "Prop", all: "Props" },
+  dressing: { one: "Set dressing", all: "Set dressing" },
 };
 
 /** What somebody does, in the words of the theatre. */

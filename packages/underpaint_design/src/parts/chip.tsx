@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement, ReactNode } from "react";
 
-import { Icon } from "../icons/icon.tsx";
-import type { IconName } from "../icons/shapes.ts";
 import { color, control, corner, leading, motion, size, space } from "../tokens.stylex.ts";
+import { type Adorned, Adornment } from "./adornment.tsx";
 
 const styles = stylex.create({
   chip: {
@@ -34,12 +33,12 @@ const styles = stylex.create({
   },
   pressFill: { backgroundColor: { default: color.fill, ":hover": color.fillOver } },
   none: { color: color.quiet },
-  icon: { display: "grid", placeItems: "center", color: color.quiet },
+  icon: { display: "grid", color: color.quiet, marginLeft: "-2px" },
   words: { overflow: "hidden", textOverflow: "ellipsis" },
 });
 
 interface Props {
-  icon?: IconName | ReactElement;
+  icon?: Adorned | undefined;
   look?: "fill" | "outline" | "bare";
   /** For a value that nobody gave. */
   none?: boolean;
@@ -52,7 +51,9 @@ export const Chip = ({ icon, look = "fill", none = false, onClick, children }: P
   const inside = (
     <>
       {icon === undefined ? undefined : (
-        <span {...stylex.props(styles.icon)}>{typeof icon === "string" ? <Icon name={icon} size={15} /> : icon}</span>
+        <span {...stylex.props(styles.icon)}>
+          <Adornment room={18} of={icon} />
+        </span>
       )}
       {children === undefined ? undefined : <span {...stylex.props(styles.words)}>{children}</span>}
     </>

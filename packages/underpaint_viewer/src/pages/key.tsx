@@ -1,13 +1,13 @@
-import { Card, IconButton, Page, Text } from "@underpaint/design";
+import { Card, Page, Text } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
 import { shotOf } from "../find.ts";
 import type { Scene } from "../movie.ts";
-import { step, useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
-import { Deeds, KeyFacts, PeopleCard, ShotsCard } from "./facts.tsx";
+import { Deeds, KeyFacts } from "./facts.tsx";
+import { SeenCard, ShotsCard } from "./seen.tsx";
 
 const styles = stylex.create({
   still: {
@@ -19,7 +19,6 @@ const styles = stylex.create({
   },
   words: { display: "flex", flexDirection: "column", gap: space.s8 },
   facts: { paddingTop: space.s16 },
-  count: { paddingRight: space.s4 },
 });
 
 interface Props {
@@ -71,35 +70,8 @@ export const KeyRail = ({ scene, at }: Props): ReactElement => {
       <Card.Root title="Properties">
         <KeyFacts scene={scene} at={at} />
       </Card.Root>
-      {shot ? <PeopleCard title="In this shot" of={[shot]} /> : undefined}
+      {shot ? <SeenCard title="In this shot" of={[shot]} /> : undefined}
       <ShotsCard scene={scene} />
-    </>
-  );
-};
-
-/** Which of them this is, and the ways to the next and the one before. */
-export const KeySteps = ({ scene, at }: Props): ReactElement => {
-  const studio = useStudio();
-  const { frames } = studio.movie;
-  const here = frames.findIndex((frame) => frame.scene === scene && frame.at === at);
-  const turn = (way: 1 | -1) => () => {
-    step(studio, way);
-  };
-  return (
-    <>
-      <span {...stylex.props(styles.count)}>
-        <Text as="span" look="note">
-          {`${here + 1} / ${frames.length}`}
-        </Text>
-      </span>
-      <IconButton
-        icon="down"
-        label="Next key frame"
-        hotkey="↓"
-        disabled={here === frames.length - 1}
-        onClick={turn(1)}
-      />
-      <IconButton icon="up" label="Key frame before" hotkey="↑" disabled={here === 0} onClick={turn(-1)} />
     </>
   );
 };

@@ -95,6 +95,27 @@ export const goAhead = (tabs: Tabs): Tabs =>
 /** The place itself, or the stage when a change to a script took it away. */
 export const standing = (movie: Movie, place: Place): Place => (isThere(movie, place) ? place : { kind: "stage" });
 
+/** Every place of the same kind, in the order of the movie: from one shot the next is one step away. */
+export const alike = (movie: Movie, place: Place): Place[] => {
+  switch (place.kind) {
+    case "scene":
+      return movie.scenes.map(({ script }) => ({ kind: "scene", scene: script }));
+    case "shot":
+      return movie.scenes.flatMap(({ script, shots }) => shots.map(({ id }) => ({ kind: "shot", scene: script, id })));
+    case "key":
+      return movie.frames.map(({ scene, at }) => ({ kind: "key", scene: scene.script, at }));
+    default:
+      return [];
+  }
+};
+
+/** The one after this place, or before it, of the same kind. */
+export const beside = (movie: Movie, place: Place, way: 1 | -1): Place | undefined => {
+  const all = alike(movie, place);
+  const at = all.findIndex((one) => isSame(one, place));
+  return at < 0 ? undefined : all.at(at + way === -1 ? all.length : at + way);
+};
+
 const isThere = (movie: Movie, place: Place): boolean => {
   if (place.kind === "person") return movie.cast.some(({ id }) => id === place.id);
   if (place.kind === "prop") return [...movie.props, ...movie.dressing].some(({ id }) => id === place.id);
