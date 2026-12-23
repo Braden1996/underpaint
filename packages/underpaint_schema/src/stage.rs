@@ -72,11 +72,31 @@ pub struct Performer {
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Action {
     /// Go to a place in a straight line.
-    Walk { to: Ground, pace: Pace, start: f32, end: f32 },
+    Walk {
+        to: Ground,
+        pace: Pace,
+        start: f32,
+        end: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
+    },
     /// Turn the head, and then the body, to a person or a prop.
-    Look { at: String, start: f32 },
+    Look {
+        at: String,
+        start: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
+    },
     /// Face a bearing, while standing.
-    Turn { to: f32, start: f32 },
+    Turn {
+        to: f32,
+        start: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
+    },
     /// Keep a prop in one hand. A prop that lies somewhere is picked up at `start`, and falls at `end`.
     Hold {
         prop: String,
@@ -85,6 +105,9 @@ pub enum Action {
         grip: Grip,
         start: f32,
         end: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
     },
     /// Put a hand on somebody or something. The hand is there from `start` to `end`.
     Reach {
@@ -94,6 +117,9 @@ pub enum Action {
         hand: Hand,
         start: f32,
         end: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
     },
     /// Hand over a prop that this person holds. Both hands are on it at `start`.
     Give {
@@ -103,6 +129,9 @@ pub enum Action {
         #[serde(default)]
         hand: Hand,
         start: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
     },
     /// Hit somebody or something, with the hand or with what it holds. It lands at `start`.
     Strike {
@@ -111,6 +140,9 @@ pub enum Action {
         spot: Spot,
         hand: Hand,
         start: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
     },
     /// Swing a door or a lid round its side edge. The hand is on it at `start`.
     Open {
@@ -122,6 +154,9 @@ pub enum Action {
         degrees: f32,
         start: f32,
         end: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
     },
     /// Take a pose at `start`, and leave it at `end`.
     Pose {
@@ -131,9 +166,58 @@ pub enum Action {
         on: Option<String>,
         start: f32,
         end: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
     },
     /// Speak a line.
-    Say { line: String, start: f32, end: f32 },
+    Say {
+        line: String,
+        start: f32,
+        end: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
+    },
+    /// Act: what an actor does that the grey stage does not show, as a sentence without the name. "wipes both
+    /// palms on the apron". Only the video model and the review read it.
+    Act { does: String, start: f32, end: f32 },
+}
+
+impl Action {
+    /// The second at which it starts, and the one at which it ends. A thing that is done at once has one of them.
+    pub const fn time(&self) -> (f32, f32) {
+        match self {
+            Self::Walk { start, end, .. }
+            | Self::Hold { start, end, .. }
+            | Self::Reach { start, end, .. }
+            | Self::Open { start, end, .. }
+            | Self::Pose { start, end, .. }
+            | Self::Say { start, end, .. }
+            | Self::Act { start, end, .. } => (*start, *end),
+            Self::Look { start, .. }
+            | Self::Turn { start, .. }
+            | Self::Give { start, .. }
+            | Self::Strike { start, .. } => (*start, *start),
+        }
+    }
+
+    /// What the actor is told about it.
+    pub fn told(&self) -> Option<&str> {
+        match self {
+            Self::Act { does, .. } => Some(does),
+            Self::Walk { how, .. }
+            | Self::Look { how, .. }
+            | Self::Turn { how, .. }
+            | Self::Hold { how, .. }
+            | Self::Reach { how, .. }
+            | Self::Give { how, .. }
+            | Self::Strike { how, .. }
+            | Self::Open { how, .. }
+            | Self::Pose { how, .. }
+            | Self::Say { how, .. } => how.as_deref(),
+        }
+    }
 }
 
 /// How a hand keeps a prop.

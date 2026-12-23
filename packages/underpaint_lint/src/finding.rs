@@ -34,12 +34,24 @@ pub enum Rule {
     HiddenSubject,
     /// The subject is outside the edges of the picture.
     OutOfPicture,
+    /// The top of the picture goes through somebody who stands beside the subject.
+    HeadCutOff,
     /// Two shots of one conversation film it from opposite sides, so people swap places.
     CrossesLine,
     /// Two shots in a row look almost the same, so the cut looks like a mistake.
     JumpCut,
     /// The story's clock moves between two shots.
     TimeJump,
+    /// Somebody is told a feeling, and nothing that a camera can film.
+    OnlyAFeeling,
+    /// A word that a video model takes at its word.
+    LiteralWord,
+    /// A shot is about somebody who is not told how to act.
+    NoActing,
+    /// Somebody does more in a shot than fits in it.
+    CrowdedShot,
+    /// A line or an act goes on after the last shot that could show it.
+    NeverFilmed,
     /// Something that the scene says must be true is not.
     Unmet,
 }
@@ -62,9 +74,15 @@ impl Rule {
             Self::CameraBlocked => "camera-blocked",
             Self::HiddenSubject => "hidden-subject",
             Self::OutOfPicture => "out-of-picture",
+            Self::HeadCutOff => "head-cut-off",
             Self::CrossesLine => "crosses-line",
             Self::JumpCut => "jump-cut",
             Self::TimeJump => "time-jump",
+            Self::OnlyAFeeling => "only-a-feeling",
+            Self::LiteralWord => "literal-word",
+            Self::NoActing => "no-acting",
+            Self::CrowdedShot => "crowded-shot",
+            Self::NeverFilmed => "never-filmed",
             Self::Unmet => "unmet",
         }
     }

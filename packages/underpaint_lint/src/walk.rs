@@ -32,7 +32,7 @@ fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
     let mut found = Vec::new();
     let mut from = person.at;
     for action in &person.actions {
-        let Action::Walk { to, pace, start, end } = action else { continue };
+        let Action::Walk { to, pace, start, end, .. } = action else { continue };
         found.extend(paced(person, from, *to, *pace, (*start, *end)));
         found.extend(forced(stage, person, (*start, *end)));
         // A door that was opened in time is not in the way.

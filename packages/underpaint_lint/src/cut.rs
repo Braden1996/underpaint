@@ -1,6 +1,8 @@
 //! Two shots in a row cut together.
 
-use underpaint_schema::{Scene, Shot, Side};
+use underpaint_facts::seen;
+use underpaint_motion::Stage;
+use underpaint_schema::{Shot, Side};
 
 use crate::{Finding, Rule, Severity};
 
@@ -8,11 +10,20 @@ use crate::{Finding, Rule, Severity};
 const LENS_CHANGE: f32 = 1.3;
 /// Seconds that the story's clock may be out between two shots: about one frame.
 const FRAME: f32 = 0.05;
+/// How far apart two people are in the picture, from -1 to 1, before a viewer says who is on the left.
+const APART: f32 = 0.05;
 
-pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
+pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
+    let scene = stage.scene();
     let pairs = scene.shots.iter().zip(scene.shots.iter().skip(1));
     pairs
-        .flat_map(|(before, after)| [crosses(before, after), repeats(before, after), jumps(before, after)])
+        .flat_map(|(before, after)| {
+            [
+                crosses(before, after).or_else(|| swaps(stage, before, after)),
+                repeats(before, after),
+                jumps(before, after),
+            ]
+        })
         .flatten()
         .collect()
 }
@@ -39,6 +50,31 @@ fn crosses(before: &Shot, after: &Shot) -> Option<Finding> {
         let message = format!("the cut from \"{}\" crosses the line, so the two people swap places", before.id);
         finding(Rule::CrossesLine, after, message, "put the camera on the subject's other side".to_owned())
     })?
+}
+
+/// The same fault, measured: two people who are in both pictures at the cut, and change sides.
+fn swaps(stage: &Stage<'_>, before: &Shot, after: &Shot) -> Option<Finding> {
+    let end = before.from + before.seconds;
+    if (after.from - end).abs() > FRAME {
+        return None;
+    }
+    let (last, first) = (seen(stage, before, end - FRAME), seen(stage, after, after.from));
+    let place = |name: &str| first.iter().find(|one| one.person && one.name == name).map(|one| one.across);
+    let people: Vec<_> = last.iter().filter(|one| one.person).collect();
+    let pairs = people
+        .iter()
+        .enumerate()
+        .flat_map(|(index, left)| people.iter().skip(index + 1).map(move |right| (left, right)));
+    let (left, right) = pairs.into_iter().find(|(left, right)| {
+        // `seen` goes from left to right.
+        let now = place(&left.name).zip(place(&right.name)).map_or(0.0, |(left, right)| left - right);
+        right.across - left.across > APART && now > APART
+    })?;
+    let message = format!(
+        "{} is left of {} at the end of \"{}\" and right of them after the cut",
+        left.name, right.name, before.id
+    );
+    finding(Rule::CrossesLine, after, message, "put the camera on the other side of the line between them".to_owned())
 }
 
 /// -1 on the subject's left, 1 on their right.

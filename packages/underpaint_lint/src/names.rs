@@ -27,8 +27,12 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
     for person in &scene.cast {
         for action in &person.actions {
             match action {
-                Action::Walk { .. } | Action::Turn { .. } | Action::Say { .. } | Action::Pose { on: None, .. } => {}
-                Action::Look { at, start }
+                Action::Walk { .. }
+                | Action::Turn { .. }
+                | Action::Say { .. }
+                | Action::Act { .. }
+                | Action::Pose { on: None, .. } => {}
+                Action::Look { at, start, .. }
                 | Action::Reach { at, start, .. }
                 | Action::Strike { at, start, .. }
                 | Action::Hold { prop: at, start, .. }
@@ -43,8 +47,8 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
     }
     for shot in &scene.shots {
         point(&shot.id, shot.from, &shot.of);
-        if let Some(over) = &shot.over {
-            point(&shot.id, shot.from, over);
+        for name in shot.over.iter().chain(&shot.toward) {
+            point(&shot.id, shot.from, name);
         }
         for name in &shot.without {
             point(&shot.id, shot.from, name);

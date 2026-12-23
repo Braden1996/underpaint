@@ -225,7 +225,7 @@ impl<'a> Stage<'a> {
     fn seat(&self, index: usize, time: f32) -> Option<Vec3> {
         let person = &self.scene.cast[index];
         let (on, back) = person.actions.iter().find_map(|action| {
-            let Action::Pose { pose, on: Some(on), start, end } = action else { return None };
+            let Action::Pose { pose, on: Some(on), start, end, .. } = action else { return None };
             let back = if *pose == Pose::Lie { 0.47 } else { 0.25 };
             (*start..end + 1.0).contains(&time).then_some((on, back))
         })?;
@@ -318,11 +318,15 @@ impl<'a> Stage<'a> {
             return self.place(name, time).map(|place| place.extend(person.height * (0.93 - low)));
         }
         let prop = self.scene.props.iter().find(|prop| prop.id == name)?;
-        let kept = self.keeps.iter().find(|keep| keep.prop == name && (keep.start..keep.end).contains(&time));
-        kept.map_or_else(
-            || Some(self.lying(prop, time).centre),
-            |keep| Some(self.tracks[keep.person].place(time).extend(self.scene.cast[keep.person].height * 0.55)),
-        )
+        let before = self.keeps.iter().filter(|keep| keep.prop == name && keep.start <= time);
+        let Some(keep) = before.max_by(|a, b| a.start.total_cmp(&b.start)) else {
+            return Some(self.lying(prop, time).centre);
+        };
+        // Where the hand is depends on this answer, so the answer is where the person is. A thing
+        // that was dropped lies at their feet.
+        let holder = self.tracks[keep.person].place(time.min(keep.end));
+        let high = if time < keep.end { self.scene.cast[keep.person].height * 0.55 } else { prop.size[2] / 2.0 };
+        Some(holder.extend(high))
     }
 
     fn solids(&self, time: f32, people: &[Figure]) -> Vec<Solid> {

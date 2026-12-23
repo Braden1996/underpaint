@@ -3,6 +3,7 @@
 //! A finding is written for the agent that has to act on it. It says where and when, what was
 //! measured, what the limit is, and one change that would settle it.
 
+mod acting;
 mod clip;
 mod cut;
 mod expect;
@@ -26,7 +27,8 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(clips);
     found.extend(touch::check(&stage));
     found.extend(sight::check(&stage));
-    found.extend(cut::check(scene));
+    found.extend(cut::check(&stage));
+    found.extend(acting::check(scene));
     found.extend(expect::check(&stage));
     found
 }
@@ -144,7 +146,7 @@ mod tests {
         // Eight metres from standing to standing in 1.6 seconds.
         let forced = broken(|scene| {
             scene.cast[0].at = [-20.0, 9.0];
-            let walk = Action::Walk { to: [-12.0, 9.0], pace: Pace::Run, start: 1.0, end: 2.6 };
+            let walk = Action::Walk { to: [-12.0, 9.0], pace: Pace::Run, start: 1.0, end: 2.6, how: None };
             scene.cast[0].actions = vec![walk];
         });
         assert!(forced.contains(&Rule::ForcedStep), "{forced:?}");
@@ -181,6 +183,20 @@ mod tests {
         let found = lint(&scene);
         assert_eq!(rules(&found), [Rule::Unmet], "{found:?}");
         assert!(found[0].fix.starts_with("side \"front"), "{}", found[0].fix);
+    }
+
+    #[test]
+    fn people_who_swap_places_at_a_cut_are_found_also_without_a_reverse() {
+        let swapped = broken(|scene| {
+            // Osric looks at Wren from both sides of the line between them.
+            let mut shots: Vec<_> = scene.shots.iter().filter(|shot| shot.id == "denies").cloned().collect();
+            shots.push(shots[0].clone());
+            (shots[0].side, shots[1].side) = (Side::FrontRight, Side::FrontLeft);
+            shots[1].from = shots[0].from + shots[0].seconds;
+            shots[1].id = "again".to_owned();
+            scene.shots = shots;
+        });
+        assert!(swapped.contains(&Rule::CrossesLine), "{swapped:?}");
     }
 
     #[test]

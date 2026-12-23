@@ -35,25 +35,47 @@ from December 2026 found that [the plainest previs gave the best-looking result]
 
 So Underpaint draws both, from the same scene:
 
-![The same seconds of one tavern scene, twice. On the left with firelight, wooden planks and dressed people. On the right the same movements by a red and a blue clay figure in a grey room.](docs/brand/two-films.webp)
+![The same seconds of one tavern scene, twice. On the left with firelight, wooden planks and dressed people. On the right a red and a blue solid without arms or legs move through the same grey room.](docs/brand/two-films.webp)
 
-|            | The rich film                                             | The clay film                                                       |
-| ---------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
-| For        | People, and agents that look                              | The video model                                                     |
-| Shows      | Materials, five skies, lamps with shadows, clothes, faces | One colour for each person, grey for the place                      |
-| Leaves out | Nothing                                                   | Everything the model should invent. Eyes appear only in close shots |
+|            | The rich film                                             | The guide                                                         |
+| ---------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
+| For        | People, and agents that look                              | The video model                                                   |
+| Shows      | Materials, five skies, lamps with shadows, clothes, faces | One plain solid for each person, in one colour, and a grey place  |
+| Leaves out | Nothing                                                   | Arms, legs and faces. The model copies them, and people get stiff |
 
-And this is what a video model made of it. On the left is the blurred clay film that it was given. On the right is the fifth draft from
-Seedance 2.5, at its cheapest setting, which also got a picture of the room and of each person:
+The guide holds what has to be exact: the camera, the cuts, and who is where. **The acting travels in words**, and that is half of what
+you write. `underpaint prompt` turns the scene into those words.
 
-![Eight seconds of the tavern scene, twice. On the left red and blue clay figures, out of focus. On the right a heavy man in a leather apron and a red-haired messenger make the same movements in a dark tavern with a fire.](docs/brand/clay-to-take.webp)
+And this is what a video model made of it. On the left is the guide. On the right is the better of two takes from Muse Video 2, which also
+got a picture of the room and of each person:
 
-Every cut landed within three frames of its plan. The hearth burns in the corner where the scene has it, and he walks and falls as the clay
-does. One thing is wrong, and the review finds it: in the close-up of the letter the two people have swapped arms.
+![Eight seconds of a tavern scene, twice. On the left a red and a blue solid in a grey room. On the right a heavy man in a leather apron takes a letter from a red-haired messenger beside a fire, and reads the seal.](docs/brand/clay-to-take.webp)
+
+We gave the same scene and the same words to two models with three guides, nine takes in all. With jointed bodies, one model copied the
+stiff arms. With nobody in the guide, people lost their places. The plain solids gave the best of both. That is a hint and not a proof:
+[the roadmap](docs/roadmap.md#what-nine-takes-showed) says what each guide gave.
+
+### Direct it like actors
+
+A scene says what people do **and how they play it**. Anything that a grey solid cannot show goes into `act` and `how`:
+
+```ts
+osric
+  .look(letter)
+  .act("turns the letter to the firelight and sees the seal, and the breath stops", 1.1)
+  .act("moves a thumb once across the wax, and swallows", 0.9)
+  .look(wren)
+  .say("I have no brother.")
+  .how("quietly, a little too fast");
+wren.at(osric).meanwhile("lets both shoulders sink a little", 0.6);
+```
+
+The check reads these words as well. "Osric is shocked" names a feeling and shows nothing. "An outstretched hand" came back from a model
+as an arm like a plank. Both are findings, each with a better way to say it.
 
 ### People who move like people
 
-A video model copies how the clay moves. So nobody in Underpaint walks by formula. Standing, walking, turning and running are
+You judge a scene by watching it. So nobody in Underpaint walks by formula. Standing, walking, turning and running are
 recordings of a real person, in nine manners:
 
 ![Nine people walk toward the camera, each in a manner of their own: plain, heavy, hurried, old, proud, sad, angry, drunk and limping.](docs/brand/manners.webp)
@@ -81,39 +103,49 @@ cameras and names one that makes everything true. Later, the same list is used t
 
 ```mermaid
 flowchart LR
-    A["Agent writes<br/>the scene"] --> B["Check<br/><i>about 0.06 s</i>"]
+    A["Agent writes<br/>the scene"] --> B["Check<br/><i>about 0.1 s</i>"]
     B -- "finding + fix" --> A
     B --> C["Rich film<br/>and contact sheet"]
     C -- "agent and person look" --> A
-    C --> D["Clay film + prompt<br/>for the video model"]
+    C --> D["Plain guide + acting in words<br/>for the video model"]
     D --> E["Finished video"]
     E --> F["Review against<br/>the plan"]
     F -- "what is wrong" --> A
 ```
 
 > [!NOTE]
-> This repository is young. Everything on this page works today unless it says otherwise. Five paid drafts have been made
-> from one scene so far, which is enough to see that it works and too few to give a rate. The [roadmap](docs/roadmap.md) says
+> This repository is young. Everything on this page works today unless it says otherwise. Fourteen paid takes have been made
+> of one place and two people so far, which is enough to see that it works and too few to give a rate. The [roadmap](docs/roadmap.md) says
 > what was measured.
 
 ## See it work
 
 ### Write it
 
-`underpaint init my-film` writes a typed library and a first scene. People get a script, in order. Nobody has to work out how
-long a walk takes, how long a line takes to say, or where a wall ends when it has a door in it:
+`underpaint init my-film` writes a typed library and a finished first scene. People get a script, in order. You say `go("stroll", wren)` and
+not where to stop. Nobody has to work out how long a walk takes, how long a line takes to say, or which side of two people the camera
+belongs on:
 
 ```ts
-import { actor, cut, room, scene } from "./underpaint.ts";
+const osric = actor("osric", { height: 1.86, ...beside(hearth, "front", 0.55), look: "About fifty, heavy, leather apron" });
+const wren = actor("wren", { height: 1.66, at: [0.75, 1.15], facing: 270, look: "Cropped red hair, muddy green coat" });
 
-const osric = actor("osric", { height: 1.86, at: [0, 1.2], facing: 180 });
-const wren = actor("wren", { height: 1.66, at: [2.4, 0], facing: 270 });
+wren.hold(letter).look(osric);
+osric.look(wren).go("stroll", wren).how("heavy on tired feet, wiping both palms on the apron");
+wren.at(osric.now - 0.6).give(letter, osric).how("elbow at the side, not sure this is the right man");
+const taken = together(osric, wren);
+osric.say("I have no brother.").how("quietly, a little too fast");
 
-wren.hold("letter", { grip: "upright" }).walk([0.62, 0]).say("It is from your brother.").give("letter", osric);
-osric.look("wren").walk([0, 0]).at(wren.now).say("I have no brother.");
-wren.at(osric.now).strike("osric", { spot: "head" });
-osric.at(wren.now).pose("lie", 5);
+const talk = between(osric, wren);
+const shots = cut(
+  talk.single(osric, { id: "takes-it", until: taken, size: "medium full", lens: 35 }),
+  talk.over(osric, { id: "denies-it", until: whole(osric.now), size: "medium close", lens: 65 }),
+);
 ```
+
+`between` keeps the camera on one side, so the two never swap places. `until` ends a shot on a moment of the story, and the cut moves when
+the acting does. The whole scene is in [`scene.effect.ts`](packages/underpaint_script/src/ts/scene.effect.ts), and a second one is in
+[`last-train.ts`](examples/last-train.ts).
 
 It needs Node 22.18 or newer, or Bun, and nothing else to install. Scenes can also be plain JSON.
 
@@ -171,8 +203,12 @@ from words such as "medium close", "over" and "front right".
 
 ```console
 denies, 8.5 to 10.3 s of the film
-  camera 1.57 m high at the start and 1.57 m at the end, level, travels 0.0 m
+  camera 1.61 m high at the start and 1.61 m at the end, level, travels 0.0 m
   first frame, from left to right:
+    left-wall     at the left edge, about 7 metres from the camera, taller than the picture, 12% visible
+    beam          at the left edge, about 7 metres from the camera, taller than the picture, 12% visible
+    back-wall     left of the middle, about 7 metres from the camera, taller than the picture, 15% visible
+    letter        in the middle, about 2 metres from the camera, 22% of its height, 46% visible
     osric         in the middle, about 3 metres from the camera, seen half from the front, taller than the picture, 45% visible
     wren          right of the middle, about 2 metres from the camera, seen half from behind, taller than the picture, 36% visible
 ```
@@ -186,27 +222,29 @@ denies, 8.5 to 10.3 s of the film
 
 ### Hand it over, and check what comes back
 
-`underpaint pack` writes the clay film, a prompt and a request that the video model accepts. The prompt names each figure by its
-colour and says, shot by shot and second by second, what happens and where everybody is in the picture.
+`underpaint pack` writes the guide, a prompt and a request that the video model accepts. The prompt says which colour stands for whom, and
+then, shot by shot, the camera, who is on which side, what they do and how they play it. It counts its own words, because a model drops
+things from a long one. `--guide` chooses `plain`, `empty` or `jointed`: one scene, three films.
 
 `underpaint review` takes the finished video. It measures its length and finds its cuts, puts plan and take
 side by side on one page, and prints a short list for each shot that is answered with yes or no.
 
 ## What it does
 
-| Part             | What it does                                                                                                                          | State                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Code mode**    | Scenes in TypeScript, with types printed from the Rust code, scripts that time themselves, walls with doors, whole rooms              | Works                                        |
-| **Acting**       | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall and speak. Hands land where they go, and it is proved | Works. Sitting, falls and blows are computed |
-| **Checks**       | 18 rules for people, hands, doors, lines, cameras and cuts                                                                            | Works                                        |
-| **Expectations** | 11 kinds of things that must be true, proved on every check                                                                           | Works                                        |
-| **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away       | Works                                        |
-| **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed         | Works                                        |
-| **Clay film**    | The plain reference, in full or blurred, with a prompt and a request                                                                  | Works, for Seedance 2.5. Five paid drafts    |
-| **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                       | Works. People are not yet found in a video   |
-| **Agent plugin** | Skills for staging, directing, repairing and reviewing. For Claude, ChatGPT and Codex                                                 | Works, 4 skills                              |
-| **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                            | Works                                        |
-| **Physics**      | Cloth, ropes and things that knock each other over                                                                                    | Designed                                     |
+| Part             | What it does                                                                                                                                 | State                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Code mode**    | Scenes in TypeScript that time themselves: people who walk to each other, relations in place of numbers, coverage that cannot cross the line | Works                                                                   |
+| **Acting**       | What people do beyond the stage, and how they play everything, in words that are timed and checked                                           | Works                                                                   |
+| **Actions**      | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall and speak. Hands land where they go, and it is proved        | Works. Sitting, falls and blows are computed                            |
+| **Checks**       | 24 rules for people, hands, doors, acting, lines, cameras and cuts                                                                           | Works                                                                   |
+| **Expectations** | 11 kinds of things that must be true, proved on every check                                                                                  | Works                                                                   |
+| **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away              | Works                                                                   |
+| **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                | Works                                                                   |
+| **Guides**       | One plain solid for each person, nobody at all, or jointed bodies. Each with its own prompt and request                                      | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
+| **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                              | Works. People are not yet found in a video                              |
+| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing. For Claude, ChatGPT and Codex                                                 | Works, 5 skills                                                         |
+| **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                   | Works                                                                   |
+| **Physics**      | Cloth, ropes and things that knock each other over                                                                                           | Designed                                                                |
 
 We read what is out there before we built this. [Prior art](docs/prior-art.md) says what each tool does well, and what we did not find in any
 of them.
@@ -218,12 +256,12 @@ every number here was measured on this repository, on a small cloud machine with
 
 | Step                                                                    | Time  |
 | ----------------------------------------------------------------------- | ----- |
-| `check` on the gate: 4 shots                                            | 28 ms |
-| `check` on the tavern: 7 shots, 10 expectations, every contact          | 60 ms |
-| `check` on a TypeScript scene, with the start of Node                   | 0.3 s |
-| `sheet` of the tavern: 21 frames                                        | 2.0 s |
-| `pack`: 17 seconds of clay film at 1280 × 536, with prompt and request  | 11 s  |
-| `film`: the same 17 seconds with materials, two lamps and their shadows | 38 s  |
+| `check` on the gate: 4 shots                                            | 40 ms |
+| `check` on the tavern: 7 shots, 10 expectations, every contact          | 97 ms |
+| `check` on a TypeScript scene, with the start of Node                   | 0.2 s |
+| `sheet` of the tavern: 21 frames                                        | 2.7 s |
+| `pack`: 17 seconds of guide at 1280 × 536, with prompt and request      | 13 s  |
+| `film`: the same 17 seconds with materials, two lamps and their shadows | 53 s  |
 
 ## For agents
 

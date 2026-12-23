@@ -1,1 +1,7 @@
-{ "name": "@underpaint/motion", "kind": "rust:lib", "dependencies": ["@underpaint/bank", "@underpaint/schema"] }
+{
+  "name": "@underpaint/motion",
+  "kind": "rust:lib",
+  "dependencies": ["@underpaint/bank", "@underpaint/schema"],
+  // What the tests read from outside this crate.
+  "test": { "reads": ["//examples/letter.scene.json"] },
+}

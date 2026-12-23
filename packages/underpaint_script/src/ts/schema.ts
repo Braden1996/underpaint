@@ -9,18 +9,24 @@ export type Action =
       pace: Pace;
       start: number;
       end: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
     }
   /** Turn the head, and then the body, to a person or a prop. */
   | {
       kind: "look";
       at: string;
       start: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
     }
   /** Face a bearing, while standing. */
   | {
       kind: "turn";
       to: number;
       start: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
     }
   /** Keep a prop in one hand. A prop that lies somewhere is picked up at `start`, and falls at `end`. */
   | {
@@ -31,6 +37,8 @@ export type Action =
       end: number;
       /** Without it: `"hang"`. */
       grip?: Grip;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
     }
   /** Put a hand on somebody or something. The hand is there from `start` to `end`. */
   | {
@@ -39,6 +47,8 @@ export type Action =
       hand: Hand;
       start: number;
       end: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
       /** Without it: `"chest"`. */
       spot?: Spot;
     }
@@ -50,6 +60,8 @@ export type Action =
       start: number;
       /** The hand that takes it. Without it: `"right"`. */
       hand?: Hand;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
     }
   /** Hit somebody or something, with the hand or with what it holds. It lands at `start`. */
   | {
@@ -57,6 +69,8 @@ export type Action =
       at: string;
       hand: Hand;
       start: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
       /** Without it: `"chest"`. */
       spot?: Spot;
     }
@@ -71,6 +85,8 @@ export type Action =
       degrees: number;
       start: number;
       end: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
     }
   /** Take a pose at `start`, and leave it at `end`. */
   | {
@@ -78,6 +94,8 @@ export type Action =
       pose: Pose;
       start: number;
       end: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
       /** The prop to sit on. */
       on?: string;
     }
@@ -85,6 +103,15 @@ export type Action =
   | {
       kind: "say";
       line: string;
+      start: number;
+      end: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
+    }
+  /** Act: what an actor does that the grey stage does not show, as a sentence without the name. "wipes both palms on the apron". Only the video model and the review read it. */
+  | {
+      kind: "act";
+      does: string;
       start: number;
       end: number;
     };
@@ -382,6 +409,8 @@ export interface Shot {
   side?: Side;
   /** What happens in the shot, in a sentence or two. For the video model, which cannot see feelings, faces or weather in a clay film. */
   story?: string;
+  /** Whoever the subject deals with. `side` then counts from the way to them, wherever the subject looks, so that every shot of the two stays on one side of the line between them. */
+  toward?: string;
   /** Props that are taken away for this shot, as a film crew takes out a wall to make room for the camera. They still throw their shadow, so the light does not change at the cut. */
   without?: string[];
 }

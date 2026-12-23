@@ -1,61 +1,91 @@
 import type { Scene } from "./schema.ts";
-import { actor, cut, room, scene } from "./underpaint.ts";
+import { actor, beside, between, cut, held, prop, room, scene, table, together, whole } from "./underpaint.ts";
 
-const ada = actor("ada", {
-  height: 1.7,
-  at: [-1.6, 0],
-  facing: 90,
-  look: "A clockmaker of about sixty, silver hair in a bun, brown work apron",
-  wears: { cut: "coat", head: "short", hair: "#b8b4ac", top: "#6a4a32" },
+// The change: a man who said he was nobody's brother is found out, and lies.
+
+const hearth = prop("hearth", {
+  at: [-2.6, 2.45],
+  size: [1.5, 0.6, 0.4],
+  facing: 180,
+  material: "stone",
+  look: "A low brick hearth, black with soot",
+});
+const fire = prop("fire", {
+  at: [-2.6, 2.47],
+  size: [0.5, 0.3, 0.42],
+  lift: 0.4,
+  shape: "cone",
+  glow: { colour: "#ff7a2a", reach: 1.9 },
+  look: "A small log fire",
+});
+const oak = table("table", { at: [-0.35, -0.2], size: [1.5, 0.85, 0.74], material: "wood", look: "A worn oak table" });
+const candle = prop("candle", {
+  at: [-0.45, -0.1],
+  size: [0.07, 0.07, 0.2],
+  lift: 0.74,
+  shape: "cylinder",
+  glow: { colour: "#ffb45e", reach: 0.95 },
+  look: "A thick tallow candle",
+});
+const letter = held("letter", { size: [0.17, 0.02, 0.12], colour: "#efe6cf", look: "A folded letter, red wax seal" });
+
+const osric = actor("osric", {
+  height: 1.86,
+  ...beside(hearth, "front", 0.55),
+  look: "About fifty, heavy, bald, grey stubble, linen shirt, leather apron",
+  wears: { head: "bald", top: "#b9a78a", legs: "#4a3a2c" },
+});
+const wren = actor("wren", {
+  height: 1.66,
+  at: [0.75, 1.15],
+  facing: 270,
+  look: "About twenty-five, cropped red hair, muddy green coat, still cold from the road",
+  wears: { cut: "coat", head: "short", top: "#3f5a3a", hair: "#8c3b1e" },
 });
 
-ada
-  .hold("key", { grip: "point" })
-  .look("clock")
-  .wait(0.8)
-  .walk([1.3, 0])
-  .wait(0.4)
-  .reach("clock", 1.2, { hand: "left" });
+wren.hold(letter, { grip: "upright" }).look(osric);
+osric
+  .look(fire)
+  .act("warms both hands at the fire", 0.7)
+  .look(wren)
+  .how("over one shoulder first, the rest of the body late")
+  .go("stroll", wren)
+  .how("heavy on tired feet, wiping both palms on the apron");
+wren
+  .at(osric.now - 0.6)
+  .give(letter, osric)
+  .how("elbow at the side, not sure this is the right man");
+const taken = together(osric, wren);
 
-const clock: Scene = scene({
-  id: "the-clock",
-  look: "A small workshop at dusk, live-action period drama, warm lamp light, dust in the air",
+osric
+  .look(letter)
+  .act("turns the letter to the firelight and sees the seal, and the breath stops", 1.1)
+  .act("moves a thumb once across the wax, and swallows", 0.9)
+  .look(wren)
+  .say("I have no brother.")
+  .how("quietly, a little too fast")
+  .act("holds the look a moment too long", 0.6);
+wren.at(osric).meanwhile("lets both shoulders sink a little", 0.6);
+
+const talk = between(osric, wren, "right");
+
+const story: Scene = scene({
+  id: "the-letter",
+  look: "Live-action period drama. A tavern at night, lit by a hearth and one candle: deep shadows, shallow focus, natural skin, a little film grain",
   light: { sky: "dusk", haze: 0.1 },
-  ground: { material: "wood" },
-  props: [
-    room("shop", [0, 0], [5, 4.6], { material: "plaster", colour: "#8f8468" }),
-    { id: "clock", at: [2.1, 0], size: [0.5, 0.35, 1.9], facing: 270, material: "wood", look: "A tall oak clock" },
-    { id: "lamp", at: [1.9, 1.7], size: [0.16, 0.16, 0.24], lift: 1.5, glow: { colour: "#ffb45e", reach: 2.2 } },
-    { id: "key", at: [0, 0], size: [0.03, 0.01, 0.12], material: "metal", look: "A small brass key" },
-  ],
-  cast: [ada],
+  ground: { material: "wood", colour: "#6a4c33" },
+  props: [room("tavern", [0, 0], [7, 5.8], { colour: "#a08c70", height: 3 }), hearth, fire, oak, candle, letter],
+  cast: [osric, wren],
   shots: cut(
-    {
-      id: "enters",
-      seconds: 3,
-      of: "ada",
-      size: "full",
-      side: "left",
-      lens: 24,
-      operator: "dolly",
-      without: ["shop-north"],
-      story: "Careful, slow steps",
-    },
-    {
-      id: "touch",
-      seconds: 3,
-      of: "ada",
-      size: "medium",
-      side: "front left",
-      lens: 35,
-      without: ["shop-east"],
-      story: "A held breath, then a smile",
-    },
+    talk.single(osric, { id: "takes-it", until: taken, size: "medium full", lens: 35, operator: "steadicam" }),
+    talk.over(osric, { id: "denies-it", until: whole(wren.now), size: "medium close", lens: 65 }),
   ),
   expect: [
-    { kind: "showsFace", shot: "touch", who: "ada" },
-    { kind: "holds", who: "ada", prop: "key", time: 5 },
+    { kind: "leftOf", shot: "denies-it", what: osric.id, of: wren.id },
+    { kind: "showsFace", shot: "denies-it", who: osric.id },
+    { kind: "holds", who: wren.id, prop: letter.id, time: 1 },
+    { kind: "holds", who: osric.id, prop: letter.id, time: taken },
   ],
 });
 
-export default clock;
+export default story;

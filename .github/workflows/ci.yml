@@ -75,6 +75,7 @@ jobs:
         run: |
           cargo run --locked -- check examples/gate.scene.json
           cargo run --locked -- check examples/letter.scene.json
+          cargo run --locked -- check examples/last-train.ts
       - name: A first scene in TypeScript has no faults, and its types agree
         run: |
           cargo run --locked -- init first

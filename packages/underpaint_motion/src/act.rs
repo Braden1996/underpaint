@@ -74,14 +74,14 @@ pub(crate) fn keeps(cast: &[Performer]) -> Vec<Keep<'_>> {
     let mut keeps = Vec::new();
     for (index, person) in cast.iter().enumerate() {
         for action in &person.actions {
-            if let Action::Hold { prop, hand, grip, start, end } = action {
+            if let Action::Hold { prop, hand, grip, start, end, .. } = action {
                 keeps.push(Keep { prop, person: index, hand: *hand, grip: *grip, start: *start, end: *end });
             }
         }
     }
     let gifts = cast.iter().enumerate().flat_map(|(giver, person)| {
         person.actions.iter().filter_map(move |action| {
-            let Action::Give { prop, to, hand, start } = action else { return None };
+            let Action::Give { prop, to, hand, start, .. } = action else { return None };
             Some((giver, prop, to, *hand, *start))
         })
     });
@@ -108,8 +108,8 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
     };
     for action in &cast[index].actions {
         let (goal, hand, start, end, blow) = match action {
-            Action::Reach { at, spot, hand, start, end } => (Goal::Body(at, *spot), *hand, *start, *end, false),
-            Action::Strike { at, spot, hand, start } => (Goal::Body(at, *spot), *hand, *start, start + 0.08, true),
+            Action::Reach { at, spot, hand, start, end, .. } => (Goal::Body(at, *spot), *hand, *start, *end, false),
+            Action::Strike { at, spot, hand, start, .. } => (Goal::Body(at, *spot), *hand, *start, start + 0.08, true),
             Action::Open { prop, hand, hinge, start, end, .. } => {
                 (Goal::Handle(prop, *hinge), *hand, *start, 0.6_f32.mul_add(end - start, *start), false)
             }
@@ -123,13 +123,14 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
             | Action::Look { .. }
             | Action::Turn { .. }
             | Action::Pose { .. }
-            | Action::Say { .. } => continue,
+            | Action::Say { .. }
+            | Action::Act { .. } => continue,
         };
         found.push(Contact { goal, hand, start, end, blow });
     }
     for (giver, person) in cast.iter().enumerate().filter(|(giver, _)| *giver != index) {
         for action in &person.actions {
-            if let Action::Give { prop, to, hand, start } = action
+            if let Action::Give { prop, to, hand, start, .. } = action
                 && *to == cast[index].id
                 && keeps.iter().any(|keep| keep.prop == prop && keep.person == index)
             {

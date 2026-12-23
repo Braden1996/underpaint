@@ -369,10 +369,11 @@
       "id": "hand-over",
       "from": 7,
       "seconds": 1.5,
-      "of": "letter",
-      "size": "medium close",
-      "side": "left",
-      "lens": 65,
+      "of": "wren",
+      "size": "medium full",
+      "over": "osric",
+      "side": "front left",
+      "lens": 50,
       "story": "Two hands on the letter for a moment, neither letting go"
     },
     {

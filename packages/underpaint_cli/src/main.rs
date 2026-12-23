@@ -10,6 +10,7 @@ use std::io::{self, Write as _};
 use std::process::ExitCode;
 use std::{env, error, fs, path::Path};
 
+use underpaint_draw::Guide;
 use underpaint_lint::{Finding, Severity, lint};
 use underpaint_schema::{Scene, from_json, from_msgpack, to_json, to_msgpack};
 
@@ -21,7 +22,9 @@ underpaint sheet <scene> <out.png>            three frames of every shot, on one
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
 underpaint film <scene> <out>                 the grey film: an .mp4, or a folder of frames
-underpaint pack <scene> <folder> [--blur]     the film, prompt and request for a video model
+underpaint prompt <scene> [--guide <kind>]    the words for the video model, to read and to improve
+underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
+                 [--guide plain | empty | jointed]
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
@@ -82,8 +85,14 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             writeln!(out, "{frames} frames in {to}")?;
             Ok(ExitCode::SUCCESS)
         }
-        ["pack", path, to] | ["pack", path, to, "--blur"] => {
-            pack::pack(&read(path)?, path, to, words.len() == 4, out)?;
+        ["prompt", path] => tell(path, Guide::default(), out),
+        ["prompt", path, "--guide", name] => tell(path, guide(name)?, out),
+        ["pack", path, to] => {
+            pack::pack(&read(path)?, path, to, Guide::default(), out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["pack", path, to, "--guide", name] => {
+            pack::pack(&read(path)?, path, to, guide(name)?, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["review", path, video, to] => {
@@ -100,6 +109,22 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         _ => Err(format!("I do not know that command.\n\n{HELP}").into()),
     }
+}
+
+/// How much of the people the guide film shows.
+fn guide(name: &str) -> Result<Guide, Fault> {
+    match name {
+        "plain" => Ok(Guide::Plain),
+        "empty" => Ok(Guide::Empty),
+        "jointed" => Ok(Guide::Jointed),
+        _ => Err(format!("no guide is named \"{name}\": plain, empty or jointed").into()),
+    }
+}
+
+fn tell(path: &str, guide: Guide, out: &mut impl io::Write) -> Outcome {
+    let words = underpaint_pack::prompt(&read(path)?, guide);
+    writeln!(out, "{words}\n{}", pack::count(&words))?;
+    Ok(ExitCode::SUCCESS)
 }
 
 fn packed(path: &str) -> bool {

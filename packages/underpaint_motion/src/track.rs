@@ -78,7 +78,7 @@ impl Track {
             Self { at: from, facing: person.facing, walks: Vec::new(), turns: Vec::new(), looks: Vec::new() };
         for action in &person.actions {
             match action {
-                Action::Walk { to, pace, start, end } => {
+                Action::Walk { to, pace, start, end, .. } => {
                     let to = Vec2::from(*to);
                     let length = from.distance(to);
                     let bearing = bearing_of(to - from);
@@ -95,8 +95,8 @@ impl Track {
                     track.walks.push(walk);
                     from = to;
                 }
-                Action::Look { at, start } => track.looks.push((*start, at.clone())),
-                Action::Turn { to, start } => turns.push((*start, 0.0, *to)),
+                Action::Look { at, start, .. } => track.looks.push((*start, at.clone())),
+                Action::Turn { to, start, .. } => turns.push((*start, 0.0, *to)),
                 // People look at what their hands are about to do.
                 Action::Reach { at, start, .. }
                 | Action::Strike { at, start, .. }
@@ -104,7 +104,7 @@ impl Track {
                     track.looks.push((start - TURN, at.clone()));
                 }
                 Action::Open { prop, start, .. } => track.looks.push((start - TURN, prop.clone())),
-                Action::Hold { .. } | Action::Pose { .. } | Action::Say { .. } => {}
+                Action::Hold { .. } | Action::Pose { .. } | Action::Say { .. } | Action::Act { .. } => {}
             }
         }
         turns.sort_by(|a, b| a.0.total_cmp(&b.0));

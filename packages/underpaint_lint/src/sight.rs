@@ -44,7 +44,57 @@ struct Sight {
 
 pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
     let scene = stage.scene();
-    scene.shots.iter().flat_map(|shot| judge(stage, shot, &moments(stage, shot))).collect()
+    let judged = scene.shots.iter().flat_map(|shot| {
+        let moments = moments(stage, shot);
+        let mut found = judge(stage, shot, &moments);
+        found.extend(headless(stage, shot, &moments));
+        found
+    });
+    judged.collect()
+}
+
+/// Somebody beside the subject whose head is cut off by the top of the picture.
+fn headless(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Option<Finding> {
+    let [width, height] = stage.scene().picture;
+    let shape = f32::from(width) / f32::from(height.max(1));
+    // A close-up of hands or of a thing has no room for heads.
+    let person = stage.scene().cast.iter().any(|person| person.id == shot.of);
+    if !person
+        || matches!(shot.size, Size::ExtremeClose | Size::Close)
+        || shot.allow.contains_key(Rule::HeadCutOff.name())
+    {
+        return None;
+    }
+    // Nobody expects the face of somebody whose shoulder the camera looks over.
+    let beside = stage.scene().cast.iter().enumerate();
+    let beside = beside.filter(|(_, person)| person.id != shot.of && shot.over.as_ref() != Some(&person.id));
+    beside.into_iter().find_map(|(index, person)| {
+        let cut = moments.iter().filter(|(time, moment)| {
+            let Some(camera) = view(stage, shot, *time, shape) else { return false };
+            let Some(marks) = moment.people.get(index).map(|figure| &figure.marks) else { return false };
+            let (eyes, waist) = (camera.project(marks.eyes), camera.project(marks.waist));
+            waist.z > 0.3 && waist.x.abs() < 0.9 && waist.y.abs() < 1.0 && eyes.y > 1.0
+        });
+        let cut: Vec<f32> = cut.map(|(time, _)| *time).collect();
+        let lost = f32::from(u8::try_from(cut.len()).unwrap_or(LOOKS)) / f32::from(LOOKS);
+        (lost > LOST).then(|| Finding {
+            rule: Rule::HeadCutOff,
+            severity: Severity::Warning,
+            who: shot.id.clone(),
+            at: cut.first().copied().unwrap_or(shot.from),
+            measured: Some(lost),
+            limit: Some(LOST),
+            message: format!(
+                "the top of the picture cuts off the head of {} for {:.0}% of the shot",
+                person.id,
+                lost * 100.0
+            ),
+            fix: format!(
+                "make \"{}\" the subject, take a wider size, or film from the side where {} is farther away",
+                person.id, person.id
+            ),
+        })
+    })
 }
 
 /// Whether the camera has room, and sees its subject for long enough.
@@ -179,7 +229,14 @@ fn targets(moment: &Moment, shot: &Shot) -> Vec<Vec3> {
         };
     }
     let thing = moment.props.iter().find(|prop| prop.id == shot.of);
-    thing.map_or_else(Vec::new, |prop| [-0.3, 0.0, 0.3].map(|up| prop.centre + Vec3::Z * (up * prop.size.z)).to_vec())
+    // Its middle, and near its corners: the hand that holds a letter covers the middle.
+    thing.map_or_else(Vec::new, |prop| {
+        let corners = [(0.0, 0.0), (-0.4, -0.4), (0.4, -0.4), (-0.4, 0.4), (0.4, 0.4)];
+        let at = |(across, up): (f32, f32)| {
+            prop.centre + prop.axes[0] * (across * prop.size.x) + prop.axes[2] * (up * prop.size.z)
+        };
+        corners.map(at).to_vec()
+    })
 }
 
 fn around(moment: &Moment, eye: Vec3) -> Option<String> {

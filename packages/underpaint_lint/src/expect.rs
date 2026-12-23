@@ -123,7 +123,9 @@ fn in_shot(expect: &Expect, film: &Film) -> Option<Miss> {
             miss(share <= 0.0, share, 0.0, format!("{what} is in the picture for {:.0}% of the shot", share * 100.0))
         }
         Expect::ShowsFace { who, .. } => {
-            let share = film.share(who, |seen| seen.turned.is_some_and(|turned| turned.abs() < PROFILE));
+            // A shoulder over one eye is not a face.
+            let clear = |seen: &Seen| seen.face.is_some_and(|face| face > 0.7);
+            let share = film.share(who, |seen| clear(seen) && seen.turned.is_some_and(|turned| turned.abs() < PROFILE));
             miss(share >= 0.6, share, 0.6, format!("the face of {who} is seen for {:.0}% of the shot", share * 100.0))
         }
         Expect::Reads { what, .. } => {

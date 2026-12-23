@@ -76,6 +76,7 @@
   "shots": [
     {
       "id": "arrival",
+      "story": "Rain on the hood, a tired breath",
       "from": 0,
       "seconds": 7.5,
       "of": "mara",
@@ -86,6 +87,7 @@
     },
     {
       "id": "guard-waits",
+      "story": "Rain on the hood, a tired breath",
       "from": 7.5,
       "seconds": 2.5,
       "of": "guard",
@@ -96,6 +98,7 @@
     },
     {
       "id": "mara-answers",
+      "story": "Rain on the hood, a tired breath",
       "from": 10,
       "seconds": 2.5,
       "of": "mara",
@@ -107,6 +110,7 @@
     },
     {
       "id": "lantern-light",
+      "story": "Rain on the hood, a tired breath",
       "from": 13,
       "seconds": 1,
       "of": "lantern",
