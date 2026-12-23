@@ -104,9 +104,9 @@ fn lines(stage: &Stage<'_>, shot: &Shot, start: f32) -> Vec<String> {
     let asked = scene.expect.iter().filter(|expect| expect.shot() == Some(shot.id.as_str()));
     let mut lines: Vec<String> = asked.filter_map(|expect| expected(scene, expect)).collect();
     let (first, last) = (visible(stage, shot, 0.05), visible(stage, shot, 0.95));
-    lines.push(format!("At the start, from left to right: {}.", people(&first)));
+    lines.push(format!("At the start, from left to right: {}.", people(stage.scene(), &first)));
     if first.len() != last.len() || !first.iter().zip(&last).all(|(a, b)| a.like(b)) {
-        lines.push(format!("At the end: {}.", people(&last)));
+        lines.push(format!("At the end: {}.", people(stage.scene(), &last)));
     }
     lines.extend(deeds(stage, shot, start));
     lines.push("Nobody else is there, and everybody has the same face and clothes as in the other shots.".to_owned());

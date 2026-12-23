@@ -3,7 +3,7 @@
 use underpaint_draw::COLOURS;
 use underpaint_facts::{Seen, seen};
 use underpaint_motion::Stage;
-use underpaint_schema::{Angle, Move, Operator, Scene, Shot, Side, Size};
+use underpaint_schema::{Angle, Move, Operator, Prop, Scene, Shape, Shot, Side, Size};
 
 use crate::deeds::deeds;
 
@@ -12,8 +12,8 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: 
     if let Some(look) = &scene.look {
         parts.push(sentence(look));
     }
-    parts.push(references(scene, pictures, blurred));
     let stage = Stage::new(scene);
+    parts.push(references(&stage, pictures, blurred));
     let mut start = 0.0;
     for (index, shot) in scene.shots.iter().enumerate() {
         parts.push(describe(&stage, shot, index + 1, start));
@@ -31,7 +31,8 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: 
     parts.join("\n\n") + "\n"
 }
 
-fn references(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: bool) -> String {
+fn references(stage: &Stage<'_>, pictures: &[(Option<&str>, &str)], blurred: bool) -> String {
+    let scene = stage.scene();
     let more = if blurred { " or its blur" } else { "" };
     let mut lines = vec![format!(
         "Video 1 is a rough blocking film with plain clay figures. Take from it only the camera positions, the camera \
@@ -40,7 +41,7 @@ fn references(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: bool) -
     )];
     let picture = |who: Option<&str>| pictures.iter().position(|(owner, _)| *owner == who).map(|index| index + 1);
     for (index, person) in scene.cast.iter().enumerate() {
-        let colour = COLOURS.get(index).map_or("grey", |(name, _)| *name);
+        let colour = colour(index);
         let name = named(&person.id);
         let mut line = format!("The {colour} figure in video 1 is {name}, {:.2} metres tall.", person.height);
         if let Some(look) = &person.look {
@@ -52,10 +53,23 @@ fn references(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: bool) -
         }
         lines.push(line);
     }
-    // What nobody described is part of the place, and a long prompt is followed less well.
-    for prop in scene.props.iter().filter(|prop| prop.look.is_some() || prop.image.is_some()) {
+    // What nobody described is part of the place. What no shot shows is left out, because the model
+    // then puts it somewhere.
+    let shown = |prop: &&Prop| {
+        let times = scene.shots.iter().flat_map(|shot| [0.05, 0.5, 0.95].map(|share| (shot, share)));
+        times.into_iter().any(|(shot, share)| described(stage, shot, share).iter().any(|one| one.name == prop.id))
+    };
+    for prop in scene.props.iter().filter(shown) {
         let name = plain(&prop.id);
-        let mut line = format!("The grey block that stands for \"{name}\" is {} high.", size(prop.size[2]));
+        let high = size(prop.size[2]);
+        let shape = shape(prop.shape);
+        // The top of a table is thin, and still at the height of a table.
+        let mut line = if prop.lift > 0.0 {
+            let top = size(prop.lift + prop.size[2]);
+            format!("The grey {shape} that stands for \"{name}\" has its top {top} above the floor.")
+        } else {
+            format!("The grey {shape} that stands for \"{name}\" is {high} high.")
+        };
         if let Some(look) = &prop.look {
             line.extend([" ", &sentence(look)]);
         }
@@ -65,7 +79,7 @@ fn references(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: bool) -
         lines.push(line);
     }
     lines.push(
-        "Every other grey block is a wall, a floor or a piece of furniture that belongs to this place.".to_owned(),
+        "Every other grey shape is a wall, a floor or a piece of furniture that belongs to this place.".to_owned(),
     );
     if let Some(number) = picture(None) {
         lines.push(format!("Image {number} shows the place, the light and the style of the whole film."));
@@ -87,10 +101,18 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32) -> String
         camera(shot),
     )];
     let (first, last) = (visible(stage, shot, 0.05), visible(stage, shot, 0.95));
-    lines.push(format!("In the picture, from left to right: {}.", people(&first)));
+    lines.push(format!("In the picture, from left to right: {}.", people(stage.scene(), &first)));
     let same = first.len() == last.len() && first.iter().zip(&last).all(|(a, b)| a.like(b));
     if !same {
-        lines.push(format!("At the end of the shot: {}.", people(&last)));
+        lines.push(format!("At the end of the shot: {}.", people(stage.scene(), &last)));
+    }
+    let around: Vec<String> = described(stage, shot, 0.05)
+        .iter()
+        .filter(|one| one.name != shot.of)
+        .map(|one| format!("the {} {}", plain(&one.name), one.words()))
+        .collect();
+    if !around.is_empty() {
+        lines.push(format!("Round them: {}.", around.join("; ")));
     }
     lines.extend(deeds(stage, shot, start));
     if let Some(story) = &shot.story {
@@ -105,11 +127,41 @@ pub(crate) fn visible(stage: &Stage<'_>, shot: &Shot, share: f32) -> Vec<Seen> {
     all.into_iter().filter(|one| one.person).collect()
 }
 
-pub(crate) fn people(seen: &[Seen]) -> String {
+/// The things with a look of their own that a viewer would notice, after this share of the shot.
+fn described(stage: &Stage<'_>, shot: &Shot, share: f32) -> Vec<Seen> {
+    let props = &stage.scene().props;
+    let told = |one: &Seen| {
+        let prop = props.iter().find(|prop| prop.id == one.name);
+        prop.is_some_and(|prop| prop.look.is_some() || prop.image.is_some())
+    };
+    let all = seen(stage, shot, shot.seconds.mul_add(share, shot.from));
+    all.into_iter().filter(|one| !one.person && one.shown > 0.2 && told(one)).collect()
+}
+
+/// With the colour in the film each time. In a close-up without faces nothing else says who is who.
+pub(crate) fn people(scene: &Scene, seen: &[Seen]) -> String {
     if seen.is_empty() {
         return "nobody".to_owned();
     }
-    seen.iter().map(|one| format!("{} {}", named(&one.name), one.words())).collect::<Vec<_>>().join("; ")
+    let one = |one: &Seen| {
+        let index = scene.cast.iter().position(|person| person.id == one.name).unwrap_or(usize::MAX);
+        format!("{}, the {} figure, {}", named(&one.name), colour(index), one.words())
+    };
+    seen.iter().map(one).collect::<Vec<_>>().join("; ")
+}
+
+fn colour(person: usize) -> &'static str {
+    COLOURS.get(person).map_or("grey", |(name, _)| *name)
+}
+
+const fn shape(shape: Shape) -> &'static str {
+    match shape {
+        Shape::Block => "block",
+        Shape::Cylinder => "cylinder",
+        Shape::Ball => "ball",
+        Shape::Cone => "cone",
+        Shape::Roof => "roof",
+    }
 }
 
 /// The size in words. "From the chest up" means nothing for a letter.

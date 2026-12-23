@@ -184,23 +184,24 @@ conversation, `cameraHeight` for each low or high angle.
 
 ## Rules
 
-| Rule             | Level   | Means                                                            | Usual fix                                   |
-| ---------------- | ------- | ---------------------------------------------------------------- | ------------------------------------------- |
-| `duplicate-name` | error   | Two things share a name                                          | Rename one                                  |
-| `unknown-name`   | error   | Something points at a name that is not there                     | Take the name in `fix`                      |
-| `walk-through`   | error   | A straight walk goes through a prop higher than 0.2 m            | Stop 0.3 m short, or add a walk round it    |
-| `out-of-reach`   | error   | A hand stops short of what it goes to                            | Stand at the place in `fix`                 |
-| `not-held`       | error   | Somebody gives away what they do not hold                        | Add a `hold` that lasts until the `give`    |
-| `swings-into`    | error   | A door swings through somebody                                   | Change the sign of `degrees`                |
-| `misses-seat`    | error   | Somebody sits down beside the seat                               | Stand at the place in `fix`                 |
-| `unmet`          | error   | An expectation is not true                                       | Take the camera in `fix`: it was tried      |
-| `walk-pace`      | warning | The distance and the times do not fit the pace                   | Move `end`. Then check later actions        |
-| `rushed-line`    | warning | More than 3.6 words a second                                     | Move `end`, or cut words                    |
-| `camera-blocked` | error   | The camera is inside a wall, a prop or a person                  | Take the `side` or `without` in `fix`       |
-| `hidden-subject` | error   | Something hides the subject for more than a third of the shot    | Take the `side` or `without` in `fix`       |
-| `crosses-line`   | warning | Two reverse shots film from opposite sides, so people swap sides | `front left` on one, `front right` on other |
-| `jump-cut`       | warning | Two shots in a row look almost the same                          | Change the size by two steps, or the side   |
-| `time-jump`      | warning | The clock moves at a cut                                         | `from` = previous `from` + `seconds`        |
+| Rule             | Level   | Means                                                              | Usual fix                                     |
+| ---------------- | ------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| `duplicate-name` | error   | Two things share a name                                            | Rename one                                    |
+| `unknown-name`   | error   | Something points at a name that is not there                       | Take the name in `fix`                        |
+| `walk-through`   | error   | A straight walk goes through a prop higher than 0.2 m              | Stop 0.3 m short, or add a walk round it      |
+| `out-of-reach`   | error   | A hand stops short of what it goes to                              | Stand at the place in `fix`                   |
+| `not-held`       | error   | Somebody gives away what they do not hold                          | Add a `hold` that lasts until the `give`      |
+| `swings-into`    | error   | A door swings through somebody                                     | Change the sign of `degrees`                  |
+| `misses-seat`    | error   | Somebody sits down beside the seat                                 | Stand at the place in `fix`                   |
+| `unmet`          | error   | An expectation is not true                                         | Take the camera in `fix`: it was tried        |
+| `walk-pace`      | warning | The distance and the times do not fit the pace                     | Move `end`. Then check later actions          |
+| `rushed-line`    | warning | More than 3.6 words a second                                       | Move `end`, or cut words                      |
+| `camera-blocked` | error   | The camera is inside a wall, a prop or a person                    | Take the `side` or `without` in `fix`         |
+| `hidden-subject` | error   | Something hides the subject for more than a third of the shot      | Take the `side` or `without` in `fix`         |
+| `out-of-picture` | error   | The subject is outside the edges for more than a third of the shot | `operator`: `tripod`, or start the shot later |
+| `crosses-line`   | warning | Two reverse shots film from opposite sides, so people swap sides   | `front left` on one, `front right` on other   |
+| `jump-cut`       | warning | Two shots in a row look almost the same                            | Change the size by two steps, or the side     |
+| `time-jump`      | warning | The clock moves at a cut                                           | `from` = previous `from` + `seconds`          |
 
 Allow the last five on the shot that is named: `"allow": { "time-jump": "the walk home is skipped" }`. The reason is for a
 person to read, so write one that a director would accept.
@@ -222,4 +223,6 @@ They do not judge the story. Open the sheet and check:
 
 - Write `look` for the scene and for each person, and `story` for each shot. Without them the model invents.
 - Past about 5,000 characters a prompt is followed less well. Seven shots with acting come to about 5,600, so split a longer scene.
+- Use `--blur`. In the one pair that was paid for, two people swapped arms in a close-up with the plain film, and not with the blurred one.
+- Give the scene an `image` of the place when it matters where things stand. From words alone the model moved the fireplace in all three drafts.
 - Do not add detail to the clay film. A model paints what it sees, and plain clay gave the best pictures in published tests.

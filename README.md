@@ -43,6 +43,14 @@ So Underpaint draws both, from the same scene:
 | Shows      | Materials, five skies, lamps with shadows, clothes, faces | One colour for each person, grey for the place                      |
 | Leaves out | Nothing                                                   | Everything the model should invent. Eyes appear only in close shots |
 
+And this is what a video model made of it. On the left is the blurred clay film that it was given. On the right is the third draft from
+Seedance 2.5, at its cheapest setting:
+
+![Eight seconds of the tavern scene, twice. On the left red and blue clay figures, out of focus. On the right a heavy man in a leather apron and a red-haired messenger make the same movements in a dark tavern with a fire.](docs/brand/clay-to-take.webp)
+
+Every cut landed within three frames of its plan, and the punch on the frame where the clay fist lands. The place is less obedient: the
+fireplace is not where the scene has it.
+
 ### A scene is a test suite
 
 A film that looks right to an agent is often wrong. The camera is too high, or the letter never leaves the hand. So a scene can say
@@ -73,9 +81,9 @@ flowchart LR
 ```
 
 > [!NOTE]
-> This repository is young. Everything on this page works today unless it says otherwise. What has not been tested yet is
-> the last step: no paid video has been made from an Underpaint scene so far. The [roadmap](docs/roadmap.md) says
-> how that test decides what comes next.
+> This repository is young. Everything on this page works today unless it says otherwise. Three paid drafts have been made
+> from one scene so far, which is enough to see that it works and too few to give a rate. The [roadmap](docs/roadmap.md) says
+> what was measured.
 
 ## See it work
 
@@ -179,11 +187,11 @@ side by side on one page, and prints a short list for each shot that is answered
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | **Code mode**    | Scenes in TypeScript, with types printed from the Rust code, scripts that time themselves, walls with doors, whole rooms              | Works                                      |
 | **Acting**       | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall and speak. Hands land where they go, and it is proved | Works, computed movement                   |
-| **Checks**       | 15 rules for people, hands, doors, lines, cameras and cuts                                                                            | Works                                      |
+| **Checks**       | 16 rules for people, hands, doors, lines, cameras and cuts                                                                            | Works                                      |
 | **Expectations** | 11 kinds of things that must be true, proved on every check                                                                           | Works                                      |
 | **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away       | Works                                      |
 | **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed         | Works                                      |
-| **Clay film**    | The plain reference, in full or blurred, with a prompt and a request                                                                  | Works, for Seedance 2.5. Not yet paid for  |
+| **Clay film**    | The plain reference, in full or blurred, with a prompt and a request                                                                  | Works, for Seedance 2.5. Three paid drafts |
 | **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                       | Works. People are not yet found in a video |
 | **Agent plugin** | Skills for staging, directing, repairing and reviewing. For Claude, ChatGPT and Codex                                                 | Works, 4 skills                            |
 | **Bodies**       | Movement recorded from real people, bent to fit the scene                                                                             | Designed                                   |

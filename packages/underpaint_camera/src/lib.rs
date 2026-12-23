@@ -11,7 +11,7 @@ pub use words::{Span, span};
 
 use glam::Vec3;
 use underpaint_motion::{Figure, Moment, Solid, Stage, bearing_of, forward, lerp, smooth};
-use underpaint_schema::{Move, Operator, Shot};
+use underpaint_schema::{Move, Operator, Shot, Size};
 
 /// How the camera follows somebody who moves.
 struct Follow {
@@ -56,6 +56,9 @@ pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<Vi
 
     let base = calm(stage, shot, stand, follow.calm)?;
     let aim = calm(stage, shot, looks, follow.calm)?;
+    // A whole body that falls or gets up stays in the picture of a camera that cannot follow it.
+    let mid = if follow.turns { None } else { reach(stage, shot) };
+    let (base, aim) = (base.raised(mid), aim.raised(mid));
     let lens = shot.lens * change.lens;
     let distance = (base.tall / base.share * aspect * shot.lens / 36.0).max(0.35) * change.distance;
     let over = shot.over.as_ref().and_then(|name| shoulder(&stage.at(stand), name, base.centre, shot, distance));
@@ -106,6 +109,29 @@ struct Framed {
     tall: f32,
     share: f32,
     facing: f32,
+}
+
+impl Framed {
+    fn raised(mut self, to: Option<f32>) -> Self {
+        self.centre.z = to.unwrap_or(self.centre.z);
+        self
+    }
+}
+
+/// Halfway between the lowest and the highest that a person gets in a shot of their whole body.
+fn reach(stage: &Stage<'_>, shot: &Shot) -> Option<f32> {
+    if !matches!(shot.size, Size::Full | Size::Wide | Size::Establishing) {
+        return None;
+    }
+    let mut ends: Option<(f32, f32)> = None;
+    for look in 0..9_u8 {
+        let moment = stage.at(f32::from(look).mul_add(shot.seconds / 8.0, shot.from));
+        let person = moment.people.iter().find(|person| person.id == shot.of)?;
+        let (low, high) = (person.marks.feet.z, person.marks.crown.z);
+        let (low, high) = (low.min(high), low.max(high));
+        ends = Some(ends.map_or((low, high), |(least, most)| (least.min(low), most.max(high))));
+    }
+    ends.map(|(least, most)| least.midpoint(most))
 }
 
 fn subject(moment: &Moment, shot: &Shot) -> Option<Framed> {

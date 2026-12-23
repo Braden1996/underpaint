@@ -28,6 +28,8 @@ pub enum Rule {
     CameraBlocked,
     /// Something stands between the camera and the subject.
     HiddenSubject,
+    /// The subject is outside the edges of the picture.
+    OutOfPicture,
     /// Two shots of one conversation film it from opposite sides, so people swap places.
     CrossesLine,
     /// Two shots in a row look almost the same, so the cut looks like a mistake.
@@ -53,6 +55,7 @@ impl Rule {
             Self::RushedLine => "rushed-line",
             Self::CameraBlocked => "camera-blocked",
             Self::HiddenSubject => "hidden-subject",
+            Self::OutOfPicture => "out-of-picture",
             Self::CrossesLine => "crosses-line",
             Self::JumpCut => "jump-cut",
             Self::TimeJump => "time-jump",

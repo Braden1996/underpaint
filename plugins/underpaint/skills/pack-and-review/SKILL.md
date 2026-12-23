@@ -8,7 +8,7 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 ## Before you pay
 
 1. `underpaint check <scene>` has no errors, and the person has seen and approved the rich film.
-2. `underpaint pack <scene> <folder>`. Read `prompt.txt` from start to end. Every sentence has to be true of the clay film: open
+2. `underpaint pack <scene> <folder> --blur`. Read `prompt.txt` from start to end. Every sentence has to be true of the clay film: open
    `clay.mp4` or a few of its frames, and compare.
 3. Missing looks make a model invent. Add `look` for each person and the place, `story` for each shot, and `image` where a finished
    picture exists.
@@ -27,11 +27,11 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 
 ## Which repair
 
-| What is wrong                         | Repair                                                                  |
-| ------------------------------------- | ----------------------------------------------------------------------- |
-| One shot, the rest is good            | Pack that shot alone and replace it                                     |
-| The same thing in every take          | Change the scene: a simpler action, a closer camera, a longer shot      |
-| The film looks like clay              | A stronger `look` and pictures of the people. `--blur` hides the bodies |
-| The people are right, the place wrong | `look` or `image` for the props that matter                             |
+| What is wrong                         | Repair                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| One shot, the rest is good            | Pack that shot alone and replace it                                      |
+| The same thing in every take          | Change the scene: a simpler action, a closer camera, a longer shot       |
+| The film looks like clay              | A stronger `look` and pictures of the people. `--blur` hides the bodies  |
+| The people are right, the place wrong | `image` for the scene: words alone did not keep a fireplace in its place |
 
 A fault that a rule could have caught belongs in `expect`, so that it is caught for free next time.

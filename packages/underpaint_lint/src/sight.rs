@@ -37,6 +37,9 @@ struct Sight {
     /// The name of what is in the way, and the share of the shot that it hides.
     hidden: Option<(String, f32)>,
     lost: f32,
+    /// When the subject is first outside the picture, and the share of the shot that it is.
+    out: Option<f32>,
+    gone: f32,
 }
 
 pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
@@ -78,6 +81,17 @@ fn judge(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Vec<Findi
         let message = format!("\"{name}\" hides {} for {:.0}% of the shot", shot.of, sight.lost * 100.0);
         found.extend(finding(Rule::HiddenSubject, shot, at, message, fix).map(|finding| Finding {
             measured: Some(sight.lost),
+            limit: Some(LOST),
+            ..finding
+        }));
+    }
+    if let Some(at) = sight.out
+        && sight.gone > LOST
+    {
+        let message = format!("{} is outside the picture for {:.0}% of the shot", shot.of, sight.gone * 100.0);
+        let fix = || "let the camera follow with \"operator\": \"tripod\", or start the shot later".to_owned();
+        found.extend(finding(Rule::OutOfPicture, shot, at, message, fix).map(|finding| Finding {
+            measured: Some(sight.gone),
             limit: Some(LOST),
             ..finding
         }));
@@ -142,6 +156,11 @@ fn look(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Sight {
         {
             sight.lost += 1.0 / f32::from(LOOKS);
             sight.hidden.get_or_insert_with(|| ((*name).to_owned(), *time));
+        }
+        // The first place is the face of a person.
+        if targets.first().is_some_and(|to| camera.project(*to).truncate().abs().max_element() > 1.0) {
+            sight.gone += 1.0 / f32::from(LOOKS);
+            sight.out.get_or_insert(*time);
         }
     }
     sight
