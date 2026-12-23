@@ -1,14 +1,15 @@
-import { Avatar, Icon, IconButton, Row, Sidebar, Text, Tree } from "@underpaint/design";
+import { Avatar, BadgeIcon, Icon, IconButton, Row, Sidebar, Text, Tree } from "@underpaint/design";
 import { color, corner } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
-import type { ReactElement } from "react";
+import { type ReactElement, type RefObject, useEffect, useRef } from "react";
 
 import { lasting, named, type Shot } from "./desk.ts";
-import { things } from "./kinds.ts";
+import { badges, roles, things } from "./kinds.ts";
 import { KeyPeek, KindMark, SceneMark, ShotMark } from "./marks.tsx";
 import { About, MovieMenu } from "./menus.tsx";
 import { keysOf, sceneAt, shotAt } from "./find.ts";
-import type { Character, Scene, Subject } from "./movie.ts";
+import { faceOf } from "./faces.ts";
+import { isPerson, ordered, type Role, type Scene, type Subject } from "./movie.ts";
 import { isSame, type Place } from "./places.ts";
 import { useMoment } from "./player.ts";
 import { howOf, useStudio } from "./studio.ts";
@@ -27,10 +28,9 @@ const VIEWS = ["stage", "board", "brief"] as const;
 
 /** The whole movie: its scenes with their shots and key frames, its cast and its props. A press opens a page. */
 export const Contents = (): ReactElement => {
-  const { movie, show, live, faults } = useStudio();
+  const { movie, show, live, faults, order } = useStudio();
   const problems = movie.scenes.reduce((sum, { findings }) => sum + findings.length, faults.size);
-  const billed = movie.cast.filter((person) => person.billed);
-  const crowd = movie.cast.filter((person) => !person.billed);
+  const all = ordered([...movie.cast, ...movie.props, ...movie.dressing], order);
   return (
     <Sidebar.Root label="Contents">
       <Sidebar.Head>
@@ -58,31 +58,16 @@ export const Contents = (): ReactElement => {
             </Line>
           ) : undefined}
         </Sidebar.Links>
-        <Sidebar.Group title="Scenes" count={movie.scenes.length}>
+        <Sidebar.Group title="Scenes" icon="scene" count={movie.scenes.length}>
           <Tree.Root label="Scenes">
             {movie.scenes.map((scene) => (
               <SceneItem key={scene.script} scene={scene} />
             ))}
           </Tree.Root>
         </Sidebar.Group>
-        <Sidebar.Group title="Cast" count={billed.length}>
-          <Sidebar.Links>
-            {billed.map((person) => (
-              <PersonLine key={person.id} of={person} />
-            ))}
-          </Sidebar.Links>
-        </Sidebar.Group>
-        {crowd.length > 0 ? (
-          <Sidebar.Group title="Extras" count={crowd.length} open={billed.length === 0}>
-            <Sidebar.Links>
-              {crowd.map((person) => (
-                <PersonLine key={person.id} of={person} />
-              ))}
-            </Sidebar.Links>
-          </Sidebar.Group>
-        ) : undefined}
-        <Things title="Props" of={movie.props} open />
-        <Things title="Set dressing" of={movie.dressing} open={movie.props.length === 0} />
+        {(["cast", "extra", "prop", "dressing"] as const).map((role) => (
+          <Subjects key={role} role={role} of={all.filter((one) => one.role === role)} />
+        ))}
       </Sidebar.Lists>
       <Sidebar.Foot>
         <span {...stylex.props(styles.foot)}>
@@ -98,21 +83,26 @@ export const Contents = (): ReactElement => {
   );
 };
 
-const PersonLine = ({ of }: { of: Character }): ReactElement => (
-  <Line place={{ kind: "person", id: of.id }} icon={<Avatar {...of} width={16} />} end={lasting(of.seen)} menu>
-    {of.name}
-  </Line>
-);
-
-const Things = (props: { title: string; of: readonly Subject[]; open: boolean }): ReactElement | undefined => {
-  const { title, of, open } = props;
+const Subjects = ({ role, of }: { role: Role; of: readonly Subject[] }): ReactElement | undefined => {
   if (of.length === 0) return undefined;
+  const { icon, tone } = badges[role];
   return (
-    <Sidebar.Group title={title} count={of.length} open={open}>
+    <Sidebar.Group
+      title={roles[role].all}
+      icon={<BadgeIcon icon={icon} tone={tone} />}
+      count={of.length}
+      open={role === "cast" || role === "prop"}
+    >
       <Sidebar.Links>
-        {of.map(({ id, name, seen }) => (
-          <Line key={id} place={{ kind: "prop", id }} icon={<Icon name="prop" />} end={lasting(seen)} menu>
-            {name}
+        {of.map((one) => (
+          <Line
+            key={one.id}
+            place={{ kind: isPerson(one) ? "person" : "prop", id: one.id }}
+            icon={<Avatar {...faceOf(one)} badge={undefined} />}
+            end={lasting(one.seen)}
+            menu
+          >
+            {one.name}
           </Line>
         ))}
       </Sidebar.Links>
@@ -132,8 +122,9 @@ interface LineProps {
 const Line = ({ place, icon, end, menu = false, children }: LineProps): ReactElement => {
   const studio = useStudio();
   const current = isSame(studio.place, place);
+  const own = useShown(current);
   const row = (
-    <Row.Root current={current}>
+    <Row.Root ref={own} current={current}>
       <Row.Lead>{icon}</Row.Lead>
       <Row.Title
         current={current}
@@ -149,11 +140,21 @@ const Line = ({ place, icon, end, menu = false, children }: LineProps): ReactEle
   return menu ? <About place={place}>{row}</About> : row;
 };
 
+/** Brings the row of the page in front into sight. */
+const useShown = (current: boolean): RefObject<HTMLDivElement | null> => {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (current) row.current?.scrollIntoView({ block: "nearest" });
+  }, [current]);
+  return row;
+};
+
 const SceneItem = ({ scene }: { scene: Scene }): ReactElement => {
   const { movie, player, place: here, open } = useStudio();
   const now = useMoment(player, (time) => sceneAt(movie, time) === scene);
   const place: Place = { kind: "scene", scene: scene.script };
   const current = isSame(here, place);
+  const own = useShown(current);
   const holds = "scene" in here && here.scene === scene.script;
   return (
     <Tree.Item
@@ -161,7 +162,7 @@ const SceneItem = ({ scene }: { scene: Scene }): ReactElement => {
       holds={holds}
       row={
         <About place={place}>
-          <Row.Root current={current} now={now}>
+          <Row.Root ref={own} current={current} now={now}>
             <Row.Lead>
               <SceneMark scene={scene} />
             </Row.Lead>
@@ -205,6 +206,7 @@ const ShotItem = ({ scene, shot }: { scene: Scene; shot: Shot }): ReactElement =
   const place: Place = { kind: "shot", scene: scene.script, id: shot.id };
   const current = isSame(here, place);
   const keys = keysOf(scene, shot.id);
+  const own = useShown(current);
   const holds = here.kind === "key" && here.scene === scene.script && keys.includes(here.at);
   return (
     <Tree.Item
@@ -212,7 +214,7 @@ const ShotItem = ({ scene, shot }: { scene: Scene; shot: Shot }): ReactElement =
       holds={holds}
       row={
         <About place={place}>
-          <Row.Root current={current} now={now}>
+          <Row.Root ref={own} current={current} now={now}>
             <Row.Lead>
               <ShotMark scene={scene} shot={shot} />
             </Row.Lead>

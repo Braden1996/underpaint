@@ -9,6 +9,8 @@ export interface Source {
   tracks: (scene: string) => Promise<Track[]>;
   /** The whole movie in words, as Markdown. */
   brief: () => Promise<string>;
+  /** The picture with all sides of somebody or something. */
+  sheet: (drawn: { scene: string; sheet: string }, of: string) => Promise<string>;
   /** Changes with every change to the folder. It is not there when nobody can change it. */
   revision?: () => Promise<string>;
 }
@@ -34,6 +36,12 @@ const under = (desk: Desk, folder: string): Desk => ({
   thumbs: desk.thumbs.map((file) => folder + file),
   takes: desk.takes.map((take) => ({ ...take, file: folder + take.file })),
   pictures: desk.pictures.map((picture) => ({ ...picture, file: folder + picture.file })),
+  portraits: desk.portraits.map(({ of, face, sheet }) => ({
+    of,
+    // In a folder of files the small ones are written into the sheet itself.
+    face: face.startsWith("data:") ? face : folder + face,
+    sheet: folder + sheet,
+  })),
 });
 
 /** The scenes of a folder on this computer, straight from their scripts. */
@@ -42,6 +50,7 @@ const served: Source = {
   desk: async (scene) => under(await read(`./api/desk?scene=${encodeURIComponent(scene)}`), "./"),
   tracks: (scene) => read(`./api/tracks?scene=${encodeURIComponent(scene)}`),
   brief: async () => (await asked("./api/brief")).text(),
+  sheet: ({ sheet }) => Promise.resolve(sheet),
   revision: async () => (await asked("./api/revision")).text(),
 };
 
@@ -54,6 +63,10 @@ const written: Source = {
   },
   tracks: (scene) => read(`./${encodeURIComponent(scene)}/tracks.json`),
   brief: async () => (await asked("./brief.md")).text(),
+  sheet: async ({ sheet }, of) => {
+    const all = new Map(Object.entries(await read<Record<string, string>>(sheet)));
+    return all.get(of) ?? "";
+  },
 };
 
 /** A page that `underpaint open` serves is live. Any other page has its scenes beside it. */

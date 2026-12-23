@@ -11,8 +11,8 @@ import {
 } from "react";
 
 import { Icon } from "../icons/icon.tsx";
-import type { IconName } from "../icons/shapes.ts";
 import { color, control, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
+import { type Adorned, Adornment } from "./adornment.tsx";
 
 const styles = stylex.create({
   strip: { display: "flex", alignItems: "center", gap: space.s2, flex: "1" },
@@ -58,7 +58,6 @@ const styles = stylex.create({
     outlineColor: color.accent,
     outlineOffset: "-2px",
   },
-  lead: { display: "grid", placeItems: "center", flex: "none", width: "16px" },
   words: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   close: {
     display: "grid",
@@ -156,7 +155,7 @@ const shiftOf = ({ from, to, pixels, wide }: Drag, index: number): number => {
 };
 
 interface TabProps {
-  icon: IconName | ReactElement;
+  icon: Adorned;
   current: boolean;
   onClick: () => void;
   /** Without it the tab stays. */
@@ -179,7 +178,7 @@ export const Tab = ({ icon, current, onClick, onClose, children }: TabProps): Re
         }}
         {...stylex.props(styles.open)}
       >
-        <span {...stylex.props(styles.lead)}>{typeof icon === "string" ? <Icon name={icon} /> : icon}</span>
+        <Adornment room={18} of={icon} />
         <span {...stylex.props(styles.words)}>{children}</span>
       </button>
       {onClose ? (

@@ -16,12 +16,26 @@ export interface Scene extends Desk {
   setting: string;
 }
 
+/** What somebody or something is to the movie. A person of the cast is described, and an extra is one of a crowd. */
+export type Role = "cast" | "extra" | "prop" | "dressing";
+
+/** One way that somebody or something looks. More than one is a change of costume. */
+export interface Dressed {
+  look: Look;
+  scenes: Scene[];
+  /** The scene whose renderer drew them like this, with a small picture of them. */
+  drawn: { scene: string; face: string; sheet: string } | undefined;
+}
+
 /** Somebody or something that the movie shows. */
 export interface Subject {
   id: string;
   name: string;
-  /** How they look, and in which scenes. More than one is a change of costume. */
-  looks: { look: Look; scenes: Scene[] }[];
+  role: Role;
+  /** How they look, and in which scenes. */
+  looks: Dressed[];
+  /** The finished pictures that the scripts give, each once. */
+  pictures: string[];
   scenes: Scene[];
   sights: Seen[];
   /** Seconds in the picture. */
@@ -31,10 +45,7 @@ export interface Subject {
 /** A person, with the seconds that they speak. */
 export interface Character extends Subject {
   hue: number;
-  picture: string | undefined;
   speaks: number;
-  /** Whether a scene describes them. The others are the crowd. */
-  billed: boolean;
 }
 
 export interface Seen extends Sight {
@@ -133,23 +144,46 @@ export const linesOf = (shot: Shot, name: string): { start: number; end: number;
   );
 
 /** Collects one person or thing from all the scenes. */
-const subject = (id: string, scenes: readonly Scene[], lookIn: (scene: Scene) => Look | undefined): Subject => {
+const subject = (
+  id: string,
+  role: Role,
+  scenes: readonly Scene[],
+  lookIn: (scene: Scene) => Look | undefined,
+): Subject => {
   const sights = scenes.flatMap((scene) =>
     scene.shots.flatMap((shot) =>
       shot.sights.flatMap(({ of, start, end }) => (of === id ? [{ of, start, end, scene, shot }] : [])),
     ),
   );
-  const looks: Subject["looks"] = [];
+  const looks: Dressed[] = [];
   const there: Scene[] = [];
   for (const scene of scenes) {
     const look = lookIn(scene);
     if (!look) continue;
     there.push(scene);
     const same = looks.find((one) => JSON.stringify(one.look) === JSON.stringify(look));
-    if (same) same.scenes.push(scene);
-    else looks.push({ look, scenes: [scene] });
+    const portrait = scene.portraits.find(({ of }) => of === id);
+    const drawn = portrait && { scene: scene.script, face: portrait.face, sheet: portrait.sheet };
+    if (!same) looks.push({ look, scenes: [scene], drawn });
+    else {
+      same.scenes.push(scene);
+      same.drawn ??= drawn;
+    }
   }
-  return { id, name: named(id), looks, scenes: there, sights, seen: total(sights) };
+  // A folder of files holds each portrait once, with the first scene that needs it.
+  const first = looks.find(({ drawn }) => drawn)?.drawn;
+  for (const one of looks) one.drawn ??= first;
+  const pictures = scenes.flatMap((scene) => pictureOf(scene, id) ?? []);
+  return {
+    id,
+    name: named(id),
+    role,
+    looks,
+    pictures: [...new Set(pictures)],
+    scenes: there,
+    sights,
+    seen: total(sights),
+  };
 };
 
 const most = (one: Subject, other: Subject): number => other.seen - one.seen;
@@ -164,7 +198,7 @@ const castOf = (scenes: readonly Scene[]): Character[] => {
     // Two people of two scenes may have one colour in the guide film. On the desk each keeps their own.
     const hue = taken.has(guide) ? Math.round(index * 137.5) % 360 : guide;
     taken.add(hue);
-    const own = subject(id, scenes, ({ scene, people }) => {
+    const own = subject(id, "cast", scenes, ({ scene, people }) => {
       const person = scene.cast.find((one) => one.id === id);
       return person && lookOfPerson(person, people.find((one) => one.id === id)?.top ?? "#999999");
     });
@@ -172,9 +206,8 @@ const castOf = (scenes: readonly Scene[]): Character[] => {
     cast.push({
       ...own,
       hue,
-      picture: scenes.map((scene) => pictureOf(scene, id)).find((file) => file !== undefined),
       speaks: total(speaks),
-      billed: own.looks.some(({ look }) => look.words !== undefined),
+      role: own.looks.some(({ look }) => look.words !== undefined) ? "cast" : "extra",
     });
   }
   return cast.toSorted(most);
@@ -185,10 +218,10 @@ export const movieOf = (title: string, desks: readonly Desk[]): Movie => {
   const shared = sharedBy(desks.map(({ scene }) => parts(scene.look)));
   const scenes: Scene[] = [];
   for (const desk of desks) scenes.push(placed(desk, scenes.length + 1, scenes.at(-1)?.end ?? 0, shared));
-  const things = (kept: (scene: Scene) => string[]): Subject[] =>
+  const things = (role: Role, kept: (scene: Scene) => string[]): Subject[] =>
     [...new Set(scenes.flatMap(kept))]
       .map((id) =>
-        subject(id, scenes, ({ scene }) => {
+        subject(id, role, scenes, ({ scene }) => {
           const prop = scene.props.find((one) => one.id === id);
           return prop && lookOfProp(prop);
         }),
@@ -204,9 +237,30 @@ export const movieOf = (title: string, desks: readonly Desk[]): Movie => {
     look: sentence(shared.common),
     frames: scenes.flatMap((scene) => scene.keys.map((key, at) => ({ scene, at, key }))),
     cast: castOf(scenes),
-    props: things((scene) => scene.handled),
-    dressing: things(described),
+    props: things("prop", (scene) => scene.handled),
+    dressing: things("dressing", described),
   };
+};
+
+export const isPerson = (of: Subject): of is Character => "speaks" in of;
+
+/** Everybody and everything, the most important first. */
+export const everything = ({ cast, props, dressing }: Movie): Subject[] => [
+  ...cast.filter(({ role }) => role === "cast"),
+  ...cast.filter(({ role }) => role === "extra"),
+  ...props,
+  ...dressing,
+];
+
+/** The orders that a cast can stand in. */
+export type Order = "time" | "name" | "first";
+
+const firstOf = ({ sights }: Subject): number => sights.at(0)?.start ?? Infinity;
+
+export const ordered = <One extends Subject>(all: readonly One[], order: Order): One[] => {
+  if (order === "time") return all.toSorted(most);
+  if (order === "first") return all.toSorted((one, other) => firstOf(one) - firstOf(other));
+  return all.toSorted((one, other) => one.name.localeCompare(other.name, "en", { numeric: true }));
 };
 
 /** Who and what is in the picture during a shot, with the seconds, longest first. */

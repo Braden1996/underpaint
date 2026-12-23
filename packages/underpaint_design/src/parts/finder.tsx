@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useRe
 
 import { Icon } from "../icons/icon.tsx";
 import { color, control, corner, leading, media, size, space } from "../tokens.stylex.ts";
+import { Adornment } from "./adornment.tsx";
 import { surface } from "./surface.ts";
 
 const styles = stylex.create({
@@ -64,7 +65,7 @@ const styles = stylex.create({
     cursor: "default",
   },
   on: { backgroundColor: color.chosen, color: color.ink },
-  lead: { display: "grid", placeItems: "center", flex: "none", width: "18px", color: color.quiet },
+  lead: { display: "grid", color: color.quiet },
   words: { flex: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   trail: { flex: "none", color: color.quiet },
   none: { padding: space.s16, color: color.quiet, fontSize: size.text, lineHeight: leading.text },
@@ -173,7 +174,9 @@ const Search = ({ hint, items, done }: Pick<Props, "hint" | "items"> & { done: (
               onKeyDown={press}
               {...stylex.props(styles.item, index === at && styles.on)}
             >
-              <span {...stylex.props(styles.lead)}>{item.lead}</span>
+              <span {...stylex.props(styles.lead)}>
+                <Adornment room={20}>{item.lead}</Adornment>
+              </span>
               <span {...stylex.props(styles.words)}>{item.label}</span>
               <span {...stylex.props(styles.trail)}>{item.trail}</span>
             </div>

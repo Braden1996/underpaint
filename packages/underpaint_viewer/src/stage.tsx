@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex";
 import { type PointerEvent, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Captions } from "./captions.tsx";
-import { Cover } from "./cover.tsx";
 import { Fit } from "./fit.tsx";
 import { Speaking } from "./marks.tsx";
-import { keyAt, sceneAt, shotAt } from "./find.ts";
+import { keyAt, shotAt } from "./find.ts";
+import { faceOf } from "./faces.ts";
 import { useTime } from "./player.ts";
 import { poseAt } from "./pose.ts";
 import { markOf, useTracks } from "./reels.ts";
@@ -51,8 +51,6 @@ const styles = stylex.create({
 });
 
 interface Props {
-  /** What the notes on it are called. */
-  name: string;
   through: boolean;
   /** Whether the other view may float over it. */
   double?: boolean;
@@ -63,7 +61,7 @@ interface Props {
 }
 
 /** The scene in three dimensions, at the second of the clock. */
-export const Stage = ({ name, through, double = false, about, alone = false }: Props): ReactElement => {
+export const Stage = ({ through, double = false, about, alone = false }: Props): ReactElement => {
   const studio = useStudio();
   const { movie, player, reels, chosen, dress, second, show } = studio;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -78,6 +76,8 @@ export const Stage = ({ name, through, double = false, about, alone = false }: P
   const tracks = useTracks(reels, scene);
   const mark = markOf(scene);
   const isDouble = double && second.on;
+  // Under the window with a film nobody sees the stage, and two of them would take twice the time.
+  const isCovered = studio.cinema !== undefined && !studio.isAbove;
 
   // Everything below needs it, so it is made before the first of them runs.
   useLayoutEffect(() => {
@@ -104,17 +104,11 @@ export const Stage = ({ name, through, double = false, about, alone = false }: P
     };
   }, []);
   useEffect(() => {
-    // The clock waits for a scene that is still on its way, so that nobody misses its first second.
-    player.waits = (next) => {
-      const coming = sceneAt(movie, next);
-      if (reels.of(coming)) return false;
-      void reels.want(coming);
-      return true;
-    };
+    player.stages += 1;
     return () => {
-      player.waits = () => false;
+      player.stages -= 1;
     };
-  }, [player, movie, reels]);
+  }, [player]);
   useEffect(() => {
     if (!theatre.current || !tracks) return;
     set.current = new Set3D(scene, tracks);
@@ -131,14 +125,14 @@ export const Stage = ({ name, through, double = false, about, alone = false }: P
   }, [isDouble, second.width, mark, tracks]);
   useEffect(() => {
     const { current: made } = theatre;
-    if (!made || !tracks || time < scene.start || time >= scene.end) return;
+    if (isCovered || !made || !tracks || time < scene.start || time >= scene.end) return;
     const shot = shotAt(scene, time);
     const track = tracks.at(scene.shots.indexOf(shot));
     if (!track) return;
     set.current?.pose(poseAt(shot, track, time), shot, about === undefined ? chosen : undefined);
     made.hurries = player.playing;
     made.moved();
-  }, [scene, tracks, time, chosen, about, player]);
+  }, [scene, tracks, time, chosen, about, player, isCovered]);
   useEffect(() => {
     set.current?.alone(alone ? about : undefined);
     if (about !== undefined) theatre.current?.goTo(about, true);
@@ -213,10 +207,10 @@ export const Stage = ({ name, through, double = false, about, alone = false }: P
                 onDoubleClick={() => {
                   studio.open({ kind: "person", id: person.id });
                 }}
-                {...stylex.props(styles.name, !person.billed && styles.small)}
+                {...stylex.props(styles.name, person.role === "extra" && styles.small)}
               >
-                <Avatar {...person} width={18} />
-                {person.billed ? (
+                <Avatar {...faceOf(person)} badge={undefined} width={18} />
+                {person.role === "cast" ? (
                   <Text as="span" look={person.id === chosen ? "strong" : "body"}>
                     {person.name}
                   </Text>
@@ -233,7 +227,6 @@ export const Stage = ({ name, through, double = false, about, alone = false }: P
           </>
         )}
         {about === undefined ? <Captions /> : undefined}
-        <Cover view={name} />
       </Fit>
       {isDouble ? (
         <Floating

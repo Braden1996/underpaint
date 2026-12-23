@@ -1,17 +1,18 @@
 import { Frame, IconButton, Split, Tabs } from "@underpaint/design";
 import { color, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactElement, type ReactNode, useEffect, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 
 import { Commands } from "./commands.tsx";
+import { Cinema } from "./pages/cinema.tsx";
 import { Contents } from "./contents.tsx";
 import { useHotkeys } from "./hotkeys.ts";
 import { describe } from "./marks.tsx";
 import { Sheet } from "./pages/sheet.tsx";
-import { sceneAt } from "./find.ts";
 import { closeTab, frontOf, goAhead, goBack, moveTab, standing } from "./places.ts";
-import { CAMERA, isPicture, STAGE, usePresent, useStretch, useStudio } from "./studio.ts";
-import { Timeline, Transport } from "./timeline.tsx";
+import { isPicture, usePresent, useStretch, useStudio } from "./studio.ts";
+import { Timeline } from "./timeline.tsx";
+import { Transport } from "./transport.tsx";
 import { useNarrow } from "./width.ts";
 
 const styles = stylex.create({
@@ -33,7 +34,6 @@ export const Shell = (): ReactElement => {
   const fold = (): void => {
     show({ sidebar: false });
   };
-  useNoteLinks();
   useHotkeys();
   return (
     <Frame.Root
@@ -55,6 +55,7 @@ export const Shell = (): ReactElement => {
         </div>
       ) : undefined}
       <Commands />
+      <Cinema />
     </Frame.Root>
   );
 };
@@ -137,7 +138,7 @@ const Strip = (): ReactElement => {
 /** A page with the clock under it, and the tracks when they are wanted. */
 const Docked = ({ children }: { children: ReactNode }): ReactElement => {
   const { place, dock } = useStudio();
-  const people = usePresent(useStretch());
+  const groups = usePresent(useStretch());
   const open = isPicture(place) ? dock.picture : dock.read;
   if (open) {
     return (
@@ -145,7 +146,7 @@ const Docked = ({ children }: { children: ReactNode }): ReactElement => {
         upright
         parts={[
           { id: "page", least: 160, content: children },
-          { id: "time", size: 190 + Math.min(4, people.length) * 38, least: 120, content: <Timeline /> },
+          { id: "time", size: 250 + groups.length * 31, least: 120, content: <Timeline /> },
         ]}
       />
     );
@@ -158,30 +159,4 @@ const Docked = ({ children }: { children: ReactNode }): ReactElement => {
       </div>
     </div>
   );
-};
-
-/** Notes are the comments of a published page. A click on one brings back its picture and its second. */
-const useNoteLinks = (): void => {
-  const { movie, notes, player, show, seek, open } = useStudio();
-  useEffect(() => {
-    void notes.connect();
-  }, [notes]);
-  useEffect(() => {
-    notes.onReveal = ({ view, time }) => {
-      const scene = sceneAt(movie, time);
-      const take = scene.takes.find(({ name }) => name === view);
-      if (view === STAGE || view === CAMERA) show({ through: view === CAMERA });
-      open(take ? { kind: "take", scene: scene.script, id: take.name } : { kind: "stage" });
-      seek(time);
-    };
-    const place = (): void => {
-      notes.place(player.time);
-    };
-    addEventListener("resize", place);
-    const stop = player.watch(place);
-    return () => {
-      stop();
-      removeEventListener("resize", place);
-    };
-  }, [movie, notes, player, show, seek, open]);
 };

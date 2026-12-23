@@ -10,11 +10,14 @@ export class Player {
   loop = false;
   /** The stretch of the movie that plays round a second: all of it, its scene, or its shot. */
   span: (time: number) => Stretch = () => [0, 1];
+  /** How many stages stand on the page. Only for them the clock waits. */
+  stages = 0;
   /** Whether the pictures of a second are not here yet. The clock waits for them. */
   waits: (time: number) => boolean = () => false;
   #end = 1;
   readonly #listeners = new Set<() => void>();
   #last = 0;
+  #frame = 0;
 
   /** The movie has another length now. */
   load(seconds: number): void {
@@ -41,7 +44,9 @@ export class Player {
     if (!this.playing && this.time > to - 0.05) this.time = from;
     this.playing = !this.playing;
     this.#last = performance.now();
-    if (this.playing) requestAnimationFrame(this.#step);
+    // Whoever stops and starts within one frame would leave two of them running, at twice the speed.
+    cancelAnimationFrame(this.#frame);
+    if (this.playing) this.#frame = requestAnimationFrame(this.#step);
     this.#tell();
   }
 
@@ -53,15 +58,16 @@ export class Player {
   readonly #step = (now: number): void => {
     if (!this.playing) return;
     const [from, to] = this.span(this.time);
-    const next = this.time + Math.min(0.1, (now - this.#last) / 1000);
+    // The frame may have begun before the press that started the clock, and time never runs back out of a shot.
+    const next = this.time + Math.min(0.1, Math.max(0, (now - this.#last) / 1000));
     this.#last = now;
     if (next >= to) {
       this.time = this.loop ? from : to - 0.001;
       this.playing = this.loop;
-    } else if (!this.waits(next)) {
+    } else if (this.stages === 0 || !this.waits(next)) {
       this.time = next;
     }
-    if (this.playing) requestAnimationFrame(this.#step);
+    if (this.playing) this.#frame = requestAnimationFrame(this.#step);
     this.#tell();
   };
 

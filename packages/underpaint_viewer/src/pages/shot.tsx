@@ -7,9 +7,10 @@ import { lasting, named, pictureOf, type Shot } from "../desk.ts";
 import { keysOf } from "../find.ts";
 import type { Scene } from "../movie.ts";
 import { Stage } from "../stage.tsx";
-import { CAMERA, useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
-import { Deeds, KeyTiles, PeopleCard, PropsCard, ShotFacts, ShotsCard, TakesCard } from "./facts.tsx";
+import { Deeds, ShotFacts, TakesCard } from "./facts.tsx";
+import { SeenCard, ShotsCard } from "./seen.tsx";
+import { KeyTiles } from "./tiles.tsx";
 
 const styles = stylex.create({
   head: { display: "flex", alignItems: "baseline", gap: space.s12, paddingBottom: space.s16 },
@@ -49,7 +50,7 @@ export const ShotPage = ({ scene, shot }: Props): ReactElement => {
         </div>
       ) : undefined}
       <div {...stylex.props(styles.live(wide / high))}>
-        <Stage name={CAMERA} through />
+        <Stage through />
       </div>
       <Page.Part title="Key frames">
         <KeyTiles scene={scene} of={keysOf(scene, shot.id)} />
@@ -62,15 +63,13 @@ export const ShotPage = ({ scene, shot }: Props): ReactElement => {
 };
 
 export const ShotRail = ({ scene, shot }: Props): ReactElement => {
-  const { movie } = useStudio();
   const room = pictureOf(scene, shot.id);
   return (
     <>
       <Card.Root title="Properties">
         <ShotFacts scene={scene} shot={shot} />
       </Card.Root>
-      <PeopleCard title="In this shot" of={[shot]} />
-      <PropsCard title="Props" shots={[shot]} of={movie.props} />
+      <SeenCard title="In this shot" of={[shot]} />
       <ShotsCard scene={scene} />
       {room === undefined ? undefined : (
         <Card.Root title="The empty room">

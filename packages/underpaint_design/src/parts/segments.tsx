@@ -37,6 +37,10 @@ const styles = stylex.create({
   /** On a phone only the chosen one says its name. */
   name: { display: { default: "inline", [media.phone]: "none" } },
   named: { display: "inline" },
+  /** In the head of a card there is room for icons only. */
+  tight: { backgroundColor: "transparent", boxShadow: "none", padding: 0 },
+  bare: { height: { default: "22px", [media.finger]: "40px" }, paddingInline: "4px", borderRadius: "6px" },
+  hush: { display: "none" },
   on: { color: color.ink, backgroundColor: color.fillOver, boxShadow: color.lift },
 });
 
@@ -55,13 +59,15 @@ interface Props<Value extends string> {
   onChange: (value: Value) => void;
   /** The key that goes on to the next one. */
   hotkey?: string;
+  /** Shows the icons without their names. */
+  small?: boolean;
 }
 
 /** One of a few that are all in sight. */
 export const Segments = <Value extends string>(props: Props<Value>): ReactElement => {
-  const { label, of, value, onChange, hotkey } = props;
+  const { label, of, value, onChange, hotkey, small = false } = props;
   return (
-    <div role="group" aria-label={label} {...stylex.props(styles.root)}>
+    <div role="group" aria-label={label} {...stylex.props(styles.root, small && styles.tight)}>
       {of.map((one) => (
         <Tip key={one.value} label={one.tip} hotkey={hotkey}>
           <button
@@ -71,10 +77,12 @@ export const Segments = <Value extends string>(props: Props<Value>): ReactElemen
             onClick={() => {
               onChange(one.value);
             }}
-            {...stylex.props(styles.one, one.value === value && styles.on)}
+            {...stylex.props(styles.one, small && styles.bare, one.value === value && styles.on)}
           >
-            <Icon name={one.icon} />
-            <span {...stylex.props(styles.name, one.value === value && styles.named)}>{one.name}</span>
+            <Icon name={one.icon} size={small ? 14 : 16} />
+            <span {...stylex.props(styles.name, one.value === value && styles.named, small && styles.hush)}>
+              {one.name}
+            </span>
           </button>
         </Tip>
       ))}

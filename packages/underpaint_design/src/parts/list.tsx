@@ -4,6 +4,7 @@ import { type ReactElement, type ReactNode, useState } from "react";
 
 import type { Progress } from "../icons/status.tsx";
 import { color, corner, leading, size, space } from "../tokens.stylex.ts";
+import { Adornment } from "./adornment.tsx";
 import { Arrow } from "./tree.tsx";
 
 const TINT = {
@@ -46,7 +47,7 @@ const styles = stylex.create({
     outlineOffset: "-2px",
   },
   arrow: { display: "grid", placeItems: "center", width: "16px", color: color.faint },
-  icon: { display: "grid", placeItems: "center", width: "16px" },
+  icon: { display: "grid" },
   detail: {
     flex: "1",
     overflow: "hidden",
@@ -81,7 +82,9 @@ export const Group = ({ title, icon, tone = "waiting", detail, end, children }: 
           <span {...stylex.props(styles.arrow)}>
             <Arrow open={open} />
           </span>
-          <span {...stylex.props(styles.icon)}>{icon}</span>
+          <span {...stylex.props(styles.icon)}>
+            <Adornment room={20}>{icon}</Adornment>
+          </span>
           {title}
           <span {...stylex.props(styles.detail)}>{detail}</span>
         </Collapsible.Trigger>

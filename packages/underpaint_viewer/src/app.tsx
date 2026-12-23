@@ -3,7 +3,6 @@ import { space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
 
-import { Notes } from "./notes.ts";
 import { addTab, FIRST, frontOf, type Place, standing, visit } from "./places.ts";
 import { Player } from "./player.ts";
 import { Reels } from "./reels.ts";
@@ -41,6 +40,11 @@ const AT_FIRST: Open = {
   dock: { picture: true, read: false },
   hidden: new Set(),
   scope: "movie",
+  cinema: undefined,
+  order: "time",
+  folded: new Set(["extra", "prop"]),
+  layouts: { board: "gallery", shots: "list", seen: "gallery" },
+  least: isNarrow() ? 150 : 190,
 };
 
 /** On the page of a shot that shot plays alone, and on the page of a scene that scene. */
@@ -53,7 +57,6 @@ export const App = (): ReactElement => {
   const { movie, source, faults, read, first, fault } = useMovie();
   const [open, set] = useState(AT_FIRST);
   const [player] = useState(() => new Player());
-  const [notes] = useState(() => new Notes());
   const reels = useMemo(() => new Reels(async (script) => (await source?.tracks(script)) ?? []), [source]);
 
   useEffect(() => {
@@ -62,9 +65,18 @@ export const App = (): ReactElement => {
     if (first !== undefined && player.time === 0)
       player.seek(movie.scenes.find((one) => one.script === first)?.start ?? 0);
   }, [movie, player, first]);
+  // What plays in the window over the desk plays alone.
+  const scope = open.cinema?.place.kind ?? open.scope;
   useEffect(() => {
     if (!movie) return undefined;
-    player.span = (time) => stretch(movie, open.scope, time);
+    player.span = (time) => stretch(movie, scope, time);
+    // The clock waits for a scene that is still on its way, so that nobody misses its first second.
+    player.waits = (next) => {
+      const coming = sceneAt(movie, next);
+      if (reels.of(coming)) return false;
+      void reels.want(coming);
+      return true;
+    };
     // The scene that shows, and the one after it, so that no cut has to wait.
     const fetch = (): void => {
       const scene = sceneAt(movie, player.time);
@@ -74,7 +86,7 @@ export const App = (): ReactElement => {
     };
     fetch();
     return player.watch(fetch);
-  }, [movie, player, reels, open.scope]);
+  }, [movie, player, reels, scope]);
 
   const show = useCallback((change: Partial<Open>) => {
     set((now) => ({ ...now, ...change }));
@@ -92,6 +104,7 @@ export const App = (): ReactElement => {
         ...now,
         tabs: how === "tab" ? addTab(now.tabs, place) : visit(now.tabs, place),
         scope: scopeOf(place),
+        cinema: undefined,
         sidebar: now.sidebar && !isNarrow(),
       }));
     };
@@ -100,9 +113,10 @@ export const App = (): ReactElement => {
       movie,
       player,
       reels,
-      notes,
       faults,
       brief: source.brief,
+      sheet: source.sheet,
+      isAbove: false,
       live: source.revision !== undefined,
       place: standing(movie, frontOf(open.tabs).place),
       show,
@@ -113,7 +127,7 @@ export const App = (): ReactElement => {
         seek(time);
       },
     };
-  }, [open, movie, player, reels, notes, faults, source, show]);
+  }, [open, movie, player, reels, faults, source, show]);
   if (!studio) {
     const wrong =
       fault ?? (movie ? [...faults].map(([script, words]) => `${script}\n${words}`).join("\n\n") : undefined);

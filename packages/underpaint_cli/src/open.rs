@@ -11,18 +11,18 @@ use std::{env, thread};
 use rayon::prelude::*;
 use serde::Serialize;
 use tiny_http::{HTTPVersion, Header, Request, Response, Server, StatusCode};
-use underpaint_desk::tracks;
+use underpaint_desk::{Portrait, portrait, portrayed, tracks};
 use underpaint_schema::Scene;
 
 use crate::Fault;
-use crate::desk::{Contents, Film, Picture, Sheet, images, sheet};
+use crate::desk::{Contents, Drawn, Film, Picture, Sheet, images, sheet};
 use crate::film::still_of;
 use crate::movie::Movie;
 use crate::shelf::Shelf;
 
 /// Requests at once. A film is one long request, and the pictures come while it runs.
 const HANDS: usize = 6;
-/// Pictures of key frames that are kept. They are small, and a change makes new ones.
+/// Pictures that are kept. They are small, and a change makes new ones.
 const KEPT: usize = 1024;
 /// Pixels across a small still, twice what a tile takes.
 const THUMB: usize = 480;
@@ -137,6 +137,7 @@ impl Desk {
             "/api/tracks" => self.scene(&asked("scene")).and_then(|known| json(&tracks(&known.scene))),
             "/api/brief" => self.brief(),
             "/api/still" => self.still(&asked("scene"), &asked("at"), &asked("wide")),
+            "/api/portrait" => self.portrait(&asked("scene"), &asked("name"), &asked("sheet")),
             "/api/file" => self.file(&asked("name"), request),
             _ => self.part(path),
         };
@@ -202,6 +203,11 @@ impl Desk {
         sheet.takes = takes.map(|(at, name)| Film { name: format!("Take {}", at + 1), file: file(&name) }).collect();
         let there = images(&scene).into_iter().filter(|(_, image)| self.shelf.find(image).is_some());
         sheet.pictures = there.map(|(of, image)| Picture { of, file: file(&image) }).collect();
+        let drawn = |of: String| {
+            let face = format!("api/portrait?scene={}&name={}&of={mark}", encoded(name), encoded(&of));
+            Drawn { sheet: format!("{face}&sheet=1"), face, of }
+        };
+        sheet.portraits = portrayed(&scene).into_iter().map(drawn).collect();
         json(&sheet)
     }
 
@@ -209,12 +215,24 @@ impl Desk {
         let time: f32 = at.parse()?;
         let Known { mark, scene, .. } = self.scene(name)?;
         let wide = wide.parse().unwrap_or_else(|_| usize::from(scene.picture[0]));
-        let key = format!("{mark} {time:.3} {wide} {name}");
+        self.drawn(format!("{mark} {time:.3} {wide} {name}"), || still_of(&scene, time, wide))
+    }
+
+    fn portrait(&self, name: &str, of: &str, sheet: &str) -> Result<Answer, Fault> {
+        let Known { mark, scene, .. } = self.scene(name)?;
+        let what = if sheet.is_empty() { Portrait::Face } else { Portrait::Sheet };
+        self.drawn(format!("{mark} {of} {what:?} {name}"), || {
+            Ok(portrait(&scene, of, what).ok_or("nobody has this name")?.png()?)
+        })
+    }
+
+    /// A picture that is drawn once and kept.
+    fn drawn(&self, key: String, draw: impl FnOnce() -> Result<Vec<u8>, Fault>) -> Result<Answer, Fault> {
         let known = self.stills.lock().unwrap_or_else(PoisonError::into_inner).get(&key).cloned();
         let picture = if let Some(picture) = known {
             picture
         } else {
-            let picture = Arc::new(still_of(&scene, time, wide)?);
+            let picture = Arc::new(draw()?);
             let mut stills = self.stills.lock().unwrap_or_else(PoisonError::into_inner);
             if stills.len() >= KEPT {
                 stills.clear();

@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactElement, ReactNode } from "react";
 
 import { Icon } from "../icons/icon.tsx";
-import type { IconName } from "../icons/shapes.ts";
 import { color, control, corner, leading, media, size, space } from "../tokens.stylex.ts";
+import { type Adorned, Adornment } from "./adornment.tsx";
 import { Hotkey } from "./hotkey.tsx";
 import { surface } from "./surface.ts";
 
@@ -41,7 +41,7 @@ const styles = stylex.create({
       backgroundColor: { default: "transparent", ":is([data-highlighted], [data-popup-open])": color.chosen },
     },
   },
-  lead: { display: "grid", placeItems: "center", flex: "none", width: "16px", color: color.quiet },
+  lead: { display: "grid", marginLeft: "-2px", color: color.quiet },
   words: { flex: "1", whiteSpace: "nowrap", paddingRight: space.s16 },
   end: { display: "flex", alignItems: "center", gap: space.s4, color: color.quiet },
   line: { height: "0.5px", marginBlock: space.s6, backgroundColor: color.edge },
@@ -78,7 +78,7 @@ export const Content = ({ align = "start", children }: ContentProps): ReactEleme
 );
 
 interface LineProps {
-  icon?: IconName | ReactElement | undefined;
+  icon?: Adorned | undefined;
   hotkey?: string | undefined;
   children: ReactNode;
 }
@@ -86,7 +86,9 @@ interface LineProps {
 const Line = ({ icon, end, children }: Omit<LineProps, "hotkey"> & { end?: ReactNode }): ReactElement => (
   <>
     {icon === undefined ? undefined : (
-      <span {...stylex.props(styles.lead)}>{typeof icon === "string" ? <Icon name={icon} /> : icon}</span>
+      <span {...stylex.props(styles.lead)}>
+        <Adornment room={20} of={icon} />
+      </span>
     )}
     <span {...stylex.props(styles.words)}>{children}</span>
     <span {...stylex.props(styles.end)}>{end}</span>

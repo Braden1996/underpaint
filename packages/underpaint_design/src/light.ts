@@ -30,6 +30,12 @@ export const light = stylex.createTheme(color, {
   fault: madder.m600,
   shadow: "0 0 0 0.5px rgb(20 21 32 / 0.16), 0 8px 28px rgb(20 21 32 / 0.14), 0 2px 6px rgb(20 21 32 / 0.06)",
   lift: "0 0 0 0.5px rgb(20 21 32 / 0.14), 0 1px 1.5px rgb(20 21 32 / 0.06)",
+  lead: "#c98a0c",
+  crowd: "#70737f",
+  thing: "#1f7fc4",
+  place: verdigris.v600,
+  ground: "#c3c6d0",
+  curtain: "rgb(24 25 32 / 0.5)",
   personInk: "0.45 0.12",
   personFill: "0.88 0.055",
 });

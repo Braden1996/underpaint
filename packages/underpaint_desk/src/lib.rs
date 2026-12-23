@@ -7,11 +7,13 @@
 mod brief;
 mod chance;
 mod keys;
+mod portrait;
 mod sight;
 mod track;
 
 pub use brief::{brief, name_of};
 pub use keys::{Key, Kind, keys};
+pub use portrait::{Portrait, portrait, portrayed};
 pub use sight::Sight;
 pub use track::{Frame, RATE, Track, track};
 

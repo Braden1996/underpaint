@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { step, type Studio, turnDock, useStudio } from "./studio.ts";
+import { step, type Studio, turn, turnDock, useStudio } from "./studio.ts";
 
 const FRAME = 1 / 24;
 
@@ -50,12 +50,14 @@ const KEYS: Record<string, (studio: Studio) => void> = {
   l: ({ player }) => {
     player.repeat(!player.loop);
   },
-  n: ({ notes }) => {
-    if (notes.ready) notes.toggle();
+  j: (studio) => {
+    turn(studio, 1);
   },
-  Escape: ({ notes, show }) => {
-    if (notes.placing) notes.toggle();
-    else show({ chosen: undefined });
+  k: (studio) => {
+    turn(studio, -1);
+  },
+  Escape: ({ show }) => {
+    show({ chosen: undefined });
   },
 };
 
@@ -63,7 +65,7 @@ const KEYS: Record<string, (studio: Studio) => void> = {
 const isTaken = ({ target, defaultPrevented }: KeyboardEvent): boolean => {
   if (defaultPrevented || !(target instanceof HTMLElement)) return defaultPrevented;
   // The space bar plays, also after a press on a button. Enter presses a button again.
-  return target.closest("input, [role=menu], [role=dialog], [role=separator]") !== null;
+  return target.closest("input, [role=menu], [role=dialog]:not([data-cinema]), [role=separator]") !== null;
 };
 
 /** The keys of an editing desk. */

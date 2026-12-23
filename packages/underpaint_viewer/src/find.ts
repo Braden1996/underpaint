@@ -30,6 +30,16 @@ export const keyAt = (scene: Scene, time: number): number => {
 export const keysOf = (scene: Scene, shot: string): number[] =>
   scene.keys.flatMap((key, at) => (key.shot === shot ? [at] : []));
 
+/** So many pictures of a shot in a row, as on a film strip: each is the key frame that has come by last. */
+export const stillsOf = (scene: Scene, shot: Shot, count: number): number[] => {
+  const keys = keysOf(scene, shot.id);
+  const many = Math.max(1, count);
+  return Array.from({ length: many }, (_, index) => {
+    const time = shot.start + ((index + 0.5) / many) * (shot.end - shot.start);
+    return keys.findLast((at) => (scene.keys.at(at)?.film ?? 0) <= time) ?? keys.at(0) ?? 0;
+  });
+};
+
 /** The second of the movie at a second of the scene. */
 export const filmed = (scene: Scene, time: number): number => {
   const plans = scene.scene.shots.map((plan, index) => ({ from: plan.from, shot: scene.shots.at(index) }));

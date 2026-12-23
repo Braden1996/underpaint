@@ -1,8 +1,9 @@
 import { Collapsible } from "@base-ui/react/collapsible";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactElement, type ReactNode, useState } from "react";
+import { type MouseEvent, type ReactElement, type ReactNode, useState } from "react";
 
 import { color, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
+import { Adornment } from "./adornment.tsx";
 import { Arrow } from "./tree.tsx";
 
 const styles = stylex.create({
@@ -37,6 +38,9 @@ const styles = stylex.create({
     backgroundColor: { default: "transparent", ":hover": color.hover },
     outlineColor: color.accent,
   },
+  full: { height: "100%" },
+  ink: { color: color.ink, paddingLeft: space.s6, overflow: "hidden" },
+  words: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   arrow: { color: color.faint },
   body: { paddingInline: space.s12, paddingBottom: space.s12 },
   rows: { display: "flex", flexDirection: "column", gap: "1px", paddingInline: space.s4, paddingBottom: space.s4 },
@@ -74,6 +78,32 @@ export const Root = ({ title, end, children }: Props): ReactElement => {
     </Collapsible.Root>
   );
 };
+
+interface PlainProps extends Props {
+  icon: ReactNode;
+  onClick: (event: MouseEvent) => void;
+}
+
+/** A card on a page. Its name does something, and nothing of it folds. */
+export const Plain = ({ title, icon, end, onClick, children }: PlainProps): ReactElement => (
+  <div {...stylex.props(styles.card, styles.full)}>
+    <h2 {...stylex.props(styles.head)}>
+      <button
+        type="button"
+        onClick={onClick}
+        onAuxClick={(event) => {
+          if (event.button === 1) onClick(event);
+        }}
+        {...stylex.props(styles.name, styles.ink)}
+      >
+        <Adornment room={18}>{icon}</Adornment>
+        <span {...stylex.props(styles.words)}>{title}</span>
+      </button>
+      {end}
+    </h2>
+    {children}
+  </div>
+);
 
 /** Words and pictures in a card. */
 export const Body = ({ children }: { children: ReactNode }): ReactElement => (

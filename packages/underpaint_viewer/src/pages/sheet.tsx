@@ -1,15 +1,16 @@
-import { IconButton, Page } from "@underpaint/design";
+import { IconButton, Page, Steps } from "@underpaint/design";
 import type { ReactElement, ReactNode } from "react";
 
 import { named } from "../desk.ts";
+import { things } from "../kinds.ts";
 import { describe } from "../marks.tsx";
 import { sceneOf, shotOf } from "../find.ts";
-import type { Place } from "../places.ts";
-import { isPicture, type Studio, useStudio } from "../studio.ts";
+import { alike, isSame, type Place } from "../places.ts";
+import { isPicture, type Studio, turn, useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
-import { Board } from "./board.tsx";
+import { Board, BoardTools } from "./board.tsx";
 import { Brief, BriefRail } from "./brief.tsx";
-import { KeyPage, KeyRail, KeySteps } from "./key.tsx";
+import { KeyPage, KeyRail } from "./key.tsx";
 import { Problems } from "./problems.tsx";
 import { ScenePage, SceneRail } from "./scene.tsx";
 import { ShotPage, ShotRail } from "./shot.tsx";
@@ -32,7 +33,7 @@ const partsOf = ({ movie }: Studio, place: Place): Parts => {
     case "take":
       return { page: <Viewport />, tools: <TakeTools /> };
     case "board":
-      return { page: <Board /> };
+      return { page: <Board />, tools: <BoardTools /> };
     case "brief":
       return { page: <Brief />, rail: <BriefRail /> };
     case "problems":
@@ -77,13 +78,24 @@ export const Sheet = (): ReactElement => {
   const narrow = useNarrow();
   const { name, icon } = describe(studio, place);
   const parts = partsOf(studio, place);
-  const scene = place.kind === "key" ? sceneOf(movie, place.scene) : undefined;
+  const row = alike(movie, place);
+  const at = row.findIndex((one) => isSame(one, place));
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <Page.Bar
         end={
           <>
-            {place.kind === "key" && scene ? <KeySteps scene={scene} at={place.at} /> : undefined}
+            {at < 0 ? undefined : (
+              <Steps
+                of={things[place.kind].name}
+                at={at + 1}
+                count={row.length}
+                hotkeys={["K", "J"]}
+                onStep={(way) => {
+                  turn(studio, way);
+                }}
+              />
+            )}
             {parts.rail && !narrow ? (
               <IconButton
                 icon="rail"

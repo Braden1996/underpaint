@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, MouseEvent, ReactElement, ReactNode } from "react";
 
-import { Icon } from "../icons/icon.tsx";
-import type { IconName } from "../icons/shapes.ts";
 import { color, control, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
+import { type Adorned, Adornment } from "./adornment.tsx";
 
 const styles = stylex.create({
   row: {
@@ -19,7 +18,8 @@ const styles = stylex.create({
   nav: {
     gap: space.s8,
     minHeight: { default: control.row, [media.finger]: control.finger },
-    paddingInline: space.s8,
+    paddingLeft: space.s6,
+    paddingRight: space.s8,
     fontSize: size.text,
     lineHeight: leading.text,
     fontWeight: 500,
@@ -40,7 +40,6 @@ const styles = stylex.create({
   on: { color: color.ink, backgroundColor: { default: color.chosen, ":hover": color.chosen } },
   /** Happening at this second. */
   now: { color: color.ink },
-  lead: { display: "grid", placeItems: "center", flex: "none", width: "16px" },
   thumb: {
     flex: "none",
     width: "64px",
@@ -111,8 +110,10 @@ export const Root = (props: RootProps): ReactElement => {
 };
 
 /** What kind of thing this is: an icon, a status, a face. */
-export const Lead = ({ icon, children }: { icon?: IconName; children?: ReactNode }): ReactElement => (
-  <span {...stylex.props(styles.lead)}>{icon === undefined ? children : <Icon name={icon} />}</span>
+export const Lead = ({ icon, children }: { icon?: Adorned; children?: ReactNode }): ReactElement => (
+  <Adornment room={20} of={icon}>
+    {children}
+  </Adornment>
 );
 
 /** A small picture of what the row stands for. */
