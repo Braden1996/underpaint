@@ -7,7 +7,9 @@ Read [docs/architecture.md](docs/architecture.md) before you add a file or a cra
 Before you call a change finished:
 
 1. `sgt fix`, then `sgt doctor` and `sgt check`. Fix what they report.
-2. `sgt test`.
+2. `sgt test --sealed`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check`, and
+   `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked`. GitHub does not run
+   them for you: its checks start only by hand. Start them before a release, for macOS and Windows.
 3. If you changed a command, a field or a rule, change `README.agents.md` and the skills in
    `plugins/underpaint/skills` in the same commit. If you changed what works, change the tables in `README.md`.
 

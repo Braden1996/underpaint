@@ -1,16 +1,16 @@
-# A tag such as v0.1.0 builds the command for four systems and keeps the archives as a draft release. A person
+# Started by hand on a tag such as v0.1.0. It builds the command for four systems and keeps the archives as a draft release. A person
 # reads the draft and publishes it.
 name: release
 
 on:
-  push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.ref_type == 'tag'
     strategy:
       matrix:
         include:
