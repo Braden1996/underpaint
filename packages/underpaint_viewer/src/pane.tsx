@@ -2,6 +2,8 @@ import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "
 
 import { css, type Desk, named, shotAt } from "./desk.ts";
 import { boxOf, poseAt } from "./pose.ts";
+import { Cover } from "./cover.tsx";
+import type { Notes } from "./notes.ts";
 import { type Player, usePlaying, useTime } from "./player.ts";
 import { Set3D } from "./set.ts";
 
@@ -13,18 +15,22 @@ export interface Choice {
 interface Props extends Choice {
   desk: Desk;
   player: Player;
+  notes: Notes;
   name: string;
-  first: string;
+  view: string;
+  show: (view: string) => void;
 }
 
-const STAGE = "3D stage";
-const CAMERA = "3D camera";
+type Inside = Omit<Props, "notes" | "name" | "view" | "show"> & { cover: ReactNode };
+
+export const STAGE = "3D stage";
+export const CAMERA = "3D camera";
 
 /** One picture of the scene: the stage, the plan or a finished take. */
-export const Pane = ({ desk, player, name, first, ...choice }: Props): ReactNode => {
-  const [view, show] = useState(first);
+export const Pane = ({ desk, player, notes, name, view, show, ...choice }: Props): ReactNode => {
   const all = [STAGE, CAMERA, ...desk.films.map((film) => film.name)];
   const film = desk.films.find((one) => one.name === view);
+  const cover = <Cover desk={desk} player={player} notes={notes} view={view} />;
   return (
     <section className="pane" aria-label={`${name} picture`}>
       <div className="views" role="group" aria-label="What to show">
@@ -42,21 +48,15 @@ export const Pane = ({ desk, player, name, first, ...choice }: Props): ReactNode
         ))}
       </div>
       {film ? (
-        <Film key={film.file} desk={desk} player={player} file={film.file} {...choice} />
+        <Film key={film.file} desk={desk} player={player} file={film.file} cover={cover} {...choice} />
       ) : (
-        <Stage desk={desk} player={player} through={view === CAMERA} {...choice} />
+        <Stage desk={desk} player={player} through={view === CAMERA} cover={cover} {...choice} />
       )}
     </section>
   );
 };
 
-const Stage = ({
-  desk,
-  player,
-  through,
-  chosen,
-  choose,
-}: Omit<Props, "name" | "first"> & { through: boolean }): ReactNode => {
+const Stage = ({ desk, player, through, cover, chosen, choose }: Inside & { through: boolean }): ReactNode => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const set = useRef<Set3D>(undefined);
   const down = useRef([0, 0]);
@@ -117,6 +117,7 @@ const Stage = ({
     <div className="screen" style={{ aspectRatio: `${wide} / ${high}` }}>
       <canvas ref={canvas} onPointerDown={press} onPointerUp={release} aria-label="The stage in three dimensions" />
       {through ? undefined : <span className="hint">Drag to look round, scroll to come nearer</span>}
+      {cover}
     </div>
   );
 };
@@ -126,7 +127,7 @@ const share = (part: number): string => `${part * 100}%`;
 /** How far a film may run from the clock before it jumps. */
 const APART = 0.12;
 
-const Film = ({ desk, player, file, chosen, choose }: Omit<Props, "name" | "first"> & { file: string }): ReactNode => {
+const Film = ({ desk, player, file, cover, chosen, choose }: Inside & { file: string }): ReactNode => {
   const video = useRef<HTMLVideoElement>(null);
   const time = useTime(player);
   const playing = usePlaying(player);
@@ -176,6 +177,7 @@ const Film = ({ desk, player, file, chosen, choose }: Omit<Props, "name" | "firs
           <span>{named(person.id)}</span>
         </button>
       ))}
+      {cover}
     </div>
   );
 };

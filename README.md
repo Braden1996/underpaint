@@ -235,6 +235,9 @@ side by side on one page, and prints a short list for each shot that is answered
 a finished take. Under them are the shots, what everybody does, and a storyboard of the key frames that Underpaint found, each with its reason. A click on a person shows
 who they are, what they do and when, and goes to them on the stage.
 
+Where the page is published as a Claude artifact, a person can put a note on a place in a picture. The agent gets the words with the picture, the
+second, the place, the shot and what was planned there. A page on your own computer has no notes yet.
+
 ```sh
 underpaint desk examples/letter.scene.json packages/underpaint_viewer/public take-1.mp4
 bun install

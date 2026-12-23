@@ -40,6 +40,7 @@ work with any model that takes a reference video.
 4. Look twice at what video models get wrong most: who stands on which side, how high the camera is, whose sleeve is in a close-up without faces, an arm
    held out for too long, which side of a letter is up, what is on the wall behind them after a cut, and a camera that moves when it should not.
 5. For more than one take, give them all to `underpaint desk`: the person sees each one in step with the plan.
+   A note from the desk names the picture, the second and the place: "Take 1 at 8.01 s, 40% across, 30% down". Open that frame of the take before you answer.
 6. Report the noes first, each with the shot and the second. Say what you did not check, sound included.
 
 ## Which repair

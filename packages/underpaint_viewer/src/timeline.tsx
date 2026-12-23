@@ -1,18 +1,21 @@
 import { type PointerEvent, type ReactNode, useRef } from "react";
 
 import { clock, css, type Desk, keyAt, named, seconds } from "./desk.ts";
+import { type Notes, useNotes } from "./notes.ts";
 import type { Choice } from "./pane.tsx";
 import { type Player, usePlaying, useTime } from "./player.ts";
 
 interface Props extends Choice {
   desk: Desk;
   player: Player;
+  notes: Notes;
 }
 
 /** The whole film from left to right: its shots, its key frames, and what everybody does. */
-export const Timeline = ({ desk, player, chosen, choose }: Props): ReactNode => {
+export const Timeline = ({ desk, player, notes, chosen, choose }: Props): ReactNode => {
   const time = useTime(player);
   const playing = usePlaying(player);
+  useNotes(notes);
   const rail = useRef<HTMLDivElement>(null);
   const all = seconds(desk);
   const share = (at: number): string => `${(at / all) * 100}%`;
@@ -58,6 +61,18 @@ export const Timeline = ({ desk, player, chosen, choose }: Props): ReactNode => 
         >
           Next key
         </button>
+        {notes.ready ? (
+          <button
+            type="button"
+            aria-pressed={notes.placing}
+            onClick={() => {
+              player.pause();
+              notes.toggle();
+            }}
+          >
+            {notes.placing ? "Click a picture" : "Add a note"}
+          </button>
+        ) : undefined}
         <output>{`${clock(time)} of ${clock(all)}`}</output>
       </div>
       <div className="tracks">
@@ -67,6 +82,7 @@ export const Timeline = ({ desk, player, chosen, choose }: Props): ReactNode => 
           {desk.people.map((person) => (
             <span key={person.id}>{named(person.id)}</span>
           ))}
+          {notes.list.length > 0 ? <span>Notes</span> : undefined}
         </div>
         <div className="rail" ref={rail} onPointerDown={drag} onPointerMove={drag}>
           <div className="row shots">
@@ -127,6 +143,24 @@ export const Timeline = ({ desk, player, chosen, choose }: Props): ReactNode => 
               )}
             </div>
           ))}
+          {notes.list.length > 0 ? (
+            <div className="row notes">
+              {notes.list.map((note) => (
+                <button
+                  key={note.id}
+                  type="button"
+                  aria-label={`Note on ${note.spot.view}, ${clock(note.spot.time)}`}
+                  style={{ left: share(note.spot.time) }}
+                  onPointerDown={(event) => {
+                    event.stopPropagation();
+                  }}
+                  onClick={() => {
+                    void notes.open(note);
+                  }}
+                />
+              ))}
+            </div>
+          ) : undefined}
           <i className="head" style={{ left: share(time) }} />
         </div>
       </div>

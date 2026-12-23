@@ -148,6 +148,20 @@ main {
   }
 }
 
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 2px solid var(--ink);
+  background: none;
+  cursor: crosshair;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
 .hint {
   position: absolute;
   bottom: 8px;
@@ -202,6 +216,11 @@ main {
     border: 0;
     border-radius: 6px;
     background: var(--sheet);
+  }
+
+  button[aria-pressed="true"] {
+    background: var(--raised);
+    box-shadow: inset 0 0 0 2px var(--ink);
   }
 
   .play {
@@ -294,6 +313,16 @@ main {
   &[data-dim="true"] {
     opacity: 0.35;
   }
+}
+
+.notes button {
+  width: 14px;
+  height: 14px;
+  margin: 8px 0 0 -7px;
+  padding: 0;
+  border: 0;
+  border-radius: 50% 50% 50% 0;
+  background: var(--ink);
 }
 
 .head {

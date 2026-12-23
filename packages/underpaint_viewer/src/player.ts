@@ -22,6 +22,10 @@ export class Player {
     this.#tell();
   }
 
+  pause(): void {
+    if (this.playing) this.toggle();
+  }
+
   toggle(): void {
     if (this.time > this.seconds - 0.05) this.time = 0;
     this.playing = !this.playing;

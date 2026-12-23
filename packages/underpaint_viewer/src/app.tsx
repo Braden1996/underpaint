@@ -2,7 +2,8 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { Board } from "./board.tsx";
 import { type Desk, named, seconds } from "./desk.ts";
-import { Pane } from "./pane.tsx";
+import { Notes } from "./notes.ts";
+import { CAMERA, Pane, STAGE } from "./pane.tsx";
 import { Panel } from "./panel.tsx";
 import { Player } from "./player.ts";
 import { Timeline } from "./timeline.tsx";
@@ -10,12 +11,33 @@ import { Timeline } from "./timeline.tsx";
 export const App = ({ desk }: { desk: Desk }): ReactNode => {
   const [player] = useState(() => new Player(seconds(desk)));
   const [chosen, choose] = useState<string>();
+  const last = desk.films.find((film) => film.name.startsWith("Take")) ?? desk.films[0];
+  const [views, show] = useState([STAGE, last?.name ?? CAMERA]);
+  const [notes] = useState(() => new Notes());
+  useEffect(() => {
+    notes.onReveal = (spot) => {
+      player.pause();
+      player.seek(spot.time);
+      show((now) => (now.includes(spot.view) ? now : [now[0] ?? STAGE, spot.view]));
+    };
+    const place = (): void => {
+      notes.place(player.time);
+    };
+    void notes.connect();
+    addEventListener("resize", place);
+    const stop = player.watch(place);
+    return () => {
+      stop();
+      removeEventListener("resize", place);
+    };
+  }, [notes, player]);
   useEffect(() => {
     const press = (event: KeyboardEvent): void => {
       if (event.target instanceof HTMLButtonElement && event.key === " ") return;
       if (event.key === " ") player.toggle();
       else if (event.key === "ArrowRight") player.seek(player.time + 1 / 24);
       else if (event.key === "ArrowLeft") player.seek(player.time - 1 / 24);
+      else if (event.key === "Escape" && notes.placing) notes.toggle();
       else if (event.key === "Escape") choose(undefined);
       else return;
       event.preventDefault();
@@ -24,9 +46,8 @@ export const App = ({ desk }: { desk: Desk }): ReactNode => {
     return () => {
       removeEventListener("keydown", press);
     };
-  }, [player]);
-  const last = desk.films.find((film) => film.name.startsWith("Take")) ?? desk.films[0];
-  const shared = { desk, player, chosen, choose };
+  }, [notes, player]);
+  const shared = { desk, player, notes, chosen, choose };
   return (
     <>
       <header>
@@ -37,8 +58,17 @@ export const App = ({ desk }: { desk: Desk }): ReactNode => {
       </header>
       <main>
         <div className="panes">
-          <Pane name="Left" first="3D stage" {...shared} />
-          <Pane name="Right" first={last?.name ?? "3D camera"} {...shared} />
+          {["Left", "Right"].map((name, side) => (
+            <Pane
+              key={name}
+              name={name}
+              view={views[side] ?? STAGE}
+              show={(view) => {
+                show((now) => now.map((one, index) => (index === side ? view : one)));
+              }}
+              {...shared}
+            />
+          ))}
         </div>
         <Timeline {...shared} />
         <Board desk={desk} player={player} />
