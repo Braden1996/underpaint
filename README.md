@@ -141,7 +141,7 @@ the working loop, and leaves out everything on this page that does not help to m
 To install the skills in Claude Code:
 
 ```console
-/plugin marketplace add <owner>/underpaint
+/plugin marketplace add Braden1996/underpaint
 /plugin install underpaint@underpaint
 ```
 
@@ -163,7 +163,7 @@ The same folder, [`plugins/underpaint`](plugins/underpaint), carries the manifes
 You need [Rust](https://rustup.rs) and [Sergeant](https://github.com/Braden1996/sergeant-releases), which runs every check.
 
 ```console
-git clone https://github.com/<owner>/underpaint && cd underpaint
+git clone https://github.com/Braden1996/underpaint && cd underpaint
 cargo run -- check examples/gate.scene.json
 
 sgt check    # format, lints, types and crate layers
