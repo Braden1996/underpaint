@@ -5,9 +5,14 @@ export type Triple = [number, number, number];
 export interface Frame {
   /** Eye, the way it looks, its up, and the lens in millimetres. */
   camera: number[];
-  /** For each person, eight numbers for each bone. */
+  /** For each person, eight numbers for each part of the body, the face and the clothes. */
   people: number[][];
-  /** For each prop its middle, and the ways of its width, depth and height. */
+  /** For each person the skirt of their coat or robe: the way to their right, and five numbers for each ring. */
+  skirts: number[][];
+  /**
+   * For each prop its middle, and the ways of its width, depth and height. A prop that changes has its size and the
+   * share of its glow after them.
+   */
   props: number[][];
 }
 
@@ -54,10 +59,11 @@ export interface Finding {
 export interface Prop {
   id: string;
   size: Triple;
-  shape?: "block" | "cylinder" | "ball" | "cone" | "roof";
+  shape?: "block" | "cylinder" | "ball" | "cone" | "ring" | "roof";
   material?: string;
   colour?: string;
   look?: string;
+  /** With a reach of 0 it shines and lights nothing. */
   glow?: { colour: string; reach: number };
 }
 
@@ -77,6 +83,23 @@ export interface Plan {
   side?: string;
   operator?: string;
   without?: string[];
+  /** The way of a camera that goes from place to place. It has no angle and no side. */
+  path?: { time: number; lens?: number }[];
+}
+
+/** The light of the scene, as the film has it. Colours are linear. */
+export interface Air {
+  /** The way to the sun, and its light. */
+  sun: Triple;
+  beam: Triple;
+  /** The sky overhead, and at the horizon. */
+  top: Triple;
+  low: Triple;
+  /** Light on what faces up, and on what faces down. */
+  above: Triple;
+  below: Triple;
+  haze: number;
+  exposure: number;
 }
 
 export interface Desk {
@@ -94,7 +117,9 @@ export interface Desk {
   };
   shots: Shot[];
   keys: Key[];
-  people: { id: string; guide: Triple }[];
+  /** Their colour in the guide film, and that of their top when the scene names none. */
+  people: { id: string; guide: Triple; top: string }[];
+  air: Air;
   findings: Finding[];
   prompt: string;
   stills: string[];

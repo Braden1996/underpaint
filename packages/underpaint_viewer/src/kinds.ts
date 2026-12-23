@@ -27,7 +27,7 @@ export const kinds: Record<Kind, { icon: IconName; name: string }> = {
   arrival: { icon: "arrival", name: "Somebody arrives" },
 };
 
-type Seen = Extract<keyof Plan, "size" | "lens" | "angle" | "side" | "operator">;
+type Seen = Extract<keyof Plan, "size" | "lens" | "angle" | "side" | "path" | "operator">;
 
 /** What a script says about a camera. */
 export const lenses: Record<Seen, { icon: IconName; name: string }> = {
@@ -35,5 +35,6 @@ export const lenses: Record<Seen, { icon: IconName; name: string }> = {
   lens: { icon: "lens", name: "Lens" },
   angle: { icon: "angle", name: "Angle" },
   side: { icon: "side", name: "Side" },
+  path: { icon: "path", name: "Path" },
   operator: { icon: "tripod", name: "Held by" },
 };

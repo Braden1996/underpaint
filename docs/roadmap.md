@@ -102,7 +102,8 @@ tried on a paid draft yet.
 - The rich film takes a little more than three seconds for each second with two lamps. The shadows of the lamps cost the most.
 
 - Animals from `beast` are solids that swing their legs by a formula. They read well when they run, and poorly when they stand near the camera.
-- The desk does not draw `ring`, a `glow` with `reach` 0, `build`, `shine` or a `size` that changes. The films do.
+- The desk draws no patterns on materials, no shine on metal and no soft light round lamps. The films do. Only the four strongest lamps of a scene throw
+  shadows there.
 - The check can repair a camera in words and not a `path`.
 
 ## Ideas we want to try

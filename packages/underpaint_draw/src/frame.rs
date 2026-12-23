@@ -35,6 +35,11 @@ const TOPS: [[u8; 3]; 6] = [
     [0x9d, 0x62, 0x3a],
 ];
 
+/// The top of the person at this place in the cast, when the scene names none.
+pub const fn usual_top(index: usize) -> Colour {
+    Colour(TOPS[index % TOPS.len()])
+}
+
 /// Everything that is the same for each pixel of a frame.
 struct Set<'a> {
     scene: &'a Scene,
@@ -231,7 +236,7 @@ fn look(scene: &Scene, moment: &Moment, owner: Owner, skin: Skin) -> (Material, 
         Owner::Person(index) => index,
     };
     let wears = scene.cast[index].wears;
-    let top = wears.top.unwrap_or(Colour(TOPS[index % TOPS.len()]));
+    let top = wears.top.unwrap_or_else(|| usual_top(index));
     let usual_hair = match wears.head {
         Head::Helmet => usual(Material::Metal),
         Head::Hood => top,

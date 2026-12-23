@@ -66,6 +66,11 @@ when the check proved that he is on the right, and the list for the finished vid
   any texture. Eyes and a mouth appear only when a head fills more than 16% of the picture, because only then does the way somebody
   looks matter.
 
+The desk shows the rich film with a graphics card. `underpaint_desk` gives it the numbers that the film is made of: every bone, every piece of the face and the
+clothes from `underpaint_draw`, the rings of a skirt, and the light of the sky. So the desk keeps no copy of how a person is dressed or how bright a
+sky is. `air.ts` changes four lines of three.js, so that haze, glow and exposure follow the formulas of the film. If a new three.js moves one of these lines, the
+stage says so and does not start.
+
 ## The stage and the acting
 
 A scene has two halves, and they reach the video model by two ways. The **stage** is geometry: who is where at which second, the camera, the cuts. It is checked

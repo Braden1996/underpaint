@@ -23,8 +23,9 @@ export const ShotFacts = ({ shot, look = "list" }: { shot: Shot; look?: Look }):
   const said = [
     ["size", named(plan?.size ?? "")],
     ["lens", `${plan?.lens ?? 35} mm`],
-    ["angle", named(plan?.angle ?? "")],
-    ["side", named(plan?.side ?? "")],
+    ["angle", plan?.path ? "" : named(plan?.angle ?? "")],
+    ["side", plan?.path ? "" : named(plan?.side ?? "")],
+    ["path", plan?.path ? "Its own way" : ""],
     ["operator", named(plan?.operator ?? "tripod")],
   ] as const;
   return (

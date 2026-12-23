@@ -238,10 +238,10 @@ side by side on one page, and prints a short list for each shot that is answered
 underpaint open scenes/
 ```
 
-<img src="docs/brand/desk.webp" alt="The desk: shots with their key frames as a tree at the left, the grey stage beside a finished take, and a timeline of who does what" width="100%">
+<img src="docs/brand/desk.webp" alt="The desk: shots with their key frames as a tree at the left, the stage beside a finished take, and a timeline of who does what" width="100%">
 
 Every script in the folder is a scene. Change the script, and the stage, the timeline and the storyboard change with it, at the
-same second. If the script breaks, the last good scene stays. Films in `takes/` play beside the stage on one clock.
+same second. The stage has the sky, the lamps, the faces and the clothes of the film. If the script breaks, the last good scene stays. Films in `takes/` play beside the stage on one clock.
 
 Every shot, key frame, person and take has a page of its own, and <kbd>⌘</kbd> click opens it in a new tab. The circle beside a shot fills as the work goes on: staged,
 pictures under way, ready to film, filmed. In ochre are the frames that are worth a picture for the video model. `underpaint keys` prints them, and

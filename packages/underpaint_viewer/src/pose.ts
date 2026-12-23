@@ -17,6 +17,7 @@ export const poseAt = (shot: Shot, time: number): Frame => {
   return {
     camera: between(from.camera, to.camera, part),
     people: all(from.people, to.people),
+    skirts: all(from.skirts, to.skirts),
     props: all(from.props, to.props),
   };
 };

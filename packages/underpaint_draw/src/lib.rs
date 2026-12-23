@@ -21,10 +21,13 @@ mod soft;
 mod surface;
 
 pub use clay::{COLOURS, Guide, clay};
-pub use frame::{Detail, frame};
+pub use dress::{Hoop, Piece, skirt, worn};
+pub use frame::{Detail, frame, usual_top};
+pub use mesh::Skin;
 pub use picture::{DrawError, Picture};
 pub use plan::plan;
 pub use sheet::{FRAME, TIMES, compare, sheet};
+pub use sky::Air;
 
 #[cfg(test)]
 mod tests {

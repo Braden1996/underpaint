@@ -5,12 +5,14 @@ use underpaint_motion::forward;
 use underpaint_schema::{Light, Sky};
 
 /// The light of one scene.
-pub(crate) struct Air {
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Air {
     /// The way to the sun. Its length is one.
     pub sun: Vec3,
     pub sun_light: Vec3,
-    top: Vec3,
-    low: Vec3,
+    /// The sky overhead, and at the horizon.
+    pub top: Vec3,
+    pub low: Vec3,
     /// Light on what faces up, and on what faces down.
     pub above: Vec3,
     pub below: Vec3,
@@ -21,7 +23,7 @@ pub(crate) struct Air {
 }
 
 impl Air {
-    pub(crate) fn new(light: &Light) -> Self {
+    pub fn new(light: &Light) -> Self {
         let v = Vec3::new;
         let (bearing, height, sun_light, top, low, above, below, exposure) = match light.sky {
             Sky::Day => (

@@ -33,7 +33,7 @@ pub(crate) enum Owner {
 
 /// What a surface is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Skin {
+pub enum Skin {
     /// Face, neck and hands.
     Bare,
     Top,
