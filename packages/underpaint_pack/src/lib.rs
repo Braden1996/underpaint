@@ -12,6 +12,7 @@ pub use limits::{Limits, SEEDANCE_2_5};
 pub use review::{Cut, Questions, Review, cuts, review};
 
 use serde::Serialize;
+use underpaint_draw::Guide;
 use underpaint_schema::Scene;
 
 /// Everything but the pictures and the film.
@@ -46,7 +47,7 @@ pub struct Media {
 pub const FILM: &str = "clay.mp4";
 
 /// Makes the request, or says everything that the model would refuse.
-pub fn pack(scene: &Scene, blurred: bool) -> Result<Pack, Vec<String>> {
+pub fn pack(scene: &Scene, guide: Guide) -> Result<Pack, Vec<String>> {
     let limits = &SEEDANCE_2_5;
     let pictures = pictures(scene);
     let (duration, aspect_ratio) = limits.fit(scene, pictures.len())?;
@@ -59,7 +60,7 @@ pub fn pack(scene: &Scene, blurred: bool) -> Result<Pack, Vec<String>> {
         aspect_ratio,
         // The cheap draft comes first. A finished draft can be made again at full size.
         resolution: "480p",
-        prompt: words::prompt(scene, &pictures, blurred),
+        prompt: words::prompt(scene, &pictures, guide),
         medias: std::iter::once(film).chain(images).collect(),
     };
     Ok(Pack { request, unsaid: unsaid(scene) })
@@ -91,6 +92,8 @@ fn unsaid(scene: &Scene) -> Vec<String> {
 mod tests {
     use underpaint_schema::{Scene, from_json};
 
+    use underpaint_draw::Guide;
+
     use super::pack;
 
     fn gate() -> Scene {
@@ -99,7 +102,7 @@ mod tests {
 
     #[test]
     fn the_example_fits_the_model() {
-        let pack = pack(&gate(), false).unwrap();
+        let pack = pack(&gate(), Guide::Clear).unwrap();
         assert_eq!((pack.request.duration, pack.request.aspect_ratio), (14, "21:9"));
         assert_eq!(pack.unsaid, Vec::<String>::new());
         assert!(pack.request.prompt.contains("The red figure in video 1 is Mara"), "{}", pack.request.prompt);
@@ -112,7 +115,7 @@ mod tests {
         scene.shots.retain(|shot| ["hand-over", "denies", "blow"].contains(&shot.id.as_str()));
         scene.shots[1].seconds = 2.6;
         scene.expect.clear();
-        let prompt = pack(&scene, true).unwrap().request.prompt;
+        let prompt = pack(&scene, Guide::Blurred).unwrap().request.prompt;
         assert!(prompt.contains("Wren, the red figure, at the left edge"), "{prompt}");
         let clothes = "The arms, hands and clothes of the red figure are those of Wren: A messenger";
         assert_eq!(prompt.matches(clothes).count(), 1, "{prompt}");
@@ -127,7 +130,7 @@ mod tests {
         scene.picture = [500, 700];
         scene.shots.truncate(1);
         scene.shots[0].seconds = 3.4;
-        let refused = pack(&scene, false).unwrap_err();
+        let refused = pack(&scene, Guide::Clear).unwrap_err();
         assert_eq!(refused.len(), 4, "{refused:?}");
     }
 }

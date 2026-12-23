@@ -1,19 +1,19 @@
 //! The prompt. Each reference gets one job, and each second of the film gets a sentence.
 
-use underpaint_draw::COLOURS;
+use underpaint_draw::{COLOURS, Guide};
 use underpaint_facts::{Seen, seen};
 use underpaint_motion::Stage;
 use underpaint_schema::{Angle, Manner, Move, Operator, Prop, Scene, Shape, Shot, Side, Size};
 
 use crate::deeds::deeds;
 
-pub(crate) fn prompt(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: bool) -> String {
+pub(crate) fn prompt(scene: &Scene, pictures: &[(Option<&str>, &str)], guide: Guide) -> String {
     let mut parts = Vec::new();
     if let Some(look) = &scene.look {
         parts.push(sentence(look));
     }
     let stage = Stage::new(scene);
-    parts.push(references(&stage, pictures, blurred));
+    parts.push(references(&stage, pictures, guide));
     let mut start = 0.0;
     for (index, shot) in scene.shots.iter().enumerate() {
         parts.push(describe(&stage, shot, index + 1, start));
@@ -28,17 +28,28 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: 
          same face, clothes and size in every shot. Nobody is in the film but the people named here. No text, no \
          labels, no black bars."
     ));
-    parts.join("\n\n") + "\n"
+    let words = parts.join("\n\n") + "\n";
+    if guide == Guide::Shapes { words.replace(" figure", " shape") } else { words }
 }
 
-fn references(stage: &Stage<'_>, pictures: &[(Option<&str>, &str)], blurred: bool) -> String {
+fn references(stage: &Stage<'_>, pictures: &[(Option<&str>, &str)], guide: Guide) -> String {
     let scene = stage.scene();
-    let more = if blurred { " or its blur" } else { "" };
+    let more = if guide == Guide::Blurred { " or its blur" } else { "" };
     let mut lines = vec![format!(
         "Video 1 is a rough blocking film with plain clay figures. Take from it only the camera positions, the camera \
          moves, the cuts, the timing, the places and the body movements. Never copy its look: not its plain bodies, its \
          flat colours, its grey surfaces, the lines on its floor{more}."
     )];
+    if guide == Guide::Shapes {
+        lines = vec![
+            "Video 1 is a rough blocking film made of simple solids. Take from it only the camera positions, the camera \
+             moves, the cuts, the timing, and where everybody and everything is. A tall coloured shape with a ball on top \
+             stands for a person. It glides and has no arms or legs: never copy that. The people are real actors who walk, \
+             turn, reach and breathe naturally, with loose arms and with weight on their heels. Never copy the look of the \
+             solids: not their flat colours, their grey surfaces or the lines on the floor."
+                .to_owned(),
+        ];
+    }
     let picture = |who: Option<&str>| pictures.iter().position(|(owner, _)| *owner == who).map(|index| index + 1);
     for (index, person) in scene.cast.iter().enumerate() {
         let colour = colour(index);

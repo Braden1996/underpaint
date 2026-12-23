@@ -66,14 +66,45 @@ impl Mesh {
         for (index, person) in moment.people.iter().enumerate() {
             mesh.body(index, person);
         }
+        mesh.things(moment);
+        mesh
+    }
+
+    /// A tall solid with a ball on it for each person.
+    pub(crate) fn shapes(moment: &Moment) -> Self {
+        let mut mesh = Self::default();
+        for (index, person) in moment.people.iter().enumerate() {
+            mesh.shape(index, person);
+        }
+        mesh.things(moment);
+        mesh
+    }
+
+    fn shape(&mut self, index: usize, person: &Figure) {
+        let tall = person.height;
+        let feet: Vec<Vec3> =
+            person.bones.iter().filter(|bone| bone.part == Limb::Foot).map(|bone| bone.from).collect();
+        let hips = person.bones.first().map_or(person.marks.waist, |bone| bone.from);
+        let ground = feet.iter().sum::<Vec3>() / real(feet.len().max(1));
+        let ground = ground + (hips - ground).normalize_or(Vec3::Z) * (0.07 * tall);
+        let neck = person.marks.chest.lerp(person.marks.shoulders, 0.4);
+        self.part(Owner::Person(index), Skin::Top);
+        self.limb(ground, hips, 0.085 * tall, 0.095 * tall);
+        self.limb(hips, neck, 0.095 * tall, 0.105 * tall);
+        // The head shows which way they look.
+        for bone in person.bones.iter().filter(|bone| matches!(bone.part, Limb::Head | Limb::Nose | Limb::Neck)) {
+            self.limb(bone.from, bone.to, bone.from_radius, bone.to_radius);
+        }
+    }
+
+    fn things(&mut self, moment: &Moment) {
         for (index, prop) in moment.props.iter().enumerate() {
-            mesh.part(Owner::Prop(index), Skin::Thing);
-            mesh.solid(prop);
-            if let Some(part) = mesh.parts.last_mut() {
+            self.part(Owner::Prop(index), Skin::Thing);
+            self.solid(prop);
+            if let Some(part) = self.parts.last_mut() {
                 part.away = prop.away;
             }
         }
-        mesh
     }
 
     /// Everybody in their clothes.

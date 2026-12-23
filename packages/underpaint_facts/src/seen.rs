@@ -3,10 +3,13 @@
 use glam::Vec3;
 use serde::Serialize;
 use underpaint_camera::View;
-use underpaint_motion::{Figure, Moment, Part, Solid, Stage, bearing_of, turn_between};
+use underpaint_motion::{Figure, Moment, Part, Solid, Stage, bearing_of, lerp, turn_between};
 use underpaint_schema::Shot;
 
 use crate::{camera, hides};
+
+/// The share of a body below which a viewer would not notice it.
+const SLIVER: f32 = 0.02;
 
 /// One person or prop in the picture.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -51,10 +54,24 @@ fn someone(moment: &Moment, camera: &View, person: &Figure) -> Option<Seen> {
         .extend(person.bones.iter().filter(|bone| bone.part == Part::Forearm).map(|bone| bone.from.midpoint(bone.to)));
     let to_camera = bearing_of((camera.eye - person.place).truncate());
     let turned = one(moment, camera, &person.id, &head).map(|_| turn_between(person.gaze, to_camera));
-    one(moment, camera, &person.id, &places).map(|seen| {
+    // In a close-up a sleeve or a shoulder can fill the edge while no joint is in the picture.
+    let skin = || one(moment, camera, &person.id, &skin(camera, person)).filter(|seen| seen.shown > SLIVER);
+    one(moment, camera, &person.id, &places).or_else(skin).map(|seen| {
         let ends = person.bones.iter().flat_map(|bone| [bone.from, bone.to]);
         Seen { person: true, turned, tall: tall(camera, ends), ..seen }
     })
+}
+
+/// Places along every limb: its middle line, and both edges as the camera sees them.
+fn skin(camera: &View, person: &Figure) -> Vec<Vec3> {
+    let edges = [-0.9_f32, 0.0, 0.9];
+    let along = person.bones.iter().flat_map(|bone| [0.1, 0.5, 0.9].map(|share| (bone, share)));
+    along
+        .flat_map(|(bone, share)| {
+            let thick = lerp(bone.from_radius, bone.to_radius, share);
+            edges.map(|edge| bone.from.lerp(bone.to, share) + camera.right * (edge * thick))
+        })
+        .collect()
 }
 
 fn something(moment: &Moment, camera: &View, prop: &Solid) -> Option<Seen> {

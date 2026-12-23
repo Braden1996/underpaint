@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 
 use rayon::prelude::*;
 use underpaint_camera::{View, view};
-use underpaint_draw::{Detail, Picture, clay, frame};
+use underpaint_draw::{Detail, Guide, Picture, clay, frame};
 use underpaint_motion::Stage;
 use underpaint_schema::{Scene, Shot};
 
@@ -49,7 +49,7 @@ pub(crate) enum For {
     /// In colour, for a person who judges the plan.
     Eyes,
     /// One colour for each person, for a video model.
-    Model { blurred: bool },
+    Model(Guide),
 }
 
 /// Draws the shots in the order they are cut together. The answer is the number of frames.
@@ -82,10 +82,9 @@ fn draw(stage: &Stage<'_>, shot: &Shot, time: f32, detail: Detail) -> Result<Pic
 }
 
 fn film_frame(stage: &Stage<'_>, shot: &Shot, time: f32, who: For) -> Result<Picture, Fault> {
-    let For::Model { blurred } = who else { return draw(stage, shot, time, Detail::Quick) };
+    let For::Model(guide) = who else { return draw(stage, shot, time, Detail::Quick) };
     let [width, height] = stage.scene().picture.map(usize::from);
-    let picture = clay(&stage.filmed(shot, time), &camera(stage, shot, time)?, width, height);
-    Ok(if blurred { picture.blurred() } else { picture })
+    Ok(clay(&stage.filmed(shot, time), &camera(stage, shot, time)?, width, height, guide))
 }
 
 fn camera(stage: &Stage<'_>, shot: &Shot, time: f32) -> Result<View, Fault> {

@@ -10,6 +10,7 @@ use std::io::{self, Write as _};
 use std::process::ExitCode;
 use std::{env, error, fs, path::Path};
 
+use underpaint_draw::Guide;
 use underpaint_lint::{Finding, Severity, lint};
 use underpaint_schema::{Scene, from_json, from_msgpack, to_json, to_msgpack};
 
@@ -21,7 +22,7 @@ underpaint sheet <scene> <out.png>            three frames of every shot, on one
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
 underpaint film <scene> <out>                 the grey film: an .mp4, or a folder of frames
-underpaint pack <scene> <folder> [--blur]     the film, prompt and request for a video model
+underpaint pack <scene> <folder> [--blur | --shapes] the film, prompt and request for a video model
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
@@ -82,8 +83,13 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             writeln!(out, "{frames} frames in {to}")?;
             Ok(ExitCode::SUCCESS)
         }
-        ["pack", path, to] | ["pack", path, to, "--blur"] => {
-            pack::pack(&read(path)?, path, to, words.len() == 4, out)?;
+        ["pack", path, to] | ["pack", path, to, "--blur" | "--shapes"] => {
+            let guide = match words.get(3) {
+                Some(&"--shapes") => Guide::Shapes,
+                Some(_) => Guide::Blurred,
+                None => Guide::Clear,
+            };
+            pack::pack(&read(path)?, path, to, guide, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["review", path, video, to] => {
