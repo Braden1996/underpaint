@@ -1,11 +1,10 @@
-# Every pull request, and every push to main: formatted, lint-clean, in the right layers, tested on three systems,
+# Started by hand, and before every release: the checks run on our own computers (AGENTS.md), and only this looks at
+# macOS and Windows. Formatted, lint-clean, in the right layers, tested on three systems,
 # and built from dependencies whose licences and known faults were looked at.
 name: ci
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
