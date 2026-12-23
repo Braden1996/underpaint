@@ -63,7 +63,7 @@ better when it writes a program against a typed library than when it calls many 
 ([Cloudflare](https://blog.cloudflare.com/code-mode/), [Anthropic](https://www.anthropic.com/engineering/code-execution-with-mcp)).
 A program can also place fifty fence posts in one line, and an actor's script can work out its own times.
 
-`underpaint init` writes one file with all types and helpers beside the scene, so there is nothing to install. The command runs a scene with the
+`underpaint init` writes the types and the helpers beside the scene, so there is nothing to install. The command runs a scene with the
 person's own Node or Bun and reads the scene that it exports. **A script is a program with the rights of the person who starts it.** Run only
 scripts that you would run anyway. A `.json` scene cannot do anything but be a scene.
 

@@ -7,11 +7,14 @@ use underpaint_schema::Scene;
 pub fn types() -> String {
     let schema = schemars::schema_for!(Scene).to_value();
     let mut text =
-        "// Printed by `underpaint init`. Do not change this file: run it again after an update.\n".to_owned();
+        "// Printed from the schema. Do not change this file: run `underpaint init` again after an update.\n"
+            .to_owned();
     let none = Map::new();
     let parts = schema.get("$defs").and_then(Value::as_object).unwrap_or(&none);
     for (name, part) in parts.iter().chain([(&"Scene".to_owned(), &schema)]) {
-        text.extend(["\n", &comment(part, ""), "export type ", name, " = ", &written(part, ""), ";\n"]);
+        let body = written(part, "");
+        let (word, sign, end) = if body.starts_with('{') { ("interface", " ", "\n") } else { ("type", " = ", ";\n") };
+        text.extend(["\n", &comment(part, ""), "export ", word, " ", name, sign, &body, end]);
     }
     text
 }

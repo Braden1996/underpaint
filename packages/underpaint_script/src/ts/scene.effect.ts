@@ -1,3 +1,4 @@
+import type { Scene } from "./schema.ts";
 import { actor, cut, room, scene } from "./underpaint.ts";
 
 const ada = actor("ada", {
@@ -8,9 +9,15 @@ const ada = actor("ada", {
   wears: { cut: "coat", head: "short", hair: "#b8b4ac", top: "#6a4a32" },
 });
 
-ada.hold("key", { grip: "point" }).look("clock").wait(0.8).walk([1.3, 0]).wait(0.4).reach("clock", 1.2, { hand: "left" });
+ada
+  .hold("key", { grip: "point" })
+  .look("clock")
+  .wait(0.8)
+  .walk([1.3, 0])
+  .wait(0.4)
+  .reach("clock", 1.2, { hand: "left" });
 
-export default scene({
+const clock: Scene = scene({
   id: "the-clock",
   look: "A small workshop at dusk, live-action period drama, warm lamp light, dust in the air",
   light: { sky: "dusk", haze: 0.1 },
@@ -23,11 +30,32 @@ export default scene({
   ],
   cast: [ada],
   shots: cut(
-    { id: "enters", seconds: 3, of: "ada", size: "full", side: "left", lens: 24, operator: "dolly", without: ["shop-north"], story: "Careful, slow steps" },
-    { id: "touch", seconds: 3, of: "ada", size: "medium", side: "front left", lens: 35, without: ["shop-east"], story: "A held breath, then a smile" },
+    {
+      id: "enters",
+      seconds: 3,
+      of: "ada",
+      size: "full",
+      side: "left",
+      lens: 24,
+      operator: "dolly",
+      without: ["shop-north"],
+      story: "Careful, slow steps",
+    },
+    {
+      id: "touch",
+      seconds: 3,
+      of: "ada",
+      size: "medium",
+      side: "front left",
+      lens: 35,
+      without: ["shop-east"],
+      story: "A held breath, then a smile",
+    },
   ),
   expect: [
     { kind: "showsFace", shot: "touch", who: "ada" },
     { kind: "holds", who: "ada", prop: "key", time: 5 },
   ],
 });
+
+export default clock;

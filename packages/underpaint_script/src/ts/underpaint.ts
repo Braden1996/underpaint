@@ -1,5 +1,5 @@
-import type { Action, Expect, Floor, Hand, Light, Material, Pace, Performer, Prop, Scene, Shot } from "./underpaint.ts";
-// ---
+import type { Action, Expect, Floor, Hand, Light, Material, Pace, Performer, Prop, Scene, Shot } from "./schema.ts";
+
 /** A place on the ground, `[east, north]`, in metres. */
 export type Place = [number, number];
 
@@ -10,13 +10,14 @@ const round = (value: number): number => Math.round(value * 1000) / 1000;
 
 /** The bearing from one place to another, clockwise from north. */
 export function bearing(from: Place, to: Place): number {
-  return round((((Math.atan2(to[0] - from[0], to[1] - from[1]) * 180) / Math.PI) + 360) % 360);
+  return round(((Math.atan2(to[0] - from[0], to[1] - from[1]) * 180) / Math.PI + 360) % 360);
 }
 
 /** The place at some metres from `from`, on the straight line to `to`. */
 export function toward(from: Place, to: Place, metres: number): Place {
   const far = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
-  return [0, 1].map((axis) => round(from[axis]! + ((to[axis]! - from[axis]!) / far) * metres)) as Place;
+  const share = metres / far;
+  return [round(from[0] + (to[0] - from[0]) * share), round(from[1] + (to[1] - from[1]) * share)];
 }
 
 /** Metres in one second. Each is the middle of what the check allows. */
@@ -75,7 +76,7 @@ export class Actor {
   }
 
   /** Says a line. Without `seconds`, it takes as long as its words. */
-  say(line: string, seconds = 0.4 + line.trim().split(/\s+/).length / 2.7): this {
+  say(line: string, seconds: number = 0.4 + line.trim().split(/\s+/).length / 2.7): this {
     return this.#add({ kind: "say", line, start: this.now, end: round(this.now + seconds) }, seconds);
   }
 
@@ -139,7 +140,7 @@ export function actor(id: string, person: Omit<Performer, "id" | "actions">): Ac
 }
 
 /** An opening in a wall. With a `door`, a door with that name fills it. */
-export type Gap = {
+export interface Gap {
   /** Metres from where the wall starts to the middle of the opening. */
   at: number;
   /** Without it: 1. */
@@ -150,10 +151,13 @@ export type Gap = {
   door?: string;
   /** More about the door. */
   look?: Partial<Omit<Prop, "id" | "at" | "size" | "facing">>;
-};
+}
 
 /** What a wall is made of. */
-export type Wall = { height?: number; thick?: number; material?: Material; gaps?: Gap[] } & Pick<Prop, "colour" | "look">;
+export type Wall = { height?: number; thick?: number; material?: Material; gaps?: Gap[] } & Pick<
+  Prop,
+  "colour" | "look"
+>;
 
 /** A straight wall from one place to another, in as many pieces as its openings need. */
 export function wall(id: string, from: Place, to: Place, how: Wall = {}): Prop[] {
@@ -167,18 +171,20 @@ export function wall(id: string, from: Place, to: Place, how: Wall = {}): Prop[]
     props.push({ ...rest, id: name, at: toward(from, to, (start + end) / 2), size, facing, lift: low, material });
   };
   let done = 0;
-  gaps.toSorted((a, b) => a.at - b.at).forEach(({ at, width = 1, top = 2.1, sill = 0, door, look }, index) => {
-    const [start, end] = [at - width / 2, at + width / 2];
-    if (start < done || end > long) throw new Error(`opening ${index + 1} of "${id}" does not fit in the wall`);
-    piece(`${id}-${index + 1}`, done, start, 0, height);
-    piece(`${id}-over-${index + 1}`, start, end, top, height);
-    piece(`${id}-under-${index + 1}`, start, end, 0, sill);
-    if (door) {
-      const size: Prop["size"] = [width, Math.min(thick, 0.08), round(top - sill)];
-      props.push({ material: "wood", ...look, id: door, at: toward(from, to, at), size, facing, lift: sill });
-    }
-    done = end;
-  });
+  gaps
+    .toSorted((a, b) => a.at - b.at)
+    .forEach(({ at, width = 1, top = 2.1, sill = 0, door, look }, index) => {
+      const [start, end] = [at - width / 2, at + width / 2];
+      if (start < done || end > long) throw new Error(`opening ${index + 1} of "${id}" does not fit in the wall`);
+      piece(`${id}-${index + 1}`, done, start, 0, height);
+      piece(`${id}-over-${index + 1}`, start, end, top, height);
+      piece(`${id}-under-${index + 1}`, start, end, 0, sill);
+      if (door) {
+        const size: Prop["size"] = [width, Math.min(thick, 0.08), round(top - sill)];
+        props.push({ material: "wood", ...look, id: door, at: toward(from, to, at), size, facing, lift: sill });
+      }
+      done = end;
+    });
   piece(gaps.length > 0 ? `${id}-${gaps.length + 1}` : id, done, long, 0, height);
   return props;
 }
@@ -188,7 +194,10 @@ export function room(
   id: string,
   at: Place,
   [wide, deep]: [number, number],
-  how: Omit<Wall, "gaps"> & { ceiling?: boolean; gaps?: Partial<Record<"north" | "east" | "south" | "west", Gap[]>> } = {},
+  how: Omit<Wall, "gaps"> & {
+    ceiling?: boolean;
+    gaps?: Partial<Record<"north" | "east" | "south" | "west", Gap[]>>;
+  } = {},
 ): Prop[] {
   const { gaps = {}, ceiling = true, ...rest } = how;
   const { height = 2.8, thick = 0.2 } = rest;
@@ -212,7 +221,7 @@ export function cut(...shots: (Omit<Shot, "from"> & { from?: number })[]): Shot[
   return shots.map((shot) => {
     const from = shot.from ?? clock;
     clock = round(from + shot.seconds);
-    return { ...shot, from };
+    return Object.assign(shot, { from });
   });
 }
 

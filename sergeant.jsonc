@@ -1,7 +1,7 @@
 // The build. `sgt check` holds every crate to this file.
 {
   "$schema": "./.sergeant/schema.json",
-  "plugins": ["rust"],
+  "plugins": ["rust", "typescript"],
   "packages": ["packages/*"],
   "ci": {
     "profiles": {

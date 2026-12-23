@@ -6,7 +6,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 ## Loop
 
-1. `underpaint init <folder>` writes `underpaint.ts` (types and helpers), `scene.ts` (a first scene without faults) and `tsconfig.json`.
+1. `underpaint init <folder>` writes `underpaint.ts` (helpers), `schema.ts` (every type), `scene.ts` (a first scene without faults) and `tsconfig.json`.
    Or write `<name>.scene.json` yourself.
 2. Write the scene. Then write `expect`: what must be true for the story to be understood. Do this before you look at any picture.
 3. `underpaint check <scene> --json`. Apply each `fix`, or a better one. Repeat.

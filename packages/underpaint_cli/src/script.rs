@@ -5,7 +5,7 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
-use underpaint_script::{STARTER, library};
+use underpaint_script::{LIBRARY, STARTER};
 
 use crate::Fault;
 
@@ -51,8 +51,10 @@ pub(crate) fn run(path: &str) -> Result<Vec<u8>, Fault> {
 pub(crate) fn init(folder: &str, out: &mut impl io::Write) -> Result<(), Fault> {
     let folder = Path::new(folder);
     fs::create_dir_all(folder)?;
-    fs::write(folder.join("underpaint.ts"), library())?;
-    writeln!(out, "wrote {}", folder.join("underpaint.ts").display())?;
+    for (name, text) in LIBRARY {
+        fs::write(folder.join(name), text)?;
+        writeln!(out, "wrote {}", folder.join(name).display())?;
+    }
     for (name, text) in [("scene.ts", STARTER), ("tsconfig.json", SETTINGS)] {
         let path = folder.join(name);
         if path.exists() {
