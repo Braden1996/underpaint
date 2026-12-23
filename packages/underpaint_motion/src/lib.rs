@@ -12,12 +12,12 @@ mod joint;
 mod time;
 mod track;
 
-pub use body::{Bone, Figure, Marks};
+pub use body::{Bone, Figure, Marks, Part};
 pub use joint::{bearing_of, forward, right_of, turn_between};
 pub use time::{lerp, smooth};
 
 use glam::{Vec2, Vec3};
-use underpaint_schema::{Action, Hand, Performer, Prop, Scene};
+use underpaint_schema::{Action, Hand, Performer, Prop, Scene, Shape};
 
 use track::Track;
 
@@ -27,6 +27,7 @@ pub struct Solid {
     pub id: String,
     pub centre: Vec3,
     pub size: Vec3,
+    pub shape: Shape,
     /// The bearing its depth points along.
     pub facing: f32,
 }
@@ -98,7 +99,7 @@ impl<'a> Stage<'a> {
             if let Some(hand) = holds(person, &prop.id, time) {
                 let grip = figure.hands[usize::from(hand == Hand::Right)];
                 solid.centre = grip - Vec3::Z * solid.size.z.mul_add(0.5, 0.03);
-                solid.facing = figure.facing;
+                solid.facing = figure.facing + prop.facing;
                 return solid;
             }
         }
@@ -115,7 +116,8 @@ impl<'a> Stage<'a> {
 
 fn resting(prop: &Prop) -> Solid {
     let size = Vec3::from(prop.size);
-    Solid { id: prop.id.clone(), centre: Vec2::from(prop.at).extend(size.z.mul_add(0.5, prop.lift)), size, facing: 0.0 }
+    let centre = Vec2::from(prop.at).extend(size.z.mul_add(0.5, prop.lift));
+    Solid { id: prop.id.clone(), centre, size, shape: prop.shape, facing: prop.facing }
 }
 
 fn carries(person: &Performer, time: f32) -> [bool; 2] {

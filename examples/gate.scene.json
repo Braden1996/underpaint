@@ -4,31 +4,224 @@
   "fps": 24,
   "look": "A live-action fantasy film at blue hour, cold mist over wet cobbles, soft light, natural colours, shallow focus",
   "props": [
-    { "id": "gate", "at": [0, 12], "size": [3, 0.2, 2.4], "look": "A closed double door of old oak with iron bands" },
-    { "id": "left-wall", "at": [-5.5, 12], "size": [8, 0.6, 3], "look": "A town wall of rough grey stone" },
-    { "id": "right-wall", "at": [5.5, 12], "size": [8, 0.6, 3], "look": "The same town wall" },
-    { "id": "lantern", "at": [0.3, 0], "size": [0.2, 0.2, 0.35], "lift": 0.8, "look": "An iron lantern with warm candle light" }
+    {
+      "id": "gate",
+      "at": [
+        0,
+        12
+      ],
+      "size": [
+        3,
+        0.2,
+        2.6
+      ],
+      "material": "wood",
+      "look": "A closed double door of old oak with iron bands"
+    },
+    {
+      "id": "lintel",
+      "at": [
+        0,
+        12
+      ],
+      "size": [
+        3,
+        0.7,
+        0.9
+      ],
+      "lift": 2.6,
+      "material": "stone",
+      "look": "A town wall of rough grey stone"
+    },
+    {
+      "id": "left-tower",
+      "at": [
+        -2.9,
+        12
+      ],
+      "size": [
+        2.8,
+        2.8,
+        5.4
+      ],
+      "shape": "cylinder",
+      "material": "stone",
+      "look": "A town wall of rough grey stone"
+    },
+    {
+      "id": "right-tower",
+      "at": [
+        2.9,
+        12
+      ],
+      "size": [
+        2.8,
+        2.8,
+        5.4
+      ],
+      "shape": "cylinder",
+      "material": "stone",
+      "look": "A town wall of rough grey stone"
+    },
+    {
+      "id": "left-roof",
+      "at": [
+        -2.9,
+        12
+      ],
+      "size": [
+        3.4,
+        3.4,
+        2.2
+      ],
+      "lift": 5.4,
+      "shape": "cone",
+      "material": "tiles"
+    },
+    {
+      "id": "right-roof",
+      "at": [
+        2.9,
+        12
+      ],
+      "size": [
+        3.4,
+        3.4,
+        2.2
+      ],
+      "lift": 5.4,
+      "shape": "cone",
+      "material": "tiles"
+    },
+    {
+      "id": "left-wall",
+      "at": [
+        -8.8,
+        12
+      ],
+      "size": [
+        9.4,
+        0.8,
+        3.6
+      ],
+      "material": "stone",
+      "look": "A town wall of rough grey stone"
+    },
+    {
+      "id": "right-wall",
+      "at": [
+        8.8,
+        12
+      ],
+      "size": [
+        9.4,
+        0.8,
+        3.6
+      ],
+      "material": "stone",
+      "look": "A town wall of rough grey stone"
+    },
+    {
+      "id": "torch",
+      "at": [
+        1.62,
+        10.62
+      ],
+      "size": [
+        0.14,
+        0.14,
+        0.3
+      ],
+      "lift": 2.15,
+      "shape": "ball",
+      "glow": {
+        "colour": "#ff9a3c",
+        "reach": 1.6
+      },
+      "look": "A burning torch on the wall"
+    },
+    {
+      "id": "lantern",
+      "at": [
+        0.3,
+        0
+      ],
+      "size": [
+        0.18,
+        0.18,
+        0.3
+      ],
+      "lift": 0.8,
+      "shape": "cylinder",
+      "glow": {
+        "colour": "#ffb35c",
+        "reach": 1.1
+      },
+      "look": "An iron lantern with warm candle light"
+    }
   ],
   "cast": [
     {
       "id": "mara",
       "height": 1.68,
-      "at": [0, 0],
+      "at": [
+        0,
+        0
+      ],
       "facing": 0,
       "look": "A tired traveller of about thirty, dark hair in a loose braid, a long brown wool coat with wet hems",
       "actions": [
-        { "kind": "hold", "prop": "lantern", "hand": "right", "start": 0, "end": 14 },
-        { "kind": "walk", "to": [0, 9.5], "pace": "walk", "start": 0.5, "end": 7.5 },
-        { "kind": "look", "at": "guard", "start": 6 }
-      ]
+        {
+          "kind": "hold",
+          "prop": "lantern",
+          "hand": "right",
+          "start": 0,
+          "end": 14
+        },
+        {
+          "kind": "walk",
+          "to": [
+            0,
+            8.7
+          ],
+          "pace": "walk",
+          "start": 0.5,
+          "end": 7.5
+        },
+        {
+          "kind": "look",
+          "at": "guard",
+          "start": 6
+        }
+      ],
+      "wears": {
+        "cut": "coat",
+        "head": "long",
+        "top": "#6b4a30",
+        "hair": "#2a1c14"
+      }
     },
     {
       "id": "guard",
       "height": 1.84,
-      "at": [0, 11],
+      "at": [
+        0,
+        10.2
+      ],
       "facing": 180,
       "look": "A broad town guard of about fifty, short grey beard, plain steel helmet, dark blue cloak",
-      "actions": [{ "kind": "look", "at": "mara", "start": 2 }]
+      "actions": [
+        {
+          "kind": "look",
+          "at": "mara",
+          "start": 2
+        }
+      ],
+      "wears": {
+        "cut": "coat",
+        "head": "helmet",
+        "top": "#2c4268"
+      }
     }
   ],
   "shots": [
@@ -63,7 +256,9 @@
       "size": "close",
       "side": "front right",
       "lens": 85,
-      "move": ["push in"],
+      "move": [
+        "push in"
+      ],
       "story": "Mara holds the guard's eyes, breathes out, and decides to tell the truth"
     },
     {
@@ -76,5 +271,12 @@
       "lens": 100,
       "story": "The flame bends in the wind and steadies"
     }
-  ]
+  ],
+  "light": {
+    "sky": "dusk",
+    "haze": 0.35
+  },
+  "ground": {
+    "material": "cobbles"
+  }
 }

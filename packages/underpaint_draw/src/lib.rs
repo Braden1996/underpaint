@@ -1,4 +1,4 @@
-//! Grey frames, contact sheets and overhead plans, drawn on the processor.
+//! Frames, contact sheets and overhead plans, drawn on the processor.
 //!
 //! The same scene gives the same picture on every system. Frames do not depend on each other,
 //! so a film is drawn on every core at once.
@@ -6,12 +6,18 @@
 mod clay;
 mod frame;
 mod ink;
+mod lamp;
+mod material;
 mod mesh;
 mod num;
 mod picture;
 mod plan;
 mod raster;
+mod shadow;
 mod sheet;
+mod sky;
+mod soft;
+mod surface;
 
 pub use clay::{COLOURS, clay};
 pub use frame::{Detail, frame};
@@ -37,7 +43,7 @@ mod tests {
         for shot in &scene.shots {
             let time = shot.from + 1.0;
             let camera = view(&stage, shot, time, 2.0).unwrap();
-            for byte in frame(&stage.at(time), &camera, 320, 160, Detail::Quick).rgb {
+            for byte in frame(&scene, &stage.at(time), &camera, 320, 160, Detail::Quick).rgb {
                 sum = (sum ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
             }
         }

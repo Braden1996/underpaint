@@ -46,7 +46,7 @@ pub(crate) fn still(scene: &Scene, seconds: f32, to: &str) -> Result<(), Fault> 
 /// Who the film is for.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum For {
-    /// Greys, for a person who judges the plan.
+    /// In colour, for a person who judges the plan.
     Eyes,
     /// One colour for each person, for a video model.
     Model { blurred: bool },
@@ -78,7 +78,7 @@ pub(crate) fn film(scene: &Scene, to: &str, who: For) -> Result<usize, Fault> {
 
 fn draw(stage: &Stage<'_>, shot: &Shot, time: f32, detail: Detail) -> Result<Picture, Fault> {
     let [width, height] = stage.scene().picture.map(usize::from);
-    Ok(frame(&stage.at(time), &camera(stage, shot, time)?, width, height, detail))
+    Ok(frame(stage.scene(), &stage.at(time), &camera(stage, shot, time)?, width, height, detail))
 }
 
 fn film_frame(stage: &Stage<'_>, shot: &Shot, time: f32, who: For) -> Result<Picture, Fault> {

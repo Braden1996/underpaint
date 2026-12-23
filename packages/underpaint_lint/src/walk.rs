@@ -1,5 +1,7 @@
 //! People walk at a speed a person can walk, and round things instead of through them.
 
+use glam::Vec2;
+use underpaint_motion::{forward, right_of};
 use underpaint_schema::{Action, Ground, Pace, Performer, Prop, Scene};
 
 use crate::{Finding, Rule, Severity};
@@ -84,9 +86,15 @@ fn blocks(prop: &Prop, person: &Performer) -> bool {
 /// How far along a walk a person first touches a prop, from 0 to 1.
 fn entry(prop: &Prop, from: Ground, to: Ground) -> Option<f32> {
     let (mut first, mut last) = (0.0_f32, 1.0_f32);
+    let (right, ahead) = (right_of(prop.facing).truncate(), forward(prop.facing).truncate());
+    let local = |place: Ground| {
+        let away = Vec2::from(place) - Vec2::from(prop.at);
+        Vec2::new(away.dot(right), away.dot(ahead))
+    };
+    let (from, to) = (local(from), local(to));
     for axis in 0..2 {
         let half = prop.size[axis] / 2.0 + BODY;
-        let (near, far) = (prop.at[axis] - half - from[axis], prop.at[axis] + half - from[axis]);
+        let (near, far) = (-half - from[axis], half - from[axis]);
         let step = to[axis] - from[axis];
         if step.abs() < f32::EPSILON {
             if near > 0.0 || far < 0.0 {

@@ -10,7 +10,7 @@ pub use view::View;
 pub use words::{Span, span};
 
 use glam::Vec3;
-use underpaint_motion::{Figure, Moment, Solid, Stage, bearing_of, forward, lerp, right_of, smooth};
+use underpaint_motion::{Figure, Moment, Solid, Stage, bearing_of, forward, lerp, smooth};
 use underpaint_schema::{Move, Operator, Shot};
 
 /// How the camera follows somebody who moves.
@@ -58,34 +58,47 @@ pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<Vi
     let aim = calm(stage, shot, looks, follow.calm)?;
     let lens = shot.lens * change.lens;
     let distance = (base.tall / base.share * aspect * shot.lens / 36.0).max(0.35) * change.distance;
-    let from = shot.over.as_ref().and_then(|name| shoulder(&stage.at(stand), name, base.centre, shot));
-    let way = from.map_or_else(
-        || forward(set.facing + words::side(shot.side) + change.turn),
-        |place| {
-            let line = place - base.centre;
-            forward(bearing_of(line.truncate()) + change.turn)
-        },
+    let over = shot.over.as_ref().and_then(|name| shoulder(&stage.at(stand), name, base.centre, shot, distance));
+    let (way, distance) = over.map_or_else(
+        || (forward(set.facing + words::side(shot.side) + change.turn), distance),
+        |over| (forward(over.bearing + change.turn), over.distance),
     );
-    // Behind a shoulder the camera cannot come closer than that shoulder.
-    let distance = from.map_or(distance, |place| distance.max((place - base.centre).truncate().length() + 0.55));
     let (rise, roll) = words::angle(shot.angle);
     let (up, flat) = libm::sincosf((rise + change.rise).to_radians());
     let mut eye = base.centre + (way * flat + Vec3::Z * up) * distance;
-    if let Some(place) = from {
-        eye.z = eye.z.max(place.z + 0.06);
+    if let Some(over) = over {
+        eye.z = eye.z.max(over.height);
     }
     eye.z = eye.z.max(0.12);
     let sway = sway(time, follow.sway * 50.0 / lens);
     Some(View::new(eye, aim.centre, lens, aspect, roll).turned(sway))
 }
 
-/// Where the camera looks past somebody: beside the head, on the side that the shot asks for.
-fn shoulder(moment: &Moment, name: &str, subject: Vec3, shot: &Shot) -> Option<Vec3> {
+/// Where a camera stands to look past somebody.
+#[derive(Clone, Copy)]
+struct Over {
+    /// The way from the subject to the camera.
+    bearing: f32,
+    distance: f32,
+    height: f32,
+}
+
+/// Half the width of a head with its hair, and some air beside it, in metres.
+const HEAD: f32 = 0.15;
+
+/// The shoulder is always in the picture and never in front of the face: the lens says how wide
+/// the picture is where that person stands, and their head goes beside its middle.
+fn shoulder(moment: &Moment, name: &str, subject: Vec3, shot: &Shot, wanted: f32) -> Option<Over> {
     let person = moment.people.iter().find(|person| person.id == name)?;
-    let line = bearing_of((subject - person.place).truncate());
-    // The subject looks back along the line, so the subject's right is this person's left.
-    let hand = if words::side(shot.side) > 0.0 { -1.0 } else { 1.0 };
-    Some(person.marks.eyes.with_z(person.height * 0.9) + right_of(line) * (hand * 0.34))
+    let line = (person.marks.eyes - subject).truncate();
+    let apart = line.length().max(0.3);
+    // Behind a shoulder the camera cannot come closer than that shoulder. A long lens needs more room.
+    let distance = wanted.max(apart + 0.55_f32.max(shot.lens * 0.011));
+    let wide = (distance - apart) * 18.0 / shot.lens;
+    let aside = libm::asinf((wide.mul_add(0.3, HEAD) / apart).min(0.9)).to_degrees();
+    // The subject's right is clockwise from the front.
+    let hand: f32 = if words::side(shot.side) > 0.0 { 1.0 } else { -1.0 };
+    Some(Over { bearing: hand.mul_add(aside, bearing_of(line)), distance, height: person.height.mul_add(0.9, 0.06) })
 }
 
 struct Framed {

@@ -33,7 +33,7 @@ pub fn sheet(stage: &Stage<'_>, aspect: f32) -> Result<Picture, DrawError> {
             let shot = &shots[*index];
             let time = shot.seconds.mul_add(*share, shot.from);
             let camera = view(stage, shot, time, aspect)?;
-            Some(frame(&stage.at(time), &camera, FRAME, tall, Detail::Fine))
+            Some(frame(stage.scene(), &stage.at(time), &camera, FRAME, tall, Detail::Fine))
         })
         .collect();
     for ((index, column, _), picture) in jobs.iter().zip(&frames) {

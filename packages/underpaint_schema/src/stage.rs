@@ -3,18 +3,32 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::paint::{Colour, Glow, Material, Shape, Wears};
+
 /// A place on the ground, `[east, north]`, in metres.
 pub type Ground = [f32; 2];
 
-/// A plain block that stands in for a wall, a door, a table or a tree.
+/// A plain form that stands in for a wall, a door, a table or a tree.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Prop {
     pub id: String,
     /// The middle of its base.
     pub at: Ground,
-    /// Width along east, depth along north, and height.
+    /// Width, depth and height. Width is along east and depth along north, until `facing` turns it.
     pub size: [f32; 3],
+    /// The bearing that its front points along.
+    #[serde(default)]
+    pub facing: f32,
+    #[serde(default)]
+    pub shape: Shape,
+    #[serde(default)]
+    pub material: Material,
+    /// In place of the usual colour of the material.
+    #[serde(default, alias = "color", skip_serializing_if = "Option::is_none")]
+    pub colour: Option<Colour>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glow: Option<Glow>,
     /// The height of its base above the ground.
     #[serde(default)]
     pub lift: f32,
@@ -37,6 +51,8 @@ pub struct Performer {
     pub at: Ground,
     /// The bearing they face when the scene starts.
     pub facing: f32,
+    #[serde(default)]
+    pub wears: Wears,
     /// Face, hair, build and clothes in the finished film. For the video model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<String>,

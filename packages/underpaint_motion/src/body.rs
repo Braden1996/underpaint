@@ -8,9 +8,26 @@ use crate::joint::{bearing_of, bend, forward, right_of, turn_between};
 use crate::time::{lerp, smooth};
 use crate::track::Track;
 
+/// Which part of the body a bone is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Trunk,
+    Neck,
+    Head,
+    Nose,
+    Thigh,
+    Shin,
+    Foot,
+    Shoulder,
+    UpperArm,
+    Forearm,
+    Hand,
+}
+
 /// A round limb between two joints.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Bone {
+    pub part: Part,
     pub from: Vec3,
     pub to: Vec3,
     pub from_radius: f32,
@@ -96,23 +113,25 @@ pub(crate) fn pose(
     let waist = level(0.60, 0.2) + sway;
     let chest = level(0.72, 0.6) + sway + Vec3::Z * (breath * 0.0025);
     let neck = level(0.825, 1.0) + sway + Vec3::Z * (breath * 0.0025);
-    let face = forward(gaze);
-    let tilt = Vec3::Z * libm::cosf(nod) - face * libm::sinf(nod);
+    // The skull is stiff: when the face goes up, the crown goes back.
+    let level_face = forward(gaze);
+    let face = level_face * libm::cosf(nod) + Vec3::Z * libm::sinf(nod);
+    let tilt = Vec3::Z * libm::cosf(nod) - level_face * libm::sinf(nod);
     let chin = neck + Vec3::Z * tall * 0.045 + face * tall * 0.012;
     let crown = neck + tilt * tall * 0.175 + face * tall * 0.008;
     let eyes = neck + tilt * tall * 0.108 + face * tall * 0.05;
 
     let mut bones = Vec::with_capacity(18);
-    let mut limb = |from: Vec3, to: Vec3, a: f32, b: f32| {
-        bones.push(Bone { from, to, from_radius: a * tall, to_radius: b * tall });
+    let mut limb = |part: Part, from: Vec3, to: Vec3, a: f32, b: f32| {
+        bones.push(Bone { part, from, to, from_radius: a * tall, to_radius: b * tall });
     };
-    limb(hips_at, waist, 0.078, 0.066);
-    limb(waist, chest, 0.066, 0.084);
-    limb(neck - Vec3::Z * tall * 0.02, chin, 0.036, 0.034);
-    limb(chin + tilt * tall * 0.032 + face * tall * 0.008, crown - tilt * tall * 0.057, 0.045, 0.057);
+    limb(Part::Trunk, hips_at, waist, 0.078, 0.066);
+    limb(Part::Trunk, waist, chest, 0.066, 0.084);
+    limb(Part::Neck, neck - Vec3::Z * tall * 0.02, chin, 0.036, 0.034);
+    limb(Part::Head, chin + tilt * tall * 0.032 + face * tall * 0.008, crown - tilt * tall * 0.057, 0.041, 0.052);
     // A small nose, so that a still shows which way the head is turned.
     limb(
-        eyes + face * tall * 0.006 + tilt * tall * 0.004,
+        Part::Nose, eyes + face * tall * 0.006 + tilt * tall * 0.004,
         eyes - tilt * tall * 0.024 + face * tall * 0.02,
         0.006,
         0.0095,
@@ -123,9 +142,9 @@ pub(crate) fn pose(
         let twist = frame.ahead * (stride * sign * 0.05 * tall);
         let hip = hips_at + frame.right * (sign * 0.052 * tall);
         let knee = bend(hip, ankles[side], tall * 0.245, tall * 0.245, toes[side] - ankles[side]);
-        limb(hip, knee, 0.052, 0.034);
-        limb(knee, ankles[side], 0.034, 0.022);
-        limb(ankles[side] - Vec3::Z * tall * 0.01, toes[side], 0.024, 0.017);
+        limb(Part::Thigh, hip, knee, 0.052, 0.034);
+        limb(Part::Shin, knee, ankles[side], 0.034, 0.022);
+        limb(Part::Foot, ankles[side] - Vec3::Z * tall * 0.01, toes[side], 0.024, 0.017);
 
         let shoulder = neck + frame.right * (sign * 0.106 * tall) - Vec3::Z * tall * 0.028 - twist;
         let swing = (if side == 0 { stride } else { -stride } * 0.62).clamp(-0.6, 0.6);
@@ -144,12 +163,12 @@ pub(crate) fn pose(
             tall * 0.158,
             -frame.ahead - Vec3::Z * 0.2 + frame.right * (sign * 0.35),
         );
-        limb(neck + Vec3::Z * tall * 0.004, shoulder, 0.024, 0.035);
-        limb(shoulder, elbow, 0.034, 0.025);
-        limb(elbow, hand, 0.025, 0.018);
+        limb(Part::Shoulder, neck + Vec3::Z * tall * 0.004, shoulder, 0.024, 0.035);
+        limb(Part::UpperArm, shoulder, elbow, 0.034, 0.025);
+        limb(Part::Forearm, elbow, hand, 0.025, 0.018);
         let palm = (hand - elbow).normalize_or(Vec3::NEG_Z);
-        limb(hand, hand + palm * tall * 0.055, 0.02, 0.017);
-        limb(chest + Vec3::Z * tall * 0.01, shoulder - Vec3::Z * tall * 0.012, 0.076, 0.036);
+        limb(Part::Hand, hand, hand + palm * tall * 0.055, 0.02, 0.017);
+        limb(Part::Trunk, chest + Vec3::Z * tall * 0.01, shoulder - Vec3::Z * tall * 0.012, 0.076, 0.036);
         hands[side] = hand + palm * tall * 0.045;
     }
 

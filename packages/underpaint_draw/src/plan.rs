@@ -3,6 +3,7 @@
 use glam::Vec2;
 use underpaint_camera::view;
 use underpaint_motion::{Stage, forward, right_of};
+use underpaint_schema::Prop;
 
 use crate::ink::{INK, MARK, Page, SOFT};
 use crate::num::{real, whole};
@@ -25,6 +26,14 @@ impl Map {
     }
 }
 
+/// The four corners of a prop on the ground.
+fn outline(prop: &Prop) -> [Vec2; 4] {
+    let across = right_of(prop.facing).truncate() * (prop.size[0] / 2.0);
+    let along = forward(prop.facing).truncate() * (prop.size[1] / 2.0);
+    let middle = Vec2::from(prop.at);
+    [middle - across - along, middle + across - along, middle + across + along, middle - across + along]
+}
+
 /// Draws the plan. `aspect` is that of the film, so that the cameras show what they really see.
 pub fn plan(stage: &Stage<'_>, aspect: f32) -> Result<Picture, DrawError> {
     let scene = stage.scene();
@@ -35,8 +44,7 @@ pub fn plan(stage: &Stage<'_>, aspect: f32) -> Result<Picture, DrawError> {
         .collect();
     let mut places: Vec<Vec2> = cameras.iter().flatten().flatten().map(|camera| camera.eye.truncate()).collect();
     for prop in &scene.props {
-        let half = Vec2::new(prop.size[0], prop.size[1]) / 2.0;
-        places.extend([Vec2::from(prop.at) - half, Vec2::from(prop.at) + half]);
+        places.extend(outline(prop));
     }
     let walks: Vec<(&str, Vec<Vec2>)> = scene
         .cast
@@ -58,9 +66,7 @@ pub fn plan(stage: &Stage<'_>, aspect: f32) -> Result<Picture, DrawError> {
 
     for prop in &scene.props {
         let half = Vec2::new(prop.size[0], prop.size[1]) / 2.0;
-        let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
-        let outline = corners.map(|(x, y)| map.at(Vec2::from(prop.at) + half * Vec2::new(x, y)));
-        page.shape(&outline, SOFT, 0.45);
+        page.shape(&outline(prop).map(|place| map.at(place)), SOFT, 0.45);
         // A small thing is mostly in somebody's hand, and its name would hide theirs.
         if half.max_element() > 0.4 {
             let below = Vec2::new(0.0, half.y * scale + 16.0);

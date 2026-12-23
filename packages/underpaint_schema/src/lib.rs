@@ -6,10 +6,12 @@
 //! Distances are metres and times are seconds. A place on the ground is `[east, north]`. A
 //! bearing is in degrees, clockwise from north.
 
+mod paint;
 mod shot;
 mod stage;
 mod store;
 
+pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
 pub use shot::{Angle, Move, Operator, Shot, Side, Size};
 pub use stage::{Action, Ground, Hand, Pace, Performer, Prop};
 pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
@@ -39,6 +41,10 @@ pub struct Scene {
     /// A finished picture of the place and the light, as a path from the scene file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
+    #[serde(default)]
+    pub light: Light,
+    #[serde(default)]
+    pub ground: Floor,
     /// Walls, doors, tables and everything else that does not act.
     #[serde(default)]
     pub props: Vec<Prop>,
