@@ -29,7 +29,7 @@ mod tests {
     /// test prints the new one.
     #[test]
     fn a_frame_is_the_same_everywhere() {
-        let scene = from_json(include_bytes!("../../../examples/gate.scene.json")).unwrap();
+        let scene = from_json(&std::fs::read("../../examples/gate.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let mut sum = 0xcbf2_9ce4_8422_2325_u64;
         for shot in &scene.shots {

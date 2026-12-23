@@ -2,4 +2,6 @@
   "name": "@underpaint/draw",
   "kind": "rust:lib",
   "dependencies": ["@underpaint/camera", "@underpaint/motion", "@underpaint/schema"],
+  // What the tests read from outside this crate.
+  "test": { "reads": ["//examples/gate.scene.json"] },
 }

@@ -38,19 +38,19 @@ mod tests {
 
     #[test]
     fn a_good_scene_is_quiet() {
-        assert_eq!(lint(&read(include_bytes!("../../../examples/gate.scene.json"))), []);
+        assert_eq!(lint(&read(&std::fs::read("../../examples/gate.scene.json").unwrap())), []);
     }
 
     #[test]
     fn the_example_for_agents_is_quiet() {
-        let page = include_str!("../../../README.agents.md");
+        let page = std::fs::read_to_string("../../README.agents.md").unwrap();
         let example = page.split("```json\n").nth(1).and_then(|rest| rest.split("```").next()).unwrap();
         assert_eq!(lint(&read(example.as_bytes())), []);
     }
 
     #[test]
     fn each_fault_is_found_once() {
-        let found = lint(&read(include_bytes!("../../../examples/gate-broken.scene.json")));
+        let found = lint(&read(&std::fs::read("../../examples/gate-broken.scene.json").unwrap()));
         assert_eq!(
             rules(&found),
             [
@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn a_shot_may_break_a_rule_for_a_reason() {
-        let mut scene = read(include_bytes!("../../../examples/gate-broken.scene.json"));
+        let mut scene = read(&std::fs::read("../../examples/gate-broken.scene.json").unwrap());
         for shot in &mut scene.shots {
             shot.allow.insert("crosses-line".to_owned(), "the fight turns round".to_owned());
         }

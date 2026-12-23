@@ -169,7 +169,7 @@ mod tests {
 
     #[test]
     fn a_medium_shot_is_filled_by_the_upper_body() {
-        let scene = from_json(include_bytes!("../../../examples/gate.scene.json")).unwrap();
+        let scene = from_json(&std::fs::read("../../examples/gate.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let shot = scene.shots.iter().find(|shot| shot.id == "guard-waits").unwrap();
         let camera = view(&stage, shot, 8.0, 2.39).unwrap();

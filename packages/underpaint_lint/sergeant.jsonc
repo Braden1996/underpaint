@@ -2,4 +2,6 @@
   "name": "@underpaint/lint",
   "kind": "rust:lib",
   "dependencies": ["@underpaint/camera", "@underpaint/motion", "@underpaint/schema"],
+  // What the tests read from outside this crate.
+  "test": { "reads": ["//README.agents.md", "//examples/gate-broken.scene.json", "//examples/gate.scene.json"] },
 }

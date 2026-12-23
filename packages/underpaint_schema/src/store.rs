@@ -40,18 +40,19 @@ pub fn to_msgpack(scene: &Scene) -> Result<Vec<u8>, ReadError> {
 mod tests {
     use super::{from_json, from_msgpack, to_json, to_msgpack};
 
-    const GATE: &[u8] = include_bytes!("../../../examples/gate.scene.json");
+    /// Tests start in the folder of their crate.
+    const GATE: &str = "../../examples/gate.scene.json";
 
     #[test]
     fn a_scene_survives_both_formats() {
-        let scene = from_json(GATE).unwrap();
+        let scene = from_json(&std::fs::read(GATE).unwrap()).unwrap();
         assert_eq!(from_msgpack(&to_msgpack(&scene).unwrap()).unwrap(), scene);
         assert_eq!(from_json(&to_json(&scene).unwrap()).unwrap(), scene);
     }
 
     #[test]
     fn a_misspelt_field_is_named() {
-        let text = String::from_utf8(GATE.to_vec()).unwrap().replacen("\"seconds\"", "\"secnods\"", 1);
+        let text = std::fs::read_to_string(GATE).unwrap().replacen("\"seconds\"", "\"secnods\"", 1);
         let error = from_json(text.as_bytes()).unwrap_err().to_string();
         assert!(error.contains("secnods"), "{error}");
     }
