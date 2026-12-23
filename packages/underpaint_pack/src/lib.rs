@@ -10,10 +10,11 @@ mod review;
 mod setting;
 mod words;
 
-pub use deeds::{Deed, deeds};
+pub use deeds::{Craft, Deed, deeds, thing};
 pub use limits::{Limits, SEEDANCE_2_5};
+pub use prompt::shots;
 pub use review::{Cut, Questions, Review, cuts, review};
-pub use words::named;
+pub use words::{clock, named, sentence};
 
 use serde::Serialize;
 use underpaint_draw::Guide;

@@ -6,7 +6,7 @@ use underpaint_facts::{Behind, Lit, behind, seen};
 use underpaint_motion::Stage;
 use underpaint_schema::{Front, Prop, Shot};
 
-use crate::words::{capital, named, plain, visible};
+use crate::words::{capital, named, owned, plain, visible};
 
 /// Metres that a light has to be to one side before a viewer says so.
 const ASIDE: f32 = 0.5;
@@ -70,7 +70,7 @@ pub(crate) fn setting(stage: &Stage<'_>, shot: &Shot, image: Option<usize>) -> O
     told.extend(things.map(|(name, across)| {
         let near = people.iter().find(|one| (one.across - across).abs() < 0.2);
         let place = near.map_or_else(|| side(*across).to_owned(), |one| format!("right behind {}", named(&one.name)));
-        format!("the {} {place}", plain(name))
+        format!("the {} {place}", owned(stage.scene(), name))
     }));
     if !told.is_empty() {
         lines.push(format!("Behind them: {}.", told.join("; ")));

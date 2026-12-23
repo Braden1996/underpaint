@@ -238,16 +238,25 @@ side by side on one page, and prints a short list for each shot that is answered
 underpaint open scenes/
 ```
 
-<img src="docs/brand/desk.webp" alt="The desk: shots with their key frames as a tree at the left, the stage beside a finished take, and a timeline of who does what" width="100%">
+<img src="docs/brand/desk.webp" alt="The desk: every scene of a movie at the left, the stage with the film camera floating over it, and a timeline of who does and says what" width="100%">
 
-Every script in the folder is a scene. Change the script, and the stage, the timeline and the storyboard change with it, at the
-same second. The stage has the sky, the lamps, the faces and the clothes of the film. If the script breaks, the last good scene stays. Films in `takes/` play beside the stage on one clock.
+A folder is one movie, and every script in it is a scene, in the order of the file names. A `movie.json` beside them, `{ "title": "...", "scenes": ["01-inn.ts"] }`, can give
+a title and another order. Change a script, and the desk changes with it, at the same second. If a script breaks, the last good scene stays. Films in `takes/`
+play beside the stage on one clock.
 
-Every shot, key frame, person and take has a page of its own, and <kbd>⌘</kbd> click opens it in a new tab. The circle beside a shot fills as the work goes on: staged,
-pictures under way, ready to film, filmed. In ochre are the frames that are worth a picture for the video model. `underpaint keys` prints them, and
-[Which frames are worth a picture](docs/key-frames.md) says how they are chosen. <kbd>↑</kbd> and <kbd>↓</kbd> step through them, <kbd>⌘K</kbd> finds anything.
+- **The sidebar holds the whole movie:** scenes, their shots and key frames, the cast and the props. Each has a page of its own, and <kbd>⌘</kbd> click opens it in a new tab.
+- **The storyboard shows it over time:** one strip as long as the movie, and under it every scene with its shots.
+- **The stage** shows people as they are or as the blobs that the video model gets (<kbd>B</kbd>). The film camera floats over the free view, or the other way round
+  (<kbd>C</kbd> swaps them, <kbd>V</kbd> hides it).
+- **The timeline** shows the movie, one scene or one shot, and plays just that, once or in a loop (<kbd>L</kbd>). It marks who is seen and who speaks. A press on a key frame moves the
+  clock there, and a second press says more about it.
+- **People and props** have the same page: how they look, when they are seen, and a view of them alone.
+- **The brief** is the whole movie in words, for a person or a video model. Nobody writes it. `underpaint brief scenes/` works it out from the scripts, so it cannot go stale.
 
-`underpaint desk <scene> <folder>` writes the same as files, for a page without a server. Where that page is a Claude artifact, a person can put a note on a
+The circle beside a shot fills as the work goes on: staged, pictures under way, ready to film, filmed. A filled diamond is a frame that is worth a picture for the video model,
+and a hollow one only helps a reader. `underpaint keys` prints both, and [Which frames are worth a picture](docs/key-frames.md) says how they are chosen. <kbd>⌘K</kbd> finds anything.
+
+`underpaint desk <scene or folder> <to>` writes the same as files, for a page without a server. Where that page is a Claude artifact, a person can put a note on a
 place in a picture, and the agent gets the second, the place and what was planned there.
 
 ## What it does

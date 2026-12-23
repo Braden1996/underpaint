@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { addTab, closeTab, FIRST, frontOf, goAhead, goBack, type Place, visit } from "./places.ts";
+import { addTab, closeTab, FIRST, frontOf, goAhead, goBack, moveTab, type Place, visit } from "./places.ts";
 
 const board: Place = { kind: "board" };
 const osric: Place = { kind: "person", id: "osric" };
@@ -34,6 +34,13 @@ describe("the tabs", () => {
   test("hand the front to a neighbour when the one in front closes", () => {
     const two = addTab(FIRST, osric);
     expect(frontOf(closeTab(two, two.front)).place).toEqual({ kind: "stage" });
+  });
+
+  test("go where they are dragged, and the front stays the front", () => {
+    const three = addTab(addTab(FIRST, osric), wren);
+    const moved = moveTab(three, 2, 0);
+    expect(moved.list.map(({ place }) => place)).toEqual([wren, { kind: "stage" }, osric]);
+    expect(frontOf(moved).place).toEqual(wren);
   });
 
   test("never close altogether", () => {

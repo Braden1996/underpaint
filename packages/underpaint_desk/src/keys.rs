@@ -20,6 +20,8 @@ const APART: f32 = 0.8;
 const ALONE: f32 = 5.0;
 /// What a picture has to add to the ones that are there.
 const ENOUGH: f32 = 0.24;
+/// The same for a moment that only a reader needs.
+const TELLS: f32 = 0.1;
 
 /// What makes a moment a key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -67,6 +69,8 @@ pub struct Key {
     pub fixes: String,
     /// What it adds to the other keys, from 0 to 1.
     pub worth: f32,
+    /// Whether it is worth a picture for a video model. The others are there for a reader.
+    pub paint: bool,
     /// Everybody in the picture, from left to right.
     pub people: Vec<String>,
 }
@@ -78,9 +82,11 @@ struct Frame<'a> {
     chance: Chance,
     seen: Vec<Seen>,
     gain: f32,
+    paint: bool,
 }
 
-/// The fewest frames that say what the guide cannot, in the order of the film.
+/// The moments that tell the story of each shot, in the order of the film. `paint` marks the fewest that say what the
+/// guide cannot.
 pub fn keys(stage: &Stage<'_>) -> Vec<Key> {
     let shots = &stage.scene().shots;
     let mut left: Vec<Frame<'_>> = shots
@@ -94,6 +100,7 @@ pub fn keys(stage: &Stage<'_>) -> Vec<Key> {
                 seen: seen(stage, shot, chance.time),
                 chance,
                 gain: 0.0,
+                paint: false,
             })
         })
         .collect();
@@ -103,11 +110,12 @@ pub fn keys(stage: &Stage<'_>) -> Vec<Key> {
         let (index, gain) = best;
         let bare = kept.iter().all(|key| key.shot.id != left[index].shot.id);
         let count = f32::from(u16::try_from(kept.len()).unwrap_or(u16::MAX));
-        if !bare && (gain < ENOUGH || (count + 1.0) * EACH > length + EACH / 2.0) {
+        let paint = bare || (gain >= ENOUGH && (count + 1.0) * EACH <= length + EACH / 2.0);
+        if !paint && gain < TELLS {
             break;
         }
         let mut key = left.swap_remove(index);
-        key.gain = gain;
+        (key.gain, key.paint) = (gain, paint);
         kept.push(key);
     }
     kept.sort_by(|a, b| a.film.total_cmp(&b.film));
@@ -168,6 +176,7 @@ fn told(frame: Frame<'_>) -> Key {
         why: frame.chance.why,
         fixes: frame.chance.fixes,
         worth: (frame.gain * 100.0).round() / 100.0,
+        paint: frame.paint,
         people: frame.seen.into_iter().filter(|one| one.person).map(|one| one.name).collect(),
     }
 }
@@ -182,7 +191,9 @@ mod tests {
     #[test]
     fn the_keys_are_few_and_hold_the_gift_and_the_blow() {
         let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
-        let keys = keys(&Stage::new(&scene));
+        let all = keys(&Stage::new(&scene));
+        assert!(all.windows(2).all(|two| two[0].film < two[1].film), "{all:?}");
+        let keys: Vec<_> = all.iter().filter(|key| key.paint).collect();
         for shot in &scene.shots {
             let of: Vec<_> = keys.iter().filter(|key| key.shot == shot.id).collect();
             assert!(!of.is_empty(), "{} has no picture", shot.id);

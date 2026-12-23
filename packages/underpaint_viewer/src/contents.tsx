@@ -3,10 +3,12 @@ import { color, corner } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
-import { type Key, named, type Shot, shotAt } from "./desk.ts";
+import { lasting, named, type Shot } from "./desk.ts";
 import { things } from "./kinds.ts";
-import { KeyPeek, KindMark, ShotMark } from "./marks.tsx";
-import { About, SceneMenu } from "./menus.tsx";
+import { KeyPeek, KindMark, SceneMark, ShotMark } from "./marks.tsx";
+import { About, MovieMenu } from "./menus.tsx";
+import { keysOf, sceneAt, shotAt } from "./find.ts";
+import type { Character, Scene, Subject } from "./movie.ts";
 import { isSame, type Place } from "./places.ts";
 import { useMoment } from "./player.ts";
 import { howOf, useStudio } from "./studio.ts";
@@ -18,18 +20,21 @@ const styles = stylex.create({
   broken: { backgroundColor: color.fault },
   still: { backgroundColor: color.faint },
   foot: { display: "flex", alignItems: "center", gap: "8px", paddingLeft: "8px" },
+  number: { color: color.faint, fontVariantNumeric: "tabular-nums", paddingRight: "6px" },
 });
 
-const VIEWS = ["stage", "board", "shots", "brief"] as const;
+const VIEWS = ["stage", "board", "brief"] as const;
 
-/** What the scene is made of. A click opens it as the page. */
+/** The whole movie: its scenes with their shots and key frames, its cast and its props. A press opens a page. */
 export const Contents = (): ReactElement => {
-  const { desk, people, show, live, fault } = useStudio();
-  const problems = desk.findings.length + (fault === undefined ? 0 : 1);
+  const { movie, show, live, faults } = useStudio();
+  const problems = movie.scenes.reduce((sum, { findings }) => sum + findings.length, faults.size);
+  const billed = movie.cast.filter((person) => person.billed);
+  const crowd = movie.cast.filter((person) => !person.billed);
   return (
     <Sidebar.Root label="Contents">
       <Sidebar.Head>
-        <SceneMenu />
+        <MovieMenu />
         <span {...stylex.props(styles.gap)} />
         <IconButton
           icon="search"
@@ -40,7 +45,7 @@ export const Contents = (): ReactElement => {
           }}
         />
       </Sidebar.Head>
-      <Sidebar.Scroll>
+      <Sidebar.Lists>
         <Sidebar.Links>
           {VIEWS.map((kind) => (
             <Line key={kind} place={{ kind }} icon={<Icon name={things[kind].icon} />}>
@@ -53,50 +58,65 @@ export const Contents = (): ReactElement => {
             </Line>
           ) : undefined}
         </Sidebar.Links>
-        <Sidebar.Group title="Shots">
-          <Tree.Root label="Shots">
-            {desk.shots.map((shot) => (
-              <ShotItem key={shot.id} shot={shot} />
+        <Sidebar.Group title="Scenes" count={movie.scenes.length}>
+          <Tree.Root label="Scenes">
+            {movie.scenes.map((scene) => (
+              <SceneItem key={scene.script} scene={scene} />
             ))}
           </Tree.Root>
         </Sidebar.Group>
-        <Sidebar.Group title="Cast">
+        <Sidebar.Group title="Cast" count={billed.length}>
           <Sidebar.Links>
-            {people.map((person) => (
-              <Line
-                key={person.id}
-                place={{ kind: "person", id: person.id }}
-                icon={<Avatar {...person} width={16} />}
-                menu
-              >
-                {person.name}
-              </Line>
+            {billed.map((person) => (
+              <PersonLine key={person.id} of={person} />
             ))}
           </Sidebar.Links>
         </Sidebar.Group>
-        {desk.takes.length > 0 ? (
-          <Sidebar.Group title="Takes">
+        {crowd.length > 0 ? (
+          <Sidebar.Group title="Extras" count={crowd.length} open={billed.length === 0}>
             <Sidebar.Links>
-              {desk.takes.map(({ name }) => (
-                <Line key={name} place={{ kind: "take", id: name }} icon={<Icon name="take" />} menu>
-                  {name}
-                </Line>
+              {crowd.map((person) => (
+                <PersonLine key={person.id} of={person} />
               ))}
             </Sidebar.Links>
           </Sidebar.Group>
         ) : undefined}
-      </Sidebar.Scroll>
+        <Things title="Props" of={movie.props} open />
+        <Things title="Set dressing" of={movie.dressing} open={movie.props.length === 0} />
+      </Sidebar.Lists>
       <Sidebar.Foot>
         <span {...stylex.props(styles.foot)}>
           <span {...stylex.props(styles.live)}>
-            <i {...stylex.props(styles.dot, !live && styles.still, fault !== undefined && styles.broken)} />
+            <i {...stylex.props(styles.dot, !live && styles.still, faults.size > 0 && styles.broken)} />
           </span>
           <Text as="span" look="note" cut>
-            {desk.script}
+            {live ? "Follows the scripts" : `${movie.scenes.length} scenes, ${lasting(movie.seconds)}`}
           </Text>
         </span>
       </Sidebar.Foot>
     </Sidebar.Root>
+  );
+};
+
+const PersonLine = ({ of }: { of: Character }): ReactElement => (
+  <Line place={{ kind: "person", id: of.id }} icon={<Avatar {...of} width={16} />} end={lasting(of.seen)} menu>
+    {of.name}
+  </Line>
+);
+
+const Things = (props: { title: string; of: readonly Subject[]; open: boolean }): ReactElement | undefined => {
+  const { title, of, open } = props;
+  if (of.length === 0) return undefined;
+  return (
+    <Sidebar.Group title={title} count={of.length} open={open}>
+      <Sidebar.Links>
+        {of.map(({ id, name, seen }) => (
+          <Line key={id} place={{ kind: "prop", id }} icon={<Icon name="prop" />} end={lasting(seen)} menu>
+            {name}
+          </Line>
+        ))}
+      </Sidebar.Links>
+    </Sidebar.Group>
   );
 };
 
@@ -129,19 +149,72 @@ const Line = ({ place, icon, end, menu = false, children }: LineProps): ReactEle
   return menu ? <About place={place}>{row}</About> : row;
 };
 
-const ShotItem = ({ shot }: { shot: Shot }): ReactElement => {
-  const { desk, player, place: here, open } = useStudio();
-  const now = useMoment(player, (time) => shotAt(desk, time).id === shot.id);
-  const place: Place = { kind: "shot", id: shot.id };
+const SceneItem = ({ scene }: { scene: Scene }): ReactElement => {
+  const { movie, player, place: here, open } = useStudio();
+  const now = useMoment(player, (time) => sceneAt(movie, time) === scene);
+  const place: Place = { kind: "scene", scene: scene.script };
   const current = isSame(here, place);
-  const keys = desk.keys.flatMap((key, at) => (key.shot === shot.id ? [{ key, at }] : []));
+  const holds = "scene" in here && here.scene === scene.script;
   return (
     <Tree.Item
+      open={scene.number === 1}
+      holds={holds}
       row={
         <About place={place}>
           <Row.Root current={current} now={now}>
             <Row.Lead>
-              <ShotMark shot={shot} />
+              <SceneMark scene={scene} />
+            </Row.Lead>
+            <Row.Title
+              current={current}
+              onClick={(event) => {
+                open(place, howOf(event));
+              }}
+            >
+              <span {...stylex.props(styles.number)}>{scene.number}</span>
+              {scene.name}
+            </Row.Title>
+            <Tree.Toggle of={scene.name} />
+            <Row.End>{lasting(scene.end - scene.start)}</Row.End>
+          </Row.Root>
+        </About>
+      }
+    >
+      <Tree.Children>
+        {scene.shots.map((shot) => (
+          <ShotItem key={shot.id} scene={scene} shot={shot} />
+        ))}
+        {scene.takes.map(({ name }) => (
+          <Tree.Item
+            key={name}
+            row={
+              <Line place={{ kind: "take", scene: scene.script, id: name }} icon={<Icon name="take" />} menu>
+                {name}
+              </Line>
+            }
+          />
+        ))}
+      </Tree.Children>
+    </Tree.Item>
+  );
+};
+
+const ShotItem = ({ scene, shot }: { scene: Scene; shot: Shot }): ReactElement => {
+  const { movie, player, place: here, open } = useStudio();
+  const now = useMoment(player, (time) => sceneAt(movie, time) === scene && shotAt(scene, time).id === shot.id);
+  const place: Place = { kind: "shot", scene: scene.script, id: shot.id };
+  const current = isSame(here, place);
+  const keys = keysOf(scene, shot.id);
+  const holds = here.kind === "key" && here.scene === scene.script && keys.includes(here.at);
+  return (
+    <Tree.Item
+      open={false}
+      holds={holds}
+      row={
+        <About place={place}>
+          <Row.Root current={current} now={now}>
+            <Row.Lead>
+              <ShotMark scene={scene} shot={shot} />
             </Row.Lead>
             <Row.Title
               current={current}
@@ -152,38 +225,40 @@ const ShotItem = ({ shot }: { shot: Shot }): ReactElement => {
               {named(shot.id)}
             </Row.Title>
             <Tree.Toggle of={named(shot.id)} />
-            <Row.End>{`${(shot.end - shot.start).toFixed(1)} s`}</Row.End>
+            <Row.End>{lasting(shot.end - shot.start)}</Row.End>
           </Row.Root>
         </About>
       }
     >
       <Tree.Children>
-        {keys.map(({ key, at }) => (
-          <Tree.Item key={key.film} row={<KeyLine at={at} of={key} />} />
+        {keys.map((at) => (
+          <Tree.Item key={at} row={<KeyLine scene={scene} at={at} />} />
         ))}
       </Tree.Children>
     </Tree.Item>
   );
 };
 
-const KeyLine = ({ at, of }: { at: number; of: Key }): ReactElement => {
+const KeyLine = ({ scene, at }: { scene: Scene; at: number }): ReactElement | undefined => {
   const { place: here, open } = useStudio();
-  const place: Place = { kind: "key", at };
+  const key = scene.keys.at(at);
+  const place: Place = { kind: "key", scene: scene.script, at };
   const current = isSame(here, place);
+  if (!key) return undefined;
   return (
     <About place={place}>
       <Row.Root current={current}>
         <Row.Lead>
-          <KindMark of={of} gold />
+          <KindMark of={key} gold />
         </Row.Lead>
-        <KeyPeek at={at} side="right">
+        <KeyPeek scene={scene} at={at} side="right">
           <Row.Title
             current={current}
             onClick={(event) => {
               open(place, howOf(event));
             }}
           >
-            {of.why}
+            {key.why}
           </Row.Title>
         </KeyPeek>
       </Row.Root>

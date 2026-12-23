@@ -18,7 +18,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 5     | `underpaint_draw`   | The rich film, the three guides, contact sheets and overhead plans                                              |
 | 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                                             |
 | 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back                           |
-| 8     | `underpaint_desk`   | What the film desk shows: the key frames and their reasons, and where everybody is, frame by frame              |
+| 8     | `underpaint_desk`   | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief |
 | 9     | `underpaint_cli`    | The command, its reports and its exit codes, and the small server behind `underpaint open`                      |
 | 10    | `underpaint_design` | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films              |
 | 11    | `underpaint_viewer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene |
@@ -37,15 +37,28 @@ as an empty folder.
 A component with parts is a family, such as `Row.Root`, `Row.Lead`, `Row.Title` and `Row.End`, or `Tree.Root`, `Tree.Item` and `Tree.Children`. A page puts the
 parts together, and they line up by themselves. So a tree draws its own lines, which end in the middle of whatever row they lead to.
 
+### One movie
+
+The command answers with one scene at a time, each on a clock that starts at zero. `movie.ts` puts them one after the other and is the only place that does so: every time
+that a component reads is a second of the movie. The cast and the props are collected there too, by their `id` over all scenes. So a person who is `fizzwick` in two scenes is one person with one page.
+
+What the desk says about the movie is worked out and never stored. `underpaint_desk::sights` looks through the film camera six times a second and says who is in the picture, and
+`underpaint_desk::brief` writes the movie in words from the same facts. Nothing on the desk can be edited, so nothing on it can disagree with the scripts.
+
+What people do has the name that a film crew uses. The whole of it is the **action**. **Blocking** is where people go and stand, **business** is what they do with things,
+**performance** is how they look and feel, and **dialogue** is what they say. `underpaint_pack::Craft` decides which one a deed is.
+
 ### Every kind of thing has one look
 
-| Thing     | Where it is decided           | How it shows                                                                                                  |
-| --------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Page      | `places.ts`, `kinds.ts`       | One icon and one name in the sidebar, the tabs, the search and the menus. A tab holds a place and its history |
-| Shot      | `states.ts`                   | A circle that fills: staged, pictures under way, ready to film, filmed, or a problem. Read from what is there |
-| Key frame | `kinds.ts`, `weightOf`        | The icon of its reason, in ochre, and one to three bars for its worth to a video model                        |
-| Person    | `Avatar`, `Avatars` in design | A face or a letter, always in the hue that the person has in the guide                                        |
-| Camera    | `lenses` in `kinds.ts`        | Size, lens, angle, side and who holds it, each with an icon                                                   |
+| Thing       | Where it is decided     | How it shows                                                                                                  |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Page        | `places.ts`, `kinds.ts` | One icon and one name in the sidebar, the tabs, the search and the menus. A tab holds a place and its history |
+| Scene, shot | `states.ts`             | A circle that fills: staged, pictures under way, ready to film, filmed, or a problem. Read from what is there |
+| Key frame   | `kinds.ts`, `KeyMark`   | A diamond in ochre: filled when it is worth a picture for a video model, hollow when only a reader needs it   |
+| Person      | `Avatar`, `Speaking`    | A face or a letter in one hue for the whole movie, and small bars that move while the person speaks           |
+| Prop        | `looks.ts`              | The same properties as a person: words, form and colours                                                      |
+| Action      | `crafts` in `kinds.ts`  | An icon for each craft: blocking, business, performance, dialogue                                             |
+| Camera      | `lenses` in `kinds.ts`  | Size, lens, angle, side and who holds it, each with an icon                                                   |
 
 Ochre means a key frame and nothing else. Indigo means finished, chosen or switched on. The rest is grey, so that the pictures have the colour. Icons are
 Iconic's, and ours on the same grid where it has none.

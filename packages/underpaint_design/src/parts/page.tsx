@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { Icon } from "../icons/icon.tsx";
 import type { IconName } from "../icons/shapes.ts";
+import { Scroll } from "./scroll.tsx";
 import { color, control, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -30,7 +31,6 @@ const styles = stylex.create({
   },
   side: { display: "flex", alignItems: "center", gap: space.s6 },
   body: { display: "flex", flex: "1", minHeight: 0 },
-  scroll: { flex: "1", overflowY: "auto" },
   column: {
     maxWidth: "776px",
     marginInline: "auto",
@@ -39,19 +39,18 @@ const styles = stylex.create({
     paddingBottom: "64px",
   },
   wide: { maxWidth: "none", paddingInline: space.s8, paddingTop: space.s8 },
-  rail: {
+  rail: { display: "flex", flexDirection: "column", flex: "none", width: "304px" },
+  /** One pixel at the sides and the top for the edges of the cards. */
+  cards: {
     display: "flex",
     flexDirection: "column",
     gap: space.s8,
-    flex: "none",
-    width: "304px",
     paddingTop: space.s8,
+    paddingLeft: "1px",
     paddingRight: space.s8,
     paddingBottom: space.s8,
-    overflowY: "auto",
-    scrollbarWidth: "none",
   },
-  flush: { paddingTop: 0 },
+  flush: { paddingTop: "1px" },
   crumbs: { display: "flex", alignItems: "center", gap: space.s2 },
   crumb: {
     display: "inline-flex",
@@ -162,7 +161,13 @@ interface BodyProps {
 export const Body = ({ rail, flush = false, children }: BodyProps): ReactElement => (
   <div {...stylex.props(styles.body)}>
     {children}
-    {rail ? <aside {...stylex.props(styles.rail, flush && styles.flush)}>{rail}</aside> : undefined}
+    {rail ? (
+      <aside {...stylex.props(styles.rail)}>
+        <Scroll>
+          <div {...stylex.props(styles.cards, flush && styles.flush)}>{rail}</div>
+        </Scroll>
+      </aside>
+    ) : undefined}
   </div>
 );
 
@@ -175,9 +180,9 @@ interface ColumnProps {
 
 /** What scrolls: a column to read, or a list as wide as the page. */
 export const Column = ({ wide = false, flush = false, children }: ColumnProps): ReactElement => (
-  <div {...stylex.props(styles.scroll)}>
+  <Scroll bar>
     <div {...stylex.props(styles.column, wide && styles.wide, flush && styles.flush)}>{children}</div>
-  </div>
+  </Scroll>
 );
 
 /** The kind of thing that this page is about, above its name. */

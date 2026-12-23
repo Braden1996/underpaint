@@ -39,6 +39,18 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide) -
     parts.join("\n\n") + "\n"
 }
 
+/// What each shot shows and who does what in it, a paragraph for each. `film` is the second at which the scene starts.
+pub fn shots(scene: &Scene, film: f32) -> Vec<String> {
+    let stage = Stage::new(scene);
+    let mut start = film;
+    let told = scene.shots.iter().enumerate().map(|(index, shot)| {
+        let words = describe(&stage, shot, index + 1, start, None);
+        start += shot.seconds;
+        words
+    });
+    told.collect()
+}
+
 /// What the model takes from the guide, and what it must not take.
 fn role(stage: &Stage<'_>, guide: Guide) -> String {
     let scene = stage.scene();

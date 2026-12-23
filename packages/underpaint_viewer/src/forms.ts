@@ -10,27 +10,13 @@ import {
   Vector2,
 } from "three";
 
+import { paintOf } from "./paint.ts";
 import type { Performer, Prop, Triple } from "./desk.ts";
 
-/** The usual colour of each material, as in the film. */
-const USUAL: Record<string, string> = {
-  plaster: "#c9c2b4",
-  stone: "#96928a",
-  brick: "#9c5942",
-  wood: "#805c3b",
-  cobbles: "#827e77",
-  earth: "#867058",
-  grass: "#627c3e",
-  snow: "#e6ecf2",
-  sand: "#cfb88c",
-  water: "#2f4d5e",
-  leaves: "#4a6830",
-  tiles: "#8c4c39",
-  metal: "#8a8e94",
-  cloth: "#8a3f3c",
+/** The colour that a thing is drawn in. */
+export const usual = (material?: string, colour?: string): Color => {
+  return new Color(paintOf(material, colour));
 };
-
-export const usual = (material = "plaster", colour?: string): Color => new Color(colour ?? USUAL[material] ?? "#999");
 
 /** A round limb with a ball at each end, along the third axis, from 0 to its length. */
 export const limb = (long: number, from: number, to: number): BufferGeometry => {
@@ -117,7 +103,7 @@ const SKIN = "#c29274";
 /** What a part of the body wears. */
 export const cloth = (person: Performer, part: string, top: string): string => {
   const wears = person.wears ?? {};
-  const hat = { hood: wears.top ?? top, helmet: USUAL["metal"] }[wears.head ?? ""];
+  const hat = wears.head === "hood" ? (wears.top ?? top) : wears.head === "helmet" ? paintOf("metal") : undefined;
   switch (part) {
     case "trunk":
     case "shoulder":

@@ -107,15 +107,22 @@ interface ItemProps {
   row: ReactNode;
   /** Whether what hangs under it is in sight at first. */
   open?: boolean;
+  /** Something under it is the page in front. It unfolds when that begins, and can be folded all the same. */
+  holds?: boolean;
   /** `Children`, when it has any. */
   children?: ReactNode;
 }
 
 /** One thing in a tree, and what hangs under it. */
-export const Item = ({ row, open: first = true, children }: ItemProps): ReactElement => {
+export const Item = ({ row, open: first = true, holds = false, children }: ItemProps): ReactElement => {
   const hanging = use(Hanging);
   const indent = use(Indent);
-  const [open, fold] = useState(first);
+  const [open, fold] = useState(first || holds);
+  const [held, keep] = useState(holds);
+  if (held !== holds) {
+    keep(holds);
+    if (holds) fold(true);
+  }
   const folding = useMemo(() => ({ open }), [open]);
   const line = hanging ? (
     <>

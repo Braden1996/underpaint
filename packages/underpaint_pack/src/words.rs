@@ -28,7 +28,7 @@ pub(crate) fn colour(person: usize) -> &'static str {
 }
 
 /// Seconds without zeros that say nothing: 7.5, and 10. One stays 1.0, because "1 seconds" is wrong.
-pub(crate) fn clock(time: f32) -> String {
+pub fn clock(time: f32) -> String {
     let text = format!("{time:.1}");
     text.strip_suffix(".0").filter(|whole| *whole != "1").map_or_else(|| text.clone(), str::to_owned)
 }
@@ -36,6 +36,12 @@ pub(crate) fn clock(time: f32) -> String {
 /// A person by name, and a thing with its article.
 pub(crate) fn subject(scene: &Scene, id: &str) -> String {
     if scene.cast.iter().any(|person| person.id == id) { named(id) } else { format!("the {}", plain(id)) }
+}
+
+/// A thing as a sentence names it. The "stool-goblin" that the goblin sits on is a stool.
+pub(crate) fn owned(scene: &Scene, id: &str) -> String {
+    let short = scene.cast.iter().find_map(|person| id.strip_suffix(person.id.as_str())?.strip_suffix('-'));
+    plain(short.filter(|short| !short.is_empty()).unwrap_or(id))
 }
 
 pub(crate) fn plain(id: &str) -> String {
@@ -52,7 +58,8 @@ pub(crate) fn capital(word: &str) -> String {
     letters.next().map_or_else(String::new, |first| first.to_uppercase().chain(letters).collect())
 }
 
-pub(crate) fn sentence(text: &str) -> String {
+/// With a full stop, when it has none.
+pub fn sentence(text: &str) -> String {
     let text = text.trim();
     if text.ends_with(['.', '!', '?', '"']) { text.to_owned() } else { format!("{text}.") }
 }

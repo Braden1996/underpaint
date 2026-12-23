@@ -60,8 +60,12 @@ pub(crate) fn keys(scene: &Scene, json: bool, out: &mut impl io::Write) -> Resul
     }
     for key in &keys {
         writeln!(out, "{:>5.2} s  {:<12} {}", key.film, key.shot, key.why)?;
-        writeln!(out, "         fixes: {}", key.fixes)?;
+        if key.paint {
+            writeln!(out, "         worth a picture: {}", key.fixes)?;
+        }
     }
-    writeln!(out, "{} key frames in {} shots", keys.len(), scene.shots.len())?;
+    let paint = keys.iter().filter(|key| key.paint).count();
+    let shots = scene.shots.len();
+    writeln!(out, "{} key frames in {shots} shots, {paint} of them worth a picture for the video model", keys.len())?;
     Ok(())
 }

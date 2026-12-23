@@ -40,14 +40,25 @@ pub struct Seen {
 
 /// Everything visible in one shot at one second of the scene, from left to right.
 pub fn seen(stage: &Stage<'_>, shot: &Shot, time: f32) -> Vec<Seen> {
+    seen_of(stage, shot, time, |_| true)
+}
+
+/// The same for some of the props only. Whether a thing is hidden takes a line of sight to each of its corners.
+pub fn seen_of(stage: &Stage<'_>, shot: &Shot, time: f32, about: impl Fn(&str) -> bool) -> Vec<Seen> {
     let Some(camera) = camera(stage, shot, time) else { return Vec::new() };
     let moment = stage.filmed(shot, time);
     let people = moment.people.iter().filter_map(|person| someone(&moment, &camera, person));
-    let told = |prop: &Solid| !prop.away && !part(stage, prop);
-    let props = moment.props.iter().filter(|prop| told(prop)).filter_map(|prop| something(&moment, &camera, prop));
+    let props = moment.props.iter().filter(|prop| about(&prop.id) && !prop.away && in_view(&camera, prop));
+    let props = props.filter(|prop| !part(stage, prop)).filter_map(|prop| something(&moment, &camera, prop));
     let mut found: Vec<Seen> = people.chain(props).collect();
     found.sort_by(|a, b| a.across.total_cmp(&b.across));
     found
+}
+
+/// Whether the ball round a thing could touch the picture. It lets some through that are beside it.
+fn in_view(camera: &View, prop: &Solid) -> bool {
+    let reach = prop.size.length() / 2.0;
+    (prop.centre - camera.eye).dot(camera.ahead) + reach > 0.1
 }
 
 /// Whether it is only a part of something else: it is carried, and nobody says how it looks.

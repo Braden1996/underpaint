@@ -1,149 +1,135 @@
-import { Text } from "@underpaint/design";
+import { Mark, Ring, Text } from "@underpaint/design";
+import { space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
 
-import { type Desk, seconds } from "./desk.ts";
 import { Notes } from "./notes.ts";
 import { addTab, FIRST, frontOf, type Place, standing, visit } from "./places.ts";
 import { Player } from "./player.ts";
+import { Reels } from "./reels.ts";
+import { secondOf } from "./seconds.ts";
 import { Shell } from "./shell.tsx";
-import { find, type Source } from "./source.ts";
-import { type Open, peopleOf, type Studio, StudioContext } from "./studio.ts";
+import { sceneAt } from "./find.ts";
+import { type Open, type Scope, stretch, type Studio, StudioContext } from "./studio.ts";
+import { useMovie } from "./script.ts";
 import { isNarrow } from "./width.ts";
 
-/** Milliseconds between two looks at the folder. */
-const LOOK = 600;
-
-const styles = stylex.create({ wait: { display: "grid", placeItems: "center", height: "100%" } });
+const styles = stylex.create({
+  wait: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s12,
+    height: "100%",
+    padding: space.s24,
+  },
+  line: { display: "flex", alignItems: "center", gap: space.s8 },
+});
 
 const AT_FIRST: Open = {
   tabs: FIRST,
   chosen: undefined,
   through: false,
+  dress: "detailed",
+  second: { on: true, corner: "top-right", width: isNarrow() ? 168 : 300 },
+  captions: true,
   beside: true,
   finding: undefined,
   sidebar: !isNarrow(),
   rail: true,
   dock: { picture: true, read: false },
   hidden: new Set(),
+  scope: "movie",
 };
 
-/** The second that a page is about. */
-const secondOf = (desk: Desk, place: Place): number | undefined => {
-  if (place.kind === "shot") return desk.shots.find(({ id }) => id === place.id)?.start;
-  return place.kind === "key" ? desk.keys[place.at]?.film : undefined;
-};
+/** On the page of a shot that shot plays alone, and on the page of a scene that scene. */
+const SCOPES: Partial<Record<Place["kind"], Scope>> = { shot: "shot", key: "shot", scene: "scene", take: "scene" };
 
-const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+const scopeOf = ({ kind }: Place): Scope => SCOPES[kind] ?? "movie";
 
-/** Finds the scenes, opens one, and opens it again after every change to its script. */
+/** Finds the movie and opens it. After every change to one of its scripts it is there again, as it was left. */
 export const App = (): ReactElement => {
-  const [source, found] = useState<Source>();
-  const [scene, load] = useState<string>();
-  const [desk, put] = useState<Desk>();
-  const [fault, fail] = useState<string>();
-  const [state, turn] = useState("");
+  const { movie, source, faults, read, first, fault } = useMovie();
   const [open, set] = useState(AT_FIRST);
-  const [player] = useState(() => new Player(1));
+  const [player] = useState(() => new Player());
   const [notes] = useState(() => new Notes());
+  const reels = useMemo(() => new Reels(async (script) => (await source?.tracks(script)) ?? []), [source]);
 
   useEffect(() => {
-    const start = async (): Promise<void> => {
-      try {
-        const there = await find();
-        found(there);
-        load(there.first);
-      } catch (error) {
-        fail(words(error));
-      }
-    };
-    void start();
-  }, []);
+    if (!movie) return;
+    player.load(movie.seconds);
+    if (first !== undefined && player.time === 0)
+      player.seek(movie.scenes.find((one) => one.script === first)?.start ?? 0);
+  }, [movie, player, first]);
   useEffect(() => {
-    const revision = source?.revision;
-    if (!revision) return undefined;
-    let last: string | undefined;
-    const ask = async (): Promise<void> => {
-      try {
-        const next = await revision();
-        if (last !== undefined && next !== last) turn(next);
-        last = next;
-      } catch {
-        // The command was stopped. What is on the desk stays there.
-      }
+    if (!movie) return undefined;
+    player.span = (time) => stretch(movie, open.scope, time);
+    // The scene that shows, and the one after it, so that no cut has to wait.
+    const fetch = (): void => {
+      const scene = sceneAt(movie, player.time);
+      const next = movie.scenes.at(scene.number);
+      void reels.want(scene);
+      if (next && player.playing && scene.end - player.time < 6) void reels.want(next);
     };
-    void ask();
-    const look = setInterval(() => void ask(), LOOK);
-    return () => {
-      clearInterval(look);
-    };
-  }, [source]);
-  useEffect(() => {
-    if (!source || scene === undefined) return undefined;
-    let late = false;
-    const read = async (): Promise<void> => {
-      try {
-        const next = await source.desk(scene);
-        if (late) return;
-        player.load(seconds(next));
-        put(next);
-        fail(undefined);
-      } catch (error) {
-        // The last scene that ran stays on the desk.
-        if (!late) fail(words(error));
-      }
-    };
-    void read();
-    return () => {
-      late = true;
-    };
-  }, [source, scene, state, player]);
+    fetch();
+    return player.watch(fetch);
+  }, [movie, player, reels, open.scope]);
 
   const show = useCallback((change: Partial<Open>) => {
     set((now) => ({ ...now, ...change }));
   }, []);
-  const people = useMemo(() => (desk ? peopleOf(desk) : []), [desk]);
   const studio = useMemo((): Studio | undefined => {
-    if (!desk || !source) return undefined;
+    if (!movie || !source || movie.scenes.length === 0) return undefined;
     const seek = (time: number): void => {
       player.pause();
       player.seek(time);
     };
     const turnTo = (place: Place, how: "here" | "tab" = "here"): void => {
-      const time = secondOf(desk, place);
+      const time = secondOf(movie, place, player.time);
       if (time !== undefined) seek(time);
       set((now) => ({
         ...now,
         tabs: how === "tab" ? addTab(now.tabs, place) : visit(now.tabs, place),
+        scope: scopeOf(place),
         sidebar: now.sidebar && !isNarrow(),
       }));
     };
     return {
       ...open,
-      desk,
+      movie,
       player,
+      reels,
       notes,
-      people,
-      fault,
-      scenes: source.scenes,
+      faults,
+      brief: source.brief,
       live: source.revision !== undefined,
-      place: standing(desk, frontOf(open.tabs).place),
+      place: standing(movie, frontOf(open.tabs).place),
       show,
       seek,
       open: turnTo,
       watch: (time) => {
-        seek(time);
         turnTo({ kind: "stage" });
-      },
-      load: (name) => {
-        seek(0);
-        set((now) => ({ ...now, chosen: undefined, tabs: FIRST }));
-        load(name);
+        seek(time);
       },
     };
-  }, [open, desk, player, notes, people, fault, source, show]);
+  }, [open, movie, player, reels, notes, faults, source, show]);
   if (!studio) {
-    return <div {...stylex.props(styles.wait)}>{fault === undefined ? undefined : <Text>{fault}</Text>}</div>;
+    const wrong =
+      fault ?? (movie ? [...faults].map(([script, words]) => `${script}\n${words}`).join("\n\n") : undefined);
+    return (
+      <div {...stylex.props(styles.wait)}>
+        <Mark size={28} />
+        {wrong === undefined ? (
+          <span {...stylex.props(styles.line)}>
+            <Ring share={read.of === 0 ? 0 : read.done / read.of} />
+            <Text look="note">{read.of === 0 ? "Opening the movie" : `Reading scene ${read.done} of ${read.of}`}</Text>
+          </span>
+        ) : (
+          <Text>{wrong}</Text>
+        )}
+      </div>
+    );
   }
   return (
     <StudioContext value={studio}>

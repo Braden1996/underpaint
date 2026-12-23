@@ -1,69 +1,98 @@
-import { Button, List, Page, Status } from "@underpaint/design";
+import { IconButton, List, Page, Status, Text, Tile } from "@underpaint/design";
 import { space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useRef } from "react";
 
-import { named } from "../desk.ts";
-import { stateOf } from "../states.ts";
-import { useStudio } from "../studio.ts";
-import { keysOf, KeyTiles } from "./facts.tsx";
+import { lasting, short } from "../desk.ts";
+import { Filmstrip } from "../filmstrip.tsx";
+import { Faces } from "../marks.tsx";
+import type { Scene } from "../movie.ts";
+import { facesIn, stateOfScene } from "../states.ts";
+import { howOf, playAlone, useStudio } from "../studio.ts";
+import { useNarrow } from "../width.ts";
+import { ShotTile } from "./tiles.tsx";
 
 const styles = stylex.create({
   page: { display: "flex", flexDirection: "column", flex: "1", minHeight: 0 },
   rest: { display: "flex", flex: "1", minHeight: 0 },
-  tiles: { paddingBlock: space.s8 },
+  shots: { paddingBlock: space.s8, paddingBottom: space.s16 },
 });
 
-/** Every key frame as a picture, in the order of the film. */
+/** The movie from its first second to its last: all of it as one strip, and under it every scene with its shots. */
 export const Board = (): ReactElement => {
-  const { desk } = useStudio();
-  const [only, choose] = useState<string>();
+  const { movie } = useStudio();
+  const bands = useRef(new Map<string, HTMLElement>());
   return (
     <div {...stylex.props(styles.page)}>
-      <Page.Tools>
-        <Button
-          pressed={only === undefined}
-          onClick={() => {
-            choose(undefined);
-          }}
-        >
-          All shots
-        </Button>
-        {desk.shots.map(({ id }) => (
-          <Button
-            key={id}
-            pressed={only === id}
-            onClick={() => {
-              choose(id);
-            }}
-          >
-            {named(id)}
-          </Button>
-        ))}
-      </Page.Tools>
+      <Filmstrip
+        onScene={(scene) => {
+          bands.current.get(scene.script)?.scrollIntoView({ block: "start", behavior: "smooth" });
+        }}
+      />
       <div {...stylex.props(styles.rest)}>
         <Page.Column wide flush>
-          {desk.shots
-            .filter(({ id }) => only === undefined || only === id)
-            .map((shot) => {
-              const { progress, share } = stateOf(desk, shot);
-              const keys = keysOf(desk, shot.id);
-              return (
-                <List.Group
-                  key={shot.id}
-                  title={named(shot.id)}
-                  tone={progress}
-                  icon={<Status of={progress} share={share} />}
-                  count={keys.length}
-                >
-                  <div {...stylex.props(styles.tiles)}>
-                    <KeyTiles of={keys} />
-                  </div>
-                </List.Group>
-              );
-            })}
+          {movie.scenes.map((scene) => (
+            <section
+              key={scene.script}
+              ref={(band) => {
+                if (band) bands.current.set(scene.script, band);
+                else bands.current.delete(scene.script);
+              }}
+              aria-label={scene.name}
+            >
+              <Band scene={scene} />
+            </section>
+          ))}
         </Page.Column>
       </div>
     </div>
+  );
+};
+
+const Band = ({ scene }: { scene: Scene }): ReactElement => {
+  const studio = useStudio();
+  const narrow = useNarrow();
+  const { progress, share } = stateOfScene(scene);
+  const place = { kind: "scene", scene: scene.script } as const;
+  const faces = [...new Set(scene.shots.flatMap((shot) => facesIn(scene, shot)))];
+  return (
+    <List.Group
+      title={`${scene.number}. ${scene.name}`}
+      tone={progress}
+      icon={<Status of={progress} share={share} />}
+      detail={narrow ? undefined : scene.setting}
+      end={
+        <>
+          <Faces of={faces} />
+          <Text as="span" look="time">
+            {`${short(scene.start)}, ${lasting(scene.end - scene.start)}`}
+          </Text>
+          <IconButton
+            icon="play"
+            label="Play this scene alone"
+            small
+            onClick={() => {
+              playAlone(studio, place);
+            }}
+          />
+          <IconButton
+            icon="arrow-right"
+            label="Open this scene"
+            small
+            onClick={(event) => {
+              studio.open(place, howOf(event));
+            }}
+          />
+        </>
+      }
+    >
+      <div {...stylex.props(styles.shots)}>
+        <Tile.Grid least={232}>
+          {scene.shots.map((shot) => (
+            <ShotTile key={shot.id} scene={scene} shot={shot} />
+          ))}
+        </Tile.Grid>
+      </div>
+    </List.Group>
   );
 };

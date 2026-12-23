@@ -2,15 +2,15 @@ import { Finder, type Found, Hotkey, Icon, Text } from "@underpaint/design";
 import type { ReactElement } from "react";
 
 import { named } from "./desk.ts";
-import { describe, sceneMark } from "./marks.tsx";
+import { describe } from "./marks.tsx";
 import type { Place } from "./places.ts";
 import { type Studio, useStudio } from "./studio.ts";
 import { wear } from "./theme.ts";
 
-const VIEWS = ["stage", "board", "shots", "brief"] as const;
+const VIEWS = ["stage", "board", "brief"] as const;
 
 const itemsOf = (studio: Studio): Found[] => {
-  const { desk, people, scenes, open, show, load, through, finding } = studio;
+  const { movie, open, show, through, dress, finding } = studio;
   const pages = (group: string, places: readonly Place[]): Found[] =>
     places.map((place, at) => {
       const { name, icon, trail } = describe(studio, place);
@@ -25,38 +25,35 @@ const itemsOf = (studio: Studio): Found[] => {
         },
       };
     });
+  const shots = movie.scenes.flatMap(({ script, shots: all }) =>
+    all.map(({ id }) => ({ kind: "shot", scene: script, id }) as const),
+  );
+  const takes = movie.scenes.flatMap(({ script, takes: all }) =>
+    all.map(({ name }) => ({ kind: "take", scene: script, id: name }) as const),
+  );
   return [
     ...pages(
       "Pages",
       VIEWS.map((kind) => ({ kind })),
     ),
     ...pages(
-      "Shots",
-      desk.shots.map(({ id }) => ({ kind: "shot", id })),
+      "Scenes",
+      movie.scenes.map(({ script }) => ({ kind: "scene", scene: script })),
     ),
+    ...pages("Shots", shots),
     ...pages(
       "Cast",
-      people.map(({ id }) => ({ kind: "person", id })),
+      movie.cast.map(({ id }) => ({ kind: "person", id })),
+    ),
+    ...pages(
+      "Props",
+      [...movie.props, ...movie.dressing].map(({ id }) => ({ kind: "prop", id })),
     ),
     ...pages(
       "Key frames",
-      desk.keys.map((_, at) => ({ kind: "key", at })),
+      movie.frames.map(({ scene, at }) => ({ kind: "key", scene: scene.script, at })),
     ),
-    ...pages(
-      "Takes",
-      desk.takes.map(({ name }) => ({ kind: "take", id: name })),
-    ),
-    ...scenes
-      .filter((name) => name !== desk.script)
-      .map((name) => ({
-        id: `scene-${name}`,
-        group: "Scenes",
-        label: name,
-        lead: sceneMark(name),
-        run: () => {
-          load(name);
-        },
-      })),
+    ...pages("Takes", takes),
     {
       id: "camera",
       group: "Desk",
@@ -66,6 +63,16 @@ const itemsOf = (studio: Studio): Found[] => {
       run: () => {
         show({ through: !through });
         open({ kind: "stage" });
+      },
+    },
+    {
+      id: "dress",
+      group: "Desk",
+      label: dress === "blobs" ? "Show people in detail" : "Show people as blobs",
+      lead: <Icon name="blob" />,
+      trail: <Hotkey>B</Hotkey>,
+      run: () => {
+        show({ dress: dress === "blobs" ? "detailed" : "blobs" });
       },
     },
     ...(["dark", "light"] as const).map((theme) => ({
@@ -90,7 +97,7 @@ export const Commands = (): ReactElement => {
       onOpenChange={(next) => {
         studio.show({ finding: next ? "here" : undefined });
       }}
-      hint={studio.finding === "tab" ? "Open in a new tab" : "Go to a shot, a person, a key frame"}
+      hint={studio.finding === "tab" ? "Open in a new tab" : "Go to a scene, a shot, a person, a prop"}
       items={isOpen ? itemsOf(studio) : []}
     />
   );

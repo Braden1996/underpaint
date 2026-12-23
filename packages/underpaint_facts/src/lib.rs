@@ -9,7 +9,7 @@ mod seen;
 
 pub use behind::{Behind, Lit, behind};
 pub use line::{apart, hides};
-pub use seen::{Seen, metres, seen};
+pub use seen::{Seen, metres, seen, seen_of};
 
 use serde::Serialize;
 use underpaint_camera::{View, view};

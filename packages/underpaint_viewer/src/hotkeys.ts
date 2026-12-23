@@ -5,7 +5,7 @@ import { step, type Studio, turnDock, useStudio } from "./studio.ts";
 const FRAME = 1 / 24;
 
 const goTo =
-  (kind: "stage" | "board" | "shots" | "brief") =>
+  (kind: "stage" | "board" | "brief") =>
   ({ open }: Studio): void => {
     open({ kind });
   };
@@ -28,8 +28,7 @@ const KEYS: Record<string, (studio: Studio) => void> = {
   },
   "1": goTo("stage"),
   "2": goTo("board"),
-  "3": goTo("shots"),
-  "4": goTo("brief"),
+  "3": goTo("brief"),
   "[": ({ sidebar, show }) => {
     show({ sidebar: !sidebar });
   },
@@ -42,6 +41,15 @@ const KEYS: Record<string, (studio: Studio) => void> = {
   c: ({ through, show }) => {
     show({ through: !through });
   },
+  v: ({ second, show }) => {
+    show({ second: { ...second, on: !second.on } });
+  },
+  b: ({ dress, show }) => {
+    show({ dress: dress === "blobs" ? "detailed" : "blobs" });
+  },
+  l: ({ player }) => {
+    player.repeat(!player.loop);
+  },
   n: ({ notes }) => {
     if (notes.ready) notes.toggle();
   },
@@ -52,10 +60,10 @@ const KEYS: Record<string, (studio: Studio) => void> = {
 };
 
 /** Whether this key already means something where it was pressed. */
-const isTaken = ({ target, key, defaultPrevented }: KeyboardEvent): boolean => {
+const isTaken = ({ target, defaultPrevented }: KeyboardEvent): boolean => {
   if (defaultPrevented || !(target instanceof HTMLElement)) return defaultPrevented;
-  if (target.closest("input, [role=menu], [role=dialog], [role=separator]")) return true;
-  return target instanceof HTMLButtonElement && key === " ";
+  // The space bar plays, also after a press on a button. Enter presses a button again.
+  return target.closest("input, [role=menu], [role=dialog], [role=separator]") !== null;
 };
 
 /** The keys of an editing desk. */

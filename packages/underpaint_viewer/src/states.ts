@@ -1,6 +1,8 @@
 import type { Progress } from "@underpaint/design";
 
-import { type Desk, filmed, type Key, pictureOf, type Shot } from "./desk.ts";
+import { type Key, pictureOf, type Shot } from "./desk.ts";
+import { filmed } from "./find.ts";
+import type { Scene } from "./movie.ts";
 
 /** How far a shot is on its way from a script to a film. */
 export interface State {
@@ -27,24 +29,23 @@ const READY: State = {
 };
 const FAULTY: State = { progress: "fault", share: 0, name: "Has a problem", means: "The checks found something in it" };
 
-/** In the order of the work. A list of shots is grouped by them. */
-export const ORDER = [FAULTY.name, STAGED.name, "Pictures under way", READY.name, FILMED.name];
+/** In the order of the work. */
+const ORDER = [FAULTY.name, STAGED.name, "Pictures under way", READY.name, FILMED.name];
 
-/** Who is seen in a shot, as far as its key frames say. */
-export const seenIn = (desk: Desk, shot: string): string[] => [
-  ...new Set(desk.keys.flatMap((key) => (key.shot === shot ? key.people : []))),
-];
+/** Who of the cast is in the picture during a shot. */
+export const facesIn = (scene: Scene, shot: Shot): string[] =>
+  scene.people.map(({ id }) => id).filter((id) => shot.sights.some(({ of }) => of === id));
 
 /** Read from what is really there: the findings of the checks, the takes, and the pictures of the room and the people. */
-export const stateOf = (desk: Desk, shot: Shot): State => {
-  const isFaulty = desk.findings.some(({ at }) => {
-    const film = filmed(desk, at);
+export const stateOf = (scene: Scene, shot: Shot): State => {
+  const isFaulty = scene.findings.some(({ at }) => {
+    const film = filmed(scene, at);
     return film >= shot.start && film < shot.end;
   });
   if (isFaulty) return FAULTY;
-  if (desk.takes.length > 0) return FILMED;
-  const wanted = [shot.id, ...seenIn(desk, shot.id)];
-  const there = wanted.filter((of) => pictureOf(desk, of) !== undefined).length;
+  if (scene.takes.length > 0) return FILMED;
+  const wanted = [shot.id, ...facesIn(scene, shot)];
+  const there = wanted.filter((of) => pictureOf(scene, of) !== undefined).length;
   if (there === 0) return STAGED;
   if (there === wanted.length) return READY;
   return {
@@ -56,9 +57,9 @@ export const stateOf = (desk: Desk, shot: Shot): State => {
 };
 
 /** The state of the shot that is least far. */
-export const stateOfScene = (desk: Desk): State =>
-  desk.shots
-    .map((shot) => stateOf(desk, shot))
+export const stateOfScene = (scene: Scene): State =>
+  scene.shots
+    .map((shot) => stateOf(scene, shot))
     .toSorted((one, other) => ORDER.indexOf(one.name) - ORDER.indexOf(other.name))[0] ?? STAGED;
 
 /** How much a picture of this key frame settles for a video model. */

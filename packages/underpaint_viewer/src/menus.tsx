@@ -1,40 +1,41 @@
 import { Button, Mark, Menu } from "@underpaint/design";
 import { type ReactElement, type ReactNode, useSyncExternalStore } from "react";
 
-import { clock, named } from "./desk.ts";
-import { sceneMark } from "./marks.tsx";
+import { copy } from "./copy.tsx";
+import { clock } from "./desk.ts";
+import { sceneOf } from "./find.ts";
 import type { Place } from "./places.ts";
+import { secondOf } from "./seconds.ts";
 import { type Studio, turnDock, useStudio } from "./studio.ts";
 import { wear, worn } from "./theme.ts";
 
-const copy = async (words: string): Promise<void> => {
-  try {
-    await navigator.clipboard.writeText(words);
-  } catch {
-    // A page inside another page may not have the right to copy.
+/** What an agent needs to find this in the scripts. */
+const nameOf = ({ movie }: Studio, place: Place): string => {
+  if (place.kind === "person" || place.kind === "prop") {
+    const all = place.kind === "person" ? movie.cast : [...movie.props, ...movie.dressing];
+    const scripts = all.find(({ id }) => id === place.id)?.scenes.map(({ script }) => script) ?? [];
+    return `${place.kind} ${place.id}, in ${scripts.join(", ")}`;
   }
-};
-
-/** What an agent needs to find this in the script. */
-const nameOf = ({ desk }: Studio, place: Place): string => {
+  if (!("scene" in place)) return movie.title;
+  const scene = sceneOf(movie, place.scene);
   if (place.kind === "key") {
-    const key = desk.keys[place.at];
-    return key ? `${desk.script}, shot ${key.shot}, key frame at ${clock(key.film)}: ${key.why}` : desk.script;
+    const key = scene?.keys.at(place.at);
+    return key && scene
+      ? `${scene.script}, shot ${key.shot}, key frame at ${clock(key.film - scene.start)}: ${key.why}`
+      : place.scene;
   }
-  return "id" in place ? `${desk.script}, ${place.kind} ${place.id}` : desk.script;
+  return "id" in place ? `${place.scene}, ${place.kind} ${place.id}` : place.scene;
 };
 
-/** The second at which something is first seen. */
-const secondOf = ({ desk }: Studio, place: Place): number | undefined => {
-  if (place.kind === "shot") return desk.shots.find(({ id }) => id === place.id)?.start;
-  if (place.kind === "key") return desk.keys[place.at]?.film;
-  return place.kind === "person" ? desk.keys.find(({ people }) => people.includes(place.id))?.film : undefined;
-};
-
-/** Everything that can be done with a shot, a key frame, a person or a take, behind the other button of the mouse. */
+/** Everything that can be done with anything that has a page, behind the other button of the mouse. */
 export const About = ({ place, children }: { place: Place; children: ReactElement }): ReactElement => {
   const studio = useStudio();
-  const second = secondOf(studio, place);
+  const second = secondOf(studio.movie, place, -1);
+  const watch = (through: boolean) => () => {
+    if (second === undefined) return;
+    studio.watch(second);
+    studio.show({ through, ...(place.kind === "shot" || place.kind === "scene" ? { scope: place.kind } : {}) });
+  };
   return (
     <Menu.Context
       menu={
@@ -57,37 +58,13 @@ export const About = ({ place, children }: { place: Place; children: ReactElemen
             Open in a new tab
           </Menu.Item>
           {second === undefined ? undefined : (
-            <Menu.Sub icon="play" label="Watch from here">
-              <Menu.Item
-                icon="stage"
-                onClick={() => {
-                  studio.show({ through: false });
-                  studio.watch(second);
-                }}
-              >
-                Round the stage
+            <Menu.Sub icon="play" label="See on the stage">
+              <Menu.Item icon="stage" onClick={watch(false)}>
+                From anywhere
               </Menu.Item>
-              <Menu.Item
-                icon="camera"
-                onClick={() => {
-                  studio.show({ through: true });
-                  studio.watch(second);
-                }}
-              >
+              <Menu.Item icon="camera" onClick={watch(true)}>
                 Through the camera
               </Menu.Item>
-              {studio.desk.takes.map(({ name }) => (
-                <Menu.Item
-                  key={name}
-                  icon="take"
-                  onClick={() => {
-                    studio.open({ kind: "take", id: name });
-                    studio.seek(second);
-                  }}
-                >
-                  {`In ${name}`}
-                </Menu.Item>
-              ))}
             </Menu.Sub>
           )}
           <Menu.Separator />
@@ -115,39 +92,37 @@ const watchTheme = (tell: () => void): (() => void) => {
   };
 };
 
-/** The scene that is open, the others in its folder, and the desk itself. */
-export const SceneMenu = (): ReactElement => {
+/** The movie, and the desk itself. */
+export const MovieMenu = (): ReactElement => {
   const studio = useStudio();
-  const { desk, scenes, load, show } = studio;
   const theme = useSyncExternalStore(watchTheme, worn);
   return (
     <Menu.Root>
       <Menu.Trigger
         render={
           <Button look="plain" icon={<Mark size={16} />} opens>
-            <Strong>{named(desk.scene.id)}</Strong>
+            <Strong>{studio.movie.title}</Strong>
           </Button>
         }
       />
       <Menu.Content>
-        <Menu.Title>Scenes in this folder</Menu.Title>
-        <Menu.Choices value={desk.script} onChange={load}>
-          {scenes.map((name) => (
-            <Menu.Choice key={name} value={name} icon={sceneMark(name)}>
-              {name}
-            </Menu.Choice>
-          ))}
-        </Menu.Choices>
-        <Menu.Separator />
         <Menu.Item
-          icon="search"
-          hotkey="⌘ K"
+          icon="brief"
           onClick={() => {
-            show({ finding: "here" });
+            studio.open({ kind: "brief" });
           }}
         >
-          Go to
+          Open the brief
         </Menu.Item>
+        <Menu.Item
+          icon="copy"
+          onClick={() => {
+            void copy(studio.brief());
+          }}
+        >
+          Copy the brief
+        </Menu.Item>
+        <Menu.Separator />
         <Menu.Sub icon="theme" label="Theme">
           <Menu.Choices
             value={theme}
@@ -183,12 +158,15 @@ export const SceneMenu = (): ReactElement => {
 
 const Strong = ({ children }: { children: ReactNode }): ReactElement => <strong>{children}</strong>;
 
-/** The keys that no button on the desk already tells about. */
+/** The keys of the desk, for who looks for them. */
 const KEYS: readonly (readonly [string, string, (studio: Studio) => void])[] = [
   ["Space", "Play and pause", ({ player }) => player.toggle()],
   ["→", "One picture on", ({ player, seek }) => seek(player.time + 1 / 24)],
   ["←", "One picture back", ({ player, seek }) => seek(player.time - 1 / 24)],
-  ["C", "Stage or camera", ({ through, show }) => show({ through: !through })],
+  ["L", "Play round and round", ({ player }) => player.repeat(!player.loop)],
+  ["C", "Orbit or camera", ({ through, show }) => show({ through: !through })],
+  ["V", "Second view", ({ second, show }) => show({ second: { ...second, on: !second.on } })],
+  ["B", "Detailed or blobs", ({ dress, show }) => show({ dress: dress === "blobs" ? "detailed" : "blobs" })],
   ["T", "Tracks", turnDock],
   ["[", "Sidebar", ({ sidebar, show }) => show({ sidebar: !sidebar })],
   ["]", "Details", ({ rail, show }) => show({ rail: !rail })],
