@@ -151,17 +151,21 @@ export function room(
   id: string,
   at: Place,
   [wide, deep]: [number, number],
-  how: Omit<Wall, "gaps"> & {
+  how: Omit<Wall, "gaps" | "look"> & {
+    /** How the walls look. A side of its own look is not like the others: `{ east: "Rough stone" }`. */
+    look?: string | Partial<Record<"north" | "east" | "south" | "west", string>>;
     ceiling?: boolean;
     gaps?: Partial<Record<"north" | "east" | "south" | "west", Gap[]>>;
   } = {},
 ): Prop[] {
-  const { gaps = {}, ceiling = true, ...rest } = how;
+  const { gaps = {}, ceiling = true, look, ...rest } = how;
   const { height = 2.8, thick = 0.2 } = rest;
   const [x, y] = [wide / 2 + thick / 2, deep / 2 + thick / 2];
   const corner = (east: number, north: number): Place => [round(at[0] + east * x), round(at[1] + north * y)];
-  const side = (name: "north" | "east" | "south" | "west", from: Place, to: Place): Prop[] =>
-    wall(`${id}-${name}`, from, to, { ...rest, gaps: gaps[name] ?? [] });
+  const side = (name: "north" | "east" | "south" | "west", from: Place, to: Place): Prop[] => {
+    const words = typeof look === "string" ? look : look?.[name];
+    return wall(`${id}-${name}`, from, to, { ...rest, gaps: gaps[name] ?? [], ...(words && { look: words }) });
+  };
   const top: Prop = { id: `${id}-ceiling`, at, size: [wide, deep, 0.1], lift: height, material: "wood" };
   return [
     ...side("north", corner(-1, 1), corner(1, 1)),

@@ -7,6 +7,7 @@ mod deeds;
 mod limits;
 mod prompt;
 mod review;
+mod setting;
 mod words;
 
 pub use limits::{Limits, SEEDANCE_2_5};
@@ -75,12 +76,23 @@ pub fn pack(scene: &Scene, guide: Guide) -> Result<Pack, Vec<String>> {
     Ok(Pack { request, unsaid: unsaid(scene) })
 }
 
-/// Whose picture it is, and its path. Nobody is the place. The order is the one in the request.
-fn pictures(scene: &Scene) -> Vec<(Option<&str>, &str)> {
-    let cast = scene.cast.iter().map(|person| (Some(person.id.as_str()), person.image.as_deref()));
-    let props = scene.props.iter().map(|prop| (Some(prop.id.as_str()), prop.image.as_deref()));
-    let all = cast.chain(props).chain([(None, scene.image.as_deref())]);
-    all.filter_map(|(who, image)| Some((who, image?))).collect()
+/// What a picture shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Of<'a> {
+    Place,
+    /// A person or a prop.
+    One(&'a str),
+    /// The place from the camera of a shot.
+    Shot(&'a str),
+}
+
+/// What each picture shows, and its path. The order is the one in the request.
+fn pictures(scene: &Scene) -> Vec<(Of<'_>, &str)> {
+    let cast = scene.cast.iter().map(|person| (Of::One(person.id.as_str()), person.image.as_deref()));
+    let props = scene.props.iter().map(|prop| (Of::One(prop.id.as_str()), prop.image.as_deref()));
+    let shots = scene.shots.iter().map(|shot| (Of::Shot(shot.id.as_str()), shot.image.as_deref()));
+    let all = cast.chain(props).chain([(Of::Place, scene.image.as_deref())]).chain(shots);
+    all.filter_map(|(of, image)| Some((of, image?))).collect()
 }
 
 fn unsaid(scene: &Scene) -> Vec<String> {
@@ -129,6 +141,23 @@ mod tests {
         let clothes = "The hands and sleeves of Osric are those of: A heavy man";
         assert_eq!(prompt.matches(clothes).count(), 1, "{prompt}");
         assert!(!prompt.contains("oak door"), "{prompt}");
+    }
+
+    #[test]
+    fn the_room_and_the_letter_go_on_after_a_cut() {
+        let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        scene.shots.retain(|shot| ["hand-over", "denies"].contains(&shot.id.as_str()));
+        (scene.shots[1].seconds, scene.shots[1].image) = (2.5, Some("denies.png".to_owned()));
+        scene.expect.clear();
+        let request = pack(&scene, Guide::Plain).unwrap().request;
+        for told in [
+            "Image 1 is the same room from this camera",
+            "smoke-stained plaster",
+            "The red wax seal of the letter faces Osric, and the camera sees blank paper.",
+        ] {
+            assert!(request.prompt.contains(told), "{told}\n{}", request.prompt);
+        }
+        assert_eq!(request.medias.last().unwrap().file, "denies.png");
     }
 
     #[test]

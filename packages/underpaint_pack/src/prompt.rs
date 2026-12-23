@@ -6,19 +6,21 @@ use underpaint_facts::{Seen, seen};
 use underpaint_motion::Stage;
 use underpaint_schema::{Angle, Manner, Move, Operator, Prop, Scene, Shot, Size};
 
+use crate::Of;
 use crate::deeds::{Deed, deeds, stop};
+use crate::setting::{article, setting, states, walls};
 use crate::words::{capital, clock, colour, list, named, plain, sentence, visible};
 
-pub(crate) fn prompt(scene: &Scene, pictures: &[(Option<&str>, &str)], guide: Guide) -> String {
+pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide) -> String {
     let stage = Stage::new(scene);
-    let picture = |who: Option<&str>| pictures.iter().position(|(owner, _)| *owner == who).map(|index| index + 1);
+    let picture = |what: Of<'_>| pictures.iter().position(|(of, _)| *of == what).map(|index| index + 1);
     let mut parts = vec![role(&stage, guide), place(&stage, picture), cast(scene, picture)];
     let mut start = 0.0;
     for (index, shot) in scene.shots.iter().enumerate() {
         if index > 0 {
             parts.push("HARD CUT.".to_owned());
         }
-        parts.push(describe(&stage, shot, index + 1, start));
+        parts.push(describe(&stage, shot, index + 1, start, picture(Of::Shot(&shot.id))));
         start += shot.seconds;
     }
     let only = match scene.cast.len() {
@@ -80,10 +82,10 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
     )
 }
 
-fn place(stage: &Stage<'_>, picture: impl Fn(Option<&str>) -> Option<usize>) -> String {
+fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String {
     let scene = stage.scene();
     let mut lines: Vec<String> = scene.look.as_deref().map(sentence).into_iter().collect();
-    if let Some(number) = picture(None) {
+    if let Some(number) = picture(Of::Place) {
         lines.push(format!("Image {number} is the place, with its light."));
     }
     // What no shot shows is left out, because the model then puts it somewhere.
@@ -94,12 +96,15 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Option<&str>) -> Option<usize>) -> 
             all.iter().any(|one| one.name == prop.id && one.shown > 0.2)
         })
     };
+    // Each shot says which walls it has behind it.
+    let walls = walls(stage);
+    let shown = |prop: &&Prop| !walls.contains(&prop.id) && shown(prop);
     let things = scene.props.iter().filter(|prop| prop.look.is_some() || prop.image.is_some()).filter(shown);
     let things: Vec<String> = things
         .map(|prop| {
             let look = prop.look.as_deref().map(|look| look.trim().trim_end_matches('.'));
             let look = look.map_or_else(|| format!("the {}", plain(&prop.id)), article);
-            picture(Some(&prop.id)).map_or_else(|| look.clone(), |number| format!("{look} (image {number})"))
+            picture(Of::One(&prop.id)).map_or_else(|| look.clone(), |number| format!("{look} (image {number})"))
         })
         .collect();
     if !things.is_empty() {
@@ -108,17 +113,11 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Option<&str>) -> Option<usize>) -> 
     lines.join(" ")
 }
 
-/// "a tall clock", for the middle of a sentence. A name keeps its capital.
-fn article(look: &str) -> String {
-    let first = ["A ", "An ", "The ", "Two ", "Some "].into_iter().find(|word| look.starts_with(word));
-    first.map_or_else(|| look.to_owned(), |word| look.replacen(word, &word.to_lowercase(), 1))
-}
-
-fn cast(scene: &Scene, picture: impl Fn(Option<&str>) -> Option<usize>) -> String {
+fn cast(scene: &Scene, picture: impl Fn(Of<'_>) -> Option<usize>) -> String {
     let one = scene.cast.iter().map(|person| {
         let name = named(&person.id);
         let mut line =
-            picture(Some(&person.id)).map_or_else(|| name.clone(), |image| format!("{name} is in image {image}"));
+            picture(Of::One(&person.id)).map_or_else(|| name.clone(), |image| format!("{name} is in image {image}"));
         if let Some(look) = &person.look {
             line.extend([": ", &sentence(look)]);
         } else {
@@ -132,7 +131,7 @@ fn cast(scene: &Scene, picture: impl Fn(Option<&str>) -> Option<usize>) -> Strin
     one.collect::<Vec<_>>().join("\n")
 }
 
-fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32) -> String {
+fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Option<usize>) -> String {
     let scene = stage.scene();
     let person = scene.cast.iter().any(|person| person.id == shot.of);
     let of = if person { named(&shot.of) } else { format!("the {}", plain(&shot.of)) };
@@ -148,7 +147,9 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32) -> String
         camera(shot),
     )];
     lines.extend(places(&first, &last));
+    lines.extend(setting(stage, shot, image));
     lines.extend(faceless(scene, &first, &last));
+    lines.extend(states(stage, shot));
     lines.extend(told(&deeds(stage, shot)));
     lines.extend(shot.story.as_deref().map(sentence));
     lines.join(" ")

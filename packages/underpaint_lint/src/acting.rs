@@ -96,7 +96,7 @@ fn words(who: &str, at: f32, told: &str) -> Vec<Finding> {
 fn unfilmed(scene: &Scene, person: &Performer, action: &Action) -> Option<Finding> {
     let what = match action {
         Action::Say { line, .. } => format!("the line \"{line}\""),
-        Action::Act { does, .. } => format!("\"{does}\""),
+        Action::Act { does, .. } | Action::Change { does, .. } => format!("\"{does}\""),
         Action::Walk { .. }
         | Action::Look { .. }
         | Action::Turn { .. }

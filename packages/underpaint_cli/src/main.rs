@@ -23,6 +23,7 @@ underpaint plan <scene> <out.png>             the stage from above, with walks a
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
 underpaint film <scene> <out>                 the grey film: an .mp4, or a folder of frames
 underpaint prompt <scene> [--guide <kind>]    the words for the video model, to read and to improve
+underpaint plates <scene> <folder>            the empty place from every camera, to paint pictures from
 underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
                  [--guide plain | empty | jointed]
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
@@ -83,6 +84,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         ["film", path, to] => {
             let frames = film::film(&read(path)?, to, film::For::Eyes)?;
             writeln!(out, "{frames} frames in {to}")?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["plates", path, to] => {
+            film::plates(&read(path)?, to)?;
             Ok(ExitCode::SUCCESS)
         }
         ["prompt", path] => tell(path, Guide::default(), out),

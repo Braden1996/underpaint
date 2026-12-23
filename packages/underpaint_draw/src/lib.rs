@@ -55,7 +55,7 @@ mod tests {
         let sum = sum(|stage, shot, time, camera| {
             frame(stage.scene(), &stage.filmed(shot, time), camera, 320, 160, Detail::Quick)
         });
-        assert_eq!(sum, 0x6cfe_beb2_77a7_856a, "{sum:#x}");
+        assert_eq!(sum, 0xcb16_309a_9881_ae9b, "{sum:#x}");
     }
 
     #[test]

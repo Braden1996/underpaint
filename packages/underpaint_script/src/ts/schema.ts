@@ -35,6 +35,8 @@ export type Action =
       hand: Hand;
       start: number;
       end: number;
+      /** Where its front points. A gift keeps its place in the air: what faced the giver faces away from the taker. Without it: `"away"`. */
+      front?: Front;
       /** Without it: `"hang"`. */
       grip?: Grip;
       /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
@@ -62,6 +64,19 @@ export type Action =
       hand?: Hand;
       /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
       how?: string;
+    }
+  /** Do something to a prop that this person holds, so that it is different from then on: turn it over, open it, light it, break it. Every later shot is told how it looks now. */
+  | {
+      kind: "change";
+      prop: string;
+      /** What the hands do, as a sentence without the name: "breaks the seal with a thumb and unfolds the letter". */
+      does: string;
+      start: number;
+      end: number;
+      /** Where its front points when it is done. Without it, nothing turns. */
+      front?: Front;
+      /** How it looks from then on: "open, creased in three, the broken seal at its edge". It takes the place of `front` and `back` of the prop. */
+      look?: string;
     }
   /** Hit somebody or something, with the hand or with what it holds. It lands at `start`. */
   | {
@@ -217,6 +232,13 @@ export interface Floor {
   colour?: Colour;
 }
 
+/** Where the front of a held prop points. */
+export type Front =
+  /** Away from whoever holds it, so that others see it. */
+  | "away"
+  /** To the eyes of whoever holds it. */
+  | "holder";
+
 /** Light that a prop gives off. It moves with the prop. */
 export interface Glow {
   colour: Colour;
@@ -356,10 +378,14 @@ export interface Prop {
   at: [number, number];
   /** Width, depth and height. Width is along east and depth along north, until `facing` turns it. */
   size: [number, number, number];
+  /** What its other side looks like: "blank paper". */
+  back?: string;
   /** In place of the usual colour of the material. */
   colour?: Colour;
   /** The bearing that its front points along. Without it: `0`. */
   facing?: number;
+  /** What only its front has, for a thing with two sides: "the red wax seal". The prompt then says in every shot which side the camera sees. */
+  front?: string;
   glow?: Glow;
   /** A finished picture of it, as a path from the scene file. */
   image?: string;
@@ -399,6 +425,8 @@ export interface Shot {
   allow?: Record<string, string>;
   /** Without it: `"eye level"`. */
   angle?: Angle;
+  /** A finished picture of the place as this camera sees it, without people, as a path from the scene file. It keeps the room the same after a cut. `underpaint plates` draws what to paint it from. */
+  image?: string;
   /** Without it: `[]`. */
   move?: Move[];
   /** Without it: `"tripod"`. */

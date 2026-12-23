@@ -38,6 +38,13 @@ pub struct Prop {
     /// A finished picture of it, as a path from the scene file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
+    /// What only its front has, for a thing with two sides: "the red wax seal". The prompt then says in every shot
+    /// which side the camera sees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub front: Option<String>,
+    /// What its other side looks like: "blank paper".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back: Option<String>,
 }
 
 /// One person on the stage.
@@ -103,6 +110,9 @@ pub enum Action {
         hand: Hand,
         #[serde(default)]
         grip: Grip,
+        /// Where its front points. A gift keeps its place in the air: what faced the giver faces away from the taker.
+        #[serde(default)]
+        front: Front,
         start: f32,
         end: f32,
         /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
@@ -132,6 +142,22 @@ pub enum Action {
         /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         how: Option<String>,
+    },
+    /// Do something to a prop that this person holds, so that it is different from then on: turn it over, open it,
+    /// light it, break it. Every later shot is told how it looks now.
+    Change {
+        prop: String,
+        /// What the hands do, as a sentence without the name: "breaks the seal with a thumb and unfolds the letter".
+        does: String,
+        /// Where its front points when it is done. Without it, nothing turns.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        front: Option<Front>,
+        /// How it looks from then on: "open, creased in three, the broken seal at its edge". It takes the place of
+        /// `front` and `back` of the prop.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        look: Option<String>,
+        start: f32,
+        end: f32,
     },
     /// Hit somebody or something, with the hand or with what it holds. It lands at `start`.
     Strike {
@@ -192,6 +218,7 @@ impl Action {
             | Self::Hold { start, end, .. }
             | Self::Reach { start, end, .. }
             | Self::Open { start, end, .. }
+            | Self::Change { start, end, .. }
             | Self::Pose { start, end, .. }
             | Self::Say { start, end, .. }
             | Self::Act { start, end, .. } => (*start, *end),
@@ -205,7 +232,7 @@ impl Action {
     /// What the actor is told about it.
     pub fn told(&self) -> Option<&str> {
         match self {
-            Self::Act { does, .. } => Some(does),
+            Self::Act { does, .. } | Self::Change { does, .. } => Some(does),
             Self::Walk { how, .. }
             | Self::Look { how, .. }
             | Self::Turn { how, .. }
@@ -231,6 +258,27 @@ pub enum Grip {
     Point,
     /// It stands upright: a staff, a torch, a cup.
     Upright,
+}
+
+/// Where the front of a held prop points.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Front {
+    /// Away from whoever holds it, so that others see it.
+    #[default]
+    Away,
+    /// To the eyes of whoever holds it.
+    Holder,
+}
+
+impl Front {
+    #[must_use]
+    pub const fn turned(self) -> Self {
+        match self {
+            Self::Away => Self::Holder,
+            Self::Holder => Self::Away,
+        }
+    }
 }
 
 /// The place on somebody that a hand goes to. A thing is touched at its nearest place.

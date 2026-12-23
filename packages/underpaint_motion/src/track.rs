@@ -104,7 +104,11 @@ impl Track {
                     track.looks.push((start - TURN, at.clone()));
                 }
                 Action::Open { prop, start, .. } => track.looks.push((start - TURN, prop.clone())),
-                Action::Hold { .. } | Action::Pose { .. } | Action::Say { .. } | Action::Act { .. } => {}
+                Action::Hold { .. }
+                | Action::Pose { .. }
+                | Action::Say { .. }
+                | Action::Change { .. }
+                | Action::Act { .. } => {}
             }
         }
         turns.sort_by(|a, b| a.0.total_cmp(&b.0));

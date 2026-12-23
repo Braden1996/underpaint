@@ -51,11 +51,13 @@ pub(crate) fn resting(prop: &Prop) -> Solid {
         .turned(prop.facing)
 }
 
-/// A prop in the hand of somebody.
-pub(crate) fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure) -> Solid {
+/// A prop in the hand of somebody. `turn` is how far its front is from pointing away from them.
+pub(crate) fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure, turn: f32) -> Solid {
     let side = usize::from(keep.hand == Hand::Right);
     let palm = person.hands[side];
-    let mut solid = resting(prop).turned(person.facing + prop.facing);
+    let mut solid = resting(prop).turned(person.facing + prop.facing + turn);
+    // Which way it is held does not move a camera that is set for whoever holds it.
+    solid.facing = person.facing + prop.facing;
     let long = solid.size.z;
     match keep.grip {
         Grip::Hang => solid.centre = palm - Vec3::Z * long.mul_add(0.5, 0.03),
@@ -67,7 +69,7 @@ pub(crate) fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure) -> Solid {
         }
         Grip::Point => {
             let up = person.points[side];
-            let across = right_of(person.facing).reject_from_normalized(up).normalize_or(Vec3::X);
+            let across = right_of(person.facing + turn).reject_from_normalized(up).normalize_or(Vec3::X);
             solid.axes = [across, up.cross(across), up];
             solid.centre = palm + up * (long / 2.0 - 0.09_f32.min(long / 4.0));
         }

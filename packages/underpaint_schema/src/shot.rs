@@ -42,6 +42,10 @@ pub struct Shot {
     /// feelings, faces or weather in a clay film.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub story: Option<String>,
+    /// A finished picture of the place as this camera sees it, without people, as a path from the scene file. It keeps
+    /// the room the same after a cut. `underpaint plates` draws what to paint it from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
     /// Rules this shot may break, by name, each with the reason.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub allow: BTreeMap<String, String>,

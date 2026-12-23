@@ -15,6 +15,7 @@ mod attend;
 mod body;
 mod choose;
 mod course;
+mod handle;
 mod joint;
 mod limbs;
 mod plant;
@@ -25,6 +26,7 @@ mod time;
 mod track;
 
 pub use body::{Bone, Figure, Marks, Part};
+pub use handle::State;
 pub use joint::{bearing_of, forward, right_of, turn_between};
 pub use solid::Solid;
 pub use stage::{Held, Meeting, Moment, Stage};

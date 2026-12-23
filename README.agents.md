@@ -38,6 +38,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 | `underpaint still <scene> <seconds> <out>`   | One full frame. Seconds of the film, not of the scene                                                              |
 | `underpaint film <scene> <out>`              | The rich film as `.mp4` (needs ffmpeg), or a folder of PNG frames. About 3 s per second                            |
 | `underpaint prompt <scene>`                  | The words for the video model, and how many. `--guide` as below                                                    |
+| `underpaint plates <scene> <folder>`         | The empty place from the camera of every shot, to make its `image` from                                            |
 | `underpaint pack <scene> <folder>`           | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed` |
 | `underpaint review <scene> <video> <folder>` | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick                             |
 | `underpaint convert <from> <to>`             | `.json` to `.msgpack`, or back                                                                                     |
@@ -94,6 +95,7 @@ them, and a walk to a prop stops clear of it.
 | `.walk(...spots)`, `.go(pace, ...spots)`       | The length of the way at that pace                                                 |
 | `.say(line)`                                   | As long as its words                                                               |
 | `.look(at)`, `.hold(prop)`, `.drop(prop)`      | No time                                                                            |
+| `.change(prop, does, { front, look })`         | As long as the words need. Turns, opens or breaks what is in the hand              |
 | `.give(prop, to)`, `.reach(at)`, `.open(prop)` | The hand's way there, and back                                                     |
 | `.strike(at)`                                  | 0.6 s. `now` is then the moment it lands                                           |
 | `.pose(pose, seconds, on)`                     | The seconds, and one to get up                                                     |
@@ -101,17 +103,17 @@ them, and a walk to a prop stops clear of it.
 | `.turn(bearing)`, `.wait(seconds)`             |                                                                                    |
 | `.at(second)`, `.at(person)`                   | Goes on at that second, or when that person has got to here. `ada.now` is a second |
 
-| Helper                                       | Gives                                                                              |
-| -------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `together(...people)`                        | Everybody waits for the last one. The second at which they go on                   |
-| `beside(prop, side, gap)`                    | `at` and `facing` of somebody in front of a prop, at its `right`, `back` or `left` |
-| `prop(id, …)`, `held(id, …)`, `table(id, …)` | A thing, a thing that is in a hand from the start, a top with two legs             |
-| `wall(id, from, to, { gaps })`               | A wall with openings. A gap with `door` gets a door that can be opened             |
-| `room(id, middle, [wide, deep], { gaps })`   | `<id>-north`, `-east`, `-south`, `-west` and `-ceiling`                            |
-| `cut(...shots)`                              | Fills in `from`. A shot has `seconds`, or `until`: a second of the story           |
-| `between(one, other, side)`                  | `.both`, `.over(who)` and `.single(who)`, all from one side of the line            |
-| `whole(second)`                              | The next whole second, which is where a clip for a video model must end            |
-| `bearing`, `toward`, `reachable`             | A bearing, a place some metres on the way, a place in front of something           |
+| Helper                                       | Gives                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `together(...people)`                        | Everybody waits for the last one. The second at which they go on                    |
+| `beside(prop, side, gap)`                    | `at` and `facing` of somebody in front of a prop, at its `right`, `back` or `left`  |
+| `prop(id, …)`, `held(id, …)`, `table(id, …)` | A thing, a thing that is in a hand from the start, a top with two legs              |
+| `wall(id, from, to, { gaps })`               | A wall with openings. A gap with `door` gets a door that can be opened              |
+| `room(id, middle, [wide, deep], { gaps })`   | `<id>-north`, `-east`, `-south`, `-west` and `-ceiling`. `look` for all, or by side |
+| `cut(...shots)`                              | Fills in `from`. A shot has `seconds`, or `until`: a second of the story            |
+| `between(one, other, side)`                  | `.both`, `.over(who)` and `.single(who)`, all from one side of the line             |
+| `whole(second)`                              | The next whole second, which is where a clip for a video model must end             |
+| `bearing`, `toward`, `reachable`             | A bearing, a place some metres on the way, a place in front of something            |
 
 `between` counts sides from the way that leads from one person to the other, wherever they happen to look. So its shots cannot cross the line.
 
@@ -145,8 +147,11 @@ them, and a walk to a prop stops clear of it.
   both too. They go to the video model. Only props with a `look` or an `image` are named to it.
 
 **Prop**: `id`, `at` (middle of its base), `size` `[width, depth, height]`. Optional: `facing` (the bearing of its front, default 0, so
-width is along east), `lift` (base above ground), `shape`, `material`, `colour` (`#rrggbb`), `glow`, `look`, `image`.
+width is along east), `lift` (base above ground), `shape`, `material`, `colour` (`#rrggbb`), `glow`, `look`, `image`,
+`front` and `back`.
 
+- `front`, `back`: what only that side has, for a thing with two sides: "the red wax seal", "blank paper". The prompt then says in each shot which side
+  the camera sees. Without it, a model turns the thing round at a cut.
 - `shape`: `block`, `cylinder`, `cone`, `ball`, `roof`.
 - `material`: `plaster`, `stone`, `brick`, `wood`, `cobbles`, `earth`, `grass`, `snow`, `sand`, `water`, `leaves`, `tiles`, `metal`, `cloth`.
 - `glow`: `colour` and `reach`, the metres at which it is as bright as a lit room. A candle 0.5, a lantern 1.5, a bonfire 5.
@@ -163,7 +168,8 @@ width is along east), `lift` (base above ground), `shape`, `material`, `colour` 
 | `walk`        | `to`, `pace`, `start`, `end`                       | A straight line. Add walks to go round something                             |
 | `look`        | `at`, `start`                                      | `at` is a name. The body follows when the head cannot turn that far          |
 | `turn`        | `to`, `start`                                      | `to` is a bearing                                                            |
-| `hold`        | `prop`, `hand`, `grip`, `start`, `end`             | `grip`: `hang`, `point`, `upright`. Picked up at `start`, falls at `end`     |
+| `hold`        | `prop`, `hand`, `grip`, `front`, `start`, `end`    | `grip`: `hang`, `point`, `upright`. `front`: `away` from them, or `holder`   |
+| `change`      | `prop`, `does`, `front`, `look`, `start`, `end`    | Turn over, open, break. `look` is how it is from then on, in every shot      |
 | `give`        | `prop`, `to`, `hand`, `start`                      | Both hands are on it at `start`. The other person has it from then on        |
 | `reach`       | `at`, `spot`, `hand`, `start`, `end`               | `spot`: `head`, `shoulder`, `chest`, `waist`, `hand`                         |
 | `strike`      | `at`, `spot`, `hand`, `start`                      | Lands at `start`, with what the hand holds. Give the other a `pose` of `lie` |
@@ -171,6 +177,8 @@ width is along east), `lift` (base above ground), `shape`, `material`, `colour` 
 | `pose`        | `pose`, `on`, `start`, `end`                       | `sit`, `kneel`, `crouch`, `bow`, `lie`. `lie` with no `on` is also a fall    |
 | `say`         | `line`, `start`, `end`                             | The mouth moves, and the line goes into the prompt                           |
 | `act`         | `does`, `start`, `end`                             | The grey film does not show it. The prompt says it, in its place             |
+
+A thing is picked up at the `start` of a `hold` and falls at its `end`. When it is given, it does not turn: a seal that the giver turned away faces the taker.
 
 Every action can have `how`: the way it is played, in a few words. It goes into the prompt beside the action.
 
@@ -192,7 +200,7 @@ The grey film fixes places. Only words carry the acting, and a video model plays
 - `manner` and `look` hold for the whole scene. `how` holds for one action.
 
 **Shot**: `id`, `from`, `seconds`, `of`, `size`, `lens`. Optional: `over`, `toward`, `angle`, `side`, `move`, `operator`, `without`, `story`,
-`allow`.
+`image`, `allow`.
 
 | Field      | Values (first is the default)                                                                                                       |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -203,6 +211,7 @@ The grey film fixes places. Only words carry the acting, and a video model plays
 | `operator` | `tripod`, `locked`, `dolly`, `steadicam`, `handheld`                                                                                |
 | `lens`     | Millimetres on a 36 mm wide sensor. Usual: wide 28 to 35, medium 50, close 85, extreme close 100                                    |
 | `without`  | Props taken away for this shot, as a crew takes out a wall to make room for the camera. They still throw their shadow               |
+| `image`    | A finished picture of the empty place from this camera. It keeps the room the same after a cut                                      |
 | `story`    | What happens and what people feel, in a sentence or two. The video model cannot see it in clay                                      |
 
 ## How the camera behaves
@@ -246,32 +255,34 @@ conversation, `cameraHeight` for each low or high angle.
 
 ## Rules
 
-| Rule             | Level   | Means                                                              | Usual fix                                              |
-| ---------------- | ------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
-| `duplicate-name` | error   | Two things share a name                                            | Rename one                                             |
-| `unknown-name`   | error   | Something points at a name that is not there                       | Take the name in `fix`                                 |
-| `walk-through`   | error   | A straight walk goes through a prop higher than 0.2 m              | Stop 0.3 m short, or add a walk round it               |
-| `inside-prop`    | error   | A body is inside a prop, also when somebody falls, sits or turns   | Move the prop, or the person                           |
-| `out-of-reach`   | error   | A hand stops short of what it goes to                              | Stand at the place in `fix`                            |
-| `not-held`       | error   | Somebody gives away what they do not hold                          | Add a `hold` that lasts until the `give`               |
-| `swings-into`    | error   | A door swings through somebody                                     | Change the sign of `degrees`                           |
-| `misses-seat`    | error   | Somebody sits down beside the seat                                 | Stand at the place in `fix`                            |
-| `unmet`          | error   | An expectation is not true                                         | Take the camera in `fix`: it was tried                 |
-| `walk-pace`      | warning | The distance and the times do not fit the pace                     | Move `end`. Then check later actions                   |
-| `forced-step`    | warning | Nobody starts, turns or stops as fast as this walk asks            | Give the walk the seconds in `fix`                     |
-| `rushed-line`    | warning | More than 3.6 words a second                                       | Move `end`, or cut words                               |
-| `camera-blocked` | error   | The camera is inside a wall, a prop or a person                    | Take the `side` or `without` in `fix`                  |
-| `hidden-subject` | error   | Something hides the subject for more than a third of the shot      | Take the `side` or `without` in `fix`                  |
-| `out-of-picture` | error   | The subject is outside the edges for more than a third of the shot | `operator`: `tripod`, or start the shot later          |
-| `crosses-line`   | warning | Two people swap sides at a cut. Measured in both pictures          | Film one of them from the other side, or use `between` |
-| `head-cut-off`   | warning | The top of the picture cuts off somebody beside the subject        | Take a wider size, or make them the subject            |
-| `no-acting`      | warning | People are in a shot, and nothing says how they play it            | Add `act` or `how`, or a `story`                       |
-| `only-a-feeling` | warning | Words that name a feeling and show nothing                         | What it does to breath, eyes, hands or weight          |
-| `literal-word`   | warning | A word that a model plays to the letter, such as "outstretched"    | Take the words in `fix`                                |
-| `crowded-shot`   | warning | Less than 0.7 s for each thing that happens                        | Cut a thing, or give the shot more time                |
-| `never-filmed`   | warning | A line or an `act` that no shot shows to its end                   | End the last shot on `whole(ada.now)`                  |
-| `jump-cut`       | warning | Two shots in a row look almost the same                            | Change the size by two steps, or the side              |
-| `time-jump`      | warning | The clock moves at a cut                                           | `from` = previous `from` + `seconds`                   |
+| Rule                 | Level   | Means                                                              | Usual fix                                              |
+| -------------------- | ------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| `duplicate-name`     | error   | Two things share a name                                            | Rename one                                             |
+| `unknown-name`       | error   | Something points at a name that is not there                       | Take the name in `fix`                                 |
+| `walk-through`       | error   | A straight walk goes through a prop higher than 0.2 m              | Stop 0.3 m short, or add a walk round it               |
+| `inside-prop`        | error   | A body is inside a prop, also when somebody falls, sits or turns   | Move the prop, or the person                           |
+| `out-of-reach`       | error   | A hand stops short of what it goes to                              | Stand at the place in `fix`                            |
+| `not-held`           | error   | Somebody gives away what they do not hold                          | Add a `hold` that lasts until the `give`               |
+| `swings-into`        | error   | A door swings through somebody                                     | Change the sign of `degrees`                           |
+| `misses-seat`        | error   | Somebody sits down beside the seat                                 | Stand at the place in `fix`                            |
+| `unmet`              | error   | An expectation is not true                                         | Take the camera in `fix`: it was tried                 |
+| `walk-pace`          | warning | The distance and the times do not fit the pace                     | Move `end`. Then check later actions                   |
+| `forced-step`        | warning | Nobody starts, turns or stops as fast as this walk asks            | Give the walk the seconds in `fix`                     |
+| `rushed-line`        | warning | More than 3.6 words a second                                       | Move `end`, or cut words                               |
+| `camera-blocked`     | error   | The camera is inside a wall, a prop or a person                    | Take the `side` or `without` in `fix`                  |
+| `hidden-subject`     | error   | Something hides the subject for more than a third of the shot      | Take the `side` or `without` in `fix`                  |
+| `out-of-picture`     | error   | The subject is outside the edges for more than a third of the shot | `operator`: `tripod`, or start the shot later          |
+| `crosses-line`       | warning | Two people swap sides at a cut. Measured in both pictures          | Film one of them from the other side, or use `between` |
+| `head-cut-off`       | warning | The top of the picture cuts off somebody beside the subject        | Take a wider size, or make them the subject            |
+| `no-acting`          | warning | People are in a shot, and nothing says how they play it            | Add `act` or `how`, or a `story`                       |
+| `only-a-feeling`     | warning | Words that name a feeling and show nothing                         | What it does to breath, eyes, hands or weight          |
+| `literal-word`       | warning | A word that a model plays to the letter, such as "outstretched"    | Take the words in `fix`                                |
+| `crowded-shot`       | warning | Less than 0.7 s for each thing that happens                        | Cut a thing, or give the shot more time                |
+| `never-filmed`       | warning | A line or an `act` that no shot shows to its end                   | End the last shot on `whole(ada.now)`                  |
+| `changes-unseen`     | warning | A thing is changed where no shot shows it, and is different later  | Do the `change` inside a shot                          |
+| `unknown-background` | warning | A wall fills the background and nothing says how it looks          | `look` for the wall, or an `image` for the shot        |
+| `jump-cut`           | warning | Two shots in a row look almost the same                            | Change the size by two steps, or the side              |
+| `time-jump`          | warning | The clock moves at a cut                                           | `from` = previous `from` + `seconds`                   |
 
 Allow a warning about a shot on the shot that is named: `"allow": { "time-jump": "the walk home is skipped" }`. The reason is for a
 person to read, so write one that a director would accept.
@@ -285,6 +296,8 @@ They do not judge the story. Open the sheet and check:
 - Does each shot show something that the last one did not?
 - Do people move like people? **Judge this in the moving film, never on the sheet.** Look at 8 frames of each second of one walk: do the arms
   swing against the legs, does the trunk turn, does the weight go from foot to foot?
+- Does each line have its cause in the picture? Somebody who answers a letter has to open and read it first.
+- Does the `image` of the place agree with your plan? The table, the fire and the door have to stand where the scene has them.
 - Does anybody stand still for longer than a person would?
 - Is a held prop held from the first shot that shows it?
 - Does the punch, the hand-over or the fall read at a glance, or does a table hide it?

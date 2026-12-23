@@ -1,7 +1,7 @@
 //! What a person does with the body and the hands at one moment, before the body is worked out.
 
 use glam::Vec3;
-use underpaint_schema::{Action, Grip, Hand, Performer, Pose, Spot};
+use underpaint_schema::{Action, Front, Grip, Hand, Performer, Pose, Spot};
 
 use crate::time::smooth;
 
@@ -65,6 +65,8 @@ pub(crate) struct Keep<'a> {
     pub person: usize,
     pub hand: Hand,
     pub grip: Grip,
+    /// Where its front points when this hand gets it.
+    pub front: Front,
     pub start: f32,
     pub end: f32,
 }
@@ -74,8 +76,16 @@ pub(crate) fn keeps(cast: &[Performer]) -> Vec<Keep<'_>> {
     let mut keeps = Vec::new();
     for (index, person) in cast.iter().enumerate() {
         for action in &person.actions {
-            if let Action::Hold { prop, hand, grip, start, end, .. } = action {
-                keeps.push(Keep { prop, person: index, hand: *hand, grip: *grip, start: *start, end: *end });
+            if let Action::Hold { prop, hand, grip, front, start, end, .. } = action {
+                keeps.push(Keep {
+                    prop,
+                    person: index,
+                    hand: *hand,
+                    grip: *grip,
+                    front: *front,
+                    start: *start,
+                    end: *end,
+                });
             }
         }
     }
@@ -95,7 +105,9 @@ pub(crate) fn keeps(cast: &[Performer]) -> Vec<Keep<'_>> {
         let Some(held) = held else { continue };
         let end = std::mem::replace(&mut held.end, start);
         let grip = held.grip;
-        keeps.push(Keep { prop, person: taker, hand, grip, start, end });
+        // The two face each other, so what one sees is turned away from the other.
+        let front = held.front_at(cast, start).turned();
+        keeps.push(Keep { prop, person: taker, hand, grip, front, start, end });
     }
     keeps
 }
@@ -124,6 +136,7 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
             | Action::Turn { .. }
             | Action::Pose { .. }
             | Action::Say { .. }
+            | Action::Change { .. }
             | Action::Act { .. } => continue,
         };
         found.push(Contact { goal, hand, start, end, blow });
