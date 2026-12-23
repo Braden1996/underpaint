@@ -1,11 +1,19 @@
 {
   "version": "0.29.2",
   "providers": [
+    "bun",
     "rust",
     "ts",
     "vite"
   ],
   "packages": {
+    "bun": {
+      "aarch64-apple-darwin": "76e17ceca1d035c8a8b3d4376e47585b79ba2fce43a1421be5baca4e7b17970d",
+      "aarch64-unknown-linux-musl": "15b3d9e976c2f7f16b887ce5cb91604bd42464792b253b654a6196b326706f56",
+      "x86_64-apple-darwin": "00cb032f6b5431a9f62f8e2d1bf427f086d0844f39cc06c2a08f70a87813fd91",
+      "x86_64-pc-windows-msvc": "f466605c202f9cb34f60a59be97382ace21ab58b3f497913456eb1d143d3602a",
+      "x86_64-unknown-linux-musl": "db715bd89a1cd5d25debf7089ed5bcf3950d043b9cbc0f036a7fdf50b3adcfaa"
+    },
     "core": {
       "aarch64-apple-darwin": "d8c9d7a372a160886088d657416125e29e0330f5a81995994681bc445fb2c0ea",
       "aarch64-unknown-linux-musl": "7a8fe5e00c997bae26406152d4d0c293b6bdbcd939f301d4dcc8eac9666d0c0b",

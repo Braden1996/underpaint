@@ -1,5 +1,5 @@
-import { IconButton, Text } from "@underpaint/design";
-import { color, corner, size, space, type } from "@underpaint/design/tokens.stylex.ts";
+import { Avatar, Button, IconButton, Options, Text, Tree } from "@underpaint/design";
+import { color, corner, size, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type PointerEvent, type ReactElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -7,11 +7,12 @@ import { clock, named, seconds, shotAt } from "./desk.ts";
 import { names } from "./names.stylex.ts";
 import { useNotes } from "./notes.ts";
 import { type Player, useMoment, usePlaying } from "./player.ts";
-import { nextKey, useStudio } from "./studio.ts";
+import { isPicture, step, turnDock, useStudio } from "./studio.ts";
+import { useNarrow } from "./width.ts";
 import { Keys, NoteTrack, PersonTrack, Ruler, Shots } from "./tracks.tsx";
 
 const styles = stylex.create({
-  timeline: { display: "flex", flexDirection: "column", height: "100%", backgroundColor: color.sheet },
+  timeline: { display: "flex", flexDirection: "column", height: "100%" },
   bar: {
     display: "grid",
     gridTemplateColumns: "1fr auto 1fr",
@@ -19,12 +20,13 @@ const styles = stylex.create({
     flex: "none",
     height: "44px",
     paddingInline: space.s8,
-    borderBottom: `1px solid ${color.line}`,
   },
-  shot: { paddingLeft: space.s8 },
+  /** On a phone the page says where the clock stands. */
+  tight: { gridTemplateColumns: "0 auto 1fr" },
+  shot: { overflow: "hidden", paddingLeft: space.s8 },
   play: { display: "flex", alignItems: "center", gap: space.s6 },
   end: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.s8 },
-  now: { fontFamily: type.mono, fontSize: size.head, fontVariantNumeric: "tabular-nums", color: color.ink },
+  now: { fontSize: size.text, fontWeight: 500, fontVariantNumeric: "tabular-nums", color: color.ink },
   scroll: { flex: "1", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" },
   inside: (zoom: number) => ({ position: "relative", width: `${zoom * 100}%`, minHeight: "100%", userSelect: "none" }),
   over: {
@@ -62,7 +64,7 @@ const styles = stylex.create({
 
 /** Who does what, and when. A drag anywhere on it moves the clock. */
 export const Timeline = (): ReactElement => {
-  const { desk, player, people, notes, show } = useStudio();
+  const { desk, player, people, notes, hidden, show } = useStudio();
   useNotes(notes);
   const [zoom, magnify] = useState(1);
   const scroll = useRef<HTMLDivElement>(null);
@@ -115,7 +117,7 @@ export const Timeline = (): ReactElement => {
             if ((event.target as Element).closest("button")) return;
             event.currentTarget.setPointerCapture(event.pointerId);
             player.pause();
-            show({ choice: undefined });
+            show({ chosen: undefined });
             scrub(event);
           }}
           onPointerMove={(event) => {
@@ -129,12 +131,14 @@ export const Timeline = (): ReactElement => {
           {...stylex.props(styles.inside(zoom))}
         >
           <Ruler total={total} zoom={zoom} />
-          <Shots />
-          <Keys />
-          <NoteTrack />
-          {people.map((person) => (
-            <PersonTrack key={person.id} person={person} />
-          ))}
+          {hidden.has("shots") ? undefined : <Shots />}
+          {hidden.has("keys") ? undefined : <Keys />}
+          {hidden.has("notes") ? undefined : <NoteTrack />}
+          {people
+            .filter(({ id }) => !hidden.has(id))
+            .map((person) => (
+              <PersonTrack key={person.id} person={person} />
+            ))}
           <div ref={over} {...stylex.props(styles.over)}>
             <div ref={ghost} {...stylex.props(styles.line, styles.ghost)} />
             <Head player={player} total={total} />
@@ -182,23 +186,30 @@ const Head = ({ player, total }: { player: Player; total: number }): ReactElemen
   );
 };
 
-const Transport = ({ zoomed, fit }: { zoomed: boolean; fit: () => void }): ReactElement => {
+interface TransportProps {
+  /** Whether the film is wider than the window. */
+  zoomed?: boolean;
+  /** Shows all of it again. */
+  fit?: () => void;
+}
+
+/** Plays, stops, and goes from key to key. It is there on every page. */
+export const Transport = ({ zoomed = false, fit }: TransportProps): ReactElement => {
   const studio = useStudio();
-  const { desk, player, go } = studio;
+  const { desk, player, place, dock } = studio;
+  const narrow = useNarrow();
   const playing = usePlaying(player);
   const shot = useMoment(player, (time) => shotAt(desk, time).id);
   const now = useMoment(player, clock);
-  const step = (way: 1 | -1): void => {
-    const at = nextKey(studio, way);
-    const key = desk.keys[at];
-    if (key) go(key.film, { kind: "key", at });
-  };
+  const isOpen = isPicture(place) ? dock.picture : dock.read;
   return (
-    <div {...stylex.props(styles.bar)}>
-      <div {...stylex.props(styles.shot)}>
-        <Text look="strong" cut>
-          {named(shot)}
-        </Text>
+    <div {...stylex.props(styles.bar, narrow && styles.tight)}>
+      <div {...stylex.props(!narrow && styles.shot)}>
+        {narrow ? undefined : (
+          <Text look="strong" cut>
+            {named(shot)}
+          </Text>
+        )}
       </div>
       <div {...stylex.props(styles.play)}>
         <IconButton
@@ -206,15 +217,15 @@ const Transport = ({ zoomed, fit }: { zoomed: boolean; fit: () => void }): React
           label="Key frame before"
           hotkey="↑"
           onClick={() => {
-            step(-1);
+            step(studio, -1);
           }}
         />
         <IconButton
           icon={playing ? "pause" : "play"}
           label={playing ? "Pause" : "Play"}
           hotkey="Space"
-          look="filled"
-          round
+          look="pill"
+          pressed={playing}
           onClick={() => {
             player.toggle();
           }}
@@ -224,17 +235,104 @@ const Transport = ({ zoomed, fit }: { zoomed: boolean; fit: () => void }): React
           label="Next key frame"
           hotkey="↓"
           onClick={() => {
-            step(1);
+            step(studio, 1);
           }}
         />
       </div>
       <div {...stylex.props(styles.end)}>
-        {zoomed ? <IconButton icon="fit" label="Show the whole film" onClick={fit} /> : undefined}
         <span {...stylex.props(styles.now)}>{now}</span>
-        <Text as="span" look="time">
-          {clock(seconds(desk))}
-        </Text>
+        {narrow ? undefined : (
+          <Text as="span" look="time">
+            {clock(seconds(desk))}
+          </Text>
+        )}
+        {zoomed && fit ? <IconButton icon="fit" label="Show the whole film" onClick={fit} /> : undefined}
+        {isOpen ? <TrackOptions /> : undefined}
+        <IconButton
+          icon="dock"
+          label={isOpen ? "Put the tracks away" : "Show the tracks"}
+          hotkey="T"
+          pressed={isOpen}
+          onClick={() => {
+            turnDock(studio);
+          }}
+        />
       </div>
     </div>
+  );
+};
+
+/** Which tracks are in sight. The cast can go one by one, or all at once. */
+const TrackOptions = (): ReactElement => {
+  const { people, notes, hidden, show } = useStudio();
+  const turn = (ids: readonly string[], on: boolean): void => {
+    const next = new Set(hidden);
+    for (const id of ids) {
+      if (on) next.delete(id);
+      else next.add(id);
+    }
+    show({ hidden: next });
+  };
+  const cast = people.map(({ id }) => id);
+  const all = ["shots", "keys", ...(notes.list.length > 0 ? ["notes"] : []), ...cast];
+  const seen = all.filter((id) => !hidden.has(id)).length;
+  const one = (id: string): { on: boolean; onChange: (on: boolean) => void } => ({
+    on: !hidden.has(id),
+    onChange: (on) => {
+      turn([id], on);
+    },
+  });
+  return (
+    <Options.Root>
+      <Options.Trigger
+        render={
+          <Button icon="tune" detail={seen === all.length ? "All" : String(seen)} opens>
+            Tracks
+          </Button>
+        }
+      />
+      <Options.Content>
+        <Options.Switch icon="shots" {...one("shots")}>
+          Shots
+        </Options.Switch>
+        <Options.Switch icon="diamond" {...one("keys")}>
+          Key frames
+        </Options.Switch>
+        {notes.list.length > 0 ? (
+          <Options.Switch icon="note" {...one("notes")}>
+            Notes
+          </Options.Switch>
+        ) : undefined}
+        <Options.Separator />
+        <Tree.Root label="Cast">
+          <Tree.Item
+            row={
+              <Options.Switch
+                icon="person"
+                on={cast.some((id) => !hidden.has(id))}
+                onChange={(on) => {
+                  turn(cast, on);
+                }}
+              >
+                Cast
+              </Options.Switch>
+            }
+          >
+            <Tree.Children row={32}>
+              {people.map((person) => (
+                <Tree.Item
+                  key={person.id}
+                  row={
+                    <Options.Check lead={<Avatar {...person} width={16} />} {...one(person.id)}>
+                      {person.name}
+                    </Options.Check>
+                  }
+                />
+              ))}
+            </Tree.Children>
+          </Tree.Item>
+        </Tree.Root>
+      </Options.Content>
+    </Options.Root>
   );
 };

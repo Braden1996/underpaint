@@ -7,28 +7,27 @@ import { color, control, corner, leading, media, size, space } from "../tokens.s
 import { surface } from "./surface.ts";
 
 const styles = stylex.create({
-  back: { position: "fixed", inset: 0, zIndex: 40, backgroundColor: "rgb(0 0 0 / 0.35)" },
+  back: { position: "fixed", inset: 0, zIndex: 40, backgroundColor: "rgb(0 0 0 / 0.3)" },
   box: {
     position: "fixed",
     zIndex: 41,
     top: "14vh",
     left: "50%",
     translate: "-50% 0",
-    width: "min(560px, calc(100vw - 24px))",
+    width: "min(640px, calc(100vw - 24px))",
     padding: 0,
-    borderRadius: corner.float,
     overflow: "hidden",
   },
   field: {
     display: "flex",
     alignItems: "center",
     gap: space.s8,
-    height: "44px",
+    height: "52px",
     paddingInline: space.s16,
     color: color.quiet,
-    borderBottomWidth: "1px",
+    borderBottomWidth: "0.5px",
     borderBottomStyle: "solid",
-    borderBottomColor: color.line,
+    borderBottomColor: color.edge,
   },
   input: {
     flex: "1",
@@ -38,8 +37,8 @@ const styles = stylex.create({
     backgroundColor: "transparent",
     color: color.ink,
     fontFamily: "inherit",
-    fontSize: { default: size.head, [media.finger]: "16px" },
-    lineHeight: leading.head,
+    fontSize: { default: size.read, [media.finger]: "16px" },
+    lineHeight: leading.read,
     "::placeholder": { color: color.quiet },
   },
   list: { maxHeight: "min(380px, 56vh)", overflowY: "auto", padding: space.s6 },
@@ -47,8 +46,8 @@ const styles = stylex.create({
     paddingInline: space.s8,
     paddingTop: space.s8,
     paddingBottom: space.s4,
-    fontSize: size.note,
-    lineHeight: leading.note,
+    fontSize: size.small,
+    lineHeight: leading.small,
     fontWeight: 500,
     color: color.quiet,
   },
@@ -56,7 +55,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     gap: space.s8,
-    minHeight: { default: "32px", [media.finger]: control.finger },
+    minHeight: { default: "36px", [media.finger]: control.finger },
     paddingInline: space.s8,
     borderRadius: corner.row,
     fontSize: size.text,
@@ -65,6 +64,7 @@ const styles = stylex.create({
     cursor: "default",
   },
   on: { backgroundColor: color.chosen, color: color.ink },
+  lead: { display: "grid", placeItems: "center", flex: "none", width: "18px", color: color.quiet },
   words: { flex: "1", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   trail: { flex: "none", color: color.quiet },
   none: { padding: space.s16, color: color.quiet, fontSize: size.text, lineHeight: leading.text },
@@ -173,7 +173,7 @@ const Search = ({ hint, items, done }: Pick<Props, "hint" | "items"> & { done: (
               onKeyDown={press}
               {...stylex.props(styles.item, index === at && styles.on)}
             >
-              {item.lead}
+              <span {...stylex.props(styles.lead)}>{item.lead}</span>
               <span {...stylex.props(styles.words)}>{item.label}</span>
               <span {...stylex.props(styles.trail)}>{item.trail}</span>
             </div>

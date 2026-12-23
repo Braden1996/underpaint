@@ -1,113 +1,168 @@
-import { type Part, Segments, Split } from "@underpaint/design";
+import { Frame, IconButton, Split, Tabs } from "@underpaint/design";
 import { color, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactElement, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 
-import { Bar } from "./bar.tsx";
 import { Commands } from "./commands.tsx";
+import { Contents } from "./contents.tsx";
 import { useHotkeys } from "./hotkeys.ts";
-import { Inspector } from "./inspector.tsx";
-import { Navigator } from "./navigator.tsx";
-import { CAMERA, STAGE, useStudio } from "./studio.ts";
-import { Timeline } from "./timeline.tsx";
-import { Viewport } from "./viewport.tsx";
+import { describe } from "./marks.tsx";
+import { Sheet } from "./pages/sheet.tsx";
+import { closeTab, frontOf, goAhead, goBack, standing } from "./places.ts";
+import { CAMERA, isPicture, STAGE, useStudio } from "./studio.ts";
+import { Timeline, Transport } from "./timeline.tsx";
+import { useNarrow } from "./width.ts";
 
 const styles = stylex.create({
-  shell: { display: "flex", flexDirection: "column", height: "100dvh", overflow: "hidden" },
-  desk: { flex: "1", minHeight: 0 },
-  narrow: { display: "flex", flexDirection: "column", flex: "1", minHeight: 0 },
-  picture: { flex: "none", height: "34dvh" },
-  under: { flex: "none", height: "250px", borderTop: `1px solid ${color.line}` },
-  rest: { display: "flex", flexDirection: "column", flex: "1", minHeight: 0, borderTop: `1px solid ${color.line}` },
-  tabs: { flex: "none", padding: space.s8, backgroundColor: color.sheet },
-  tab: { flex: "1", minHeight: 0 },
+  sheet: { display: "flex", flexDirection: "column", height: "100%" },
+  body: { flex: "1", minHeight: 0 },
+  dock: { flex: "none", borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: color.line },
+  tabs: { display: "flex", flex: "1", alignItems: "center", gap: space.s2, paddingLeft: space.s8 },
+  /** On a phone the contents lie over the page. */
+  over: { position: "fixed", inset: 0, zIndex: 30, display: "flex" },
+  drawer: { width: "min(300px, 82vw)", backgroundColor: color.frame, boxShadow: color.shadow },
+  back: { flex: "1", backgroundColor: "rgb(0 0 0 / 0.4)" },
 });
 
-const narrow = matchMedia("(max-width: 900px)");
-const watchWidth = (tell: () => void): (() => void) => {
-  narrow.addEventListener("change", tell);
-  return () => {
-    narrow.removeEventListener("change", tell);
-  };
-};
-
-/** The desk: nothing on it scrolls away, and each part has one place. */
+/** The window: the contents, the tabs, one page, and the clock under it. Nothing of it scrolls away. */
 export const Shell = (): ReactElement => {
-  const isNarrow = useSyncExternalStore(watchWidth, () => narrow.matches);
+  const { sidebar, show } = useStudio();
+  const [width, widen] = useState(244);
+  const narrow = useNarrow();
+  const fold = (): void => {
+    show({ sidebar: false });
+  };
   useNoteLinks();
   useHotkeys();
   return (
-    <div {...stylex.props(styles.shell)}>
-      <Bar />
-      {isNarrow ? <Narrow /> : <Wide />}
+    <Frame.Root
+      side={sidebar && !narrow ? <Contents /> : undefined}
+      width={width}
+      onWidth={widen}
+      onFold={fold}
+      strip={<Strip />}
+    >
+      <Docked>
+        <Sheet />
+      </Docked>
+      {sidebar && narrow ? (
+        <div {...stylex.props(styles.over)}>
+          <div {...stylex.props(styles.drawer)}>
+            <Contents />
+          </div>
+          <button type="button" aria-label="Close the contents" onClick={fold} {...stylex.props(styles.back)} />
+        </div>
+      ) : undefined}
       <Commands />
-    </div>
+    </Frame.Root>
   );
 };
 
-const Wide = (): ReactElement => {
-  const { people } = useStudio();
-  const middle: Part[] = [
-    { id: "picture", least: 160, content: <Viewport /> },
-    { id: "time", size: 158 + Math.min(4, people.length) * 54, least: 120, content: <Timeline /> },
-  ];
+/** Back, forward, and the pages that are open. */
+const Strip = (): ReactElement => {
+  const studio = useStudio();
+  const { tabs, sidebar, show } = studio;
+  const front = frontOf(tabs);
   return (
-    <main {...stylex.props(styles.desk)}>
+    <>
+      <IconButton
+        icon="sidebar"
+        label={sidebar ? "Fold the sidebar away" : "Show the sidebar"}
+        hotkey="["
+        onClick={() => {
+          show({ sidebar: !sidebar });
+        }}
+      />
+      <IconButton
+        icon="back"
+        label="Back"
+        disabled={front.back.length === 0}
+        onClick={() => {
+          show({ tabs: goBack(tabs) });
+        }}
+      />
+      <IconButton
+        icon="forward"
+        label="Forward"
+        disabled={front.ahead.length === 0}
+        onClick={() => {
+          show({ tabs: goAhead(tabs) });
+        }}
+      />
+      <div {...stylex.props(styles.tabs)}>
+        <Tabs.Root label="Open pages">
+          {tabs.list.map((tab) => {
+            const { name, icon } = describe(studio, standing(studio.desk, tab.place));
+            return (
+              <Tabs.Tab
+                key={tab.id}
+                icon={icon}
+                current={tab === front}
+                onClick={() => {
+                  show({ tabs: { ...tabs, front: tab.id } });
+                }}
+                onClose={
+                  tabs.list.length === 1
+                    ? undefined
+                    : () => {
+                        show({ tabs: closeTab(tabs, tab.id) });
+                      }
+                }
+              >
+                {name}
+              </Tabs.Tab>
+            );
+          })}
+          <IconButton
+            icon="plus"
+            label="Open something in a new tab"
+            onClick={() => {
+              show({ finding: "tab" });
+            }}
+          />
+        </Tabs.Root>
+      </div>
+    </>
+  );
+};
+
+/** A page with the clock under it, and the tracks when they are wanted. */
+const Docked = ({ children }: { children: ReactNode }): ReactElement => {
+  const { place, dock, people } = useStudio();
+  const open = isPicture(place) ? dock.picture : dock.read;
+  if (open) {
+    return (
       <Split
+        upright
         parts={[
-          { id: "contents", size: 232, least: 180, most: 360, content: <Navigator /> },
-          { id: "middle", least: 320, content: <Split upright parts={middle} /> },
-          { id: "about", size: 304, least: 240, most: 460, content: <Inspector /> },
+          { id: "page", least: 160, content: children },
+          { id: "time", size: 158 + Math.min(4, people.length) * 54, least: 120, content: <Timeline /> },
         ]}
       />
-    </main>
-  );
-};
-
-const Narrow = (): ReactElement => {
-  const { choice } = useStudio();
-  const [tab, turn] = useState<"about" | "contents">("about");
-  useEffect(() => {
-    if (choice) turn("about");
-  }, [choice]);
+    );
+  }
   return (
-    <main {...stylex.props(styles.narrow)}>
-      <div {...stylex.props(styles.picture)}>
-        <Viewport />
+    <div {...stylex.props(styles.sheet)}>
+      <div {...stylex.props(styles.body)}>{children}</div>
+      <div {...stylex.props(styles.dock)}>
+        <Transport />
       </div>
-      <div {...stylex.props(styles.under)}>
-        <Timeline />
-      </div>
-      <div {...stylex.props(styles.rest)}>
-        <div {...stylex.props(styles.tabs)}>
-          <Segments
-            label="Panel"
-            value={tab}
-            choices={[
-              { value: "about", label: "Details", icon: "words" },
-              { value: "contents", label: "Scene", icon: "layers" },
-            ]}
-            onChange={turn}
-          />
-        </div>
-        <div {...stylex.props(styles.tab)}>{tab === "about" ? <Inspector /> : <Navigator />}</div>
-      </div>
-    </main>
+    </div>
   );
 };
 
 /** Notes are the comments of a published page. A click on one brings back its picture and its second. */
 const useNoteLinks = (): void => {
-  const { notes, player, show } = useStudio();
+  const { desk, notes, player, show, seek, open } = useStudio();
   useEffect(() => {
     void notes.connect();
   }, [notes]);
   useEffect(() => {
     notes.onReveal = ({ view, time }) => {
-      player.pause();
-      player.seek(time);
-      if (view === STAGE || view === CAMERA) show({ view: "stage", through: view === CAMERA, choice: undefined });
-      else show({ view: "stage", take: view, choice: undefined });
+      const take = desk.takes.find(({ name }) => name === view);
+      if (view === STAGE || view === CAMERA) show({ through: view === CAMERA });
+      open(take ? { kind: "take", id: take.name } : { kind: "stage" });
+      seek(time);
     };
     const place = (): void => {
       notes.place(player.time);
@@ -118,5 +173,5 @@ const useNoteLinks = (): void => {
       stop();
       removeEventListener("resize", place);
     };
-  }, [notes, player, show]);
+  }, [desk, notes, player, show, seek, open]);
 };

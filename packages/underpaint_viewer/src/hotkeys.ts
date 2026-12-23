@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
 
-import { nextKey, type Studio, useStudio } from "./studio.ts";
+import { step, type Studio, turnDock, useStudio } from "./studio.ts";
 
 const FRAME = 1 / 24;
 
-const step = (studio: Studio, way: 1 | -1): void => {
-  const at = nextKey(studio, way);
-  const key = studio.desk.keys[at];
-  if (key) studio.go(key.film, { kind: "key", at });
-};
+const goTo =
+  (kind: "stage" | "board" | "shots" | "brief") =>
+  ({ open }: Studio): void => {
+    open({ kind });
+  };
 
 const KEYS: Record<string, (studio: Studio) => void> = {
   " ": ({ player }) => {
@@ -26,21 +26,28 @@ const KEYS: Record<string, (studio: Studio) => void> = {
   ArrowUp: (studio) => {
     step(studio, -1);
   },
-  "1": ({ show }) => {
-    show({ view: "stage" });
+  "1": goTo("stage"),
+  "2": goTo("board"),
+  "3": goTo("shots"),
+  "4": goTo("brief"),
+  "[": ({ sidebar, show }) => {
+    show({ sidebar: !sidebar });
   },
-  "2": ({ show }) => {
-    show({ view: "board" });
+  "]": ({ rail, show }) => {
+    show({ rail: !rail });
+  },
+  t: (studio) => {
+    turnDock(studio);
   },
   c: ({ through, show }) => {
-    show({ view: "stage", through: !through });
+    show({ through: !through });
   },
   n: ({ notes }) => {
     if (notes.ready) notes.toggle();
   },
   Escape: ({ notes, show }) => {
     if (notes.placing) notes.toggle();
-    else show({ choice: undefined });
+    else show({ chosen: undefined });
   },
 };
 
@@ -61,7 +68,7 @@ export const useHotkeys = (): void => {
   useEffect(() => {
     const press = (event: KeyboardEvent): void => {
       const search = (event.metaKey || event.ctrlKey) && event.key === "k";
-      if (search) now.current.show({ finding: true });
+      if (search) now.current.show({ finding: "here" });
       else if (event.metaKey || event.ctrlKey || event.altKey || isTaken(event)) return;
       else if (KEYS[event.key]) KEYS[event.key]?.(now.current);
       else return;

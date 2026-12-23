@@ -1,0 +1,80 @@
+import { Collapsible } from "@base-ui/react/collapsible";
+import * as stylex from "@stylexjs/stylex";
+import { type ReactElement, type ReactNode, useState } from "react";
+
+import type { Progress } from "../icons/status.tsx";
+import { color, corner, leading, size, space } from "../tokens.stylex.ts";
+import { Arrow } from "./tree.tsx";
+
+const TINT = {
+  idea: color.quiet,
+  waiting: color.quiet,
+  going: color.going,
+  ready: color.ready,
+  done: color.accentInk,
+  fault: color.fault,
+} as const;
+
+const styles = stylex.create({
+  group: { paddingBottom: space.s2 },
+  head: {
+    position: "sticky",
+    top: 0,
+    zIndex: 2,
+    display: "flex",
+    alignItems: "center",
+    height: "36px",
+    borderRadius: corner.row,
+    backgroundColor: color.card,
+  },
+  tint: (hue: string) => ({
+    backgroundImage: `linear-gradient(90deg, color-mix(in oklab, ${hue} 7%, transparent), transparent 70%)`,
+  }),
+  name: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    flex: "1",
+    height: "100%",
+    paddingInline: space.s8,
+    borderRadius: corner.row,
+    fontSize: size.text,
+    lineHeight: leading.text,
+    fontWeight: 500,
+    color: color.ink,
+    outlineColor: color.accent,
+    outlineOffset: "-2px",
+  },
+  arrow: { display: "grid", placeItems: "center", width: "16px", color: color.faint },
+  icon: { display: "grid", placeItems: "center", width: "16px" },
+  count: { fontWeight: 400, color: color.quiet, fontVariantNumeric: "tabular-nums" },
+});
+
+interface Props {
+  title: string;
+  icon: ReactNode;
+  /** The colour of the state that all of them share. */
+  tone?: Progress;
+  count: number;
+  children: ReactNode;
+}
+
+/** Rows that have something in common, under a line that says what. */
+export const Group = ({ title, icon, tone = "waiting", count, children }: Props): ReactElement => {
+  const [open, fold] = useState(true);
+  return (
+    <Collapsible.Root open={open} onOpenChange={fold} {...stylex.props(styles.group)}>
+      <h2 {...stylex.props(styles.head, styles.tint(TINT[tone]))}>
+        <Collapsible.Trigger {...stylex.props(styles.name)}>
+          <span {...stylex.props(styles.arrow)}>
+            <Arrow open={open} />
+          </span>
+          <span {...stylex.props(styles.icon)}>{icon}</span>
+          {title}
+          <span {...stylex.props(styles.count)}>{count}</span>
+        </Collapsible.Trigger>
+      </h2>
+      <Collapsible.Panel>{children}</Collapsible.Panel>
+    </Collapsible.Root>
+  );
+};

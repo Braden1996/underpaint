@@ -1,8 +1,8 @@
-import type { Told } from "./desk.ts";
+import type { Deed } from "./desk.ts";
 
 /** Something somebody does, with its line in their track and the seconds that its words may fill. */
 export interface Laid {
-  deed: Told;
+  deed: Deed;
   lane: number;
   room: number;
 }
@@ -13,7 +13,7 @@ const WORDS = 2.4;
 const LEAST = 0.7;
 
 /** Puts what overlaps on lines below each other, on as few as it takes. */
-export const lay = (deeds: readonly Told[], total: number): Laid[] => {
+export const lay = (deeds: readonly Deed[], total: number): Laid[] => {
   const ends: number[] = [];
   const laid = deeds
     .toSorted((a, b) => a.start - b.start)

@@ -14,8 +14,8 @@ const styles = stylex.create({
     zIndex: 2,
     width: "100%",
     cursor: "crosshair",
-    boxShadow: `inset 0 0 0 2px ${color.key}`,
-    outlineColor: color.ink,
+    boxShadow: `inset 0 0 0 2px ${color.accent}`,
+    outlineColor: color.accent,
   },
 });
 

@@ -30,12 +30,25 @@ as an empty folder.
 
 `underpaint_design` has three steps, and each uses only the one before it.
 
-1. `palette.stylex.ts`: raw colours by hue and step. The greys are verdaccio, the green earth that painters put under skin.
+1. `palette.stylex.ts`: raw colours by hue and step.
 2. `tokens.stylex.ts` and `light.ts`: what each colour is for, dark and light, and the only sizes, gaps and corners there are.
 3. `parts/`: components. They take no class and no style from outside, so a page cannot bend one.
 
-Ochre means a key frame and nothing else. A person has one hue everywhere. The rest is grey, so that the pictures have the colour. Icons are Iconic's, and ours
-on the same grid where it has none.
+A component with parts is a family, such as `Row.Root`, `Row.Lead`, `Row.Title` and `Row.End`, or `Tree.Root`, `Tree.Item` and `Tree.Children`. A page puts the
+parts together, and they line up by themselves. So a tree draws its own lines, which end in the middle of whatever row they lead to.
+
+### Every kind of thing has one look
+
+| Thing     | Where it is decided           | How it shows                                                                                                  |
+| --------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Page      | `places.ts`, `kinds.ts`       | One icon and one name in the sidebar, the tabs, the search and the menus. A tab holds a place and its history |
+| Shot      | `states.ts`                   | A circle that fills: staged, pictures under way, ready to film, filmed, or a problem. Read from what is there |
+| Key frame | `kinds.ts`, `weightOf`        | The icon of its reason, in ochre, and one to three bars for its worth to a video model                        |
+| Person    | `Avatar`, `Avatars` in design | A face or a letter, always in the hue that the person has in the guide                                        |
+| Camera    | `lenses` in `kinds.ts`        | Size, lens, angle, side and who holds it, each with an icon                                                   |
+
+Ochre means a key frame and nothing else. Indigo means finished, chosen or switched on. The rest is grey, so that the pictures have the colour. Icons are
+Iconic's, and ours on the same grid where it has none.
 
 ## One set of facts
 

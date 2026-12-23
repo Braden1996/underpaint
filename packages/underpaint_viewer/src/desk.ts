@@ -11,7 +11,7 @@ export interface Frame {
   props: number[][];
 }
 
-export interface Told {
+export interface Deed {
   who: string;
   does: string;
   start: number;
@@ -22,7 +22,7 @@ export interface Shot {
   id: string;
   start: number;
   end: number;
-  deeds: Told[];
+  deeds: Deed[];
   track: { parts: string[][]; frames: Frame[] };
 }
 
