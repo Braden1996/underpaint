@@ -1,0 +1,46 @@
+/* Under every component, in whatever order the files arrive. */
+@layer base, priority1;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :is(h1, h2, h3, p, ul, ol, figure) {
+    margin: 0;
+    padding: 0;
+  }
+
+  :is(ul, ol) {
+    list-style: none;
+  }
+
+  button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+  }
+
+  :is(img, video, canvas, svg) {
+    display: block;
+  }
+}

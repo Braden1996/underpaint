@@ -3,14 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Underpaint viewer</title>
+    <title>Underpaint</title>
     <meta
       name="claude:search"
-      content="A viewer for one film scene, like the desk of a film editor. A person plays the scene, looks round the 3D stage, compares the grey film with the finished takes, and opens each key frame and each person to see what they do and when. Dark grey, with one colour for each person."
+      content="A desk for film scenes that are written in code, laid out like a code editor. A person opens a scene, plays it, looks round the 3D stage, compares it with the finished takes, reads the storyboard of key frames, and sees on a timeline who does what and when. Near-black greens, one muted colour for each person, ochre for key frames."
     />
+    <style>
+      @layer base {
+        html {
+          background: #111311;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"><p class="wait">Opening the scene</p></div>
+    <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

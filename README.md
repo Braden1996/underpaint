@@ -231,18 +231,20 @@ side by side on one page, and prints a short list for each shot that is answered
 
 ### Look round in it
 
-`underpaint desk` writes a scene for the film desk, a page for people. Two pictures play side by side: the stage in 3D, the grey film, the guide or
-a finished take. Under them are the shots, what everybody does, and a storyboard of the key frames that Underpaint found, each with its reason. A click on a person shows
-who they are, what they do and when, and goes to them on the stage.
-
-Where the page is published as a Claude artifact, a person can put a note on a place in a picture. The agent gets the words with the picture, the
-second, the place, the shot and what was planned there. A page on your own computer has no notes yet.
-
 ```sh
-underpaint desk examples/letter.scene.json packages/underpaint_viewer/public take-1.mp4
-bun install
-cd packages/underpaint_viewer && bun run dev
+underpaint open scenes/
 ```
+
+<img src="docs/brand/desk.webp" alt="The desk: the stage over a finished take, the shots and cast at the left, a timeline under them, and the chosen key frame at the right" width="100%">
+
+It opens like a code editor. Every script in the folder is a scene. Change the script, and the stage, the timeline and the storyboard change with it, at the
+same second. If the script breaks, the last good scene stays. Films in `takes/` play beside the stage on one clock.
+
+The ochre diamonds are the frames that are worth a picture for the video model. `underpaint keys` prints them, and [Which frames are worth a picture](docs/key-frames.md)
+says how they are chosen. <kbd>↑</kbd> and <kbd>↓</kbd> step through them, <kbd>⌘K</kbd> finds anything.
+
+`underpaint desk <scene> <folder>` writes the same as files, for a page without a server. Where that page is a Claude artifact, a person can put a note on a
+place in a picture, and the agent gets the second, the place and what was planned there.
 
 ## What it does
 
@@ -257,7 +259,8 @@ cd packages/underpaint_viewer && bun run dev
 | **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                | Works                                                                   |
 | **Guides**       | One plain solid for each person, nobody at all, or jointed bodies. Each with its own prompt and request                                      | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
 | **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                              | Works. People are not yet found in a video                              |
-| **Film desk**    | A page to play a scene, look round the stage, step through its key frames and people, and compare takes                                      | Works, for looking only. It needs this repository                       |
+| **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                     | Works, for looking. Scenes are changed in their script                  |
+| **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                            | Works. Not yet tried against other choices in paid takes                |
 | **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing. For Claude, ChatGPT and Codex                                                 | Works, 5 skills                                                         |
 | **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                   | Works                                                                   |
 | **Physics**      | Cloth, ropes and things that knock each other over                                                                                           | Designed                                                                |

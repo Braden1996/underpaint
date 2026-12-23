@@ -7,6 +7,8 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@stylexjs/stylex": "catalog:",
+    "@underpaint/design": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "three": "catalog:"
@@ -17,6 +19,7 @@
     "@types/react-dom": "catalog:",
     "@types/three": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "@stylexjs/unplugin": "catalog:",
     "vite": "catalog:"
   }
 }

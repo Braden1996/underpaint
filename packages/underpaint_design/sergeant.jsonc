@@ -1,0 +1,6 @@
+{
+  "name": "@underpaint/design",
+  "kind": "ts:dom",
+  // StyleX reads its calls at build time, and their types are too long to write out.
+  "typescript": { "isolatedDeclarations": false },
+}

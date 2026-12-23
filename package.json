@@ -4,8 +4,12 @@
   "type": "module",
   "packageManager": "bun@1.4.5",
   "workspaces": {
-    "packages": ["packages/underpaint_viewer"],
+    "packages": ["packages/underpaint_design", "packages/underpaint_viewer"],
     "catalog": {
+      "@base-ui/react": "1.10.0",
+      "@stylexjs/stylex": "0.19.2",
+      "@stylexjs/unplugin": "0.19.2",
+      "react-resizable-panels": "4.28.0",
       "react": "19.3.1",
       "react-dom": "19.3.1",
       "three": "0.187.0",

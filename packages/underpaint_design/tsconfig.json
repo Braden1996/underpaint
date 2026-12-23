@@ -1,0 +1,6 @@
+{
+  "extends": "@sgt-build/tsconfig/browser",
+  "compilerOptions": {
+    "isolatedDeclarations": false
+  }
+}

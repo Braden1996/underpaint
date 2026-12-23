@@ -3,6 +3,7 @@ import {
   CameraHelper,
   Color,
   DoubleSide,
+  Fog,
   Group,
   HemisphereLight,
   Mesh,
@@ -24,9 +25,14 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { css, type Desk, type Frame, type Prop, type Shot } from "./desk.ts";
 import { cloth, form, limb, usual } from "./forms.ts";
 
+/** Behind and beyond the stage. */
+const GROUND = "#0c0e0c";
 const UP = new Vector3(0, 0, 1);
 /** A block this large is part of the building. A wall between the viewer and the room is not drawn. */
 const isWall = (prop: Prop): boolean => prop.size[2] > 1.4 && Math.max(prop.size[0], prop.size[1]) > 0.8;
+
+/** Light keeps a little of its colour. A clay stage shows places, and a red room hides them. */
+const clay = (colour: string): Color => new Color(colour).lerp(new Color("#ffffff"), 0.55);
 
 /** A ceiling or a beam. It is not drawn for a viewer who looks down on it. */
 const isRoof = (prop: Prop, base: number): boolean => base > 1.8 && Math.max(prop.size[0], prop.size[1]) > 0.8;
@@ -49,11 +55,14 @@ export class Set3D {
   readonly #props: { prop: Prop; mesh: Mesh; light?: PointLight }[] = [];
   readonly #people: Person[] = [];
   readonly #middle = new Vector3();
+  readonly #fog = new Fog(GROUND, 9, 26);
   #through = false;
   #wide = 1;
   #high = 1;
 
   readonly desk: Desk;
+  /** After every picture, with the place of each head in it, from 0 to 1. */
+  onDraw: (heads: (readonly [number, number] | undefined)[]) => void = () => undefined;
 
   constructor(canvas: HTMLCanvasElement, desk: Desk) {
     this.desk = desk;
@@ -61,10 +70,12 @@ export class Set3D {
     this.#renderer.toneMapping = ACESFilmicToneMapping;
     this.#renderer.shadowMap.enabled = true;
     this.#renderer.shadowMap.type = PCFShadowMap;
-    this.#scene.background = new Color("#17171a");
-    this.#film = new PerspectiveCamera(40, desk.scene.picture[0] / desk.scene.picture[1], 0.25, 1.4);
+    this.#scene.background = new Color(GROUND);
+    this.#film = new PerspectiveCamera(40, desk.scene.picture[0] / desk.scene.picture[1], 0.1, 0.62);
     this.#rig = new CameraHelper(this.#film);
-    this.#scene.add(new HemisphereLight("#aeb8cc", "#5a4a3c", 1.5), this.#rig);
+    const [frame, rest] = [new Color("#e9b957"), new Color("#7a6431")];
+    this.#rig.setColors(frame, rest, rest, rest, rest);
+    this.#scene.add(new HemisphereLight("#c3cbd6", "#6b6258", 2), this.#rig);
     this.#ground();
     this.#build();
     this.#eye.up.copy(UP);
@@ -103,7 +114,7 @@ export class Set3D {
       if (prop.glow) {
         material.emissive = new Color(prop.glow.colour);
         material.emissiveIntensity = 1.6;
-        const light = new PointLight(prop.glow.colour, 9 * prop.glow.reach ** 2, 0, 2);
+        const light = new PointLight(clay(prop.glow.colour), 4 * prop.glow.reach ** 2, 0, 2);
         light.castShadow = true;
         light.shadow.bias = -0.004;
         light.shadow.normalBias = 0.03;
@@ -159,11 +170,23 @@ export class Set3D {
     this.#controls.update();
   }
 
+  /** Where the viewer stands and what they look at, to come back to after a change to the scene. */
+  get stand(): readonly [Vector3, Vector3] {
+    return [this.#eye.position.clone(), this.#controls.target.clone()];
+  }
+
+  set stand([eye, target]: readonly [Vector3, Vector3]) {
+    this.#eye.position.copy(eye);
+    this.#controls.target.copy(target);
+    this.#controls.update();
+  }
+
   /** Looks through the film camera, or from anywhere. */
   look(through: boolean): void {
     this.#through = through;
     this.#controls.enabled = !through;
     this.#rig.visible = !through;
+    this.#scene.fog = through ? null : this.#fog;
     this.draw();
   }
 
@@ -196,7 +219,7 @@ export class Set3D {
         mesh.quaternion.setFromUnitVectors(UP, way.normalize());
         mesh.scale.z = long / Math.max(0.001, mesh.userData["long"] as number);
         mesh.material.emissive.set(person.group.name === chosen ? "#ffffff" : "#000000");
-        mesh.material.emissiveIntensity = 0.12;
+        mesh.material.emissiveIntensity = 0.04;
       }
     }
     const { camera } = frame;
@@ -256,6 +279,16 @@ export class Set3D {
       mesh.visible = !away;
     }
     this.#renderer.render(this.#scene, camera);
+    this.onDraw(this.#people.map(({ bones }) => this.#onPicture(bones, camera)));
+  }
+
+  #onPicture(bones: Person["bones"], camera: PerspectiveCamera): readonly [number, number] | undefined {
+    const top = bones.reduce((high, bone) => (bone.position.z > high.z ? bone.position : high), new Vector3(0, 0, -9));
+    const { x, y, z } = top
+      .clone()
+      .setZ(top.z + 0.42)
+      .project(camera);
+    return z < 1 && Math.abs(x) < 1 && Math.abs(y) < 1 ? [(x + 1) / 2, (1 - y) / 2] : undefined;
   }
 
   end(): void {
