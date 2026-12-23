@@ -24,7 +24,8 @@ pub struct Seen {
     /// How much of it is visible, from 0 to 1.
     pub shown: f32,
     /// How the camera sees a head: 0 from the front, 180 from behind. Above 0 it sees their left.
-    /// Nothing stands here when the head is hidden or outside the picture.
+    /// Nothing stands here when the head is hidden or outside the picture. For a prop, how far its
+    /// front is turned away.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub turned: Option<f32>,
 }
@@ -32,9 +33,9 @@ pub struct Seen {
 /// Everything visible in one shot at one second of the scene, from left to right.
 pub fn seen(stage: &Stage<'_>, shot: &Shot, time: f32) -> Vec<Seen> {
     let Some(camera) = camera(stage, shot, time) else { return Vec::new() };
-    let moment = stage.at(time);
+    let moment = stage.filmed(shot, time);
     let people = moment.people.iter().filter_map(|person| someone(&moment, &camera, person));
-    let props = moment.props.iter().filter_map(|prop| something(&moment, &camera, prop));
+    let props = moment.props.iter().filter(|prop| !prop.away).filter_map(|prop| something(&moment, &camera, prop));
     let mut found: Vec<Seen> = people.chain(props).collect();
     found.sort_by(|a, b| a.across.total_cmp(&b.across));
     found
@@ -68,7 +69,10 @@ fn something(moment: &Moment, camera: &View, prop: &Solid) -> Option<Seen> {
             prop.centre + prop.axes[0] * away.x + prop.axes[1] * away.y + prop.axes[2] * away.z
         })
         .collect();
-    one(moment, camera, &prop.id, &places).map(|seen| Seen { tall: tall(camera, places.iter().copied()), ..seen })
+    one(moment, camera, &prop.id, &places).map(|seen| {
+        let turned = prop.axes[1].angle_between(camera.eye - prop.centre).to_degrees();
+        Seen { turned: Some(turned), tall: tall(camera, places.iter().copied()), ..seen }
+    })
 }
 
 /// The height in the picture from the lowest to the highest of these places.
@@ -105,7 +109,7 @@ impl Seen {
             _ => "at the right edge",
         };
         let far = metres(self.far);
-        let Some(turned) = self.turned else {
+        let Some(turned) = self.turned.filter(|_| self.person) else {
             let head = if self.person { ", the head not in view" } else { "" };
             return format!("{place}, {far} from the camera{head}");
         };

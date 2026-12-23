@@ -18,6 +18,9 @@ pub enum Expect {
     Hides { shot: String, what: String },
     /// The camera sees a face, and not a profile or the back of a head, for most of the shot.
     ShowsFace { shot: String, who: String },
+    /// The front of a prop can be read: it is turned to the camera and large enough. For a letter,
+    /// a dial or a sign.
+    Reads { shot: String, what: String },
     /// In the picture, one is left of the other for the whole shot.
     LeftOf { shot: String, what: String, of: String },
     /// How tall it is in the picture, as a share of the picture's height, in the middle of the shot.
@@ -55,6 +58,7 @@ impl Expect {
             Self::Sees { shot, .. }
             | Self::Hides { shot, .. }
             | Self::ShowsFace { shot, .. }
+            | Self::Reads { shot, .. }
             | Self::LeftOf { shot, .. }
             | Self::Fills { shot, .. }
             | Self::Goes { shot, .. }
@@ -66,7 +70,7 @@ impl Expect {
     /// Every person and prop that it names.
     pub fn names(&self) -> Vec<&str> {
         match self {
-            Self::Sees { what, .. } | Self::Hides { what, .. } | Self::Fills { what, .. } | Self::Goes { what, .. } => {
+            Self::Sees { what, .. } | Self::Hides { what, .. } | Self::Reads { what, .. } | Self::Fills { what, .. } | Self::Goes { what, .. } => {
                 vec![what]
             }
             Self::ShowsFace { who, .. } => vec![who],

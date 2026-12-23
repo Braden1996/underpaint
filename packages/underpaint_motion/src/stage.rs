@@ -1,7 +1,7 @@
 //! The scene as something that can be asked where everything is.
 
 use glam::{Vec2, Vec3};
-use underpaint_schema::{Action, Grip, Hand, Pose, Prop, Scene, Shape, Spot};
+use underpaint_schema::{Action, Grip, Hand, Pose, Prop, Scene, Shape, Shot, Spot};
 
 use crate::act::{Contact, Goal, Keep, Touch, contacts, jolt, keeps, posture};
 use crate::body::{self, Cue, Figure};
@@ -20,6 +20,8 @@ pub struct Solid {
     pub facing: f32,
     /// The ways that its width, its depth and its height point. Each has a length of one.
     pub axes: [Vec3; 3],
+    /// Whether it is taken away for the shot. It is not seen, but it throws its shadow.
+    pub away: bool,
 }
 
 impl Solid {
@@ -117,6 +119,15 @@ impl<'a> Stage<'a> {
         }
         let props = self.solids(time, &people);
         Moment { people, props }
+    }
+
+    /// Everything on the stage as one shot films it.
+    pub fn filmed(&self, shot: &Shot, time: f32) -> Moment {
+        let mut moment = self.at(time);
+        for prop in &mut moment.props {
+            prop.away = shot.without.contains(&prop.id);
+        }
+        moment
     }
 
     /// Where a person stands on the ground, without working out the body.
@@ -348,7 +359,7 @@ impl<'a> Stage<'a> {
 fn resting(prop: &Prop) -> Solid {
     let size = Vec3::from(prop.size);
     let centre = Vec2::from(prop.at).extend(size.z.mul_add(0.5, prop.lift));
-    Solid { id: prop.id.clone(), centre, size, shape: prop.shape, facing: 0.0, axes: Vec3::AXES }.turned(prop.facing)
+    Solid { id: prop.id.clone(), centre, size, shape: prop.shape, facing: 0.0, axes: Vec3::AXES, away: false }.turned(prop.facing)
 }
 
 fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure) -> Solid {

@@ -3,6 +3,7 @@
 mod facts;
 mod film;
 mod pack;
+mod script;
 
 use std::io::{self, Write as _};
 use std::process::ExitCode;
@@ -12,6 +13,7 @@ use underpaint_lint::{Finding, Severity, lint};
 use underpaint_schema::{Scene, from_json, from_msgpack, to_json, to_msgpack};
 
 const HELP: &str = "\
+underpaint init <folder>                      typed helpers and a first scene, in TypeScript
 underpaint check <scene> [--json]             find what is wrong, and how to fix it
 underpaint facts <scene> [--json]             what every shot shows, in words and numbers
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
@@ -50,6 +52,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["facts", path] | ["facts", path, "--json"] | ["facts", "--json", path] => {
             facts::write(&read(path)?, words.len() == 3, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["init", folder] => {
+            script::init(folder, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["convert", from, to] => {
@@ -95,7 +101,8 @@ fn packed(path: &str) -> bool {
 }
 
 fn read(path: &str) -> Result<Scene, Fault> {
-    let bytes = fs::read(path).map_err(|error| format!("{path}: {error}"))?;
+    let bytes =
+        if script::is_script(path) { script::run(path)? } else { fs::read(path).map_err(|error| format!("{path}: {error}"))? };
     let scene = if packed(path) { from_msgpack(&bytes) } else { from_json(&bytes) };
     scene.map_err(|error| format!("{path}: {error}").into())
 }

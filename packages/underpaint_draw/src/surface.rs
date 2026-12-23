@@ -36,6 +36,9 @@ pub(crate) fn surfaces(mesh: &Mesh, view: &View, w: usize, h: usize) -> Vec<Cove
     let mut covers = vec![Cover { near: 0.0, face: 0, second: 0.0, third: 0.0 }; w * h];
     let depth: Vec<f32> = mesh.corners.iter().map(|corner| (corner.place - view.eye).dot(view.ahead)).collect();
     for (face, index) in mesh.faces.iter().zip(0_u32..) {
+        if mesh.parts[face.part].away {
+            continue;
+        }
         let corners = face.corners.map(|index| mesh.corners[index]);
         let depths = face.corners.map(|index| depth[index]);
         // The part in front of the camera, as weights of the three corners.

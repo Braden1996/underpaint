@@ -490,6 +490,7 @@ dependencies = [
  "underpaint_motion",
  "underpaint_pack",
  "underpaint_schema",
+ "underpaint_script",
 ]
 
 [[package]]
@@ -561,6 +562,15 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "underpaint_script"
+version = "0.0.0"
+dependencies = [
+ "schemars",
+ "serde_json",
+ "underpaint_schema",
 ]
 
 [[package]]

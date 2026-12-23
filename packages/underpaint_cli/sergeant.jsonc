@@ -9,5 +9,6 @@
     "@underpaint/motion",
     "@underpaint/pack",
     "@underpaint/schema",
+    "@underpaint/script",
   ],
 }

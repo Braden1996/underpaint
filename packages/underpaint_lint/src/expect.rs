@@ -7,7 +7,7 @@ use underpaint_facts::{Seen, camera, seen};
 use underpaint_motion::{Moment, Stage, bearing_of, turn_between};
 use underpaint_schema::{Angle, Expect, Scene, Shot, Size, Way};
 
-use crate::sight::{SIDES, clear};
+use crate::sight::{SIDES, clear, without};
 use crate::{Finding, Rule, Severity};
 
 /// Moments of a shot that are looked at.
@@ -16,6 +16,10 @@ const LOOKS: u8 = 9;
 const KNOWN: f32 = 0.25;
 /// Degrees away from the camera at which a face becomes a profile.
 const PROFILE: f32 = 70.0;
+
+/// The same for a dial or a letter, and the least of the picture's height that it needs.
+const READ: f32 = 52.0;
+const SMALL: f32 = 0.09;
 
 const SIZES: [(Size, &str); 8] = [
     (Size::ExtremeClose, "extreme close"),
@@ -112,6 +116,19 @@ fn in_shot(expect: &Expect, film: &Film) -> Option<Miss> {
             let share = film.share(who, |seen| seen.turned.is_some_and(|turned| turned.abs() < PROFILE));
             miss(share >= 0.6, share, 0.6, format!("the face of {who} is seen for {:.0}% of the shot", share * 100.0))
         }
+        Expect::Reads { what, .. } => {
+            let seen = film.of(what);
+            let Some(best) = seen.iter().max_by(|a, b| a.tall.total_cmp(&b.tall)) else {
+                return miss(false, 0.0, 0.0, format!("{what} is not in the picture"));
+            };
+            let share = film.share(what, |seen| seen.turned.is_some_and(|turned| turned.abs() < READ));
+            if best.tall < SMALL {
+                let message = format!("{what} is {:.0}% of the height of the picture, too small to read", best.tall * 100.0);
+                return miss(false, best.tall, SMALL, message);
+            }
+            let message = format!("the front of {what} is turned to the camera for {:.0}% of the shot", share * 100.0);
+            miss(share >= 0.6, share, 0.6, message)
+        }
         Expect::LeftOf { what, of, .. } => {
             let pairs = film.looks.iter().filter_map(|look| {
                 let find = |name: &str| look.iter().find(|seen| seen.name == name);
@@ -198,6 +215,12 @@ fn camera_that_works(stage: &Stage<'_>, shot: &Shot) -> String {
         film(stage, shot).is_some_and(|film| wanted.iter().all(|expect| in_shot(expect, &film).is_none()))
             && clear(stage, shot)
     };
+    // A wall in the way has its own finding, so its fix is taken as done.
+    let open = without(stage, shot).map(|without| Shot { without, ..shot.clone() });
+    let shot = open.as_ref().unwrap_or(shot);
+    if works(shot) {
+        return "the other finding of this shot, about the wall in the way, settles this too".to_owned();
+    }
     let sides = || SIDES.iter().filter(|(side, _)| *side != shot.side);
     let sizes = || SIZES.iter().filter(|(size, _)| *size != shot.size);
     let angles = || ANGLES.iter().filter(|(angle, _)| *angle != shot.angle);

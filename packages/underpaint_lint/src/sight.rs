@@ -12,6 +12,8 @@ use crate::{Finding, Rule, Severity};
 const LOOKS: u8 = 12;
 /// The share of a shot during which the subject may be hidden.
 const LOST: f32 = 0.34;
+/// Anything longer than this, in metres, is part of the set and can be taken away.
+const WALL: f32 = 2.4;
 /// The room that a camera needs round it, in metres.
 const ROOM: f32 = 0.15;
 
@@ -50,12 +52,15 @@ pub(crate) fn clear(stage: &Stage<'_>, shot: &Shot) -> bool {
 
 fn moments(stage: &Stage<'_>, shot: &Shot) -> Vec<(f32, Moment)> {
     let times = (0..LOOKS).map(|look| shot.from + shot.seconds * (f32::from(look) + 0.5) / f32::from(LOOKS));
-    times.map(|time| (time, stage.at(time))).collect()
+    times.map(|time| (time, stage.filmed(shot, time))).collect()
 }
 
 fn judge(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Vec<Finding> {
     let sight = look(stage, shot, moments);
     let fix = || {
+        if let Some(names) = without(stage, shot) {
+            return format!("take it away for this shot: \"without\": [\"{}\"]", names.join("\", \""));
+        }
         clear_side(stage, shot, moments).map_or_else(
             || "try a longer lens, or move the subject into the open".to_owned(),
             |side| format!("film it from \"{side}\""),
@@ -91,6 +96,24 @@ fn finding(rule: Rule, shot: &Shot, at: f32, message: String, fix: impl Fn() -> 
         message,
         fix: fix(),
     })
+}
+
+/// The walls that have to go before the camera sees its subject, if only walls are in the way.
+pub(crate) fn without(stage: &Stage<'_>, shot: &Shot) -> Option<Vec<String>> {
+    let mut shot = shot.clone();
+    for _ in 0..4 {
+        let sight = look(stage, &shot, &moments(stage, &shot));
+        if sight.inside.is_none() && sight.lost <= LOST {
+            return Some(shot.without);
+        }
+        let name = sight.inside.or(sight.hidden)?.0;
+        let wall = stage.scene().props.iter().find(|prop| prop.id == name)?;
+        if wall.size.iter().copied().fold(0.0, f32::max) < WALL || shot.without.contains(&name) {
+            return None;
+        }
+        shot.without.push(name);
+    }
+    None
 }
 
 /// The side nearest to the one asked for that has nothing in the way.
@@ -142,7 +165,7 @@ fn targets(moment: &Moment, shot: &Shot) -> Vec<Vec3> {
 fn around(moment: &Moment, eye: Vec3) -> Option<String> {
     let prop = moment.props.iter().find(|prop| {
         let near = prop.local(eye).abs() - prop.size / 2.0;
-        near.max_element() < ROOM
+        !prop.away && near.max_element() < ROOM
     });
     let person = moment.people.iter().find(|person| {
         person.bones.iter().any(|bone| to_bone(eye, bone) < bone.from_radius.max(bone.to_radius) + ROOM)

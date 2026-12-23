@@ -46,6 +46,9 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
         if let Some(over) = &shot.over {
             point(&shot.id, shot.from, over);
         }
+        for name in &shot.without {
+            point(&shot.id, shot.from, name);
+        }
     }
     for expect in &scene.expect {
         for name in expect.names() {

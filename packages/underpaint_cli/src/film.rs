@@ -78,13 +78,13 @@ pub(crate) fn film(scene: &Scene, to: &str, who: For) -> Result<usize, Fault> {
 
 fn draw(stage: &Stage<'_>, shot: &Shot, time: f32, detail: Detail) -> Result<Picture, Fault> {
     let [width, height] = stage.scene().picture.map(usize::from);
-    Ok(frame(stage.scene(), &stage.at(time), &camera(stage, shot, time)?, width, height, detail))
+    Ok(frame(stage.scene(), &stage.filmed(shot, time), &camera(stage, shot, time)?, width, height, detail))
 }
 
 fn film_frame(stage: &Stage<'_>, shot: &Shot, time: f32, who: For) -> Result<Picture, Fault> {
     let For::Model { blurred } = who else { return draw(stage, shot, time, Detail::Quick) };
     let [width, height] = stage.scene().picture.map(usize::from);
-    let picture = clay(&stage.at(time), &camera(stage, shot, time)?, width, height);
+    let picture = clay(&stage.filmed(shot, time), &camera(stage, shot, time)?, width, height);
     Ok(if blurred { picture.blurred() } else { picture })
 }
 

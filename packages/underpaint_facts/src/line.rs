@@ -5,7 +5,7 @@ use underpaint_motion::{Moment, Solid};
 
 /// What a straight line from the camera to a place on the subject goes through first.
 pub fn hides<'a>(moment: &'a Moment, subject: &str, from: Vec3, to: Vec3) -> Option<&'a str> {
-    let prop = moment.props.iter().find(|prop| prop.id != subject && through(prop, from, to));
+    let prop = moment.props.iter().find(|prop| !prop.away && prop.id != subject && through(prop, from, to));
     let person = moment.people.iter().find(|person| {
         person.id != subject
             && person.bones.iter().any(|bone| {

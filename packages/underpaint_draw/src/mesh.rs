@@ -47,6 +47,8 @@ pub(crate) enum Skin {
 pub(crate) struct Part {
     pub owner: Owner,
     pub skin: Skin,
+    /// Not seen by this camera. It throws its shadow all the same.
+    pub away: bool,
 }
 
 #[derive(Debug, Default)]
@@ -66,6 +68,9 @@ impl Mesh {
         for (index, prop) in moment.props.iter().enumerate() {
             mesh.part(Owner::Prop(index), Skin::Thing);
             mesh.solid(prop);
+            if let Some(part) = mesh.parts.last_mut() {
+                part.away = prop.away;
+            }
         }
         mesh
     }
@@ -81,7 +86,7 @@ impl Mesh {
 
     /// Everything from here to the next call belongs to this.
     fn part(&mut self, owner: Owner, skin: Skin) {
-        self.parts.push(Part { owner, skin });
+        self.parts.push(Part { owner, skin, away: false });
     }
 
     fn face(&mut self, corners: [usize; 3]) {
