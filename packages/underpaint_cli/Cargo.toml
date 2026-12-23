@@ -12,10 +12,13 @@ name = "underpaint"
 path = "src/main.rs"
 
 [dependencies]
+rayon.workspace = true
 schemars.workspace = true
-serde.workspace = true
 serde_json.workspace = true
+underpaint_camera.workspace = true
+underpaint_draw.workspace = true
 underpaint_lint.workspace = true
+underpaint_motion.workspace = true
 underpaint_schema.workspace = true
 
 [lints]

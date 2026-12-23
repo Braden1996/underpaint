@@ -32,17 +32,17 @@
     {
       "id": "arrival",
       "from": 0,
-      "seconds": 5,
+      "seconds": 7.5,
       "of": "mara",
       "size": "wide",
-      "side": "front left",
-      "lens": 28,
+      "side": "back left",
+      "lens": 32,
       "operator": "dolly"
     },
     {
       "id": "guard-waits",
-      "from": 5,
-      "seconds": 3,
+      "from": 7.5,
+      "seconds": 2.5,
       "of": "guard",
       "over": "mara",
       "size": "medium",
@@ -51,8 +51,8 @@
     },
     {
       "id": "mara-answers",
-      "from": 8,
-      "seconds": 3,
+      "from": 10,
+      "seconds": 2.5,
       "of": "mara",
       "over": "guard",
       "size": "close",
@@ -60,6 +60,14 @@
       "lens": 85,
       "move": ["push in"]
     },
-    { "id": "lantern-light", "from": 11, "seconds": 3, "of": "lantern", "size": "extreme close", "lens": 100 }
+    {
+      "id": "lantern-light",
+      "from": 12.5,
+      "seconds": 1.5,
+      "of": "lantern",
+      "size": "extreme close",
+      "side": "right",
+      "lens": 100
+    }
   ]
 }

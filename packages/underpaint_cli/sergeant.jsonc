@@ -1,1 +1,11 @@
-{ "name": "@underpaint/cli", "kind": "rust:bin", "dependencies": ["@underpaint/lint", "@underpaint/schema"] }
+{
+  "name": "@underpaint/cli",
+  "kind": "rust:bin",
+  "dependencies": [
+    "@underpaint/camera",
+    "@underpaint/draw",
+    "@underpaint/lint",
+    "@underpaint/motion",
+    "@underpaint/schema",
+  ],
+}

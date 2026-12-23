@@ -1,6 +1,7 @@
 # Underpaint, for agents
 
-You write a scene as JSON. `underpaint check` tells you what is wrong and how to fix it. Repeat until it is quiet.
+You write a scene as JSON. `underpaint check` tells you what is wrong and how to fix it. Repeat until it is quiet. Then draw
+it and look.
 People should read [README.md](README.md) instead. To change this repository's own code, read [AGENTS.md](AGENTS.md).
 
 ## Loop
@@ -9,6 +10,8 @@ People should read [README.md](README.md) instead. To change this repository's o
 2. Run `underpaint check <name>.scene.json --json`.
 3. Apply each `fix`, or a better one. Go to 2.
 4. When a fault is deliberate, add the rule and the reason to the shot's `allow`.
+5. Run `underpaint sheet <scene> sheet.png` and **open the picture**. Judge every row. Go to 1 when a frame is dull or unclear.
+6. Run `underpaint film <scene> film.mp4` for the person.
 
 | Exit | Meaning                                                    |
 | ---- | ---------------------------------------------------------- |
@@ -18,14 +21,18 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 ## Commands
 
-| Command                          | Does                                                 |
-| -------------------------------- | ---------------------------------------------------- |
-| `underpaint check <scene>`       | Findings as text. Add `--json` for data.             |
-| `underpaint convert <from> <to>` | `.json` to `.msgpack`, or back                       |
-| `underpaint schema`              | JSON Schema of a scene. The final word on any field. |
+| Command                                        | Does                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| `underpaint check <scene>`                     | Findings as text. Add `--json` for data.                         |
+| `underpaint sheet <scene> <out.png>`           | Start, middle and end of every shot on one page. Under a second. |
+| `underpaint plan <scene> <out.png>`            | The stage from above: walks, and a numbered camera for each shot |
+| `underpaint still <scene> <seconds> <out.png>` | One full frame. Seconds of the film, not of the scene.           |
+| `underpaint film <scene> <out>`                | The film as `.mp4` (needs ffmpeg), or a folder of PNG frames     |
+| `underpaint convert <from> <to>`               | `.json` to `.msgpack`, or back                                   |
+| `underpaint schema`                            | JSON Schema of a scene. The final word on any field.             |
 
-Nothing else exists yet. There is no `render`, `export` or `open` command. Do not tell a person that you have
-seen a scene. You have only checked it.
+Nothing else exists yet. There is no export for a video model. Do not tell a person that a shot looks good before you
+have opened the sheet.
 
 ## Space and time
 
@@ -52,9 +59,12 @@ seen a scene. You have only checked it.
       "actions": [{ "kind": "walk", "to": [0, 9.5], "pace": "walk", "start": 0.5, "end": 7.5 }]
     }
   ],
-  "shots": [{ "id": "arrival", "from": 0, "seconds": 8, "of": "mara", "size": "wide", "lens": 28 }]
+  "shots": [{ "id": "arrival", "from": 0, "seconds": 8, "of": "mara", "size": "wide", "side": "back left", "lens": 28, "operator": "dolly" }]
 }
 ```
+
+**Scene**: `version`, `id`, `fps`, `props`, `cast`, `shots`. Optional: `picture`, `[width, height]` in even pixels, default
+`[1280, 536]`.
 
 **Prop**: `id`, `at` (middle of its base), `size` `[east, north, height]`, `lift` (base above ground, default 0).
 
@@ -84,6 +94,13 @@ seen a scene. You have only checked it.
 | `operator` | `tripod`, `locked`, `dolly`, `steadicam`, `handheld`                                                                                |
 | `lens`     | Millimetres on a 36 mm wide sensor. Usual: wide 28 to 35, medium 50, close 85, extreme close 100                                    |
 
+## How the camera behaves
+
+- `size` and `lens` together fix the distance. A longer lens stands farther away and flattens the background.
+- `tripod` and `locked` stand still and are set for the middle of the shot. Use `dolly` or `steadicam` for somebody who walks.
+- `over` stands behind that person's shoulder. `side` then only says which shoulder: `front left` looks past the right one.
+- For a prop, `side` counts from the front of the person who holds it.
+
 ## Rules
 
 | Rule             | Level   | Means                                                            | Usual fix                                   |
@@ -92,18 +109,21 @@ seen a scene. You have only checked it.
 | `unknown-name`   | error   | Something points at a name that is not there                     | Take the name in `fix`                      |
 | `walk-through`   | error   | A straight walk goes through a prop higher than 0.2 m            | Stop 0.3 m short, or add a walk round it    |
 | `walk-pace`      | warning | The distance and the times do not fit the pace                   | Move `end`. Then check later actions        |
+| `camera-blocked` | error   | The camera is inside a wall, a prop or a person                  | Take the `side` in `fix`: it was tried      |
+| `hidden-subject` | error   | Something hides the subject for more than a third of the shot    | Take the `side` in `fix`: it was tried      |
 | `crosses-line`   | warning | Two reverse shots film from opposite sides, so people swap sides | `front left` on one, `front right` on other |
 | `jump-cut`       | warning | Two shots in a row look almost the same                          | Change the size by two steps, or the side   |
 | `time-jump`      | warning | The clock moves at a cut                                         | `from` = previous `from` + `seconds`        |
 
-Allow the last three on the later shot: `"allow": { "time-jump": "the walk home is skipped" }`. The reason is for a
+Allow the last five on the shot that is named: `"allow": { "time-jump": "the walk home is skipped" }`. The reason is for a
 person to read, so write one that a director would accept.
 
 ## What the rules cannot see
 
-They do not judge the story, and they do not see the picture. Check these yourself:
+They do not judge the story. Open the sheet and check:
 
-- Can the subject be seen from that `side`, or does a prop stand in the way?
+- Does the frame have depth, or does everybody stand flat against one wall?
+- Is an over-the-shoulder shot free of the front person's head?
 - Does each shot show something that the last one did not?
 - Does anybody stand still for longer than a person would?
 - Is a held prop held from the first shot that shows it?

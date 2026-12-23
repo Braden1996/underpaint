@@ -1,0 +1,181 @@
+//! From shot words to a camera.
+//!
+//! The distance is worked out and not guessed: a size says which part of the body fills which
+//! share of the picture, and the lens then leaves one place to stand.
+
+mod view;
+mod words;
+
+pub use view::View;
+pub use words::{Span, span};
+
+use glam::Vec3;
+use underpaint_motion::{Figure, Moment, Solid, Stage, bearing_of, forward, lerp, right_of, smooth};
+use underpaint_schema::{Move, Operator, Shot};
+
+/// How the camera follows somebody who moves.
+struct Follow {
+    travels: bool,
+    turns: bool,
+    /// Seconds over which movement is smoothed out.
+    calm: f32,
+    /// Degrees of sway on a 50 mm lens.
+    sway: f32,
+}
+
+const fn follow(operator: Operator) -> Follow {
+    let (travels, turns, calm, sway) = match operator {
+        Operator::Locked => (false, false, 0.0, 0.0),
+        Operator::Tripod => (false, true, 0.35, 0.0),
+        Operator::Dolly => (true, true, 0.45, 0.0),
+        Operator::Steadicam => (true, true, 0.28, 0.12),
+        Operator::Handheld => (true, true, 0.16, 0.55),
+    };
+    Follow { travels, turns, calm, sway }
+}
+
+/// What the shot moves change, as the shot goes on.
+#[derive(Clone, Copy)]
+struct Change {
+    distance: f32,
+    lens: f32,
+    turn: f32,
+    rise: f32,
+}
+
+/// The camera of one shot at one second of the scene. `aspect` is width over height. Nothing
+/// comes back if the subject is not in the scene.
+pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<View> {
+    let follow = follow(shot.operator);
+    let middle = shot.seconds.mul_add(0.5, shot.from);
+    // A camera that stays in one place is set up for the middle of its shot.
+    let stand = if follow.travels { time } else { middle };
+    let looks = if follow.turns { time } else { middle };
+    let set = subject(&stage.at(middle), shot)?;
+    let change = changes(&shot.moves, smooth((time - shot.from) / shot.seconds.max(1e-3)));
+
+    let base = calm(stage, shot, stand, follow.calm)?;
+    let aim = calm(stage, shot, looks, follow.calm)?;
+    let lens = shot.lens * change.lens;
+    let distance = (base.tall / base.share * aspect * shot.lens / 36.0).max(0.35) * change.distance;
+    let from = shot.over.as_ref().and_then(|name| shoulder(&stage.at(stand), name, base.centre, shot));
+    let way = from.map_or_else(
+        || forward(set.facing + words::side(shot.side) + change.turn),
+        |place| {
+            let line = place - base.centre;
+            forward(bearing_of(line.truncate()) + change.turn)
+        },
+    );
+    // Behind a shoulder the camera cannot come closer than that shoulder.
+    let distance = from.map_or(distance, |place| distance.max((place - base.centre).truncate().length() + 0.55));
+    let (rise, roll) = words::angle(shot.angle);
+    let (up, flat) = libm::sincosf((rise + change.rise).to_radians());
+    let mut eye = base.centre + (way * flat + Vec3::Z * up) * distance;
+    if let Some(place) = from {
+        eye.z = eye.z.max(place.z + 0.06);
+    }
+    eye.z = eye.z.max(0.12);
+    let sway = sway(time, follow.sway * 50.0 / lens);
+    Some(View::new(eye, aim.centre, lens, aspect, roll).turned(sway))
+}
+
+/// Where the camera looks past somebody: beside the head, on the side that the shot asks for.
+fn shoulder(moment: &Moment, name: &str, subject: Vec3, shot: &Shot) -> Option<Vec3> {
+    let person = moment.people.iter().find(|person| person.id == name)?;
+    let line = bearing_of((subject - person.place).truncate());
+    // The subject looks back along the line, so the subject's right is this person's left.
+    let hand = if words::side(shot.side) > 0.0 { -1.0 } else { 1.0 };
+    Some(person.marks.eyes.with_z(person.height * 0.9) + right_of(line) * (hand * 0.34))
+}
+
+struct Framed {
+    centre: Vec3,
+    tall: f32,
+    share: f32,
+    facing: f32,
+}
+
+fn subject(moment: &Moment, shot: &Shot) -> Option<Framed> {
+    let span = span(shot.size);
+    if let Some(person) = moment.people.iter().find(|person| person.id == shot.of) {
+        return Some(framed_person(person, &span, shot));
+    }
+    let thing = moment.props.iter().find(|prop| prop.id == shot.of)?;
+    Some(framed_thing(thing, &span))
+}
+
+fn framed_person(person: &Figure, span: &Span, shot: &Shot) -> Framed {
+    let (low, high) = words::ends(shot.size, &person.marks);
+    // The height of a standing person, so that a bent knee does not move the camera.
+    Framed { centre: low.midpoint(high), tall: span.body * person.height, share: span.share, facing: person.facing }
+}
+
+fn framed_thing(thing: &Solid, span: &Span) -> Framed {
+    Framed { centre: thing.centre, tall: thing.size.max_element(), share: span.thing, facing: thing.facing }
+}
+
+/// The subject, averaged over the seconds round a moment, so that a step does not shake the picture.
+fn calm(stage: &Stage<'_>, shot: &Shot, time: f32, seconds: f32) -> Option<Framed> {
+    let mut whole = subject(&stage.at(time), shot)?;
+    if seconds > 0.0 {
+        let mut sum = Vec3::ZERO;
+        for share in [-1.0_f32, -0.5, 0.0, 0.5, 1.0] {
+            // What happens after the cut must not pull the camera.
+            let near = share.mul_add(seconds, time).clamp(shot.from, shot.from + shot.seconds.max(0.01) - 0.005);
+            sum += subject(&stage.at(near), shot)?.centre;
+        }
+        whole.centre = sum / 5.0;
+    }
+    Some(whole)
+}
+
+fn changes(moves: &[Move], share: f32) -> Change {
+    let mut change = Change { distance: 1.0, lens: 1.0, turn: 0.0, rise: 0.0 };
+    for one in moves {
+        match one {
+            Move::PushIn => change.distance *= lerp(1.0, 0.75, share),
+            Move::PullOut => change.distance *= lerp(1.0, 1.33, share),
+            // Clockwise from above is to the camera's left when it looks at the middle.
+            Move::OrbitLeft => change.turn += 35.0 * share,
+            Move::OrbitRight => change.turn -= 35.0 * share,
+            Move::CraneUp => change.rise += 22.0 * share,
+            Move::CraneDown => change.rise -= 22.0 * share,
+            Move::ZoomIn => change.lens *= lerp(1.0, 1.33, share),
+            Move::ZoomOut => change.lens *= lerp(1.0, 0.75, share),
+            Move::DollyZoom => {
+                let near = lerp(1.0, 0.6, share);
+                change.distance *= near;
+                change.lens *= near;
+            }
+        }
+    }
+    change
+}
+
+/// Degrees left and up. Waves whose lengths never line up look like a hand and not like a machine.
+fn sway(time: f32, amount: f32) -> (f32, f32) {
+    let wave = |speed: f32, offset: f32| libm::sinf(speed.mul_add(time, offset));
+    let across = 0.6 * wave(1.7, 0.0) + 0.3 * wave(3.9, 1.3) + 0.1 * wave(9.1, 4.0);
+    let up = 0.6 * wave(2.1, 2.0) + 0.3 * wave(4.7, 0.4) + 0.1 * wave(8.3, 1.0);
+    (across * amount, up * amount)
+}
+
+#[cfg(test)]
+mod tests {
+    use underpaint_motion::Stage;
+    use underpaint_schema::from_json;
+
+    use super::view;
+
+    #[test]
+    fn a_medium_shot_is_filled_by_the_upper_body() {
+        let scene = from_json(include_bytes!("../../../examples/gate.scene.json")).unwrap();
+        let stage = Stage::new(&scene);
+        let shot = scene.shots.iter().find(|shot| shot.id == "guard-waits").unwrap();
+        let camera = view(&stage, shot, 8.0, 2.39).unwrap();
+        let moment = stage.at(8.0);
+        let guard = moment.people.iter().find(|person| person.id == "guard").unwrap();
+        let share = (camera.project(guard.marks.crown).y - camera.project(guard.marks.waist).y) / 2.0;
+        assert!((share - 0.82).abs() < 0.03, "{share}");
+    }
+}

@@ -30,6 +30,9 @@ pub struct Scene {
     pub id: String,
     /// Frames in each second of the finished film.
     pub fps: u16,
+    /// The width and height of the film in pixels. Both are even.
+    #[serde(default = "wide_picture")]
+    pub picture: [u16; 2],
     /// Walls, doors, tables and everything else that does not act.
     #[serde(default)]
     pub props: Vec<Prop>,
@@ -39,4 +42,8 @@ pub struct Scene {
     /// The shots in the order they are cut together.
     #[serde(default)]
     pub shots: Vec<Shot>,
+}
+
+const fn wide_picture() -> [u16; 2] {
+    [1280, 536]
 }

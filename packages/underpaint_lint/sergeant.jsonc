@@ -1,1 +1,5 @@
-{ "name": "@underpaint/lint", "kind": "rust:lib", "dependencies": ["@underpaint/schema"] }
+{
+  "name": "@underpaint/lint",
+  "kind": "rust:lib",
+  "dependencies": ["@underpaint/camera", "@underpaint/motion", "@underpaint/schema"],
+}

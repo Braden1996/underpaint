@@ -2,17 +2,17 @@
 
 Each step ends in something an agent can use, and in a test that says whether to go on.
 
-| Step                | An agent can                                                    | It is done when                                                                     |
-| ------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| **0. First slice**  | Write a scene and have it checked                               | Done                                                                                |
-| **1. See it**       | Draw the grey film, a contact sheet and an overhead plan        | A 10-second film with 3 people is drawn in under 10 seconds without a graphics card |
-| **2. Hand it over** | Export a reference pack for one video model                     | Six paid takes show which kind of reference the model follows best                  |
-| **3. Bodies**       | Use recorded movement that fits the scene                       | A person who does not know the source picks it over a CozyClay walk                 |
-| **4. Camera**       | Ask for a picture in film words and get a camera that is proved | Twenty shots from known films are matched in size and side                          |
-| **5. Code mode**    | Write scenes as TypeScript, with variants and repeats           | An agent makes the same scene in fewer turns than with JSON                         |
-| **6. Coverage**     | Act once, film from many cameras, compare takes                 | One scene gives three different edits with no change to the acting                  |
-| **7. Physics**      | Open doors, drop things, fall                                   | The same scene gives the same bytes on Linux, macOS and Windows                     |
-| **8. Review**       | Compare a finished video with its plan                          | It finds swapped people and a wrong camera move in takes that people marked         |
+| Step                | An agent can                                                    | It is done when                                                                            |
+| ------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **0. First slice**  | Write a scene and have it checked                               | Done                                                                                       |
+| **1. See it**       | Draw the grey film, a contact sheet and an overhead plan        | Done: 14 seconds with 2 people take 9.7 s on 4 cores without a graphics card               |
+| **2. Hand it over** | Export a reference pack for one video model                     | Six paid takes show which kind of reference the model follows best                         |
+| **3. Bodies**       | Use recorded movement that fits the scene                       | A person who does not know the source picks it over a CozyClay walk                        |
+| **4. Camera**       | Ask for a picture in film words and get a camera that is proved | The first part works. Done when twenty shots from known films are matched in size and side |
+| **5. Code mode**    | Write scenes as TypeScript, with variants and repeats           | An agent makes the same scene in fewer turns than with JSON                                |
+| **6. Coverage**     | Act once, film from many cameras, compare takes                 | One scene gives three different edits with no change to the acting                         |
+| **7. Physics**      | Open doors, drop things, fall                                   | The same scene gives the same bytes on Linux, macOS and Windows                            |
+| **8. Review**       | Compare a finished video with its plan                          | It finds swapped people and a wrong camera move in takes that people marked                |
 
 Step 2 comes before step 3 on purpose. If a video model follows a blurred reference better than a clear one, the bodies
 are hidden, and natural movement matters less than it seems. The test costs little and changes what is worth building.

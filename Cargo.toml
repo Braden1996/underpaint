@@ -10,13 +10,23 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+underpaint_camera = { path = "packages/underpaint_camera" }
+underpaint_draw = { path = "packages/underpaint_draw" }
 underpaint_lint = { path = "packages/underpaint_lint" }
+underpaint_motion = { path = "packages/underpaint_motion" }
 underpaint_schema = { path = "packages/underpaint_schema" }
 
+fontdue = "0.9"
+# Without `std` every sine is computed by the same code on every system.
+glam = { version = "0.30", default-features = false, features = ["libm"] }
+libm = "0.2"
+png = "0.18"
+rayon = "1"
 rmp-serde = "1"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tiny-skia = "0.11"
 
 # Held to Sergeant's `strict` Rust preset, which `sgt doctor` checks.
 [workspace.lints.rust]
@@ -62,6 +72,8 @@ significant_drop_tightening = "allow"
 # Taking `&mut self` says a call changes what the value stands for, on disk if not in memory.
 needless_pass_by_ref_mut = "allow"
 useless_let_if_seq = "allow"
+# `mul_add` is a slow library call on a processor without the instruction, and it hides the formula.
+suboptimal_flops = "allow"
 # A lint is turned off with `#[expect]` and a reason, so the exception goes when its cause does.
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"

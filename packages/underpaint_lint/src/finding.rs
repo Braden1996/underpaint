@@ -14,6 +14,10 @@ pub enum Rule {
     WalkPace,
     /// A walk goes through a prop.
     WalkThrough,
+    /// The camera is inside a wall or a person, or too close to see past it.
+    CameraBlocked,
+    /// Something stands between the camera and the subject.
+    HiddenSubject,
     /// Two shots of one conversation film it from opposite sides, so people swap places.
     CrossesLine,
     /// Two shots in a row look almost the same, so the cut looks like a mistake.
@@ -30,6 +34,8 @@ impl Rule {
             Self::UnknownName => "unknown-name",
             Self::WalkPace => "walk-pace",
             Self::WalkThrough => "walk-through",
+            Self::CameraBlocked => "camera-blocked",
+            Self::HiddenSubject => "hidden-subject",
             Self::CrossesLine => "crosses-line",
             Self::JumpCut => "jump-cut",
             Self::TimeJump => "time-jump",

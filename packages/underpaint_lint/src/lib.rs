@@ -6,6 +6,7 @@
 mod cut;
 mod finding;
 mod names;
+mod sight;
 mod walk;
 
 pub use finding::{Finding, Rule, Severity};
@@ -16,6 +17,7 @@ use underpaint_schema::Scene;
 pub fn lint(scene: &Scene) -> Vec<Finding> {
     let mut found = names::check(scene);
     found.extend(walk::check(scene));
+    found.extend(sight::check(scene));
     found.extend(cut::check(scene));
     found
 }
@@ -40,11 +42,26 @@ mod tests {
     }
 
     #[test]
+    fn the_example_for_agents_is_quiet() {
+        let page = include_str!("../../../README.agents.md");
+        let example = page.split("```json\n").nth(1).and_then(|rest| rest.split("```").next()).unwrap();
+        assert_eq!(lint(&read(example.as_bytes())), []);
+    }
+
+    #[test]
     fn each_fault_is_found_once() {
         let found = lint(&read(include_bytes!("../../../examples/gate-broken.scene.json")));
         assert_eq!(
             rules(&found),
-            [Rule::UnknownName, Rule::WalkPace, Rule::WalkThrough, Rule::CrossesLine, Rule::TimeJump]
+            [
+                Rule::UnknownName,
+                Rule::WalkPace,
+                Rule::WalkThrough,
+                Rule::CameraBlocked,
+                Rule::HiddenSubject,
+                Rule::CrossesLine,
+                Rule::TimeJump
+            ]
         );
     }
 
