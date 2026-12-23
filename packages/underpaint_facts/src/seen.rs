@@ -127,18 +127,22 @@ impl Seen {
             _ => "at the right edge",
         };
         let far = metres(self.far);
-        let Some(turned) = self.turned.filter(|_| self.person) else {
+        let Some(way) = self.way() else {
             let head = if self.person { ", the head not in view" } else { "" };
             return format!("{place}, {far} from the camera{head}");
         };
-        let way = match turned.abs() {
+        format!("{place}, {far} from the camera, {way}")
+    }
+
+    /// From which side the camera sees a head that is in view.
+    pub fn way(&self) -> Option<&'static str> {
+        Some(match self.turned.filter(|_| self.person)?.abs() {
             turned if turned < 25.0 => "facing the camera",
             turned if turned < 70.0 => "seen half from the front",
             turned if turned < 110.0 => "seen from the side",
             turned if turned < 155.0 => "seen half from behind",
             _ => "seen from behind",
-        };
-        format!("{place}, {far} from the camera, {way}")
+        })
     }
 
     /// Whether a viewer would describe both in the same words.

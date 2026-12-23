@@ -59,7 +59,7 @@ mod tests {
 
     #[test]
     fn a_clay_frame_is_the_same_everywhere() {
-        let sum = sum(|stage, shot, time, camera| clay(&stage.filmed(shot, time), camera, 320, 160, Guide::Clear));
+        let sum = sum(|stage, shot, time, camera| clay(&stage.filmed(shot, time), camera, 320, 160, Guide::Jointed));
         assert_eq!(sum, 0x9b9a_1c5e_51d6_a85f, "{sum:#x}");
     }
 }

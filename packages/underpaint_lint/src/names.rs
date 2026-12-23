@@ -27,8 +27,12 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
     for person in &scene.cast {
         for action in &person.actions {
             match action {
-                Action::Walk { .. } | Action::Turn { .. } | Action::Say { .. } | Action::Pose { on: None, .. } => {}
-                Action::Look { at, start }
+                Action::Walk { .. }
+                | Action::Turn { .. }
+                | Action::Say { .. }
+                | Action::Act { .. }
+                | Action::Pose { on: None, .. } => {}
+                Action::Look { at, start, .. }
                 | Action::Reach { at, start, .. }
                 | Action::Strike { at, start, .. }
                 | Action::Hold { prop: at, start, .. }

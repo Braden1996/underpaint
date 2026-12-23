@@ -76,7 +76,7 @@ impl Mesh {
         for (index, person) in moment.people.iter().enumerate() {
             mesh.shape(index, person);
         }
-        mesh.things(moment);
+        mesh.unheld(moment);
         mesh
     }
 
@@ -97,8 +97,28 @@ impl Mesh {
         }
     }
 
+    /// The place, without people or what is in their hands.
+    pub(crate) fn empty(moment: &Moment) -> Self {
+        let mut mesh = Self::default();
+        mesh.unheld(moment);
+        mesh
+    }
+
+    /// Everything but the small things in a hand. Without the hand they would float, and a model films them so.
+    fn unheld(&mut self, moment: &Moment) {
+        let hands = moment.people.iter().flat_map(|person| &person.bones).filter(|bone| bone.part == Limb::Hand);
+        let hands: Vec<Vec3> = hands.map(|bone| bone.to).collect();
+        self.these(moment, |prop| {
+            prop.size.max_element() > 0.6 || hands.iter().all(|hand| hand.distance(prop.centre) > 0.3)
+        });
+    }
+
     fn things(&mut self, moment: &Moment) {
-        for (index, prop) in moment.props.iter().enumerate() {
+        self.these(moment, |_| true);
+    }
+
+    fn these(&mut self, moment: &Moment, keep: impl Fn(&Solid) -> bool) {
+        for (index, prop) in moment.props.iter().enumerate().filter(|(_, prop)| keep(prop)) {
             self.part(Owner::Prop(index), Skin::Thing);
             self.solid(prop);
             if let Some(part) = self.parts.last_mut() {

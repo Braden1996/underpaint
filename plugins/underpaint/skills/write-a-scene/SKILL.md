@@ -5,31 +5,67 @@ description: Turn a story moment into an Underpaint scene with a stage, people, 
 
 # Write a scene
 
-The result is one scene with no errors from `underpaint check`. If the command is missing, tell the person how to install it, and stop.
+The result is one TypeScript file with no errors from `underpaint check`, that a director could read aloud. If the command is missing, tell
+the person how to install it, and stop.
 
-1. **Name the change.** Write one sentence: what is different at the end of the scene? If nothing is, ask what the scene is
-   for.
-2. **Start.** `underpaint init <folder>`, then change `scene.ts`. Its types say what every field takes. Without Node or Bun, write
-   JSON.
-3. **Draw the plan.** Put the most important place at `[0, 0]`. Metres, `[east, north]`. Add only what a person touches, hides behind,
-   walks round, is lit by or is framed by. A fire needs its hearth, or the video model puts one where it likes. Use `room` and `wall` for buildings.
-4. **Place the people.** Real heights. Give each a `manner` that tells who they are, such as `heavy` or `hurried`. Two people who talk stand 1 to 1.5 m apart. A threat is closer, a stranger is farther. To touch,
-   strike or hand something over, 0.6 to 0.9 m.
-5. **Write each script in order.** Let people arrive before they speak. Use `.at(other.now)` so that one waits for the other. Nobody
-   stands still for longer than about four seconds: add a `look`. Leave a second for each start and stop, and 1.7 for turning round.
-6. **Say what must be true.** Write `expect` from the sentence of step 1, before you look at a picture: who holds the thing, whose face is seen on
-   which line, who stands on the left.
-7. **Light and dress it.** A `sky`, a `glow` for each lamp, a `material` for each surface, `wears` for each person. This is for the person
-   who judges the film. Write `look` for the scene and each person, because the video model reads it.
-8. **Check.** `underpaint check <file> --json`. Settle every error. Read every warning.
+A scene has two halves. The **stage** says where everybody is and when. The grey film shows it, so it has to be exact. The **acting** says
+how they play it. Only words carry it, so it has to be vivid. Never use one to do the work of the other.
 
-Run `underpaint schema` for the exact fields. Do not guess a field from another tool.
+## 1. Find the change
+
+Write three lines before any code, and put the first one at the top of the file as a comment.
+
+- **The change.** What is different at the end? "A man who said he was nobody's brother is found out, and lies." No change means no scene: ask
+  what it is for.
+- **What each person wants**, as a verb: to be left alone, to get rid of the letter. Two people who want the same thing have no scene.
+- **The moment.** The one second in which it turns. That second gets the closest shot and the most acting.
+
+## 2. Cut it down
+
+Video models make 4 to 15 seconds well, with two to four shots and one main action in each. If the moment needs more, write two scenes. A
+scene that is too full comes back with things left out, and you do not choose which.
+
+## 3. Build the stage
+
+`underpaint init <folder>` writes a finished example, `scene.ts`. Read it once, then replace it. Without Node or Bun, write JSON.
+
+- Keep each thing in a `const`, and pass the thing and not its name. A wrong name is then an error in the editor.
+- Say **relations and not numbers**: `beside(hearth, "front", 0.5)`, `walk(wren)`, `walk(table)`. They stop where a body would.
+- The most important place is `[0, 0]`. Metres, `[east, north]`.
+- Add only what somebody touches, hides behind, walks round, is lit by or is framed by. Five to ten things. Give each a `look`.
+- A fire needs its hearth and a door its wall, or the video model puts them where it likes.
+- Real heights. People talk 1 to 1.5 m apart. A threat is closer and a stranger is farther. To touch or hand over: 0.6 to 0.9 m.
+
+## 4. Write each script
+
+One chain for each person, in the order in which it happens. Use `direct-the-acting` for the words.
+
+- Somebody starts, and the others answer. `wren.at(osric)` waits for Osric. `together(osric, wren)` waits for the last one, and returns the second.
+- `.at(osric.now - 0.6)` overlaps. People do not take turns like chess players.
+- `meanwhile` is for what goes on during something else: the listener, too.
+- Arrive first, then speak. A line is said to somebody: `look` at them before it, or away, and mean it.
+
+## 5. Film it
+
+Use `direct-the-shots`. End each shot on a moment of the story, `until: taken`, and the last one on `whole(osric.now)`.
+
+## 6. Say what must be true
+
+Write `expect` from the change in step 1 and not from what the scene already does: who holds the thing before and after, whose face is seen on
+the line, who stands on the left. Three to six of them.
+
+## 7. Check, read, look
+
+1. `underpaint check scene.ts --json`. Settle every error, read every warning. `fix-findings` helps.
+2. `underpaint prompt scene.ts`. **Read it aloud as an actor who gets it cold.** Do you know what to do with your hands? If not, neither does the model.
+3. `underpaint sheet scene.ts sheet.png`, and open the picture.
 
 ## Good and bad
 
-- Bad: a walk to `[0, 12]` when the gate is at `[0, 12]`. Good: a walk to `[0, 11.5]`.
-- Bad: five people who all start at second 0. Good: one starts, and the others answer.
-- Bad: twenty props "for detail". The video model paints the detail. Underpaint holds the plan.
-- Bad: an expectation copied from what the scene already does. Good: one that would catch a broken story.
-
-Next, use `direct-the-shots`.
+| Bad                                                  | Good                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| `walk([0.1, 1.15])`, worked out by hand              | `walk(wren)`                                                            |
+| Five people who all start at second 0                | One starts, and the others answer                                       |
+| `story: "Osric is shocked by the letter"`            | `.act("turns the letter to the light and sees the seal, and the breath stops")` |
+| Twenty props "for detail"                            | Eight that matter. The model paints the detail                          |
+| An expectation copied from what the scene already does | One that would catch a broken story                                     |

@@ -225,7 +225,7 @@ impl<'a> Stage<'a> {
     fn seat(&self, index: usize, time: f32) -> Option<Vec3> {
         let person = &self.scene.cast[index];
         let (on, back) = person.actions.iter().find_map(|action| {
-            let Action::Pose { pose, on: Some(on), start, end } = action else { return None };
+            let Action::Pose { pose, on: Some(on), start, end, .. } = action else { return None };
             let back = if *pose == Pose::Lie { 0.47 } else { 0.25 };
             (*start..end + 1.0).contains(&time).then_some((on, back))
         })?;

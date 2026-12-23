@@ -7,8 +7,8 @@ description: Settle the errors and warnings that underpaint check reports, witho
 
 1. `underpaint check <file> --json`.
 2. Settle them in this order, because the first ones cause the later ones: `duplicate-name`, `unknown-name`,
-   `walk-through`, `walk-pace`, `forced-step`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `time-jump`, `camera-blocked`,
-   `hidden-subject`, `out-of-picture`, `unmet`, `crosses-line`, `jump-cut`.
+   `walk-through`, `walk-pace`, `forced-step`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `never-filmed`, `time-jump`, `camera-blocked`,
+   `hidden-subject`, `out-of-picture`, `unmet`, `crosses-line`, `jump-cut`, `no-acting`, `only-a-feeling`, `literal-word`, `crowded-shot`.
 3. After a changed walk, move the actions and shots that follow it by the same number of seconds. In TypeScript this happens by itself.
 4. Check again after each group. Stop when it is quiet, or when only faults that you allowed on purpose are left.
 
@@ -25,6 +25,12 @@ description: Settle the errors and warnings that underpaint check reports, witho
 | `out-of-picture` | If the camera must stay locked, cut the shot in two, one for each place                     |
 | `crosses-line`   | A front view of one person between the two shots lets the camera change sides               |
 | `jump-cut`       | Cut to what the person looks at                                                             |
+| `crosses-line`   | In TypeScript, write both shots with `between`. It cannot cross the line                    |
+| `no-acting`      | Use `direct-the-acting`. One true small thing is better than a filled-in sentence           |
+| `only-a-feeling` | Ask what somebody would see through a window. Write that                                    |
+| `literal-word`   | Rename the thing you want to see. Do not add "not" in front of the word                     |
+| `crowded-shot`   | Cut the thing that the story does not need. A longer shot is the second choice              |
+| `never-filmed`   | End the last shot with `whole(ada.now)`, so that it waits for the script                    |
 | `time-jump`      | If the jump is meant, allow it, and end the shot before it on something that comes to rest  |
 
 Never use `allow` only to make the report quiet. Write the reason that you would give the director. Tell the person which

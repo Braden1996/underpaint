@@ -3,6 +3,7 @@
 //! A finding is written for the agent that has to act on it. It says where and when, what was
 //! measured, what the limit is, and one change that would settle it.
 
+mod acting;
 mod clip;
 mod cut;
 mod expect;
@@ -27,6 +28,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(touch::check(&stage));
     found.extend(sight::check(&stage));
     found.extend(cut::check(scene));
+    found.extend(acting::check(scene));
     found.extend(expect::check(&stage));
     found
 }
@@ -144,7 +146,7 @@ mod tests {
         // Eight metres from standing to standing in 1.6 seconds.
         let forced = broken(|scene| {
             scene.cast[0].at = [-20.0, 9.0];
-            let walk = Action::Walk { to: [-12.0, 9.0], pace: Pace::Run, start: 1.0, end: 2.6 };
+            let walk = Action::Walk { to: [-12.0, 9.0], pace: Pace::Run, start: 1.0, end: 2.6, how: None };
             scene.cast[0].actions = vec![walk];
         });
         assert!(forced.contains(&Rule::ForcedStep), "{forced:?}");

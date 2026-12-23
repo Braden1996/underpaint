@@ -1,0 +1,281 @@
+//! The prompt. The guide film says where, when and from which side. The words say who these people
+//! are and how they act, because a model that reads measurements films measurements.
+
+use underpaint_draw::Guide;
+use underpaint_facts::{Seen, seen};
+use underpaint_motion::Stage;
+use underpaint_schema::{Angle, Manner, Move, Operator, Prop, Scene, Shot, Size};
+
+use crate::deeds::{Deed, deeds, stop};
+use crate::words::{capital, clock, colour, list, named, plain, sentence, visible};
+
+pub(crate) fn prompt(scene: &Scene, pictures: &[(Option<&str>, &str)], guide: Guide) -> String {
+    let stage = Stage::new(scene);
+    let picture = |who: Option<&str>| pictures.iter().position(|(owner, _)| *owner == who).map(|index| index + 1);
+    let mut parts = vec![role(&stage, guide), place(&stage, picture), cast(scene, picture)];
+    let mut start = 0.0;
+    for (index, shot) in scene.shots.iter().enumerate() {
+        if index > 0 {
+            parts.push("HARD CUT.".to_owned());
+        }
+        parts.push(describe(&stage, shot, index + 1, start));
+        start += shot.seconds;
+    }
+    let only = match scene.cast.len() {
+        0 => "Nobody is in the film.",
+        1 => "Only this one person.",
+        _ => "Only these people, with the same faces and clothes in every shot.",
+    };
+    parts.push(format!(
+        "Real time, no slow motion. Weight, breath and small unplanned movements the whole time; cloth and hands \
+         follow late. {only} The grey rehearsal never shows. No music, no subtitles, no black bars."
+    ));
+    parts.retain(|part| !part.is_empty());
+    parts.join("\n\n") + "\n"
+}
+
+/// What the model takes from the guide, and what it must not take.
+fn role(stage: &Stage<'_>, guide: Guide) -> String {
+    let scene = stage.scene();
+    let mut start = 0.0;
+    let mut cuts = Vec::new();
+    for shot in &scene.shots {
+        cuts.push(clock(start));
+        start += shot.seconds;
+    }
+    let cuts = match cuts.get(1..).unwrap_or(&[]) {
+        [] => String::new(),
+        [one] => format!(", the cut at {one} seconds"),
+        many => format!(", the cuts at {} seconds", list(many)),
+    };
+    if guide == Guide::Empty {
+        return format!(
+            "Video 1 is a rough grey rehearsal of an empty place. Take from it only the camera{cuts}, and the size of \
+             the place. Nobody is in it yet. The people, and everything they do, come from the words below."
+        );
+    }
+    let kind = if guide == Guide::Plain { "solid" } else { "figure" };
+    let who = scene.cast.iter().enumerate().map(|(index, person)| {
+        format!("the {} {kind} for {}", colour(index), named(&person.id))
+    });
+    let who = capital(&list(&who.collect::<Vec<_>>())).replacen(" for ", " stands in for ", 1);
+    let limbs = if guide == Guide::Plain { "without arms or legs, and never appear in the film" } else { "" };
+    let copy = if guide == Guide::Plain { "" } else { ": do not copy their poses, their gestures or the way they move" };
+    let stands = match scene.cast.len() {
+        0 => String::new(),
+        1 => format!(" {who}. It is a placeholder {limbs}{copy}.").replace("appear in", "appears in"),
+        _ => format!(" {who}. They are placeholders {limbs}{copy}."),
+    };
+    let stands = stands.replace(" .", ".").replace(" :", ":");
+    let real = if scene.cast.is_empty() {
+        ""
+    } else {
+        " How people move and act is all real, and comes from the words below."
+    };
+    format!(
+        "Video 1 is a rough grey rehearsal. Take from it only the camera{cuts}, and where people stand and walk.{stands}{real}"
+    )
+}
+
+fn place(stage: &Stage<'_>, picture: impl Fn(Option<&str>) -> Option<usize>) -> String {
+    let scene = stage.scene();
+    let mut lines: Vec<String> = scene.look.as_deref().map(sentence).into_iter().collect();
+    if let Some(number) = picture(None) {
+        lines.push(format!("Image {number} is the place, with its light."));
+    }
+    // What no shot shows is left out, because the model then puts it somewhere.
+    let shown = |prop: &&Prop| {
+        let times = scene.shots.iter().flat_map(|shot| [0.05, 0.5, 0.95].map(|share| (shot, share)));
+        times.into_iter().any(|(shot, share)| {
+            let all = seen(stage, shot, shot.seconds.mul_add(share, shot.from));
+            all.iter().any(|one| one.name == prop.id && one.shown > 0.2)
+        })
+    };
+    let things = scene.props.iter().filter(|prop| prop.look.is_some() || prop.image.is_some()).filter(shown);
+    let things: Vec<String> = things
+        .map(|prop| {
+            let look = prop.look.as_deref().map(|look| look.trim().trim_end_matches('.'));
+            let look = look.map_or_else(|| format!("the {}", plain(&prop.id)), article);
+            picture(Some(&prop.id)).map_or_else(|| look.clone(), |number| format!("{look} (image {number})"))
+        })
+        .collect();
+    if !things.is_empty() {
+        lines.push(format!("In it: {}.", things.join("; ")));
+    }
+    lines.join(" ")
+}
+
+/// "a tall clock", for the middle of a sentence. A name keeps its capital.
+fn article(look: &str) -> String {
+    let first = ["A ", "An ", "The ", "Two ", "Some "].into_iter().find(|word| look.starts_with(word));
+    first.map_or_else(|| look.to_owned(), |word| look.replacen(word, &word.to_lowercase(), 1))
+}
+
+fn cast(scene: &Scene, picture: impl Fn(Option<&str>) -> Option<usize>) -> String {
+    let one = scene.cast.iter().map(|person| {
+        let name = named(&person.id);
+        let mut line = picture(Some(&person.id)).map_or_else(|| name.clone(), |image| format!("{name} is in image {image}"));
+        if let Some(look) = &person.look {
+            line.extend([": ", &sentence(look)]);
+        } else {
+            line.push('.');
+        }
+        if let Some(way) = carries(person.manner) {
+            line.extend([" ", &name, " ", way, "."]);
+        }
+        line
+    });
+    one.collect::<Vec<_>>().join("\n")
+}
+
+fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32) -> String {
+    let scene = stage.scene();
+    let person = scene.cast.iter().any(|person| person.id == shot.of);
+    let of = if person { named(&shot.of) } else { format!("the {}", plain(&shot.of)) };
+    let (first, last) = (visible(stage, shot, 0.05), visible(stage, shot, 0.95));
+    let (size, holds) = framing(shot.size, person);
+    let mut lines = vec![format!(
+        "SHOT {number}, {} to {} seconds. {size} of {of}{}{holds}{}{}. {}",
+        clock(start),
+        clock(start + shot.seconds),
+        shot.over.as_ref().map_or_else(String::new, |name| format!(" over the shoulder of {}", named(name))),
+        turned(&shot.of, &first, &last),
+        height(shot.angle),
+        camera(shot),
+    )];
+    lines.extend(places(&first, &last));
+    lines.extend(faceless(scene, &first, &last));
+    lines.extend(told(&deeds(stage, shot)));
+    lines.extend(shot.story.as_deref().map(sentence));
+    lines.join(" ")
+}
+
+/// Who is on which side. A model that is not told swaps two people at a cut.
+fn places(first: &[Seen], last: &[Seen]) -> Option<String> {
+    let order = |all: &[Seen]| all.iter().map(|one| named(&one.name)).collect::<Vec<_>>();
+    let sides = |names: &[String]| match names {
+        [] | [_] => None,
+        [left, right] => Some(format!("{left} is on the left and {right} on the right")),
+        many => Some(format!("from left to right: {}", list(many))),
+    };
+    let (start, end) = (order(first), order(last));
+    match (sides(&start), sides(&end)) {
+        (Some(before), Some(after)) if start != end => {
+            Some(format!("{}. At the end, {after}.", capital(&before)))
+        }
+        (Some(before), _) => Some(capital(&format!("{before}."))),
+        (None, Some(after)) => Some(format!("At the end, {after}.")),
+        (None, None) => None,
+    }
+}
+
+/// The acting. Two things that one person does in a row make one sentence, so that they run into each other.
+fn told(deeds: &[Deed]) -> Vec<String> {
+    let mut lines: Vec<String> = Vec::new();
+    let mut open: Option<&str> = None;
+    for deed in deeds {
+        let spoken = deed.does.contains('"');
+        if let Some(last) = lines.last_mut().filter(|_| open == Some(&deed.who) && !spoken) {
+            last.pop();
+            last.extend([", then ", &deed.does, stop(&deed.does)]);
+            open = None;
+        } else {
+            lines.push(format!("{} {}{}", deed.who, deed.does, stop(&deed.does)));
+            open = (!spoken).then_some(&deed.who);
+        }
+    }
+    lines
+}
+
+/// Who wears what, for a shot in which somebody's head is never seen. A model has put the wrong
+/// clothes on both people of such a shot.
+fn faceless(scene: &Scene, first: &[Seen], last: &[Seen]) -> Option<String> {
+    let all: Vec<&Seen> = first.iter().chain(last).collect();
+    let shown = |name: &str| all.iter().any(|one| one.name == name);
+    let headless = |name: &str| all.iter().all(|one| one.name != name || one.turned.is_none());
+    let people: Vec<_> = scene.cast.iter().filter(|person| shown(&person.id)).collect();
+    if people.len() < 2 || !people.iter().any(|person| headless(&person.id)) {
+        return None;
+    }
+    let told = people.iter().filter_map(|person| {
+        let look = person.look.as_deref()?.trim().trim_end_matches('.');
+        Some(format!("The hands and sleeves of {} are those of: {look}.", named(&person.id)))
+    });
+    let told: Vec<String> = told.collect();
+    (!told.is_empty()).then(|| told.join(" "))
+}
+
+/// How somebody carries themselves, in words.
+const fn carries(manner: Manner) -> Option<&'static str> {
+    match manner {
+        Manner::Plain => None,
+        Manner::Heavy => Some("moves broadly and slowly, as a big body does"),
+        Manner::Hurried => Some("leans forward and takes quick steps"),
+        Manner::Old => Some("is bent and takes short, careful steps"),
+        Manner::Proud => Some("walks with the chest out and the head high"),
+        Manner::Sad => Some("walks with the head down and the arms loose"),
+        Manner::Angry => Some("moves hard and tense, in anger"),
+        Manner::Drunk => Some("is drunk and unsteady, also when standing"),
+        Manner::Limping => Some("limps and spares the left leg"),
+    }
+}
+
+/// The size, and what of a person it holds. "From the chest up" means nothing for a letter.
+const fn framing(size: Size, person: bool) -> (&'static str, &'static str) {
+    match (size, person) {
+        (Size::Establishing, _) => ("Establishing shot", ", small in a large place"),
+        (Size::Wide, _) => ("Wide shot", ""),
+        (Size::Full, true) => ("Full shot", ", head to feet"),
+        (Size::MediumFull, true) => ("Medium full shot", ", from the thighs up"),
+        (Size::Medium, true) => ("Medium shot", ", from the waist up"),
+        (Size::MediumClose, true) => ("Medium close-up", ", from the chest up"),
+        (Size::Full | Size::MediumFull | Size::Medium, false) => ("Medium shot", ""),
+        (Size::MediumClose, false) | (Size::Close, _) => ("Close-up", ""),
+        (Size::ExtremeClose, _) => ("Extreme close-up", ""),
+    }
+}
+
+/// From which side the subject is seen. This is measured, because somebody who turns is seen from two sides.
+fn turned(of: &str, first: &[Seen], last: &[Seen]) -> String {
+    let way = |all: &[Seen]| all.iter().find(|one| one.name == of).and_then(Seen::way);
+    match (way(first), way(last)) {
+        (Some(start), Some(end)) if start != end => format!(", first {start}, at the end {end}"),
+        (Some(way), _) | (None, Some(way)) => format!(", {way}"),
+        (None, None) => String::new(),
+    }
+}
+
+const fn height(angle: Angle) -> &'static str {
+    match angle {
+        Angle::GroundLevel => ", camera at ground level",
+        Angle::LowAngle => ", low angle, looking up",
+        Angle::EyeLevel => "",
+        Angle::HighAngle => ", high angle, looking down",
+        Angle::Overhead => ", straight down from overhead",
+        Angle::Dutch => ", dutch angle, the horizon tilted",
+    }
+}
+
+fn camera(shot: &Shot) -> String {
+    let still = shot.moves.is_empty();
+    let holds = match shot.operator {
+        // One model starts a held shot on the hands and tilts up to the face when nobody forbids it.
+        Operator::Locked | Operator::Tripod if still => "The camera stays where it is, without a tilt or a pan.",
+        Operator::Locked | Operator::Tripod => "The camera moves on its own, smoothly.",
+        Operator::Dolly => "The camera rolls smoothly along.",
+        Operator::Steadicam => "The camera drifts along.",
+        Operator::Handheld => "The camera is handheld, with small natural shakes.",
+    };
+    let moves = shot.moves.iter().map(|one| match one {
+        Move::PushIn => " It pushes in slowly.",
+        Move::PullOut => " It pulls out slowly.",
+        Move::OrbitLeft => " It orbits to the left.",
+        Move::OrbitRight => " It orbits to the right.",
+        Move::CraneUp => " It cranes up.",
+        Move::CraneDown => " It cranes down.",
+        Move::ZoomIn => " It zooms in.",
+        Move::ZoomOut => " It zooms out.",
+        Move::DollyZoom => " It makes a dolly zoom: the subject keeps its size while the background stretches.",
+    });
+    std::iter::once(holds).chain(moves).collect()
+}

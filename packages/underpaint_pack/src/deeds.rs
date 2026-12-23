@@ -1,131 +1,157 @@
-//! What people do during a shot, second by second.
+//! What people do during a shot, in the order in which it happens.
 
 use std::collections::BTreeSet;
 
 use glam::Vec2;
-use underpaint_facts::metres;
 use underpaint_motion::Stage;
-use underpaint_schema::{Action, Ground, Hand, Pace, Performer, Pose, Scene, Shot, Spot};
+use underpaint_schema::{Action, Hand, Pace, Performer, Pose, Scene, Shot, Spot};
 
 use crate::words::{clock, named, plain, subject, visible};
 
-/// One shot on the clock of the finished film.
-struct Slate<'a> {
-    stage: &'a Stage<'a>,
-    shot: &'a Shot,
-    /// The second of the film at which the shot starts.
+/// Metres from the end of a walk to what somebody walked to.
+const NEAR: f32 = 1.3;
+
+/// One thing that somebody does in the picture.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Deed {
+    pub(crate) who: String,
+    /// "walks up to Wren, slowly": what they do, and then how.
+    pub(crate) does: String,
+    /// The scene's clock. A thing that is done at once has no end.
     start: f32,
+    end: Option<f32>,
 }
 
-/// A sentence for everything that is done in the picture, in the order in which it happens.
-pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot, start: f32) -> Vec<String> {
-    let slate = Slate { stage, shot, start };
+impl Deed {
+    /// With the seconds of the finished film, for somebody who looks at a take.
+    pub(crate) fn timed(&self, shot: &Shot, film: f32) -> String {
+        // No earlier and no later than the shot.
+        let at = |time: f32| clock(time.clamp(shot.from, shot.from + shot.seconds) - shot.from + film);
+        let when = self.end.map_or_else(
+            || format!("At {} seconds", at(self.start)),
+            |end| format!("From {} to {} seconds", at(self.start), at(end)),
+        );
+        format!("{when} {} {}{}", self.who, self.does, stop(&self.does))
+    }
+}
+
+/// Nothing after a spoken line, which has a full stop of its own.
+pub(crate) fn stop(words: &str) -> &'static str {
+    if words.ends_with(['"', '.', '!', '?']) { "" } else { "." }
+}
+
+/// Everything that is done in the picture.
+pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
+    let scene = stage.scene();
     // A model that reads about somebody outside the picture puts them in it.
     let shown: BTreeSet<String> = [0.02, 0.25, 0.5, 0.75, 0.98]
         .iter()
         .flat_map(|share| visible(stage, shot, *share))
         .map(|one| one.name)
         .collect();
-    let mut deeds: Vec<(f32, String)> = Vec::new();
-    for held in stage.held().filter(|held| shown.contains(held.who) && slate.runs(held.start, held.end - 0.05)) {
-        let since = held.start.max(shot.from);
-        let when =
-            if held.start > shot.from { format!("After {} seconds ", slate.clock(since)) } else { String::new() };
-        let (who, what) = (named(held.who), plain(held.prop));
-        deeds.push((since, format!("{when}{who} holds the {what} in the {} hand.", side(held.hand))));
-    }
-    for person in &stage.scene().cast {
-        let seen = shown.contains(&person.id);
-        let mut from = person.at;
-        for action in &person.actions {
-            let deed = if seen { slate.deed(person, action, from) } else { slate.voice(person, action) };
-            deeds.extend(deed);
-            if let Action::Walk { to, .. } = action {
-                from = *to;
-            }
+    let last = shot.from + shot.seconds;
+    let runs = |start: f32, end: f32| start < last && end > shot.from;
+    let mut deeds = Vec::new();
+    // A thing that was handed over is in the sentence about the hands.
+    let given = |prop: &str, time: f32| {
+        let all = scene.cast.iter().flat_map(|person| &person.actions);
+        all.into_iter().any(|action| {
+            matches!(action, Action::Give { prop: name, start, .. } if name == prop && (start - time).abs() < 0.05)
+        })
+    };
+    for held in stage.held().filter(|held| shown.contains(held.who) && runs(held.start, held.end - 0.05)) {
+        if held.start <= shot.from || !given(held.prop, held.start) {
+            let does = format!("holds the {} in the {} hand", plain(held.prop), side(held.hand));
+            deeds.push(Deed { who: named(held.who), does, start: held.start.max(shot.from), end: None });
         }
     }
-    deeds.sort_by(|a, b| a.0.total_cmp(&b.0));
-    deeds.into_iter().map(|(_, words)| words).collect()
+    for person in &scene.cast {
+        for action in &person.actions {
+            let (start, end) = action.time();
+            let now = if end > start { runs(start, end) } else { (shot.from..last).contains(&start) };
+            if !now {
+                continue;
+            }
+            let does = match action {
+                Action::Say { line, .. } if !shown.contains(&person.id) => {
+                    Some(format!("says, outside the picture: \"{line}\""))
+                }
+                _ if !shown.contains(&person.id) => None,
+                Action::Look { at, how, .. } if scene.cast.iter().any(|one| one.id == *at) && !shown.contains(at) => {
+                    let how = how.as_ref().map_or_else(String::new, |how| format!(", {how}"));
+                    Some(format!("looks at somebody outside the picture{how}"))
+                }
+                _ => done(stage, person, action),
+            };
+            let end = (end > start).then_some(end);
+            deeds.extend(does.map(|does| Deed { who: named(&person.id), does, start, end }));
+        }
+    }
+    // "holds the letter" says nothing new beside "turns the letter to the light".
+    let hands = stage.held().map(|held| (named(held.who), plain(held.prop)));
+    for (who, prop) in hands.collect::<BTreeSet<_>>() {
+        let does = format!("holds the {prop} in the ");
+        let told = |deed: &Deed| deed.who == who && !deed.does.starts_with(&does) && deed.does.contains(&prop);
+        if deeds.iter().any(told) {
+            deeds.retain(|deed| deed.who != who || !deed.does.starts_with(&does));
+        }
+    }
+    // Nor does "looks at the letter".
+    let told: Vec<(String, String)> = deeds.iter().map(|deed| (deed.who.clone(), deed.does.clone())).collect();
+    deeds.retain(|deed| {
+        let Some(at) = deed.does.strip_prefix("looks at ").filter(|_| deed.end.is_none()) else { return true };
+        !told.iter().any(|(who, does)| *who == deed.who && *does != deed.does && does.contains(at))
+    });
+    deeds.sort_by(|a, b| a.start.max(shot.from).total_cmp(&b.start.max(shot.from)));
+    deeds
 }
 
-impl Slate<'_> {
-    fn end(&self) -> f32 {
-        self.shot.from + self.shot.seconds
-    }
-
-    /// A second of the scene as a second of the film, no earlier and no later than the shot.
-    fn clock(&self, time: f32) -> String {
-        clock(time.clamp(self.shot.from, self.end()) - self.shot.from + self.start)
-    }
-
-    fn within(&self, time: f32) -> bool {
-        (self.shot.from..self.end()).contains(&time)
-    }
-
-    fn runs(&self, start: f32, end: f32) -> bool {
-        start < self.end() && end > self.shot.from
-    }
-
-    /// Somebody who is heard and not seen.
-    fn voice(&self, person: &Performer, action: &Action) -> Option<(f32, String)> {
-        let Action::Say { line, start, end } = action else { return None };
-        let (name, first, last) = (named(&person.id), self.clock(*start), self.clock(*end));
-        let words = format!("From {first} to {last} seconds {name}, outside the picture, says: \"{line}\"");
-        self.runs(*start, *end).then_some((*start, words))
-    }
-
-    fn deed(&self, person: &Performer, action: &Action, from: Ground) -> Option<(f32, String)> {
-        let scene = self.stage.scene();
-        let name = named(&person.id);
-        let (start, end, words) = match action {
-            Action::Walk { to, pace, start, end } => {
-                let far = Vec2::from(*to).distance(Vec2::from(from));
-                let share = (end.min(self.end()) - start.max(self.shot.from)) / (end - start).max(1e-3);
-                (start, Some(end), format!("{name} {} {}", goes(*pace), metres(far * share)))
-            }
-            Action::Reach { at, spot, hand, start, end } => {
-                let on = spot_of(scene, at, *spot);
-                (start, Some(end), format!("{name}'s {} hand rests on {on}", side(*hand)))
-            }
-            Action::Open { prop, start, end, .. } => {
-                (start, Some(end), format!("{name} swings the {} open by hand", plain(prop)))
-            }
-            Action::Say { line, start, end } => (start, Some(end), format!("{name} says: \"{line}\"")),
-            Action::Look { at, start } => (start, None, format!("{name} turns to look at {}", subject(scene, at))),
-            Action::Turn { start, .. } => (start, None, format!("{name} turns round")),
-            Action::Give { prop, to, start, .. } => {
-                (start, None, format!("{name} puts the {} into the hand of {}, and lets go", plain(prop), named(to)))
-            }
-            Action::Strike { at, spot, hand, start } => {
-                let with = self.weapon(person, *hand, *start);
-                (start, None, format!("{name} hits {} with {with}, and the blow lands", spot_of(scene, at, *spot)))
-            }
-            Action::Pose { pose, on, start, .. } => {
-                let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", plain(prop)));
-                (start, None, format!("{name} {}{on}", poses(*pose)))
-            }
-            Action::Hold { .. } => return None,
-        };
-        let stop = if words.ends_with('"') { "" } else { "." };
-        match end {
-            Some(end) if self.runs(*start, *end) => {
-                let (first, last) = (self.clock(*start), self.clock(*end));
-                Some((*start, format!("From {first} to {last} seconds {words}{stop}")))
-            }
-            None if self.within(*start) => Some((*start, format!("At {} seconds {words}{stop}", self.clock(*start)))),
-            Some(_) | None => None,
+fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String> {
+    let scene = stage.scene();
+    let how = action.told().map(|how| how.trim().trim_end_matches('.'));
+    let does = match action {
+        Action::Act { .. } => return how.map(str::to_owned),
+        Action::Say { line, .. } => {
+            let how = how.map_or_else(String::new, |how| format!(", {how}"));
+            return Some(format!("says{how}: \"{line}\""));
         }
-    }
+        Action::Walk { to, pace, end, .. } => format!("{}{}", goes(*pace), goal(stage, person, Vec2::from(*to), *end)),
+        Action::Reach { at, spot, hand, .. } => format!("puts the {} hand on {}", side(*hand), spot_of(scene, at, *spot)),
+        Action::Open { prop, .. } => format!("swings the {} open by hand", plain(prop)),
+        Action::Look { at, .. } => format!("looks at {}", subject(scene, at)),
+        Action::Turn { .. } => "turns round".to_owned(),
+        Action::Give { prop, to, .. } => format!("hands the {} to {}", plain(prop), named(to)),
+        Action::Strike { at, spot, hand, start, .. } => {
+            let with = weapon(stage, person, *hand, *start);
+            format!("hits {} with {with}, and the blow lands", spot_of(scene, at, *spot))
+        }
+        Action::Pose { pose, on, .. } => {
+            let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", plain(prop)));
+            format!("{}{on}", poses(*pose))
+        }
+        // `Stage::held` knows who has a thing at any second.
+        Action::Hold { .. } => return None,
+    };
+    Some(how.map_or_else(|| does.clone(), |how| format!("{does}, {how}")))
+}
 
-    /// What a blow is struck with.
-    fn weapon(&self, person: &Performer, with: Hand, time: f32) -> String {
-        let held = self
-            .stage
-            .held()
-            .find(|held| held.who == person.id && held.hand == with && (held.start..held.end).contains(&time));
-        held.map_or_else(|| format!("the {} hand", side(with)), |held| format!("the {}", plain(held.prop)))
-    }
+/// What a walk ends at: the nearest person, or the nearest thing that has a look of its own.
+fn goal(stage: &Stage<'_>, walker: &Performer, to: Vec2, end: f32) -> String {
+    let scene = stage.scene();
+    let people = scene.cast.iter().filter(|person| person.id != walker.id);
+    let people = people.filter_map(|person| Some((person.id.as_str(), stage.place(&person.id, end)?.distance(to))));
+    let props = scene.props.iter().filter(|prop| prop.look.is_some() && prop.size[2] > 0.3 && prop.size[0] < 2.5);
+    let props = props.map(|prop| (prop.id.as_str(), Vec2::from(prop.at).distance(to) - prop.size[0].min(prop.size[1]) / 2.0));
+    let near = people.chain(props).filter(|(_, far)| *far < NEAR).min_by(|a, b| a.1.total_cmp(&b.1));
+    near.map_or_else(String::new, |(name, _)| format!(" up to {}", subject(scene, name)))
+}
+
+/// What a blow is struck with.
+fn weapon(stage: &Stage<'_>, person: &Performer, with: Hand, time: f32) -> String {
+    let held = stage
+        .held()
+        .find(|held| held.who == person.id && held.hand == with && (held.start..held.end).contains(&time));
+    held.map_or_else(|| format!("the {} hand", side(with)), |held| format!("the {}", plain(held.prop)))
 }
 
 const fn side(hand: Hand) -> &'static str {
@@ -170,7 +196,7 @@ const fn goes(pace: Pace) -> &'static str {
 #[cfg(test)]
 mod tests {
     use underpaint_motion::Stage;
-    use underpaint_schema::from_json;
+    use underpaint_schema::{Action, from_json};
 
     use super::deeds;
 
@@ -180,13 +206,30 @@ mod tests {
         let stage = Stage::new(&scene);
         let told = |id: &str| {
             let shot = scene.shots.iter().find(|shot| shot.id == id).unwrap();
-            deeds(&stage, shot, shot.from).join(" ")
+            deeds(&stage, shot).iter().map(|deed| deed.timed(shot, 0.0)).collect::<Vec<_>>().join(" ")
         };
         assert!(told("brother").contains("Wren holds the letter"), "{}", told("brother"));
         assert!(told("denies").contains("Osric holds the letter"), "{}", told("denies"));
         assert!(!told("denies").contains("Wren holds"), "{}", told("denies"));
         // Osric is not in the first picture, so nothing is said about him.
-        assert!(!told("enters").contains("Osric turns"), "{}", told("enters"));
+        assert!(!told("enters").contains("Osric"), "{}", told("enters"));
         assert!(told("blow").contains("hits the head of Osric with the right hand"), "{}", told("blow"));
+    }
+
+    #[test]
+    fn acting_stands_where_it_happens_and_says_how() {
+        let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let shot = scene.shots.iter().find(|shot| shot.id == "denies").unwrap().clone();
+        let osric = &mut scene.cast[1].actions;
+        osric.push(Action::Act { does: "swallows".to_owned(), start: shot.from + 0.1, end: shot.from + 0.4 });
+        for action in osric.iter_mut() {
+            if let Action::Say { how, .. } = action {
+                *how = Some("too calm".to_owned());
+            }
+        }
+        let told: Vec<String> = deeds(&Stage::new(&scene), &shot).into_iter().map(|deed| deed.does).collect();
+        let swallow = told.iter().position(|does| does == "swallows").unwrap();
+        let line = told.iter().position(|does| does.starts_with("says, too calm: \"")).unwrap();
+        assert!(swallow < line, "{told:?}");
     }
 }

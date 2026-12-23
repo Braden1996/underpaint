@@ -43,15 +43,16 @@ const FURNITURE: f32 = 0.62;
 const SMALL: f32 = 1.05;
 
 /// How much of the bodies a video model gets to see.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Guide {
-    /// Jointed bodies.
-    Clear,
-    /// Jointed bodies, out of focus.
-    Blurred,
     /// One simple solid for each person, without arms or legs. A model copies how a body moves, and
-    /// a real actor moves better.
-    Shapes,
+    /// acts better when there is nothing to copy.
+    #[default]
+    Plain,
+    /// Bodies with joints, for the rare gesture that has to be exact.
+    Jointed,
+    /// The place and the camera, without people or what is in their hands.
+    Empty,
 }
 
 /// Draws what this camera sees, one sample for each pixel.
@@ -61,7 +62,11 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
         let head = person.marks.crown.distance(person.marks.chin) * view.lens * view.aspect / 36.0;
         far > 0.0 && head / far > FACE
     };
-    let mesh = if guide == Guide::Shapes { Mesh::shapes(moment) } else { Mesh::clay(moment, near) };
+    let mesh = match guide {
+        Guide::Jointed => Mesh::clay(moment, near),
+        Guide::Plain => Mesh::shapes(moment),
+        Guide::Empty => Mesh::empty(moment),
+    };
     let shadow = Shadow::new(&mesh, focus(view), SUN);
     let tones: Vec<f32> = moment.props.iter().map(|prop| tone(prop.size)).collect();
     let covers = surfaces(&mesh, view, width, height);
@@ -91,8 +96,7 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
     let rgb = pixels.flat_map(|(light, person)| {
         person.map_or([1.0; 3], |(_, colour)| *colour).map(|share| byte((light * share).clamp(0.0, 1.0)))
     });
-    let picture = Picture { width, height, rgb: rgb.collect() };
-    if guide == Guide::Blurred { picture.blurred() } else { picture }
+    Picture { width, height, rgb: rgb.collect() }
 }
 
 fn tone(size: Vec3) -> f32 {

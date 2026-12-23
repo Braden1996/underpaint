@@ -23,7 +23,7 @@ pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
                     found.extend(beside(stage, person, on, *start));
                 }
                 Action::Open { prop, start, end, .. } => found.extend(swept(stage, person, prop, (*start, *end))),
-                Action::Say { line, start, end } => found.extend(rushed(person, line, (*start, *end))),
+                Action::Say { line, start, end, .. } => found.extend(rushed(person, line, (*start, *end))),
                 Action::Give { prop, start, .. } if !holds(person, prop, *start) => found.push(Finding {
                     rule: Rule::NotHeld,
                     severity: Severity::Error,
@@ -41,7 +41,8 @@ pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
                 | Action::Reach { .. }
                 | Action::Give { .. }
                 | Action::Strike { .. }
-                | Action::Pose { .. } => {}
+                | Action::Pose { .. }
+                | Action::Act { .. } => {}
             }
         }
     }

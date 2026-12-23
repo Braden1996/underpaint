@@ -94,7 +94,7 @@ to, so `bob.at(ada.now)` waits for her.
       "height": 1.68,
       "at": [0, 0],
       "facing": 0,
-      "actions": [{ "kind": "walk", "to": [0, 9.5], "pace": "walk", "start": 0.5, "end": 7.5 }]
+      "actions": [{ "kind": "walk", "to": [0, 9.5], "pace": "walk", "start": 0.5, "end": 7.5, "how": "tired, one hand on the strap of the bag" }]
     }
   ],
   "shots": [{ "id": "arrival", "from": 0, "seconds": 8, "of": "mara", "size": "wide", "side": "back left", "lens": 28, "operator": "dolly" }]

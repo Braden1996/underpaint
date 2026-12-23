@@ -108,7 +108,7 @@ fn lines(stage: &Stage<'_>, shot: &Shot, start: f32) -> Vec<String> {
     if first.len() != last.len() || !first.iter().zip(&last).all(|(a, b)| a.like(b)) {
         lines.push(format!("At the end: {}.", people(stage.scene(), &last)));
     }
-    lines.extend(deeds(stage, shot, start));
+    lines.extend(deeds(stage, shot).iter().map(|deed| deed.timed(shot, start)));
     lines.push("Nobody else is there, and everybody has the same face and clothes as in the other shots.".to_owned());
     lines
 }

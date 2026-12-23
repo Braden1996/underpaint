@@ -1,10 +1,11 @@
-//! What a video model needs to film a scene: the request, and the words that go with the film.
+//! What a video model needs to film a scene: the request, and the words that go with the guide film.
 //!
-//! The clay film says where everybody is and what the camera does. It cannot say who the red
-//! figure is, so the words do. Both come from the same scene and cannot disagree.
+//! The guide says where everybody is and what the camera does. The words say who they are and how
+//! they act. Both come from the same scene and cannot disagree.
 
 mod deeds;
 mod limits;
+mod prompt;
 mod review;
 mod words;
 
@@ -22,6 +23,9 @@ pub struct Pack {
     /// What the scene does not say, so that the model will make it up.
     pub unsaid: Vec<String>,
 }
+
+/// The most words for one clip. Published guides name 170 to 340 for several shots, and 320 worked in our own takes.
+pub const WORDS: usize = 400;
 
 /// The settings of one generation. A path stands where the service wants an uploaded file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -46,6 +50,11 @@ pub struct Media {
 /// The name of the clay film in a pack.
 pub const FILM: &str = "clay.mp4";
 
+/// The words that go with the guide.
+pub fn prompt(scene: &Scene, guide: Guide) -> String {
+    prompt::prompt(scene, &pictures(scene), guide)
+}
+
 /// Makes the request, or says everything that the model would refuse.
 pub fn pack(scene: &Scene, guide: Guide) -> Result<Pack, Vec<String>> {
     let limits = &SEEDANCE_2_5;
@@ -60,7 +69,7 @@ pub fn pack(scene: &Scene, guide: Guide) -> Result<Pack, Vec<String>> {
         aspect_ratio,
         // The cheap draft comes first. A finished draft can be made again at full size.
         resolution: "480p",
-        prompt: words::prompt(scene, &pictures, guide),
+        prompt: prompt(scene, guide),
         medias: std::iter::once(film).chain(images).collect(),
     };
     Ok(Pack { request, unsaid: unsaid(scene) })
@@ -82,9 +91,6 @@ fn unsaid(scene: &Scene) -> Vec<String> {
     for person in scene.cast.iter().filter(|person| person.look.is_none() && person.image.is_none()) {
         unsaid.push(format!("{} has no \"look\" and no \"image\": face and clothes", person.id));
     }
-    for shot in scene.shots.iter().filter(|shot| shot.story.is_none()) {
-        unsaid.push(format!("{} has no \"story\": feelings, and what the hands do", shot.id));
-    }
     unsaid
 }
 
@@ -102,11 +108,11 @@ mod tests {
 
     #[test]
     fn the_example_fits_the_model() {
-        let pack = pack(&gate(), Guide::Clear).unwrap();
+        let pack = pack(&gate(), Guide::Plain).unwrap();
         assert_eq!((pack.request.duration, pack.request.aspect_ratio), (14, "21:9"));
         assert_eq!(pack.unsaid, Vec::<String>::new());
-        assert!(pack.request.prompt.contains("The red figure in video 1 is Mara"), "{}", pack.request.prompt);
-        assert!(pack.request.prompt.contains("SHOT 2, 7.5 to 10 seconds"), "{}", pack.request.prompt);
+        assert!(pack.request.prompt.contains("The red solid stands in for Mara"), "{}", pack.request.prompt);
+        assert!(pack.request.prompt.contains("SHOT 2, 7.5 to 10 seconds. "), "{}", pack.request.prompt);
     }
 
     #[test]
@@ -115,11 +121,10 @@ mod tests {
         scene.shots.retain(|shot| ["hand-over", "denies", "blow"].contains(&shot.id.as_str()));
         scene.shots[1].seconds = 2.6;
         scene.expect.clear();
-        let prompt = pack(&scene, Guide::Blurred).unwrap().request.prompt;
-        assert!(prompt.contains("Wren, the red figure, at the left edge"), "{prompt}");
-        let clothes = "The arms, hands and clothes of the red figure are those of Wren: A messenger";
+        let prompt = pack(&scene, Guide::Jointed).unwrap().request.prompt;
+        assert!(prompt.contains("Wren is on the left and Osric on the right."), "{prompt}");
+        let clothes = "The hands and sleeves of Wren are those of: A messenger";
         assert_eq!(prompt.matches(clothes).count(), 1, "{prompt}");
-        assert!(prompt.contains("The grey cylinder that stands for \"candle\""), "{prompt}");
         assert!(!prompt.contains("oak door"), "{prompt}");
     }
 
@@ -130,7 +135,7 @@ mod tests {
         scene.picture = [500, 700];
         scene.shots.truncate(1);
         scene.shots[0].seconds = 3.4;
-        let refused = pack(&scene, Guide::Clear).unwrap_err();
+        let refused = pack(&scene, Guide::Plain).unwrap_err();
         assert_eq!(refused.len(), 4, "{refused:?}");
     }
 }

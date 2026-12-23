@@ -7,11 +7,21 @@ use std::path::Path;
 
 use underpaint_draw::Guide;
 use underpaint_lint::{Severity, lint};
-use underpaint_pack::FILM;
+use underpaint_pack::{FILM, WORDS};
 use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::film::{For, film};
+
+/// How long the prompt is, and whether that is too long.
+pub(crate) fn count(prompt: &str) -> String {
+    let words = prompt.split_whitespace().count();
+    if words > WORDS {
+        format!("{words} words, more than {WORDS}: keep the acting that matters, or film fewer shots at once")
+    } else {
+        format!("{words} words")
+    }
+}
 
 /// Writes the pack of the scene at `path` to the folder `to`.
 pub(crate) fn pack(scene: &Scene, path: &str, to: &str, guide: Guide, out: &mut impl io::Write) -> Result<(), Fault> {
@@ -37,6 +47,7 @@ pub(crate) fn pack(scene: &Scene, path: &str, to: &str, guide: Guide, out: &mut 
     fs::write(to.join("request.json"), serde_json::to_string_pretty(&pack.request)? + "\n")?;
     let request = &pack.request;
     writeln!(out, "{} for {}: {} s, {frames} frames", to.display(), request.model, request.duration)?;
+    writeln!(out, "{}", count(&request.prompt))?;
     for line in &pack.unsaid {
         writeln!(out, "the model will make up: {line}")?;
     }
