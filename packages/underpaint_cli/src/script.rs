@@ -33,7 +33,8 @@ pub(crate) fn is_script(path: &str) -> bool {
 
 /// Runs the script and returns the scene as JSON.
 pub(crate) fn run(path: &str) -> Result<Vec<u8>, Fault> {
-    let full = fs::canonicalize(path).map_err(|error| format!("{path}: {error}"))?;
+    fs::metadata(path).map_err(|error| format!("{path}: {error}"))?;
+    let full = std::path::absolute(path)?;
     let node = Command::new("node").args(["--no-warnings", "--input-type=module", "-e", RUN, "--"]).arg(&full).output();
     let done = node.or_else(|_| Command::new("bun").args(["-e", RUN, "--"]).arg(&full).output());
     let done = done.map_err(|error| format!("{path}: a script needs Node 22.18 or later, or Bun: {error}"))?;

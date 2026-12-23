@@ -17,11 +17,16 @@ Give every shot a job before you give it a camera.
    With no reason, leave `move` empty.
 6. **Time it.** Start each shot at the last one's `from` + `seconds`. A face needs 2 seconds to be read, a wide shot 3 to 5.
    Most video models make 5 to 15 seconds in one go, so keep shots inside that.
-7. **Check.** `underpaint check <file> --json`. When a finding names a side, that side was tried and is clear.
-8. **Look.** `underpaint sheet <file> sheet.png`, then open the picture. Read it from top to bottom as if you had never seen
+7. **Say what each shot must show.** Add one or two expectations for each: `showsFace`, `sees`, `leftOf`, `cameraHeight`, `goes`. Then write
+   `story`: what happens and what is felt, for the video model.
+8. **Check.** `underpaint check <file> --json`. When a finding names a camera, that camera was tried and works. Then
+   `underpaint facts <file>`: is the camera as high as you meant, and is everybody where you think?
+9. **Look.** `underpaint sheet <file> sheet.png`, then open the picture. Read it from top to bottom as if you had never seen
    the script. If two rows in a row teach the same thing, remove one. If you cannot tell what a frame is about, change its
    size before anything else.
-9. **Show.** `underpaint film <file> film.mp4`. Give the person the film and the sheet, and say which shot you trust least.
+10. **Show.** `underpaint film <file> film.mp4`. Give the person the film and the sheet, and say which shot you trust least.
 
 A camera on a `tripod` does not walk with a person. Use `dolly` or `steadicam` for that, and `underpaint plan` to see where
-the cameras stand.
+the cameras stand. In a room, take the wall behind the camera away with `without`.
+
+When the person agrees with the film, use `pack-and-review`.
