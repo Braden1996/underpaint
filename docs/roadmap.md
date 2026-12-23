@@ -52,7 +52,17 @@ was impressed. That person then found what our review had missed:
 - **He denied a letter that he had not opened.** `change` opens it, and `changes-unseen` finds a change that no shot shows. That a line needs a cause is in the skill: no rule can know it.
 - **He warmed his hands far from a fire at his knees.** The room of the picture and the room of the plan were not the same.
 
-None of the four repairs has been tried on a paid take yet.
+Two more takes on Muse Video 2, 13 seconds for 13 credits each, tried all four repairs, with a painted picture of the room from each camera (2 credits each):
+
+| What went wrong before      | Take 1                                                        | Take 2                                                            |
+| --------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| The room changes at the cut | Held. The camera came too close, so the fire left shot 1      | Held: the same corner, fire, beam, table and candle on both sides |
+| The seal changes sides      | Held: it is in sight as the letter is given, then he opens it | No seal in sight until the letter is open                         |
+| He never opens the letter   | Opens it, reads, answers, folds it                            | The same, but he starts before the cut and starts again after it  |
+| He warms his hands far off  | Crouched, with both hands at the flames                       | Bent beside the fire, with his back half turned to it             |
+
+The picture of the room for each shot is what we would keep first. What is still open: the paper turns orange in the last third of a second before the cut in take 1, and an act at a cut can
+be played on both sides of it. Two takes are a hint and no proof.
 
 ## What the first paid drafts showed
 
