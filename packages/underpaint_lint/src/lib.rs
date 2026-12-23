@@ -28,7 +28,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Action, Scene, Side, Spot, from_json};
+    use underpaint_schema::{Action, Operator, Scene, Side, Size, Spot, from_json};
 
     use super::{Finding, Rule, lint};
 
@@ -111,6 +111,26 @@ mod tests {
             }
         });
         assert_eq!(hit, [Rule::SwingsInto]);
+    }
+
+    #[test]
+    fn a_locked_camera_keeps_somebody_who_falls() {
+        for seconds in [1.3, 1.9, 2.6] {
+            let longer = broken(|scene| {
+                scene.shots.iter_mut().find(|shot| shot.id == "blow").unwrap().seconds = seconds;
+            });
+            assert!(!longer.contains(&Rule::OutOfPicture), "{seconds}: {longer:?}");
+        }
+    }
+
+    #[test]
+    fn somebody_who_leaves_the_picture_is_found() {
+        let gone = broken(|scene| {
+            let shot = scene.shots.iter_mut().find(|shot| shot.id == "enters").unwrap();
+            shot.size = Size::Close;
+            shot.operator = Operator::Locked;
+        });
+        assert_eq!(gone, [Rule::OutOfPicture]);
     }
 
     #[test]

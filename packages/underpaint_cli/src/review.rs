@@ -32,6 +32,9 @@ pub(crate) fn review(scene: &Scene, video: &str, to: &str, out: &mut impl io::Wr
     Ok(review.good())
 }
 
+/// Seconds beside a cut from which no frame is taken.
+const CUT: f32 = 0.14;
+
 /// What is kept of a film: three frames of each shot, and how much each frame differs from the last.
 struct Take {
     kept: Vec<Picture>,
@@ -52,7 +55,9 @@ impl Take {
         let mut wanted = Vec::new();
         let mut start = 0.0;
         for shot in &scene.shots {
-            wanted.extend(TIMES.map(|share| shot.seconds.mul_add(share, start)));
+            // A cut may come three frames late and still be right. The frame must not be from the shot before.
+            let (first, last) = (start + CUT, start + (shot.seconds - CUT).max(CUT));
+            wanted.extend(TIMES.map(|share| shot.seconds.mul_add(share, start).clamp(first, last)));
             start += shot.seconds;
         }
         let frame = 1.0 / f32::from(scene.fps.max(1));

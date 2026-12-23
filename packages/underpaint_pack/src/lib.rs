@@ -107,6 +107,18 @@ mod tests {
     }
 
     #[test]
+    fn a_close_up_says_who_is_who_and_a_hidden_door_is_not_named() {
+        let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        scene.shots.retain(|shot| ["hand-over", "denies", "blow"].contains(&shot.id.as_str()));
+        scene.shots[1].seconds = 2.6;
+        scene.expect.clear();
+        let prompt = pack(&scene, true).unwrap().request.prompt;
+        assert!(prompt.contains("Wren, the red figure, at the left edge"), "{prompt}");
+        assert!(prompt.contains("The grey cylinder that stands for \"candle\""), "{prompt}");
+        assert!(!prompt.contains("oak door"), "{prompt}");
+    }
+
+    #[test]
     fn everything_the_model_refuses_is_said_at_once() {
         let mut scene = gate();
         scene.fps = 12;
