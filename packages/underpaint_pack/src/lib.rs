@@ -114,6 +114,8 @@ mod tests {
         scene.expect.clear();
         let prompt = pack(&scene, true).unwrap().request.prompt;
         assert!(prompt.contains("Wren, the red figure, at the left edge"), "{prompt}");
+        let clothes = "The arms, hands and clothes of the red figure are those of Wren: A messenger";
+        assert_eq!(prompt.matches(clothes).count(), 1, "{prompt}");
         assert!(prompt.contains("The grey cylinder that stands for \"candle\""), "{prompt}");
         assert!(!prompt.contains("oak door"), "{prompt}");
     }

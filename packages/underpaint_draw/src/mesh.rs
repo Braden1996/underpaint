@@ -205,7 +205,13 @@ impl Mesh {
         };
         let waist = figure.marks.waist;
         let hips = figure.bones.first().map_or(waist, |bone| bone.from);
-        let mut rings = vec![(waist, 0.074 * tall, 0.07 * tall), (hips, 0.112 * tall, 0.098 * tall)];
+        // The thighs are widest just above the hip joints.
+        let belt = hips.lerp(waist, 0.75);
+        let mut rings = vec![
+            (waist, 0.074 * tall, 0.07 * tall),
+            (belt, 0.112 * tall, 0.094 * tall),
+            (hips, 0.119 * tall, 0.1 * tall),
+        ];
         match cut {
             Cut::Plain => return,
             Cut::Coat => rings.push(round(*a, *b, 0.03, 0.118)),

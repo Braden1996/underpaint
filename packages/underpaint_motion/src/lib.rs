@@ -3,16 +3,24 @@
 //! Everything here is a pure function of the scene and the time. Any frame can be asked for
 //! first, and the answer never depends on the frames before it.
 //!
-//! The walk is computed and not recorded. Feet stay where they land and legs reach them, so
-//! nobody slides. It is meant for planning a shot, and recorded movement will replace it.
+//! Standing, walking, turning and running come from recordings of a real person. The row of
+//! recorded moments that goes the way of the scene best is found once, when a [`Stage`] is
+//! made. A foot that carries weight then stays where it is, and what the hands do is worked out
+//! on top.
 
 mod act;
+#[cfg(test)]
+mod alive;
+mod attend;
 mod body;
-mod gait;
+mod choose;
+mod course;
 mod joint;
 mod limbs;
+mod plant;
 mod solid;
 mod stage;
+mod take;
 mod time;
 mod track;
 

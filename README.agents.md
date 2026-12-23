@@ -35,7 +35,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 | `underpaint sheet <scene> <out.png>`         | Start, middle and end of every shot on one page. A few seconds                           |
 | `underpaint plan <scene> <out.png>`          | The stage from above: walks, and a numbered camera for each shot                         |
 | `underpaint still <scene> <seconds> <out>`   | One full frame. Seconds of the film, not of the scene                                    |
-| `underpaint film <scene> <out>`              | The rich film as `.mp4` (needs ffmpeg), or a folder of PNG frames. About 3 s per second  |
+| `underpaint film <scene> <out>`              | The rich film as `.mp4` (needs ffmpeg), or a folder of PNG frames. About 2 s per second  |
 | `underpaint pack <scene> <folder>`           | `clay.mp4`, `prompt.txt` and `request.json` for the video model. `--blur` hides bodies   |
 | `underpaint review <scene> <video> <folder>` | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick   |
 | `underpaint convert <from> <to>`             | `.json` to `.msgpack`, or back                                                           |
@@ -117,8 +117,11 @@ width is along east), `lift` (base above ground), `shape`, `material`, `colour` 
 - `glow`: `colour` and `reach`, the metres at which it is as bright as a lit room. A candle 0.5, a lantern 1.5, a bonfire 5.
 - A table is a top with `lift` and two legs. One solid block hides everybody behind it.
 
-**Person**: `id`, `height`, `at`, `facing` (bearing), `actions`. Optional: `look`, `image`, `wears` (`cut`: `plain`, `coat`, `robe`.
+**Person**: `id`, `height`, `at`, `facing` (bearing), `actions`. Optional: `look`, `image`, `manner`, `wears` (`cut`: `plain`, `coat`, `robe`.
 `head`: `short`, `long`, `bald`, `hood`, `helmet`. `top`, `legs`, `hair`, `skin`: colours).
+
+- `manner`: how they stand and walk. `plain`, `heavy`, `hurried`, `old`, `proud`, `sad`, `angry`, `drunk`, `limping` (spares the left leg).
+  Each is a recording of a real person. The prompt says it too.
 
 | Action `kind` | Fields                                             | Note                                                                         |
 | ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -161,6 +164,14 @@ width is along east), `lift` (base above ground), `shape`, `material`, `colour` 
 - For a prop, `side` counts from the front of the person who holds it.
 - In a room, the camera needs space. Take the wall behind it away with `without`.
 
+## How bodies behave
+
+- Walking, running, turning and standing are recordings, chosen and joined to fit your times. Feet stay where they are put down.
+- A walk starts and stops inside its `start` and `end`, so leave about a second for that. A turn of 180 degrees takes about 1.7 seconds.
+- The head turns first and the body follows. Two walks without a pause between them are one way with a round corner.
+- Hands, sitting, kneeling, falling and blows are worked out, and look plainer than the walks.
+- Recordings of walking end near 1.5 m/s and of running near 3 m/s. Faster ways are stretched.
+
 ## Expectations
 
 Write them from the story, not from what the scene already does. All are errors when they fail.
@@ -189,12 +200,14 @@ conversation, `cameraHeight` for each low or high angle.
 | `duplicate-name` | error   | Two things share a name                                            | Rename one                                    |
 | `unknown-name`   | error   | Something points at a name that is not there                       | Take the name in `fix`                        |
 | `walk-through`   | error   | A straight walk goes through a prop higher than 0.2 m              | Stop 0.3 m short, or add a walk round it      |
+| `inside-prop`    | error   | A body is inside a prop, also when somebody falls, sits or turns   | Move the prop, or the person                  |
 | `out-of-reach`   | error   | A hand stops short of what it goes to                              | Stand at the place in `fix`                   |
 | `not-held`       | error   | Somebody gives away what they do not hold                          | Add a `hold` that lasts until the `give`      |
 | `swings-into`    | error   | A door swings through somebody                                     | Change the sign of `degrees`                  |
 | `misses-seat`    | error   | Somebody sits down beside the seat                                 | Stand at the place in `fix`                   |
 | `unmet`          | error   | An expectation is not true                                         | Take the camera in `fix`: it was tried        |
 | `walk-pace`      | warning | The distance and the times do not fit the pace                     | Move `end`. Then check later actions          |
+| `forced-step`    | warning | Nobody starts, turns or stops as fast as this walk asks            | Give the walk the seconds in `fix`            |
 | `rushed-line`    | warning | More than 3.6 words a second                                       | Move `end`, or cut words                      |
 | `camera-blocked` | error   | The camera is inside a wall, a prop or a person                    | Take the `side` or `without` in `fix`         |
 | `hidden-subject` | error   | Something hides the subject for more than a third of the shot      | Take the `side` or `without` in `fix`         |
@@ -213,6 +226,8 @@ They do not judge the story. Open the sheet and check:
 - Does the frame have depth, or does everybody stand flat against one wall?
 - Is an over-the-shoulder shot free of the front person's head?
 - Does each shot show something that the last one did not?
+- Do people move like people? **Judge this in the moving film, never on the sheet.** Look at 8 frames of each second of one walk: do the arms
+  swing against the legs, does the trunk turn, does the weight go from foot to foot?
 - Does anybody stand still for longer than a person would?
 - Is a held prop held from the first shot that shows it?
 - Does the punch, the hand-over or the fall read at a glance, or does a table hide it?
@@ -223,6 +238,9 @@ They do not judge the story. Open the sheet and check:
 
 - Write `look` for the scene and for each person, and `story` for each shot. Without them the model invents.
 - Past about 5,000 characters a prompt is followed less well. Seven shots with acting come to about 5,600, so split a longer scene.
-- Use `--blur`. In the one pair that was paid for, two people swapped arms in a close-up with the plain film, and not with the blurred one.
-- Give the scene an `image` of the place when it matters where things stand. From words alone the model moved the fireplace in all three drafts.
+- Use `--blur`: the model then copies less of the clay. It does not stop people from swapping in a close-up without faces. That happened in
+  one of four blurred drafts. So write clothes in each `look`: the prompt then says who wears what in such a shot.
+- Give the scene an `image` of the place when it matters where things stand. From words alone the model moved the fireplace in all three
+  drafts. With a picture, and with the hearth as a prop, it stood where the scene has it in both. Draw that picture from an empty still of your
+  own scene.
 - Do not add detail to the clay film. A model paints what it sees, and plain clay gave the best pictures in published tests.

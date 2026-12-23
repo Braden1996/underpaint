@@ -6,7 +6,7 @@
 use glam::Vec3;
 use underpaint_facts::{Seen, camera, seen};
 use underpaint_motion::{Moment, Stage, bearing_of, turn_between};
-use underpaint_schema::{Angle, Expect, Scene, Shot, Size, Way};
+use underpaint_schema::{Angle, Expect, Shot, Size, Way};
 
 use crate::sight::{SIDES, clear, without};
 use crate::{Finding, Rule, Severity};
@@ -47,9 +47,9 @@ struct Miss {
     message: String,
 }
 
-pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
-    let stage = Stage::new(scene);
-    scene.expect.iter().filter_map(|expect| judge(&stage, expect)).collect()
+pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
+    let scene = stage.scene();
+    scene.expect.iter().filter_map(|expect| judge(stage, expect)).collect()
 }
 
 fn judge(stage: &Stage<'_>, expect: &Expect) -> Option<Finding> {

@@ -3,7 +3,7 @@
 use underpaint_draw::COLOURS;
 use underpaint_facts::{Seen, seen};
 use underpaint_motion::Stage;
-use underpaint_schema::{Angle, Move, Operator, Prop, Scene, Shape, Shot, Side, Size};
+use underpaint_schema::{Angle, Manner, Move, Operator, Prop, Scene, Shape, Shot, Side, Size};
 
 use crate::deeds::deeds;
 
@@ -46,6 +46,9 @@ fn references(stage: &Stage<'_>, pictures: &[(Option<&str>, &str)], blurred: boo
         let mut line = format!("The {colour} figure in video 1 is {name}, {:.2} metres tall.", person.height);
         if let Some(look) = &person.look {
             line.extend([" ", &sentence(look)]);
+        }
+        if let Some(way) = carries(person.manner) {
+            line.extend([" ", &name, " ", way, "."]);
         }
         if let Some(number) = picture(Some(&person.id)) {
             let of = "shows the face, body and clothes of";
@@ -106,6 +109,7 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32) -> String
     if !same {
         lines.push(format!("At the end of the shot: {}.", people(stage.scene(), &last)));
     }
+    lines.extend(faceless(stage.scene(), &first, &last));
     let around: Vec<String> = described(stage, shot, 0.05)
         .iter()
         .filter(|one| one.name != shot.of)
@@ -148,6 +152,44 @@ pub(crate) fn people(scene: &Scene, seen: &[Seen]) -> String {
         format!("{}, the {} figure, {}", named(&one.name), colour(index), one.words())
     };
     seen.iter().map(one).collect::<Vec<_>>().join("; ")
+}
+
+/// Who wears what, for a shot in which somebody's head is never seen. A model has put the wrong
+/// clothes on both people of such a shot, also with the colours named.
+fn faceless(scene: &Scene, first: &[Seen], last: &[Seen]) -> Option<String> {
+    let all: Vec<&Seen> = first.iter().chain(last).collect();
+    let seen = |name: &str| all.iter().any(|one| one.name == name);
+    let headless = |name: &str| seen(name) && all.iter().all(|one| one.name != name || one.turned.is_none());
+    let mut cast = scene.cast.iter().enumerate().filter(|(_, person)| seen(&person.id));
+    if cast.clone().count() < 2 || !cast.any(|(_, person)| headless(&person.id)) {
+        return None;
+    }
+    let shown = scene.cast.iter().enumerate().filter(|(_, person)| seen(&person.id));
+    let told = shown.filter_map(|(index, person)| {
+        let look = person.look.as_deref()?.trim().trim_end_matches('.');
+        Some(format!(
+            "The arms, hands and clothes of the {} figure are those of {}: {look}.",
+            colour(index),
+            named(&person.id)
+        ))
+    });
+    let told: Vec<String> = told.collect();
+    (!told.is_empty()).then(|| told.join(" "))
+}
+
+/// How somebody carries themselves, in words.
+const fn carries(manner: Manner) -> Option<&'static str> {
+    match manner {
+        Manner::Plain => None,
+        Manner::Heavy => Some("moves broadly and slowly, as a big body does"),
+        Manner::Hurried => Some("leans forward and takes quick steps"),
+        Manner::Old => Some("is bent and takes short, careful steps"),
+        Manner::Proud => Some("walks with the chest out and the head high"),
+        Manner::Sad => Some("walks with the head down and the arms loose"),
+        Manner::Angry => Some("moves hard and tense, in anger"),
+        Manner::Drunk => Some("is drunk and unsteady, also when standing"),
+        Manner::Limping => Some("limps and spares the left leg"),
+    }
 }
 
 fn colour(person: usize) -> &'static str {

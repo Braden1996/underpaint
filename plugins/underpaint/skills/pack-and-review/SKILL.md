@@ -8,11 +8,15 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 ## Before you pay
 
 1. `underpaint check <scene>` has no errors, and the person has seen and approved the rich film.
-2. `underpaint pack <scene> <folder> --blur`. Read `prompt.txt` from start to end. Every sentence has to be true of the clay film: open
+2. **Look at the movement in the moving film**, 8 frames of each second, and not on the sheet. A still cannot show that somebody
+   walks like a robot, and the video model copies how the clay moves.
+3. `underpaint pack <scene> <folder> --blur`. Read `prompt.txt` from start to end. Every sentence has to be true of the clay film: open
    `clay.mp4` or a few of its frames, and compare.
-3. Missing looks make a model invent. Add `look` for each person and the place, `story` for each shot, and `image` where a finished
+4. Missing looks make a model invent. Add `look` with the clothes for each person, `look` for the place, `story` for each shot, and `image` where a finished
    picture exists.
-4. Tell the person the price and the settings, and **wait for a yes**. Start with one short, cheap draft of the riskiest shots.
+5. Pictures keep the room and the faces the same in every shot. For the place, start from an empty `still` of your own scene, so that
+   doors and fire stand where the scene has them.
+6. Tell the person the price and the settings, and **wait for a yes**. Start with one short, cheap draft of the riskiest shots.
 
 `request.json` holds the settings of the model. Upload `clay.mp4` as the reference video, and the pictures in the order that it lists.
 
@@ -21,7 +25,7 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 1. `underpaint review <scene> <video> <folder>`. It measures the length and the cuts.
 2. Open `review.png`. The plan is above, the take is below. Answer each line of the printed list with yes or no. **Do not
    answer from memory or from the prompt: look at the frame.**
-3. Look twice at what video models get wrong most: how high the camera is, who stands on which side, who holds the thing, hands that touch,
+3. Look twice at what video models get wrong most: how high the camera is, who stands on which side, who holds the thing, whose sleeve is in a close-up without faces, hands that touch,
    and a camera that should turn round somebody.
 4. Report the noes first, each with the shot and the second. Say what you did not check.
 

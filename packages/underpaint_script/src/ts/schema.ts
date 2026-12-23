@@ -222,6 +222,25 @@ export interface Light {
   sun?: [number, number];
 }
 
+/** How somebody stands and walks. Each one is a recording of a real person. */
+export type Manner =
+  | "plain"
+  | "angry"
+  /** Broad and slow, with the arms held off a big body. */
+  | "heavy"
+  /** Bent forward, with quick steps. */
+  | "hurried"
+  /** Bent, with short and careful steps. */
+  | "old"
+  /** The chest out and the head high. */
+  | "proud"
+  /** The head down and the arms loose. */
+  | "sad"
+  /** Unsteady, also when standing. */
+  | "drunk"
+  /** Spares the left leg. */
+  | "limping";
+
 /** What a surface is made of. Each has a pattern in its real size, and a colour of its own. */
 export type Material =
   | "brick"
@@ -288,6 +307,8 @@ export interface Performer {
   image?: string;
   /** Face, hair, build and clothes in the finished film. For the video model. */
   look?: string;
+  /** How they carry themselves when they stand and walk. Without it: `"plain"`. */
+  manner?: Manner;
   /** Without it: `{"cut":"plain","head":"short"}`. */
   wears?: Wears;
 }

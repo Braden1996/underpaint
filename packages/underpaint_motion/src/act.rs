@@ -20,6 +20,9 @@ pub(crate) struct Posture {
     pub lie: f32,
     /// How open the mouth is.
     pub jaw: f32,
+    /// How much of a gesture they make with what they say, and the stress in the head.
+    pub gesture: f32,
+    pub stress: f32,
 }
 
 /// Where one hand goes, and how completely it is there.
@@ -171,6 +174,11 @@ pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
             // Four or five syllables a second, none like the one before.
             let voice = libm::sinf(time * 27.0) * 0.6 + libm::sinf(time.mul_add(17.3, 1.1)) * 0.4;
             posture.jaw = voice.mul_add(0.5, 0.5) * smooth((time - start) / 0.1) * smooth((end - time) / 0.1);
+            let (since, whole) = (time - start, end - start);
+            // The hand comes up with the first stressed word and goes down with the last one.
+            posture.gesture = smooth((since - 0.1) / 0.5) * smooth((whole - since) / 0.6);
+            let beat = libm::sinf(since * 7.4) * 0.7 + libm::sinf(since.mul_add(4.3, 0.8)) * 0.5;
+            posture.stress = beat * smooth(since / 0.2) * smooth((whole - since) / 0.2);
         }
     }
     posture

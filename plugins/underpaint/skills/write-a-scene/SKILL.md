@@ -12,11 +12,11 @@ The result is one scene with no errors from `underpaint check`. If the command i
 2. **Start.** `underpaint init <folder>`, then change `scene.ts`. Its types say what every field takes. Without Node or Bun, write
    JSON.
 3. **Draw the plan.** Put the most important place at `[0, 0]`. Metres, `[east, north]`. Add only what a person touches, hides behind,
-   walks round, is lit by or is framed by. Use `room` and `wall` for buildings.
-4. **Place the people.** Real heights. Two people who talk stand 1 to 1.5 m apart. A threat is closer, a stranger is farther. To touch,
+   walks round, is lit by or is framed by. A fire needs its hearth, or the video model puts one where it likes. Use `room` and `wall` for buildings.
+4. **Place the people.** Real heights. Give each a `manner` that tells who they are, such as `heavy` or `hurried`. Two people who talk stand 1 to 1.5 m apart. A threat is closer, a stranger is farther. To touch,
    strike or hand something over, 0.6 to 0.9 m.
 5. **Write each script in order.** Let people arrive before they speak. Use `.at(other.now)` so that one waits for the other. Nobody
-   stands still for longer than about four seconds: add a `look`.
+   stands still for longer than about four seconds: add a `look`. Leave a second for each start and stop, and 1.7 for turning round.
 6. **Say what must be true.** Write `expect` from the sentence of step 1, before you look at a picture: who holds the thing, whose face is seen on
    which line, who stands on the left.
 7. **Light and dress it.** A `sky`, a `glow` for each lamp, a `material` for each surface, `wears` for each person. This is for the person

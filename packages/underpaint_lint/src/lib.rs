@@ -3,6 +3,7 @@
 //! A finding is written for the agent that has to act on it. It says where and when, what was
 //! measured, what the limit is, and one change that would settle it.
 
+mod clip;
 mod cut;
 mod expect;
 mod finding;
@@ -13,22 +14,26 @@ mod walk;
 
 pub use finding::{Finding, Rule, Severity};
 
+use underpaint_motion::Stage;
 use underpaint_schema::Scene;
 
 /// Checks the whole scene. The order of the findings depends only on the scene.
 pub fn lint(scene: &Scene) -> Vec<Finding> {
     let mut found = names::check(scene);
-    found.extend(walk::check(scene));
-    found.extend(touch::check(scene));
-    found.extend(sight::check(scene));
+    let stage = Stage::new(scene);
+    found.extend(walk::check(&stage));
+    let clips = clip::check(&stage, &found);
+    found.extend(clips);
+    found.extend(touch::check(&stage));
+    found.extend(sight::check(&stage));
     found.extend(cut::check(scene));
-    found.extend(expect::check(scene));
+    found.extend(expect::check(&stage));
     found
 }
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Action, Operator, Scene, Side, Size, Spot, from_json};
+    use underpaint_schema::{Action, Operator, Pace, Scene, Side, Size, Spot, from_json};
 
     use super::{Finding, Rule, lint};
 
@@ -72,6 +77,7 @@ mod tests {
     #[test]
     fn a_hard_scene_is_quiet() {
         assert_eq!(lint(&read(&std::fs::read("../../examples/letter.scene.json").unwrap())), []);
+        assert_eq!(lint(&read(&std::fs::read("../../examples/manners.scene.json").unwrap())), []);
     }
 
     /// The tavern scene with one change, and the only rule that it breaks.
@@ -131,6 +137,28 @@ mod tests {
             shot.operator = Operator::Locked;
         });
         assert_eq!(gone, [Rule::OutOfPicture]);
+    }
+
+    #[test]
+    fn a_way_that_no_body_goes_is_found() {
+        // Eight metres from standing to standing in 1.6 seconds.
+        let forced = broken(|scene| {
+            scene.cast[0].at = [-20.0, 9.0];
+            let walk = Action::Walk { to: [-12.0, 9.0], pace: Pace::Run, start: 1.0, end: 2.6 };
+            scene.cast[0].actions = vec![walk];
+        });
+        assert!(forced.contains(&Rule::ForcedStep), "{forced:?}");
+    }
+
+    #[test]
+    fn somebody_who_falls_into_a_table_is_found() {
+        let into = broken(|scene| {
+            // Osric stands behind the table from the start, and falls backwards.
+            scene.props.iter_mut().find(|prop| prop.id == "table").unwrap().at = [-0.45, 1.1];
+            scene.cast[1].at = [0.5, 1.1];
+            scene.cast[1].actions.retain(|action| matches!(action, Action::Pose { on: None, .. }));
+        });
+        assert!(into.contains(&Rule::InsideProp), "{into:?}");
     }
 
     #[test]

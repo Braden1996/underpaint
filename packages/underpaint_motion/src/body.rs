@@ -1,14 +1,17 @@
 //! One person as a jointed stand-in.
 
 use glam::{Quat, Vec2, Vec3};
-use underpaint_schema::{Grip, Pace, Performer};
+use underpaint_bank::Joint;
+use underpaint_schema::{Grip, Performer};
 
 use crate::act::{Posture, Touch};
-use crate::gait::{self, Step};
-use crate::joint::{bearing_of, forward, right_of, turn_between};
-use crate::limbs::{Body, Gait, settle};
+use crate::attend::Attention;
+use crate::choose::whole;
+use crate::joint::{forward, right_of, turn_between};
+use crate::limbs::{Arm, Body, LEG, settle};
+use crate::plant::Feet;
+use crate::take::Recorded;
 use crate::time::{lerp, smooth};
-use crate::track::Track;
 
 /// Which part of the body a bone is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,10 +77,6 @@ pub struct Figure {
     pub bones: Vec<Bone>,
 }
 
-/// How far the head turns before the body has to follow, and how far it can turn at all.
-const HEAD_EASY: f32 = 35.0;
-const HEAD_MOST: f32 = 70.0;
-
 /// The ways ahead and to the right on the ground.
 pub(crate) struct Frame {
     pub ahead: Vec3,
@@ -87,8 +86,7 @@ pub(crate) struct Frame {
 /// Everything about one moment that does not follow from the walk.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Cue {
-    /// What is looked at, and how completely.
-    pub look: Option<(Vec3, f32)>,
+    pub attention: Attention,
     /// How each hand holds something.
     pub grips: [Option<Grip>; 2],
     pub touches: [Option<Touch>; 2],
@@ -103,51 +101,49 @@ pub(crate) struct Cue {
     pub index: usize,
 }
 
-pub(crate) fn pose(person: &Performer, track: &Track, time: f32, cue: &Cue) -> Figure {
+pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: f32, cue: &Cue) -> Figure {
     let tall = person.height;
-    let ground = track.place(time);
-    let heading = track.heading(time);
-    let stands = track.stands(time);
     let posture = &cue.posture;
+    let Attention { facing, gaze, nod, share: looks } = cue.attention;
+    // Somebody who speaks nods a little with each word that matters.
+    let nod = nod - 0.05 * posture.stress;
     let low = posture.sit.max(posture.kneel).max(posture.lie);
-    let level_eyes = ground.extend(tall * 0.35_f32.mul_add(-low, 0.93));
-    let turn =
-        cue.look.map_or(0.0, |(at, share)| turn_between(heading, bearing_of((at - level_eyes).truncate())) * share);
-    let body_turn = (turn.abs() - HEAD_EASY).max(0.0).copysign(turn) * stands * (1.0 - low);
-    let facing = heading + body_turn;
-    let gaze = facing + (turn - body_turn).clamp(-HEAD_MOST, HEAD_MOST) * (1.0 - posture.lie);
-    let nod = cue.look.map_or(0.0, |(at, share)| {
-        let flat = (at - level_eyes).truncate().length().max(0.3);
-        libm::atan2f(at.z - level_eyes.z, flat).clamp(-0.5, 0.4) * share * (1.0 - posture.lie)
-    });
-
-    let steps = feet(track, time, tall);
     let frame = Frame { ahead: forward(facing), right: right_of(facing) };
-    let shuffle = turning(track, time, body_turn, cue.look) * (1.0 - low);
-    let (mut ankles, mut toes) = plant(ground, &frame, &steps, tall, shuffle);
+    let pose = &recorded.pose;
+    let way = |point: Vec3| frame.right * point.x + frame.ahead * point.y + Vec3::Z * point.z;
+    let (mut ankles, mut toes) = (recorded.feet.ankles, recorded.feet.balls);
 
-    // Slow breathing, out of step from person to person, so that nobody freezes.
-    let breath = libm::sinf(time.mul_add(1.5, [0.0, 2.1, 4.0, 5.2][cue.index % 4]));
-    let moving = 1.0 - stands;
-    let runs = track.walk(time).is_some_and(|walk| walk.pace == Pace::Run);
-    let lean = frame.ahead * tall * moving * if runs { 0.09 } else { 0.025 };
-    let hips_at = hips(ground, &frame, &ankles, tall, moving * if runs { 0.03 } else { 0.0 });
-    let torso = settle(cue, &frame, hips_at, tall, (&mut ankles, &mut toes));
-    let stride = (steps[1].along - steps[0].along) / tall;
-    let level = |share: f32, forward: f32| torso.hips + torso.up * tall * (share - 0.53) + lean * forward;
-    let sway = frame.right * (breath * 0.004 * stands * tall);
+    let rests = weight(time, cue.index) * stillness(&recorded.feet) * (1.0 - low);
+    let shift = frame.right * (rests * 0.02 * tall);
+    let recorded_hips = ground.extend(0.0) + way(pose.at(Joint::Hips)) * tall;
+    // The hip over the leg that carries is the higher one.
+    let axis = way(pose.at(Joint::Pelvis)) + Vec3::Z * (rests * 0.07);
+    let axis = axis.lerp(frame.right, low).normalize_or(frame.right);
+    let hips_at = hips(recorded_hips + shift, axis, &ankles, tall);
+    let torso = settle(cue, &frame, axis, hips_at, tall, (&mut ankles, &mut toes));
+    // The upper body leans over less than the hips go aside, as it does in life.
+    let upper = |joint: Joint| {
+        let point = way(pose.at(joint) - pose.at(Joint::Hips)) * tall - shift * (1.6 * (pose.at(joint).z - 0.55));
+        torso.hips + torso.turn * point
+    };
+    let (waist, chest, neck) = (upper(Joint::Waist), upper(Joint::Chest), upper(Joint::Neck));
+    // The shoulders fall away from the neck.
+    let neck = neck + torso.up * 0.012 * tall;
 
-    let waist = level(0.60, 0.2) + sway;
-    let chest = level(0.72, 0.6) + sway + Vec3::Z * (breath * 0.0025);
-    let neck = level(0.825, 1.0) + sway + Vec3::Z * (breath * 0.0025);
     // The skull is stiff: when the face goes up, the crown goes back.
     let level_face = forward(gaze);
     let head = Quat::IDENTITY.lerp(torso.turn, torso.stiff);
-    let face = head * (level_face * libm::cosf(nod) + Vec3::Z * libm::sinf(nod));
-    let tilt = head * (Vec3::Z * libm::cosf(nod) - level_face * libm::sinf(nod));
-    let chin = neck + Vec3::Z.lerp(torso.up, torso.stiff) * tall * 0.045 + face * tall * 0.012;
-    let crown = neck + tilt * tall * 0.175 + face * tall * 0.008;
-    let eyes = neck + tilt * tall * 0.108 + face * tall * 0.05;
+    let looking = looks * 0.85;
+    let own = Quat::from_axis_angle(Vec3::Z, turn_between(gaze, facing).to_radians());
+    let aim = |recorded: Vec3, wanted: Vec3| (own * way(recorded)).lerp(wanted, looking).normalize_or(wanted);
+    let face = head * aim(pose.at(Joint::Face), level_face * libm::cosf(nod) + Vec3::Z * libm::sinf(nod));
+    let tilt = aim(pose.at(Joint::Crown), Vec3::Z * libm::cosf(nod) - level_face * libm::sinf(nod));
+    let tilt = (head * tilt).reject_from_normalized(face).normalize_or(Vec3::Z);
+    let nape = (upper(Joint::Skull) - neck).normalize_or(torso.up);
+    let chin = neck + nape * tall * 0.045 + face * tall * 0.012;
+    let base = neck + nape * tall * 0.06 - tilt * tall * 0.06;
+    let crown = base + tilt * tall * 0.175 + face * tall * 0.008;
+    let eyes = base + tilt * tall * 0.108 + face * tall * 0.05;
 
     let mut bones = Vec::with_capacity(25);
     let mut limb = |part: Part, from: Vec3, to: Vec3, a: f32, b: f32| {
@@ -163,12 +159,18 @@ pub(crate) fn pose(person: &Performer, track: &Track, time: f32, cue: &Cue) -> F
 
     let mut hands = [Vec3::ZERO; 2];
     let mut points = [Vec3::Z; 2];
-    let gait = Gait { stride, moving, runs };
+    let arms = [Joint::Shoulder, Joint::Elbow, Joint::Wrist].map(|joint| {
+        [0, 1].map(|side| torso.hips + torso.turn * way(pose.pair(joint, side) - pose.at(Joint::Hips)) * tall)
+    });
     for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
         let body = Body { cue, frame: &frame, torso: &torso, tall, side, sign };
-        body.leg(ankles[side], toes[side], low, &mut limb);
-        limb(Part::Trunk, chest + torso.up * tall * 0.01, body.shoulder(neck, stride), 0.076, 0.036);
-        (hands[side], points[side]) = body.arm(neck, &gait, &mut limb);
+        let hip = torso.hips + torso.axis * (sign * 0.052 * tall);
+        let knee = way(pose.pair(Joint::Knee, side) - pose.pair(Joint::Ankle, side).midpoint(pose.at(Joint::Hips)));
+        body.leg(hip, ankles[side], toes[side], (knee, low), &mut limb);
+        let [shoulder, elbow, end] = arms.map(|pair| pair[side]);
+        let arm = Arm { shoulder, elbow, wrist: end, fingers: torso.turn * way(pose.pair(Joint::Fingers, side)) };
+        limb(Part::Trunk, chest + torso.up * tall * 0.01, shoulder, 0.076, 0.036);
+        (hands[side], points[side]) = body.arm(neck, &arm, &mut limb);
     }
 
     let marks = Marks {
@@ -178,7 +180,8 @@ pub(crate) fn pose(person: &Performer, track: &Track, time: f32, cue: &Cue) -> F
         chin,
         shoulders: neck,
         chest,
-        waist,
+        // The waist of the clothes is a little below the joint.
+        waist: torso.hips.lerp(waist, 0.6),
         thighs: torso.hips - Vec3::Z * tall * 0.16,
         feet: ground.extend(0.0),
     };
@@ -200,60 +203,32 @@ pub(crate) fn pose(person: &Performer, track: &Track, time: f32, cue: &Cue) -> F
     }
 }
 
-/// Both feet, measured along the walk from where the hips are.
-fn feet(track: &Track, time: f32, tall: f32) -> [Step; 2] {
-    track.walk(time).map_or([Step::REST; 2], |walk| {
-        let done = walk.done(time);
-        let stride = gait::stride(walk, tall);
-        [0, 1].map(|foot| {
-            let step = gait::step(foot, done, stride, walk.length);
-            Step { along: step.along - done, ..step }
-        })
-    })
+/// Which leg carries the weight of somebody who stands, from -1 to 1. People rest on one leg for
+/// some seconds and then on the other, and are never quite still.
+fn weight(time: f32, index: usize) -> f32 {
+    let own = whole(index) * 2.1 + 0.6;
+    let slow = libm::sinf(time * 0.62 + own) + libm::sinf(time * 0.37 + own * 1.7) * 0.5;
+    let small = libm::sinf(time * 1.9 + own * 0.8) * 0.12;
+    (smooth(slow * 0.9 + 0.5) - 0.5) * 1.8 + small
 }
 
-/// How much each foot is lifted because the body turns round on the spot.
-fn turning(track: &Track, time: f32, body_turn: f32, look: Option<(Vec3, f32)>) -> f32 {
-    let before = track.heading(time - 0.05);
-    let after = track.heading(time + 0.05);
-    let looks = look.map_or(0.0, |(_, share)| if body_turn.abs() > 5.0 { 4.0 * share * (1.0 - share) } else { 0.0 });
-    (turn_between(before, after).abs() / 20.0).min(1.0).max(looks) * track.stands(time)
+/// 1 when both feet are flat on the ground, and 0 when one is in the air.
+fn stillness(feet: &Feet) -> f32 {
+    let high = (feet.balls[0].z.max(feet.balls[1].z) + (feet.ankles[0].z - feet.ankles[1].z).abs()).max(0.0);
+    1.0 - smooth((high - 0.03) / 0.05)
 }
 
-/// Ankles and toes, from where each foot is planted.
-fn plant(ground: Vec2, frame: &Frame, steps: &[Step; 2], tall: f32, shuffle: f32) -> ([Vec3; 2], [Vec3; 2]) {
-    let mut ankles = [Vec3::ZERO; 2];
-    let mut toes = [Vec3::ZERO; 2];
-    for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
-        let step = steps[side];
-        let lift = step.lift.mul_add(tall, shuffle * 0.03 * if side == 0 { 1.0 } else { 0.5 });
-        let flat = ground.extend(lift) + frame.ahead * step.along + frame.right * (sign * 0.05 * tall);
-        let toe_out = (frame.ahead + frame.right * (sign * 0.12)).normalize_or(Vec3::Y);
-        let (sin, cos) = libm::sincosf(step.pitch.to_radians());
-        // The heel rises round the ball of the foot. The toes rise round the heel.
-        let (pivot, back) = if step.pitch > 0.0 { (0.085 * tall, -0.085 * tall) } else { (-0.03 * tall, 0.03 * tall) };
-        let high = 0.042 * tall;
-        let at = |along: f32, up: f32| {
-            flat + toe_out * (pivot + along * cos + up * sin) + Vec3::Z * (up * cos - along * sin)
-        };
-        ankles[side] = at(back, high);
-        let toe = if step.pitch > 0.0 { 0.025 * tall } else { 0.14 * tall };
-        toes[side] = at(toe, 0.017 * tall);
-    }
-    (ankles, toes)
-}
-
-/// The middle of the hips: over the feet, and no higher than both legs can reach.
-fn hips(ground: Vec2, frame: &Frame, ankles: &[Vec3; 2], tall: f32, crouch: f32) -> Vec3 {
-    let leg = tall * 0.49 * 0.992;
-    let mut high = tall * (0.518 - crouch);
-    for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
-        let hip = ground.extend(0.0) + frame.right * (sign * 0.052 * tall);
-        let apart = (ankles[side] - hip).truncate().length_squared();
-        let reach = ankles[side].z + (leg * leg - apart).max(0.01).sqrt();
+/// The middle of the hips, no higher than both legs can reach.
+fn hips(at: Vec3, axis: Vec3, ankles: &[Vec3; 2], tall: f32) -> Vec3 {
+    let leg = tall * (LEG[0] + LEG[1]) * 0.999;
+    let mut high = at.z;
+    for (ankle, sign) in ankles.iter().zip([-1.0_f32, 1.0]) {
+        let hip = at + axis * (sign * 0.052 * tall);
+        let apart = (*ankle - hip).truncate().length_squared();
+        let reach = ankle.z + (leg * leg - apart).max(0.01).sqrt() - axis.z * sign * 0.052 * tall;
         // A soft minimum, so that the hips do not jerk when the weight changes legs.
-        let blend = smooth((high - reach) / (0.02 * tall) + 0.5);
+        let blend = smooth((high - reach) / (0.006 * tall) + 0.5);
         high = lerp(high, high.min(reach), blend);
     }
-    ground.extend(high)
+    at.with_z(high)
 }

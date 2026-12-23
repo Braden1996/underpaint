@@ -43,13 +43,24 @@ So Underpaint draws both, from the same scene:
 | Shows      | Materials, five skies, lamps with shadows, clothes, faces | One colour for each person, grey for the place                      |
 | Leaves out | Nothing                                                   | Everything the model should invent. Eyes appear only in close shots |
 
-And this is what a video model made of it. On the left is the blurred clay film that it was given. On the right is the third draft from
-Seedance 2.5, at its cheapest setting:
+And this is what a video model made of it. On the left is the blurred clay film that it was given. On the right is the fifth draft from
+Seedance 2.5, at its cheapest setting, which also got a picture of the room and of each person:
 
 ![Eight seconds of the tavern scene, twice. On the left red and blue clay figures, out of focus. On the right a heavy man in a leather apron and a red-haired messenger make the same movements in a dark tavern with a fire.](docs/brand/clay-to-take.webp)
 
-Every cut landed within three frames of its plan, and the punch on the frame where the clay fist lands. The place is less obedient: the
-fireplace is not where the scene has it.
+Every cut landed within three frames of its plan. The hearth burns in the corner where the scene has it, and he walks and falls as the clay
+does. One thing is wrong, and the review finds it: in the close-up of the letter the two people have swapped arms.
+
+### People who move like people
+
+A video model copies how the clay moves. So nobody in Underpaint walks by formula. Standing, walking, turning and running are
+recordings of a real person, in nine manners:
+
+![Nine people walk toward the camera, each in a manner of their own: plain, heavy, hurried, old, proud, sad, angry, drunk and limping.](docs/brand/manners.webp)
+
+You say where somebody goes and when. Underpaint looks at the whole way first, finds the row of recorded moments that fits it best, and joins them so
+that no foot slides. Tests hold the result to numbers measured on the real person. When nobody could move as a scene asks, the
+check says so.
 
 ### A scene is a test suite
 
@@ -70,7 +81,7 @@ cameras and names one that makes everything true. Later, the same list is used t
 
 ```mermaid
 flowchart LR
-    A["Agent writes<br/>the scene"] --> B["Check<br/><i>about 0.03 s</i>"]
+    A["Agent writes<br/>the scene"] --> B["Check<br/><i>about 0.06 s</i>"]
     B -- "finding + fix" --> A
     B --> C["Rich film<br/>and contact sheet"]
     C -- "agent and person look" --> A
@@ -81,7 +92,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> This repository is young. Everything on this page works today unless it says otherwise. Three paid drafts have been made
+> This repository is young. Everything on this page works today unless it says otherwise. Five paid drafts have been made
 > from one scene so far, which is enough to see that it works and too few to give a rate. The [roadmap](docs/roadmap.md) says
 > what was measured.
 
@@ -183,19 +194,19 @@ side by side on one page, and prints a short list for each shot that is answered
 
 ## What it does
 
-| Part             | What it does                                                                                                                          | State                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| **Code mode**    | Scenes in TypeScript, with types printed from the Rust code, scripts that time themselves, walls with doors, whole rooms              | Works                                      |
-| **Acting**       | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall and speak. Hands land where they go, and it is proved | Works, computed movement                   |
-| **Checks**       | 16 rules for people, hands, doors, lines, cameras and cuts                                                                            | Works                                      |
-| **Expectations** | 11 kinds of things that must be true, proved on every check                                                                           | Works                                      |
-| **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away       | Works                                      |
-| **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed         | Works                                      |
-| **Clay film**    | The plain reference, in full or blurred, with a prompt and a request                                                                  | Works, for Seedance 2.5. Three paid drafts |
-| **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                       | Works. People are not yet found in a video |
-| **Agent plugin** | Skills for staging, directing, repairing and reviewing. For Claude, ChatGPT and Codex                                                 | Works, 4 skills                            |
-| **Bodies**       | Movement recorded from real people, bent to fit the scene                                                                             | Designed                                   |
-| **Physics**      | Cloth, ropes and things that knock each other over                                                                                    | Designed                                   |
+| Part             | What it does                                                                                                                          | State                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Code mode**    | Scenes in TypeScript, with types printed from the Rust code, scripts that time themselves, walls with doors, whole rooms              | Works                                        |
+| **Acting**       | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall and speak. Hands land where they go, and it is proved | Works. Sitting, falls and blows are computed |
+| **Checks**       | 18 rules for people, hands, doors, lines, cameras and cuts                                                                            | Works                                        |
+| **Expectations** | 11 kinds of things that must be true, proved on every check                                                                           | Works                                        |
+| **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away       | Works                                        |
+| **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed         | Works                                        |
+| **Clay film**    | The plain reference, in full or blurred, with a prompt and a request                                                                  | Works, for Seedance 2.5. Five paid drafts    |
+| **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                       | Works. People are not yet found in a video   |
+| **Agent plugin** | Skills for staging, directing, repairing and reviewing. For Claude, ChatGPT and Codex                                                 | Works, 4 skills                              |
+| **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                            | Works                                        |
+| **Physics**      | Cloth, ropes and things that knock each other over                                                                                    | Designed                                     |
 
 We read what is out there before we built this. [Prior art](docs/prior-art.md) says what each tool does well, and what we did not find in any
 of them.
@@ -207,12 +218,12 @@ every number here was measured on this repository, on a small cloud machine with
 
 | Step                                                                    | Time  |
 | ----------------------------------------------------------------------- | ----- |
-| `check` on the gate: 4 shots                                            | 6 ms  |
-| `check` on the tavern: 7 shots, 10 expectations, every contact          | 34 ms |
+| `check` on the gate: 4 shots                                            | 28 ms |
+| `check` on the tavern: 7 shots, 10 expectations, every contact          | 60 ms |
 | `check` on a TypeScript scene, with the start of Node                   | 0.3 s |
-| `sheet` of the tavern: 21 frames                                        | 2.7 s |
-| `pack`: 17 seconds of clay film at 1280 × 536, with prompt and request  | 16 s  |
-| `film`: the same 17 seconds with materials, two lamps and their shadows | 50 s  |
+| `sheet` of the tavern: 21 frames                                        | 2.0 s |
+| `pack`: 17 seconds of clay film at 1280 × 536, with prompt and request  | 11 s  |
+| `film`: the same 17 seconds with materials, two lamps and their shadows | 38 s  |
 
 ## For agents
 
@@ -262,6 +273,9 @@ sgt test
 
 ## Licence
 
-[MIT](LICENSE). The people in the banner do not exist: it is an illustration, made with an image model over a
+[MIT](LICENSE), except for the recordings of people. They are pieces of the
+[100STYLE](https://zenodo.org/records/8127870) dataset by Ian Mason, Sebastian Starke and Taku Komura, under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [What we changed](packages/underpaint_bank/src/people/README.md) is written beside them. We are not
+lawyers: a line of credit under a published film is polite, and settles the question. The people in the banner do not exist: it is an illustration, made with an image model over a
 frame from an early prototype. Every other picture on this page is output from Underpaint. The letters on sheets
 and plans are Instrument Sans, under the [SIL Open Font License](packages/underpaint_draw/src/font/OFL.txt).
