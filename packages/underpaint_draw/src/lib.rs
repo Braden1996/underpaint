@@ -54,12 +54,12 @@ mod tests {
         let sum = sum(|stage, shot, time, camera| {
             frame(stage.scene(), &stage.filmed(shot, time), camera, 320, 160, Detail::Quick)
         });
-        assert_eq!(sum, 0xcff1_c987_e71f_b992, "{sum:#x}");
+        assert_eq!(sum, 0xc17f_cd9d_663e_45c5, "{sum:#x}");
     }
 
     #[test]
     fn a_clay_frame_is_the_same_everywhere() {
         let sum = sum(|stage, shot, time, camera| clay(&stage.filmed(shot, time), camera, 320, 160));
-        assert_eq!(sum, 0x0d8b_5016_ef5c_8c19, "{sum:#x}");
+        assert_eq!(sum, 0x15e4_1f3a_03a0_97bd, "{sum:#x}");
     }
 }

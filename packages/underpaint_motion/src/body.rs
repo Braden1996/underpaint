@@ -97,6 +97,8 @@ pub(crate) struct Cue {
     pub seat: Option<Vec3>,
     /// How hard they were just hit, and from which way.
     pub jolt: Vec3,
+    /// Metres to the body of somebody who stands in front. A held thing stays on this side of them.
+    pub room: Option<f32>,
     /// Their place in the cast.
     pub index: usize,
 }

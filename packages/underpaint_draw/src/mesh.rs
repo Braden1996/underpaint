@@ -171,6 +171,16 @@ impl Mesh {
                 }
             }
         }
+        // Trousers go up to the belt. A coat covers them, also when its wearer bends.
+        let (skin, low, high) = match person.wears.cut {
+            Cut::Plain => (Skin::Legs, 0.0805, 0.0785),
+            Cut::Coat | Cut::Robe => (Skin::Top, 0.101, 0.08),
+        };
+        self.part(Owner::Person(index), skin);
+        if let Some(trunk) = figure.bones.first() {
+            let up = (trunk.to - trunk.from).normalize_or(Vec3::Z) * tall;
+            self.limb(trunk.from, trunk.from + up * 0.022, low * tall, high * tall);
+        }
         // A collar, so that no neck shows between the shoulders from behind.
         self.part(Owner::Person(index), Skin::Top);
         let nape = marks.shoulders - figure.chest * (0.012 * tall);

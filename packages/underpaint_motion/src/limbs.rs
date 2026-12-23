@@ -125,10 +125,12 @@ impl Body<'_> {
         let posture = &self.cue.posture;
         let ahead = self.torso.ahead;
         let aside = self.frame.right * self.sign;
+        // Somebody who stands close to another holds a thing nearer to their own body.
+        let near = |share: f32| self.cue.room.map_or(share, |room| share.min((room / self.tall - PALM).max(0.05)));
         match self.cue.grips[self.side].filter(|_| posture.lie < 0.3) {
-            Some(Grip::Hang) => ahead * 0.21 + aside * 0.035 + hang * 0.17,
-            Some(Grip::Point) => ahead * 0.17 + aside * 0.05 + hang * 0.2,
-            Some(Grip::Upright) => ahead * 0.2 + aside * 0.07 + hang * 0.1,
+            Some(Grip::Hang) => ahead * near(0.21) + aside * 0.035 + hang * 0.17,
+            Some(Grip::Point) => ahead * near(0.17) + aside * 0.05 + hang * 0.2,
+            Some(Grip::Upright) => ahead * near(0.2) + aside * 0.07 + hang * (0.1 + 0.5 * (0.2 - near(0.2))),
             None => {
                 let swing = (-self.sign * gait.stride * 0.62).clamp(-0.6, 0.6);
                 let bent = if gait.runs { 0.10 } else { 0.012 + 0.03 * gait.moving };

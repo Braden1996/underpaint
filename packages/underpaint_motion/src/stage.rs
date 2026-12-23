@@ -154,10 +154,22 @@ impl<'a> Stage<'a> {
             touches,
             posture: posture(person, time),
             seat: self.seat(index, time),
+            room: self.room(index, time),
             jolt: if hit > 0.0 { self.blow(index, time) * hit } else { Vec3::ZERO },
             index,
         };
         body::pose(person, track, time, &cue)
+    }
+
+    /// The free metres in front of somebody's chest, when another person stands there.
+    fn room(&self, index: usize, time: f32) -> Option<f32> {
+        /// Half the depth of a body, and of what is held.
+        const BODY: f32 = 0.3;
+        let track = &self.tracks[index];
+        let (here, ahead) = (track.place(time), forward(track.heading(time)).truncate());
+        let others = self.tracks.iter().enumerate().filter(|(other, _)| *other != index);
+        let gaps = others.map(|(_, other)| other.place(time) - here).filter(|gap| gap.perp_dot(ahead).abs() < 0.35);
+        gaps.map(|gap| gap.dot(ahead)).filter(|far| (0.0..1.2).contains(far)).reduce(f32::min).map(|far| far - BODY)
     }
 
     /// The way in which the last blow drives somebody.
@@ -225,8 +237,11 @@ impl<'a> Stage<'a> {
         let shoulder = me.marks.shoulders + right_of(me.facing) * (side * 0.106 * me.height);
         match contact.goal {
             Goal::Body(name, spot) => {
-                if let Some(other) = people.iter().find(|person| person.id == name) {
-                    return Some(on_body(other, spot, shoulder));
+                if let Some(who) = people.iter().position(|person| person.id == name) {
+                    // A blow goes to where it lands. The hand does not follow somebody who falls.
+                    let landed = contact.blow && time > contact.start;
+                    let hit = landed.then(|| self.figure(who, contact.start, [None; 2]));
+                    return Some(on_body(hit.as_ref().unwrap_or(&people[who]), spot, shoulder));
                 }
                 let prop = props.iter().find(|prop| prop.id == name)?;
                 // A wall is touched at the height of the chest, not at that of the shoulder.

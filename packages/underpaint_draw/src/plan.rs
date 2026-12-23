@@ -64,7 +64,8 @@ pub fn plan(stage: &Stage<'_>, aspect: f32) -> Result<Picture, DrawError> {
     let map = Map { low, scale, tall: size.y };
     let mut page = Page::new(whole(size.x), whole(size.y))?;
 
-    for prop in &scene.props {
+    // A ceiling would hide everything.
+    for prop in scene.props.iter().filter(|prop| prop.lift < 2.0) {
         let half = Vec2::new(prop.size[0], prop.size[1]) / 2.0;
         page.shape(&outline(prop).map(|place| map.at(place)), SOFT, 0.45);
         // A small thing is mostly in somebody's hand, and its name would hide theirs.

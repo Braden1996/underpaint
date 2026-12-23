@@ -124,10 +124,25 @@
     {
       "id": "table",
       "at": [-0.35, 0],
-      "size": [1.5, 0.85, 0.74],
+      "size": [1.5, 0.85, 0.07],
+      "lift": 0.67,
       "material": "wood",
       "colour": "#6e4b2e",
-      "look": "A worn oak table"
+      "look": "The top of a worn oak table"
+    },
+    {
+      "id": "table-left",
+      "at": [-0.98, 0],
+      "size": [0.08, 0.7, 0.67],
+      "material": "wood",
+      "colour": "#6e4b2e"
+    },
+    {
+      "id": "table-right",
+      "at": [0.28, 0],
+      "size": [0.08, 0.7, 0.67],
+      "material": "wood",
+      "colour": "#6e4b2e"
     },
     {
       "id": "stool",
@@ -367,11 +382,11 @@
       "id": "blow",
       "from": 10.3,
       "seconds": 1.9,
-      "of": "wren",
+      "of": "osric",
       "size": "full",
-      "side": "left",
+      "side": "right",
       "lens": 24,
-      "operator": "handheld",
+      "operator": "locked",
       "story": "One sudden punch. Osric drops like a sack"
     },
     {
