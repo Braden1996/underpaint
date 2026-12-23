@@ -1,5 +1,6 @@
 [workspace]
 members = ["packages/*"]
+exclude = ["packages/underpaint_viewer"]
 resolver = "3"
 
 [workspace.package]
@@ -12,6 +13,7 @@ publish = false
 [workspace.dependencies]
 underpaint_bank = { path = "packages/underpaint_bank" }
 underpaint_camera = { path = "packages/underpaint_camera" }
+underpaint_desk = { path = "packages/underpaint_desk" }
 underpaint_draw = { path = "packages/underpaint_draw" }
 underpaint_facts = { path = "packages/underpaint_facts" }
 underpaint_lint = { path = "packages/underpaint_lint" }

@@ -16,7 +16,8 @@ People should read [README.md](README.md) instead. To change this repository's o
 7. `underpaint sheet <scene> sheet.png` and **open the picture**. Judge every row. Go to 2 when a frame is dull or unclear.
 8. `underpaint film <scene> film.mp4` for the person. They judge this film, not the guide.
 9. When the person agrees: `underpaint pack <scene> <folder>`. **Ask before you pay for a video.**
-10. `underpaint review <scene> <video> <folder>` on what comes back. Open `review.png` and answer every line of the list with yes or no.
+10. `underpaint desk <scene> packages/underpaint_viewer/public <take>...` and `bun run dev` in `packages/underpaint_viewer`, when the person wants to look round. It costs nothing, so offer it before you pay as well.
+11. `underpaint review <scene> <video> <folder>` on what comes back. Open `review.png` and answer every line of the list with yes or no.
 
 | Exit | Meaning                                                                 |
 | ---- | ----------------------------------------------------------------------- |
@@ -28,21 +29,22 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 `<scene>` is a `.ts`, `.mts`, `.js`, `.mjs`, `.json` or `.msgpack` file. Scripts need Node 22.18 or newer, or Bun.
 
-| Command                                      | Does                                                                                                               |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `underpaint init <folder>`                   | Types, helpers and a first scene in TypeScript                                                                     |
-| `underpaint check <scene>`                   | Findings as text. `--json` for data                                                                                |
-| `underpaint facts <scene>`                   | Each shot in words: camera height, and who is where, how large and how visible. `--json`                           |
-| `underpaint sheet <scene> <out.png>`         | Start, middle and end of every shot on one page. A few seconds                                                     |
-| `underpaint plan <scene> <out.png>`          | The stage from above: walks, and a numbered camera for each shot                                                   |
-| `underpaint still <scene> <seconds> <out>`   | One full frame. Seconds of the film, not of the scene                                                              |
-| `underpaint film <scene> <out>`              | The rich film as `.mp4` (needs ffmpeg), or a folder of PNG frames. About 3 s per second                            |
-| `underpaint prompt <scene>`                  | The words for the video model, and how many. `--guide` as below                                                    |
-| `underpaint plates <scene> <folder>`         | The empty place from the camera of every shot, to make its `image` from                                            |
-| `underpaint pack <scene> <folder>`           | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed` |
-| `underpaint review <scene> <video> <folder>` | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick                             |
-| `underpaint convert <from> <to>`             | `.json` to `.msgpack`, or back                                                                                     |
-| `underpaint schema`                          | JSON Schema of a scene. The final word on any field                                                                |
+| Command                                        | Does                                                                                                                  |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `underpaint init <folder>`                     | Types, helpers and a first scene in TypeScript                                                                        |
+| `underpaint check <scene>`                     | Findings as text. `--json` for data                                                                                   |
+| `underpaint facts <scene>`                     | Each shot in words: camera height, and who is where, how large and how visible. `--json`                              |
+| `underpaint sheet <scene> <out.png>`           | Start, middle and end of every shot on one page. A few seconds                                                        |
+| `underpaint plan <scene> <out.png>`            | The stage from above: walks, and a numbered camera for each shot                                                      |
+| `underpaint still <scene> <seconds> <out>`     | One full frame. Seconds of the film, not of the scene                                                                 |
+| `underpaint film <scene> <out>`                | The rich film as `.mp4` (needs ffmpeg), or a folder of PNG frames. About 3 s per second                               |
+| `underpaint prompt <scene>`                    | The words for the video model, and how many. `--guide` as below                                                       |
+| `underpaint plates <scene> <folder>`           | The empty place from the camera of every shot, to make its `image` from                                               |
+| `underpaint pack <scene> <folder>`             | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`    |
+| `underpaint review <scene> <video> <folder>`   | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick                                |
+| `underpaint desk <scene> <folder> [<take>...]` | Everything the film desk shows: key frames with the reason for each, the stage, the films, the pictures. Needs ffmpeg |
+| `underpaint convert <from> <to>`               | `.json` to `.msgpack`, or back                                                                                        |
+| `underpaint schema`                            | JSON Schema of a scene. The final word on any field                                                                   |
 
 Nothing else exists yet. The review does not find people in a video: you do, with the list. Do not tell a person that a shot
 looks good before you have opened the sheet.

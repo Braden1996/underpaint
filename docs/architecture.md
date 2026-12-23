@@ -7,18 +7,20 @@ the same bytes.
 
 A crate may depend only on layers above it. `sgt check` enforces the list in `sergeant.jsonc`.
 
-| Layer | Crate               | Owns                                                                                        |
-| ----- | ------------------- | ------------------------------------------------------------------------------------------- |
-| 1     | `underpaint_schema` | Every type an agent can write, JSON and MessagePack, the JSON Schema                        |
-| 2     | `underpaint_bank`   | Recordings of a real person who stands, walks, turns and runs, and how they are stored      |
-| 3     | `underpaint_motion` | Where everybody and everything is at any second: walks, poses, hands, doors, falling things |
-| 3     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                  |
-| 4     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                            |
-| 5     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden          |
-| 5     | `underpaint_draw`   | The rich film, the three guides, contact sheets and overhead plans                          |
-| 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                         |
-| 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back       |
-| 8     | `underpaint_cli`    | The command, its reports and its exit codes                                                 |
+| Layer | Crate               | Owns                                                                                                    |
+| ----- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1     | `underpaint_schema` | Every type an agent can write, JSON and MessagePack, the JSON Schema                                    |
+| 2     | `underpaint_bank`   | Recordings of a real person who stands, walks, turns and runs, and how they are stored                  |
+| 3     | `underpaint_motion` | Where everybody and everything is at any second: walks, poses, hands, doors, falling things             |
+| 3     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                              |
+| 4     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                                        |
+| 5     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden                      |
+| 5     | `underpaint_draw`   | The rich film, the three guides, contact sheets and overhead plans                                      |
+| 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                                     |
+| 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back                   |
+| 8     | `underpaint_desk`   | What the film desk shows: the key frames and their reasons, and where everybody is, frame by frame      |
+| 9     | `underpaint_cli`    | The command, its reports and its exit codes                                                             |
+| 10    | `underpaint_viewer` | The film desk, a page in React and three.js. It draws `desk.json` and works nothing out about the scene |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.

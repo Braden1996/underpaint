@@ -37,12 +37,14 @@ jobs:
         with:
           seal-sysctl: true
           github-cache: true
-      - name: Sergeant looks for a package manager as soon as there is TypeScript
-        run: npm install --global pnpm@10.28.0
+      - name: Install the packages of the film desk
+        run: |
+          npm install --global bun@1.4.5
+          bun install --frozen-lockfile
       - run: sgt doctor
       - uses: Braden1996/sergeant-releases/actions/ci@5aaa99ac63a5025814ab3733b13e0f0ae84b8e97 # v0.29.2
         with:
-          # There are no JavaScript packages to install.
+          # The step above did it.
           install: false
       - name: The documentation builds, and every link in it leads somewhere
         run: cargo doc --workspace --no-deps --document-private-items --locked

@@ -1,0 +1,4 @@
+{
+  "extends": "@sgt-build/tsconfig/node",
+  "include": ["vite.config.ts"]
+}
