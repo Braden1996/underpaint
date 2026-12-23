@@ -1,93 +1,93 @@
 // Printed from the schema. Do not change this file: run `underpaint init` again after an update.
 
 /** One thing a person does. */
-export type Action = 
+export type Action =
   /** Go to a place in a straight line. */
-  {
-    kind: "walk";
-    to: [number, number];
-    pace: Pace;
-    start: number;
-    end: number;
-  } | 
+  | {
+      kind: "walk";
+      to: [number, number];
+      pace: Pace;
+      start: number;
+      end: number;
+    }
   /** Turn the head, and then the body, to a person or a prop. */
-  {
-    kind: "look";
-    at: string;
-    start: number;
-  } | 
+  | {
+      kind: "look";
+      at: string;
+      start: number;
+    }
   /** Face a bearing, while standing. */
-  {
-    kind: "turn";
-    to: number;
-    start: number;
-  } | 
+  | {
+      kind: "turn";
+      to: number;
+      start: number;
+    }
   /** Keep a prop in one hand. A prop that lies somewhere is picked up at `start`, and falls at `end`. */
-  {
-    kind: "hold";
-    prop: string;
-    hand: Hand;
-    start: number;
-    end: number;
-    /** Without it: `"hang"`. */
-    grip?: Grip;
-  } | 
+  | {
+      kind: "hold";
+      prop: string;
+      hand: Hand;
+      start: number;
+      end: number;
+      /** Without it: `"hang"`. */
+      grip?: Grip;
+    }
   /** Put a hand on somebody or something. The hand is there from `start` to `end`. */
-  {
-    kind: "reach";
-    at: string;
-    hand: Hand;
-    start: number;
-    end: number;
-    /** Without it: `"chest"`. */
-    spot?: Spot;
-  } | 
+  | {
+      kind: "reach";
+      at: string;
+      hand: Hand;
+      start: number;
+      end: number;
+      /** Without it: `"chest"`. */
+      spot?: Spot;
+    }
   /** Hand over a prop that this person holds. Both hands are on it at `start`. */
-  {
-    kind: "give";
-    prop: string;
-    to: string;
-    start: number;
-    /** The hand that takes it. Without it: `"right"`. */
-    hand?: Hand;
-  } | 
+  | {
+      kind: "give";
+      prop: string;
+      to: string;
+      start: number;
+      /** The hand that takes it. Without it: `"right"`. */
+      hand?: Hand;
+    }
   /** Hit somebody or something, with the hand or with what it holds. It lands at `start`. */
-  {
-    kind: "strike";
-    at: string;
-    hand: Hand;
-    start: number;
-    /** Without it: `"chest"`. */
-    spot?: Spot;
-  } | 
+  | {
+      kind: "strike";
+      at: string;
+      hand: Hand;
+      start: number;
+      /** Without it: `"chest"`. */
+      spot?: Spot;
+    }
   /** Swing a door or a lid round its side edge. The hand is on it at `start`. */
-  {
-    kind: "open";
-    prop: string;
-    hand: Hand;
-    /** The edge that does not move, as seen from the back of the prop. */
-    hinge: Hand;
-    /** How far it turns, clockwise from above. */
-    degrees: number;
-    start: number;
-    end: number;
-  } | 
+  | {
+      kind: "open";
+      prop: string;
+      hand: Hand;
+      /** The edge that does not move, as seen from the back of the prop. */
+      hinge: Hand;
+      /** How far it turns, clockwise from above. */
+      degrees: number;
+      start: number;
+      end: number;
+    }
   /** Take a pose at `start`, and leave it at `end`. */
-  {
-    kind: "pose";
-    pose: Pose;
-    start: number;
-    end: number;
-    /** The prop to sit on. */
-    on?: string;
-  } | 
+  | {
+      kind: "pose";
+      pose: Pose;
+      start: number;
+      end: number;
+      /** The prop to sit on. */
+      on?: string;
+    }
   /** Speak a line. */
-  {
-    kind: "say";
-    line: string;
-    start: number;
-    end: number;
-  };
+  | {
+      kind: "say";
+      line: string;
+      start: number;
+      end: number;
+    };
 
 /** How high the camera stands. */
 export type Angle = "ground level" | "low angle" | "eye level" | "high angle" | "overhead" | "dutch";
@@ -96,93 +96,93 @@ export type Angle = "ground level" | "low angle" | "eye level" | "high angle" | 
 export type Colour = string;
 
 /** The outline of somebody's clothes. */
-export type Cut = 
+export type Cut =
   /** A shirt and trousers. */
-  "plain" | 
+  | "plain"
   /** Open at the front, down to the knee. */
-  "coat" | 
+  | "coat"
   /** Closed, down to the ankle. */
-  "robe";
+  | "robe";
 
 /** One thing that has to be true. Shots are named by their id. */
-export type Expect = 
+export type Expect =
   /** Somebody or something can be seen for at least this share of the shot. */
-  {
-    kind: "sees";
-    shot: string;
-    what: string;
-    /** Without it: `0.9`. */
-    least?: number;
-  } | 
+  | {
+      kind: "sees";
+      shot: string;
+      what: string;
+      /** Without it: `0.9`. */
+      least?: number;
+    }
   /** Somebody or something is never in the picture. */
-  {
-    kind: "hides";
-    shot: string;
-    what: string;
-  } | 
+  | {
+      kind: "hides";
+      shot: string;
+      what: string;
+    }
   /** The camera sees a face, and not a profile or the back of a head, for most of the shot. */
-  {
-    kind: "showsFace";
-    shot: string;
-    who: string;
-  } | 
+  | {
+      kind: "showsFace";
+      shot: string;
+      who: string;
+    }
   /** The front of a prop can be read: it is turned to the camera and large enough. For a letter, a dial or a sign. */
-  {
-    kind: "reads";
-    shot: string;
-    what: string;
-  } | 
+  | {
+      kind: "reads";
+      shot: string;
+      what: string;
+    }
   /** In the picture, one is left of the other for the whole shot. */
-  {
-    kind: "leftOf";
-    shot: string;
-    what: string;
-    of: string;
-  } | 
+  | {
+      kind: "leftOf";
+      shot: string;
+      what: string;
+      of: string;
+    }
   /** How tall it is in the picture, as a share of the picture's height, in the middle of the shot. */
-  {
-    kind: "fills";
-    shot: string;
-    what: string;
-    least: number;
-    most: number;
-  } | 
+  | {
+      kind: "fills";
+      shot: string;
+      what: string;
+      least: number;
+      most: number;
+    }
   /** Which way it goes in the picture, from the first frame to the last. */
-  {
-    kind: "goes";
-    shot: string;
-    what: string;
-    way: Way;
-  } | 
+  | {
+      kind: "goes";
+      shot: string;
+      what: string;
+      way: Way;
+    }
   /** How high the camera is, in metres above the ground, for the whole shot. */
-  {
-    kind: "cameraHeight";
-    shot: string;
-    least: number;
-    most: number;
-  } | 
+  | {
+      kind: "cameraHeight";
+      shot: string;
+      least: number;
+      most: number;
+    }
   /** Two people or props are at most this many metres apart. */
-  {
-    kind: "near";
-    who: string;
-    to: string;
-    within: number;
-    time: number;
-  } | 
+  | {
+      kind: "near";
+      who: string;
+      to: string;
+      within: number;
+      time: number;
+    }
   /** The face of somebody points at somebody or something. */
-  {
-    kind: "faces";
-    who: string;
-    to: string;
-    time: number;
-  } | 
+  | {
+      kind: "faces";
+      who: string;
+      to: string;
+      time: number;
+    }
   /** A prop is in somebody's hand. */
-  {
-    kind: "holds";
-    who: string;
-    prop: string;
-    time: number;
-  };
+  | {
+      kind: "holds";
+      who: string;
+      prop: string;
+      time: number;
+    };
 
 /** What the ground is made of. */
 export interface Floor {
@@ -198,13 +198,13 @@ export interface Glow {
 }
 
 /** How a hand keeps a prop. */
-export type Grip = 
+export type Grip =
   /** It hangs under the hand: a lantern, a bucket, a bag. */
-  "hang" | 
+  | "hang"
   /** It points away from the hand by its base: a sword, a gun, a wand. */
-  "point" | 
+  | "point"
   /** It stands upright: a staff, a torch, a cup. */
-  "upright";
+  | "upright";
 
 /** A hand, from the point of view of its owner. */
 export type Hand = "left" | "right";
@@ -223,52 +223,71 @@ export interface Light {
 }
 
 /** How somebody stands and walks. Each one is a recording of a real person. */
-export type Manner = "plain" | "angry" | 
+export type Manner =
+  | "plain"
+  | "angry"
   /** Broad and slow, with the arms held off a big body. */
-  "heavy" | 
+  | "heavy"
   /** Bent forward, with quick steps. */
-  "hurried" | 
+  | "hurried"
   /** Bent, with short and careful steps. */
-  "old" | 
+  | "old"
   /** The chest out and the head high. */
-  "proud" | 
+  | "proud"
   /** The head down and the arms loose. */
-  "sad" | 
+  | "sad"
   /** Unsteady, also when standing. */
-  "drunk" | 
+  | "drunk"
   /** Spares the left leg. */
-  "limping";
+  | "limping";
 
 /** What a surface is made of. Each has a pattern in its real size, and a colour of its own. */
-export type Material = "brick" | "earth" | "grass" | "snow" | "sand" | "water" | "metal" | "cloth" | 
+export type Material =
+  | "brick"
+  | "earth"
+  | "grass"
+  | "snow"
+  | "sand"
+  | "water"
+  | "metal"
+  | "cloth"
   /** Smooth and plain. */
-  "plaster" | 
+  | "plaster"
   /** Rough blocks in rows. */
-  "stone" | 
+  | "stone"
   /** Planks that stand up. */
-  "wood" | 
+  | "wood"
   /** Round stones in the ground. */
-  "cobbles" | 
+  | "cobbles"
   /** Leaves and needles, seen as a mass. */
-  "leaves" | 
+  | "leaves"
   /** Rows of tiles on a roof. */
-  "tiles";
+  | "tiles";
 
 /** One camera move. A shot with no move is held still. */
-export type Move = "push in" | "pull out" | "orbit left" | "orbit right" | "crane up" | "crane down" | "zoom in" | "zoom out" | "dolly zoom";
+export type Move =
+  | "push in"
+  | "pull out"
+  | "orbit left"
+  | "orbit right"
+  | "crane up"
+  | "crane down"
+  | "zoom in"
+  | "zoom out"
+  | "dolly zoom";
 
 /** Who holds the camera, and so how it follows a subject that moves. */
-export type Operator = 
+export type Operator =
   /** Nothing moves but the planned move. */
-  "locked" | 
+  | "locked"
   /** Stands, and turns after the subject. */
-  "tripod" | 
+  | "tripod"
   /** Rolls along smoothly. */
-  "dolly" | 
+  | "dolly"
   /** Walks along and floats a little. */
-  "steadicam" | 
+  | "steadicam"
   /** A person holds it. */
-  "handheld";
+  | "handheld";
 
 /** How a person goes from place to place. */
 export type Pace = "stroll" | "walk" | "run";
@@ -295,9 +314,13 @@ export interface Performer {
 }
 
 /** How a body is held. */
-export type Pose = "bow" | "crouch" | "kneel" | "sit" | 
+export type Pose =
+  | "bow"
+  | "crouch"
+  | "kneel"
+  | "sit"
   /** On the back. With nothing to lie on, this is also a fall. */
-  "lie";
+  | "lie";
 
 /** A plain form that stands in for a wall, a door, a table or a tree. */
 export interface Prop {
@@ -324,13 +347,15 @@ export interface Prop {
 }
 
 /** The form of a prop inside its size. */
-export type Shape = "block" | "ball" | 
+export type Shape =
+  | "block"
+  | "ball"
   /** Stands on its round end. */
-  "cylinder" | 
+  | "cylinder"
   /** Stands on its round end, with the point up. */
-  "cone" | 
+  | "cone"
   /** Two slopes that meet in a ridge along its width. */
-  "roof";
+  | "roof";
 
 /** One uninterrupted view, from one cut to the next. */
 export interface Shot {
@@ -365,41 +390,45 @@ export interface Shot {
 export type Side = "front" | "front right" | "right" | "back right" | "behind" | "back left" | "left" | "front left";
 
 /** How much of a person the frame holds. */
-export type Size = 
+export type Size =
   /** The place, with small people in it. */
-  "establishing" | 
+  | "establishing"
   /** The body in its place. */
-  "wide" | 
+  | "wide"
   /** The whole body. */
-  "full" | 
+  | "full"
   /** From the thighs up. */
-  "medium full" | 
+  | "medium full"
   /** From the waist up. */
-  "medium" | 
+  | "medium"
   /** From the chest up. */
-  "medium close" | 
+  | "medium close"
   /** The face. */
-  "close" | 
+  | "close"
   /** The eyes, or a detail. */
-  "extreme close";
+  | "extreme close";
 
 /** The sky, and the light that comes from it. */
-export type Sky = "day" | 
+export type Sky =
+  | "day"
   /** A low, warm sun with long shadows. */
-  "golden" | 
+  | "golden"
   /** Soft light without shadows. */
-  "overcast" | 
+  | "overcast"
   /** The blue hour, after the sun is gone. */
-  "dusk" | 
+  | "dusk"
   /** The moon. */
-  "night";
+  | "night";
 
 /** The place on somebody that a hand goes to. A thing is touched at its nearest place. */
-export type Spot = "head" | "chest" | "waist" | 
+export type Spot =
+  | "head"
+  | "chest"
+  | "waist"
   /** The nearer shoulder. */
-  "shoulder" | 
+  | "shoulder"
   /** The nearer hand. */
-  "hand";
+  | "hand";
 
 /** A way in the picture. */
 export type Way = "left" | "right" | "nearer" | "farther";

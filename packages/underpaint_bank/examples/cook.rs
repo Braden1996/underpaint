@@ -17,9 +17,11 @@ const TALL: f32 = 178.0;
 /// The degrees by which the head of the dataset points down when the person looks straight ahead.
 const NOD: f32 = 20.0;
 
-/// The styles of the dataset, in the order of the manners of Underpaint. Of each: the file, the
-/// first second, and how many seconds.
-const PIECES: [(&str, &[(&str, usize, usize)]); 9] = [
+/// A file, its first second, and how many seconds.
+type Piece = (&'static str, usize, usize);
+
+/// The styles of the dataset, in the order of the manners of Underpaint.
+const PIECES: [(&str, &[Piece]); 9] = [
     ("Neutral", &[("ID", 1, 34), ("FW", 9, 66), ("TR1", 9, 50), ("FR", 6, 30)]),
     ("Heavyset", &[("ID", 1, 30), ("FW", 9, 36)]),
     ("Rushed", &[("ID", 1, 28), ("FW", 9, 36), ("FR", 8, 20)]),
@@ -182,17 +184,23 @@ fn cut<'a>(bones: &[Bone], bodies: &'a [Body]) -> Vec<&'a [Body]> {
     parts
 }
 
+/// A count as a number to reckon with.
+#[expect(clippy::cast_precision_loss, reason = "the counts here are far below the limit")]
+const fn whole(count: usize) -> f32 {
+    count as f32
+}
+
 /// A soft mean over about half a second, so that the way over the ground does not sway with each step.
 fn soft<T>(values: &[T], add: impl Fn(T, T, f32) -> T, zero: T) -> Vec<T>
 where
     T: Copy,
 {
     const NEAR: usize = 24;
-    let weight = |far: usize| (-0.5 * (far as f32 / 12.0).powi(2)).exp();
+    let weight = |far: usize| (-0.5 * (whole(far) / 12.0).powi(2)).exp();
     let at = |index: usize| {
         let range = index.saturating_sub(NEAR)..(index + NEAR + 1).min(values.len());
-        let whole: f32 = range.clone().map(|other| weight(other.abs_diff(index))).sum();
-        range.fold(zero, |sum, other| add(sum, values[other], weight(other.abs_diff(index)) / whole))
+        let sum: f32 = range.clone().map(|other| weight(other.abs_diff(index))).sum();
+        range.fold(zero, |mean, other| add(mean, values[other], weight(other.abs_diff(index)) / sum))
     };
     (0..values.len()).map(at).collect()
 }
@@ -248,7 +256,7 @@ fn frames(bones: &[Bone], bodies: &[Body], upright: f32) -> Vec<Frame> {
 /// Whether the heel and the ball of each foot carry weight: they are low, and they stay in place.
 fn weights(bones: &[Bone], bodies: &[Body], index: usize) -> [[bool; 2]; 2] {
     let (before, after) = (index.saturating_sub(2), (index + 2).min(bodies.len() - 1));
-    let seconds = (after - before).max(1) as f32 / RATE as f32;
+    let seconds = whole((after - before).max(1)) / whole(RATE);
     let still = |name: &str, low: f32| {
         let bone = find(bones, name);
         let speed = bodies[after][bone].0.distance(bodies[before][bone].0) / seconds;

@@ -7,7 +7,7 @@ description: Settle the errors and warnings that underpaint check reports, witho
 
 1. `underpaint check <file> --json`.
 2. Settle them in this order, because the first ones cause the later ones: `duplicate-name`, `unknown-name`,
-   `walk-through`, `walk-pace`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `time-jump`, `camera-blocked`,
+   `walk-through`, `walk-pace`, `forced-step`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `time-jump`, `camera-blocked`,
    `hidden-subject`, `out-of-picture`, `unmet`, `crosses-line`, `jump-cut`.
 3. After a changed walk, move the actions and shots that follow it by the same number of seconds. In TypeScript this happens by itself.
 4. Check again after each group. Stop when it is quiet, or when only faults that you allowed on purpose are left.
@@ -15,6 +15,8 @@ description: Settle the errors and warnings that underpaint check reports, witho
 | Finding          | Better than the plain fix                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------- |
 | `walk-pace`      | If the shot is already long, start the person closer. Do not make a calm person run         |
+| `forced-step`    | Start the walk earlier. The body needs about a second to get going and one to stop          |
+| `inside-prop`    | For a fall: turn the person, so that they fall where there is room                          |
 | `walk-through`   | Two walks round a corner need a point at least 0.3 m clear of the prop                      |
 | `out-of-reach`   | Move the end of the walk before it, not the time of the reach                               |
 | `rushed-line`    | Cut words first. A shorter line is nearly always the better line                            |

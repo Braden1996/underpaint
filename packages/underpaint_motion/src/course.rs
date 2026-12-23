@@ -33,7 +33,11 @@ pub(crate) struct Course {
 
 impl Course {
     pub(crate) fn at(&self, beat: usize) -> Beat {
-        self.beats.get(beat).or(self.beats.last()).copied().unwrap_or(Beat { place: Vec2::ZERO, facing: 0.0, runs: false })
+        self.beats.get(beat).or_else(|| self.beats.last()).copied().unwrap_or(Beat {
+            place: Vec2::ZERO,
+            facing: 0.0,
+            runs: false,
+        })
     }
 
     pub(crate) fn way(&self, beat: usize) -> Way {

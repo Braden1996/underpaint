@@ -27,6 +27,6 @@ pub struct Bank {
 
 /// The recordings that come with Underpaint.
 pub fn people() -> &'static Bank {
-    static PEOPLE: LazyLock<Bank> = LazyLock::new(|| decode(include_bytes!("../people/people.bank")));
+    static PEOPLE: LazyLock<Bank> = LazyLock::new(|| decode(include_bytes!("people/people.bank")));
     &PEOPLE
 }

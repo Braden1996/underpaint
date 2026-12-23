@@ -20,13 +20,8 @@ fn scene(manner: &str, pace: &str, seconds: f32) -> Scene {
 
 fn figures(scene: &Scene, start: f32, end: f32) -> Vec<Figure> {
     let stage = Stage::new(scene);
-    let mut time = start;
-    let mut found = Vec::new();
-    while time < end {
-        found.extend(stage.at(time).people);
-        time += 1.0 / 48.0;
-    }
-    found
+    let times = (0_u16..).map(|step| f32::from(step) / 48.0 + start).take_while(|time| *time < end);
+    times.flat_map(|time| stage.at(time).people).collect()
 }
 
 /// The start and the end of the nth bone of a kind.

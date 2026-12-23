@@ -10,14 +10,15 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | Layer | Crate               | Owns                                                                                        |
 | ----- | ------------------- | ------------------------------------------------------------------------------------------- |
 | 1     | `underpaint_schema` | Every type an agent can write, JSON and MessagePack, the JSON Schema                        |
-| 2     | `underpaint_motion` | Where everybody and everything is at any second: walks, poses, hands, doors, falling things |
-| 2     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                  |
-| 3     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                            |
-| 4     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden          |
-| 4     | `underpaint_draw`   | The rich film, the clay film, contact sheets and overhead plans                             |
-| 5     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                         |
-| 6     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back       |
-| 7     | `underpaint_cli`    | The command, its reports and its exit codes                                                 |
+| 2     | `underpaint_bank`   | Recordings of a real person who stands, walks, turns and runs, and how they are stored      |
+| 3     | `underpaint_motion` | Where everybody and everything is at any second: walks, poses, hands, doors, falling things |
+| 3     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                  |
+| 4     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                            |
+| 5     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden          |
+| 5     | `underpaint_draw`   | The rich film, the clay film, contact sheets and overhead plans                             |
+| 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                         |
+| 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back       |
+| 8     | `underpaint_cli`    | The command, its reports and its exit codes                                                 |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.
@@ -69,12 +70,32 @@ scripts that you would run anyway. A `.json` scene cannot do anything but be a s
 
 ## Bodies
 
-A walk is worked out from its length, its pace and the height of the person, so that a planted foot never slides. Hands are solved backwards: the
+People stand, walk, turn and run as a real person did. `underpaint_bank` holds about twelve minutes of the 100STYLE recordings in nine manners.
+
+Games join such recordings with _motion matching_: a few times each second they take the recorded moment that fits best to where the player
+is going. A game does not know what the player does next. A scene does. So Underpaint looks at the whole way first, and finds the row of
+moments that costs least from the first second to the last: near to the way, near to the bearing, and with few and smooth changes. The same scene always gives
+the same row.
+
+Then the row is bent to the scene, in this order:
+
+1. The body goes exactly where the walk says.
+2. A foot that is down in the recording stays where it came down, first the heel and then the ball. The rest of the leg follows.
+3. The head turns first to what somebody looks at, and the body follows when the neck cannot.
+4. Hands go to what they touch.
+
+`strain` is how far the best recordings are from the way that the scene asks for. A high strain means that nobody moves like this, and the check says so.
+
+Movement has its own tests, because a body can pass every rule on a still and move like a robot. They hold a walk to what was measured on the
+real person: how far the elbow opens, how much the hips turn and drop, how far the body sways and bounces, and that the shoulders turn against the hips. No
+foot slides, no joint jumps, and nobody stands frozen.
+
+Hands are solved backwards: the
 scene says that a fist lands on a head at 10.8 seconds, and arm, shoulder and back follow. Then the check measures how far the palm is
 from its goal, and reports a gap above 4 centimetres.
 
-Limits on joints do not make a walk look natural. They only make it possible. Recorded people make it natural. So the next step is
-recorded clips under free licences, bent to the same goals and measured by the same rules.
+Limits on joints do not make a walk look natural. They only make it possible. Recorded people make it natural. Sitting, kneeling, falling and
+blows are still worked out, and are next.
 
 ## Rules for the whole system
 

@@ -9,6 +9,7 @@
       "//examples/gate-broken.scene.json",
       "//examples/gate.scene.json",
       "//examples/letter.scene.json",
+      "//examples/manners.scene.json",
     ],
   },
 }

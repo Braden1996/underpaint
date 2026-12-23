@@ -58,9 +58,7 @@ fn frame(numbers: &[i16; NUMBERS]) -> Frame {
     let after = Pose::COUNT * 3;
     let down = |bit: i16| numbers[after + 3] & (1 << bit) != 0;
     Frame {
-        pose: Pose(std::array::from_fn(|point| {
-            Vec3::new(size(point * 3), size(point * 3 + 1), size(point * 3 + 2))
-        })),
+        pose: Pose(std::array::from_fn(|point| Vec3::new(size(point * 3), size(point * 3 + 1), size(point * 3 + 2)))),
         step: Vec2::new(size(after), size(after + 1)),
         turn: f32::from(numbers[after + 2]) / DEGREE,
         down: [[down(3), down(2)], [down(1), down(0)]],

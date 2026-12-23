@@ -4,7 +4,7 @@ use glam::Vec3;
 use underpaint_camera::view;
 use underpaint_facts::{apart, hides};
 use underpaint_motion::{Bone, Moment, Stage};
-use underpaint_schema::{Scene, Shot, Side, Size};
+use underpaint_schema::{Shot, Side, Size};
 
 use crate::{Finding, Rule, Severity};
 

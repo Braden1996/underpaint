@@ -3,6 +3,7 @@
 //! A finding is written for the agent that has to act on it. It says where and when, what was
 //! measured, what the limit is, and one change that would settle it.
 
+mod clip;
 mod cut;
 mod expect;
 mod finding;
@@ -21,6 +22,8 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     let mut found = names::check(scene);
     let stage = Stage::new(scene);
     found.extend(walk::check(&stage));
+    let clips = clip::check(&stage, &found);
+    found.extend(clips);
     found.extend(touch::check(&stage));
     found.extend(sight::check(&stage));
     found.extend(cut::check(scene));
@@ -74,6 +77,7 @@ mod tests {
     #[test]
     fn a_hard_scene_is_quiet() {
         assert_eq!(lint(&read(&std::fs::read("../../examples/letter.scene.json").unwrap())), []);
+        assert_eq!(lint(&read(&std::fs::read("../../examples/manners.scene.json").unwrap())), []);
     }
 
     /// The tavern scene with one change, and the only rule that it breaks.
@@ -144,6 +148,17 @@ mod tests {
             scene.cast[0].actions = vec![walk];
         });
         assert!(forced.contains(&Rule::ForcedStep), "{forced:?}");
+    }
+
+    #[test]
+    fn somebody_who_falls_into_a_table_is_found() {
+        let into = broken(|scene| {
+            // Osric stands behind the table from the start, and falls backwards.
+            scene.props.iter_mut().find(|prop| prop.id == "table").unwrap().at = [-0.45, 1.1];
+            scene.cast[1].at = [0.5, 1.1];
+            scene.cast[1].actions.retain(|action| matches!(action, Action::Pose { on: None, .. }));
+        });
+        assert!(into.contains(&Rule::InsideProp), "{into:?}");
     }
 
     #[test]

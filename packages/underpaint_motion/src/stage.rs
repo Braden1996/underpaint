@@ -3,8 +3,8 @@
 use glam::{Vec2, Vec3};
 use underpaint_schema::{Action, Grip, Hand, Pace, Pose, Prop, Scene, Shot};
 
-use crate::attend::{Attention, attend};
 use crate::act::{Contact, Goal, Keep, Touch, contacts, jolt, keeps, posture};
+use crate::attend::{Attention, attend};
 use crate::body::{self, Cue, Figure};
 use crate::choose::whole;
 use crate::course::{Beat, Course, beats};

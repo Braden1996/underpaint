@@ -40,7 +40,7 @@ impl Walk {
         let whole = (self.end - self.start).max(1e-3);
         let gone = (time - self.start).clamp(0.0, whole);
         let [early, late] = self.ramps;
-        let speed = self.length / (whole - (early + late) / 2.0);
+        let speed = self.length / (whole - f32::midpoint(early, late));
         if gone < early {
             speed * gone * gone / (2.0 * early)
         } else if gone <= whole - late {

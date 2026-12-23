@@ -173,9 +173,9 @@ impl Body<'_> {
                 let sits = hang * 0.273 + ahead * 0.195 + aside * 0.03;
                 let lies = hang * 0.31 + aside * 0.03 + ahead * 0.02;
                 // Most people speak with one hand, and the other one goes along a little.
-                let hand = if self.side == self.cue.index % 2 { 0.3 } else { 0.75 };
+                let part = if self.side == self.cue.index % 2 { 0.3 } else { 0.75 };
                 let speaks = ahead * 0.19 + aside * 0.045 + hang * 0.16 + beat;
-                let rest = recorded.lerp(speaks, posture.gesture * hand);
+                let rest = recorded.lerp(speaks, posture.gesture * part);
                 rest.lerp(sits, posture.sit).lerp(lies, posture.lie.max(posture.kneel))
             }
         }

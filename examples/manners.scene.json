@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "id": "the-manners",
+  "fps": 24,
+  "picture": [1280, 536],
+  "light": { "sky": "overcast" },
+  "ground": { "material": "cobbles" },
+  "props": [],
+  "cast": [
+    {
+      "id": "plain",
+      "height": 1.74,
+      "at": [-4.0, 3.0],
+      "facing": 180,
+      "manner": "plain",
+      "wears": { "cut": "coat", "head": "short", "top": "#2f5d50", "hair": "#3a2618" },
+      "actions": [{ "kind": "walk", "to": [-4.0, -3.0], "pace": "walk", "start": 0.2, "end": 6.0 }]
+    },
+    {
+      "id": "heavy",
+      "height": 1.86,
+      "at": [-3.0, 2.3],
+      "facing": 180,
+      "manner": "heavy",
+      "wears": { "cut": "plain", "head": "bald", "top": "#a5472f" },
+      "actions": [{ "kind": "walk", "to": [-3.0, -2.3], "pace": "stroll", "start": 0.2, "end": 6.0 }]
+    },
+    {
+      "id": "hurried",
+      "height": 1.68,
+      "at": [-2.0, 3.8],
+      "facing": 180,
+      "manner": "hurried",
+      "wears": { "cut": "coat", "head": "long", "top": "#37508a", "hair": "#5a3a1c" },
+      "actions": [{ "kind": "walk", "to": [-2.0, -3.8], "pace": "walk", "start": 0.2, "end": 6.0 }]
+    },
+    {
+      "id": "old",
+      "height": 1.7,
+      "at": [-1.0, 1.5],
+      "facing": 180,
+      "manner": "old",
+      "wears": { "cut": "robe", "head": "hood", "top": "#6d5b46" },
+      "actions": [{ "kind": "walk", "to": [-1.0, -1.5], "pace": "stroll", "start": 0.2, "end": 6.0 }]
+    },
+    {
+      "id": "proud",
+      "height": 1.8,
+      "at": [0.0, 3.0],
+      "facing": 180,
+      "manner": "proud",
+      "wears": { "cut": "coat", "head": "short", "top": "#7a2e4d", "hair": "#1f1a17" },
+      "actions": [{ "kind": "walk", "to": [0.0, -3.0], "pace": "walk", "start": 0.2, "end": 6.0 }]
+    },
+    {
+      "id": "sad",
+      "height": 1.7,
+      "at": [1.0, 2.1],
+      "facing": 180,
+      "manner": "sad",
+      "wears": { "cut": "plain", "head": "long", "top": "#5d6470", "hair": "#2a1a10" },
+      "actions": [{ "kind": "walk", "to": [1.0, -2.1], "pace": "stroll", "start": 0.2, "end": 6.0 }]
+    },
+    {
+      "id": "angry",
+      "height": 1.82,
+      "at": [2.0, 3.3],
+      "facing": 180,
+      "manner": "angry",
+      "wears": { "cut": "plain", "head": "short", "top": "#b0702c", "hair": "#8c3b1e" },
+      "actions": [{ "kind": "walk", "to": [2.0, -3.3], "pace": "walk", "start": 0.2, "end": 6.0 }]
+    },
+    {
+      "id": "drunk",
+      "height": 1.72,
+      "at": [3.0, 1.9],
+      "facing": 180,
+      "manner": "drunk",
+      "wears": { "cut": "plain", "head": "long", "top": "#4b6b3a", "hair": "#caa35a" },
+      "actions": [{ "kind": "walk", "to": [3.0, -1.9], "pace": "stroll", "start": 0.2, "end": 6.0 }]
+    },
+    {
+      "id": "limping",
+      "height": 1.76,
+      "at": [4.0, 1.8],
+      "facing": 180,
+      "manner": "limping",
+      "wears": { "cut": "coat", "head": "hood", "top": "#59544e" },
+      "actions": [{ "kind": "walk", "to": [4.0, -1.8], "pace": "stroll", "start": 0.2, "end": 6.0 }]
+    }
+  ],
+  "shots": [
+    {
+      "id": "nine",
+      "from": 0,
+      "seconds": 6,
+      "of": "proud",
+      "size": "wide",
+      "side": "front",
+      "lens": 28,
+      "operator": "dolly",
+      "allow": {}
+    }
+  ]
+}

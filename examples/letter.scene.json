@@ -165,16 +165,23 @@
       "look": "A thick tallow candle"
     },
     {
+      "id": "hearth",
+      "at": [-2.75, 2.7],
+      "size": [1.5, 0.6, 0.4],
+      "material": "stone",
+      "look": "A low open hearth of rough bricks in the corner, black with soot"
+    },
+    {
       "id": "fire",
-      "at": [-2.4, 2.8],
-      "size": [0.7, 0.3, 0.6],
-      "lift": 0.1,
+      "at": [-2.75, 2.72],
+      "size": [0.5, 0.3, 0.42],
+      "lift": 0.4,
       "shape": "cone",
       "glow": {
         "colour": "#ff7a2a",
         "reach": 1.9
       },
-      "look": "A low fire in a stone hearth"
+      "look": "A small log fire that burns on the hearth"
     },
     {
       "id": "front-wall",
@@ -277,6 +284,7 @@
       "height": 1.86,
       "at": [-1.385, 0],
       "facing": 90,
+      "manner": "heavy",
       "look": "A heavy man of about fifty, grey stubble, leather apron over a linen shirt",
       "wears": {
         "head": "bald",

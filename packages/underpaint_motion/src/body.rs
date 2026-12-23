@@ -167,8 +167,8 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
         let hip = torso.hips + torso.axis * (sign * 0.052 * tall);
         let knee = way(pose.pair(Joint::Knee, side) - pose.pair(Joint::Ankle, side).midpoint(pose.at(Joint::Hips)));
         body.leg(hip, ankles[side], toes[side], (knee, low), &mut limb);
-        let [shoulder, elbow, wrist] = arms.map(|pair| pair[side]);
-        let arm = Arm { shoulder, elbow, wrist, fingers: torso.turn * way(pose.pair(Joint::Fingers, side)) };
+        let [shoulder, elbow, end] = arms.map(|pair| pair[side]);
+        let arm = Arm { shoulder, elbow, wrist: end, fingers: torso.turn * way(pose.pair(Joint::Fingers, side)) };
         limb(Part::Trunk, chest + torso.up * tall * 0.01, shoulder, 0.076, 0.036);
         (hands[side], points[side]) = body.arm(neck, &arm, &mut limb);
     }

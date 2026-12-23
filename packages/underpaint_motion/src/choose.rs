@@ -34,7 +34,7 @@ pub(crate) struct Moment {
 }
 
 impl Moment {
-    pub(crate) fn after(self, beats: usize) -> Self {
+    pub(crate) const fn after(self, beats: usize) -> Self {
         Self { frame: self.speed.mul_add(whole(beats), self.frame), ..self }
     }
 
@@ -60,7 +60,7 @@ impl Moment {
     }
 
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a place in the bank")]
-    fn split(self) -> (usize, f32) {
+    const fn split(self) -> (usize, f32) {
         let frame = self.frame.clamp(0.0, whole(self.last));
         (frame as usize, frame.fract())
     }
@@ -122,7 +122,8 @@ fn runs(bank: &Bank, first: usize, frame: usize, end: usize) -> bool {
 /// The plain walk has long arms. Bent ones are on their way into or out of a run.
 fn trots(pose: &Pose) -> bool {
     [0, 1].iter().all(|side| {
-        let [shoulder, elbow, wrist] = [Joint::Shoulder, Joint::Elbow, Joint::Wrist].map(|joint| pose.pair(joint, *side));
+        let [shoulder, elbow, wrist] =
+            [Joint::Shoulder, Joint::Elbow, Joint::Wrist].map(|joint| pose.pair(joint, *side));
         (elbow - shoulder).normalize_or(Vec3::Z).dot((wrist - elbow).normalize_or(Vec3::Z)) < 0.7
     })
 }
@@ -269,7 +270,8 @@ impl Table {
                     if best.len() == KEPT && best.last().is_some_and(|last| last.cost <= cost) {
                         continue;
                     }
-                    let moment = Moment { frame: whole(entry.frame), last: entry.last, mirrored, speed: *speed, astray: 0.0 };
+                    let moment =
+                        Moment { frame: whole(entry.frame), last: entry.last, mirrored, speed: *speed, astray: 0.0 };
                     let near = |old: &Runner| {
                         old.moment.mirrored == mirrored && (old.moment.frame - moment.frame).abs() < whole(NEAR)
                     };

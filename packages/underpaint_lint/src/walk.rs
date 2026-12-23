@@ -2,7 +2,7 @@
 
 use glam::Vec2;
 use underpaint_motion::{Solid, Stage};
-use underpaint_schema::{Action, Ground, Pace, Performer, Scene};
+use underpaint_schema::{Action, Ground, Pace, Performer};
 
 use crate::{Finding, Rule, Severity};
 
@@ -90,7 +90,9 @@ fn forced(stage: &Stage<'_>, person: &Performer, (start, end): (f32, f32)) -> Op
         at,
         measured: Some(strain),
         limit: Some(STRAIN),
-        message: format!("nobody starts, turns or stops like this: {strain:.1} at {at:.1} s, and the limit is {STRAIN}"),
+        message: format!(
+            "nobody starts, turns or stops like this: {strain:.1} at {at:.1} s, and the limit is {STRAIN}"
+        ),
         fix: format!("end the walk {:.1} s later, or start it that much earlier", (end - start) * 0.5),
     })
 }
