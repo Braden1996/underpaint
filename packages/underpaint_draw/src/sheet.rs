@@ -11,18 +11,28 @@ use crate::ink::{INK, MARK, Page, SOFT};
 use crate::num::{real, whole};
 use crate::picture::{DrawError, Picture};
 
-const FRAME: usize = 520;
+/// The width of one frame.
+pub const FRAME: usize = 520;
 const GAP: usize = 16;
 const EDGE: usize = 40;
 const TEXT: usize = 58;
 /// Where in a shot its three frames are taken. The ends are pulled in to miss the cuts.
-const TIMES: [f32; 3] = [0.03, 0.5, 0.97];
+pub const TIMES: [f32; 3] = [0.03, 0.5, 0.97];
 
 /// Draws the sheet. `aspect` is width over height.
 pub fn sheet(stage: &Stage<'_>, aspect: f32) -> Result<Picture, DrawError> {
+    beside(stage, aspect, None)
+}
+
+/// The sheet with a second row under each shot, from a finished film: three frames for each shot.
+pub fn compare(stage: &Stage<'_>, aspect: f32, take: &[Picture]) -> Result<Picture, DrawError> {
+    beside(stage, aspect, Some(take))
+}
+
+fn beside(stage: &Stage<'_>, aspect: f32, take: Option<&[Picture]>) -> Result<Picture, DrawError> {
     let shots = &stage.scene().shots;
     let tall = whole(real(FRAME) / aspect);
-    let row = tall + TEXT;
+    let row = TEXT + if take.is_some() { 2 * tall + 6 } else { tall };
     let mut page = Page::new(2 * EDGE + 3 * FRAME + 2 * GAP, 2 * EDGE + row * shots.len())?;
     let jobs: Vec<(usize, usize, f32)> = (0..shots.len())
         .flat_map(|index| TIMES.into_iter().enumerate().map(move |(column, share)| (index, column, share)))
@@ -33,12 +43,18 @@ pub fn sheet(stage: &Stage<'_>, aspect: f32) -> Result<Picture, DrawError> {
             let shot = &shots[*index];
             let time = shot.seconds.mul_add(*share, shot.from);
             let camera = view(stage, shot, time, aspect)?;
-            Some(frame(&stage.at(time), &camera, FRAME, tall, Detail::Fine))
+            Some(frame(stage.scene(), &stage.filmed(shot, time), &camera, FRAME, tall, Detail::Fine))
         })
         .collect();
     for ((index, column, _), picture) in jobs.iter().zip(&frames) {
         if let Some(picture) = picture {
             page.paste(picture, EDGE + column * (FRAME + GAP), EDGE + index * row + TEXT - 14);
+        }
+    }
+    for (index, picture) in take.unwrap_or_default().iter().enumerate() {
+        let (shot, column) = (index / TIMES.len(), index % TIMES.len());
+        if shot < shots.len() && picture.height <= tall {
+            page.paste(picture, EDGE + column * (FRAME + GAP), EDGE + shot * row + TEXT - 14 + tall + 6);
         }
     }
     for (index, shot) in shots.iter().enumerate() {

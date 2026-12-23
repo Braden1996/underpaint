@@ -1,0 +1,145 @@
+//! Lights that stand on the stage or go with a hand. Each one casts shadows.
+
+use glam::{Vec2, Vec3};
+
+use crate::mesh::{Mesh, Owner};
+use crate::num::{real, whole};
+use crate::raster::fill;
+
+/// Pixels along the side of each of the six pictures round a lamp.
+const SIDE: usize = 512;
+const NEAR: f32 = 0.02;
+
+pub(crate) struct Lamp {
+    pub place: Vec3,
+    /// Its light one metre away.
+    pub light: Vec3,
+    /// How near the first surface is in each direction, as one over the distance.
+    near: [Vec<f32>; 6],
+}
+
+/// The direction of each picture, its right and its up.
+const SIDES: [[Vec3; 3]; 6] = [
+    [Vec3::X, Vec3::Y, Vec3::Z],
+    [Vec3::NEG_X, Vec3::NEG_Y, Vec3::Z],
+    [Vec3::Y, Vec3::NEG_X, Vec3::Z],
+    [Vec3::NEG_Y, Vec3::X, Vec3::Z],
+    [Vec3::Z, Vec3::X, Vec3::Y],
+    [Vec3::NEG_Z, Vec3::X, Vec3::NEG_Y],
+];
+
+impl Lamp {
+    /// The lamp that prop number `prop` is. It does not stand in its own light.
+    pub(crate) fn new(mesh: &Mesh, prop: usize, place: Vec3, light: Vec3) -> Self {
+        let near = SIDES.map(|[ahead, right, up]| {
+            let mut near = vec![0.0_f32; SIDE * SIDE];
+            for face in mesh.faces.iter().filter(|face| mesh.parts[face.part].owner != Owner::Prop(prop)) {
+                let seen = face.corners.map(|corner| {
+                    let away = mesh.corners[corner].place - place;
+                    Vec3::new(away.dot(right), away.dot(up), away.dot(ahead))
+                });
+                cast(&mut near, seen);
+            }
+            near
+        });
+        Self { place, light, near }
+    }
+
+    /// The light that arrives at a surface.
+    pub(crate) fn on(&self, place: Vec3, normal: Vec3) -> Vec3 {
+        let away = place + normal * 0.02 - self.place;
+        let far = away.length_squared();
+        let strong = 1.0 / (far + 0.02);
+        // Light that would not be seen is not worked out.
+        if self.light.max_element() * strong < 0.002 {
+            return Vec3::ZERO;
+        }
+        let facing = -normal.dot(away) / far.sqrt().max(1e-3);
+        if facing <= 0.0 { Vec3::ZERO } else { self.light * (strong * facing * self.open(away)) }
+    }
+
+    /// The share of the lamp that is seen from there, from 0 to 1.
+    fn open(&self, away: Vec3) -> f32 {
+        let long = away.abs();
+        let side = if long.x >= long.y && long.x >= long.z {
+            usize::from(away.x < 0.0)
+        } else if long.y >= long.z {
+            2 + usize::from(away.y < 0.0)
+        } else {
+            4 + usize::from(away.z < 0.0)
+        };
+        let [ahead, right, up] = SIDES[side];
+        let depth = away.dot(ahead).max(1e-4);
+        let flat = Vec2::new(away.dot(right), away.dot(up)) / depth;
+        let at = (flat * 0.5 + Vec2::splat(0.5)) * real(SIDE) - Vec2::splat(0.5);
+        let limit = 1.0 / (depth * 0.985 - 0.015).max(1e-4);
+        let near = |x: f32, y: f32| {
+            let [x, y] = [x, y].map(|place| whole(place).min(SIDE - 1));
+            self.near[side][y * SIDE + x] < limit
+        };
+        // Away from an edge the corners and the middle agree, and nothing has to be blended.
+        let first = near(at.x, at.y);
+        let corners = [(-1.5, -1.5), (2.5, -1.5), (-1.5, 2.5), (2.5, 2.5)];
+        if corners.into_iter().all(|(x, y)| near(at.x + x, at.y + y) == first) {
+            return if first { 1.0 } else { 0.0 };
+        }
+        let base = (at - Vec2::splat(1.5)).max(Vec2::ZERO);
+        let part = base - base.floor();
+        let mut open = 0.0;
+        for (row, tall) in [1.0 - part.y, 1.0, 1.0, part.y].into_iter().enumerate() {
+            for (column, wide) in [1.0 - part.x, 1.0, 1.0, part.x].into_iter().enumerate() {
+                if near(base.x + real(column), base.y + real(row)) {
+                    open += tall * wide / 9.0;
+                }
+            }
+        }
+        open
+    }
+
+    /// The light that the air between the eye and `far` metres scatters from this lamp. The length
+    /// of `way` is one.
+    pub(crate) fn glow(&self, eye: Vec3, way: Vec3, far: f32) -> Vec3 {
+        let to = self.place - eye;
+        let along = to.dot(way);
+        let aside = (to.length_squared() - along * along).max(0.0004).sqrt();
+        let angle = libm::atanf((far - along) / aside) + libm::atanf(along / aside);
+        self.light * (angle / aside)
+    }
+}
+
+/// Puts one triangle into one of the six pictures.
+fn cast(near: &mut [f32], seen: [Vec3; 3]) {
+    // Most triangles are not in this picture at all.
+    let outside = |past: fn(Vec3) -> bool| seen.iter().all(|at| past(*at));
+    if outside(|at| at.z <= NEAR)
+        || outside(|at| at.x > at.z)
+        || outside(|at| -at.x > at.z)
+        || outside(|at| at.y > at.z)
+        || outside(|at| -at.y > at.z)
+    {
+        return;
+    }
+    if seen.iter().all(|at| at.z > NEAR) {
+        put(near, seen);
+        return;
+    }
+    let mut part = Vec::with_capacity(4);
+    for index in 0..3 {
+        let (here, there) = (seen[index], seen[(index + 1) % 3]);
+        if here.z > NEAR {
+            part.push(here);
+        }
+        if (here.z > NEAR) != (there.z > NEAR) {
+            part.push(here.lerp(there, (NEAR - here.z) / (there.z - here.z)));
+        }
+    }
+    for last in 2..part.len() {
+        put(near, [part[0], part[last - 1], part[last]]);
+    }
+}
+
+fn put(near: &mut [f32], corners: [Vec3; 3]) {
+    let flat = corners.map(|at| (at.truncate() / at.z * 0.5 + Vec2::splat(0.5)) * real(SIDE));
+    let nears = Vec3::from(corners.map(|at| 1.0 / at.z));
+    fill(SIDE, SIDE, flat, |pixel, share| near[pixel] = near[pixel].max(nears.dot(share)));
+}

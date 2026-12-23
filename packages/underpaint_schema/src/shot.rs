@@ -30,6 +30,14 @@ pub struct Shot {
     pub moves: Vec<Move>,
     #[serde(default)]
     pub operator: Operator,
+    /// Props that are taken away for this shot, as a film crew takes out a wall to make room for
+    /// the camera. They still throw their shadow, so the light does not change at the cut.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub without: Vec<String>,
+    /// What happens in the shot, in a sentence or two. For the video model, which cannot see
+    /// feelings, faces or weather in a clay film.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub story: Option<String>,
     /// Rules this shot may break, by name, each with the reason.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub allow: BTreeMap<String, String>,

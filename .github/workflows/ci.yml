@@ -37,6 +37,8 @@ jobs:
         with:
           seal-sysctl: true
           github-cache: true
+      - name: Sergeant looks for a package manager as soon as there is TypeScript
+        run: npm install --global pnpm@10.28.0
       - run: sgt doctor
       - uses: Braden1996/sergeant-releases/actions/ci@5aaa99ac63a5025814ab3733b13e0f0ae84b8e97 # v0.29.2
         with:
@@ -66,8 +68,18 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: . -> .sergeant/work/cargo
       - run: cargo test --workspace --locked
-      - name: The example has no faults
-        run: cargo run --locked -- check examples/gate.scene.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: The examples have no faults
+        run: |
+          cargo run --locked -- check examples/gate.scene.json
+          cargo run --locked -- check examples/letter.scene.json
+      - name: A first scene in TypeScript has no faults, and its types agree
+        run: |
+          cargo run --locked -- init first
+          cargo run --locked -- check first/scene.ts
+          npx --yes --package typescript@7.1.2 -- tsc --project first
 
   dependencies:
     runs-on: ubuntu-24.04

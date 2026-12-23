@@ -14,3 +14,9 @@ The rules for a change are in [AGENTS.md](../AGENTS.md). They are the same for p
 
 A new rule for the linter needs three things: a scene that breaks it, a good scene that stays quiet, and a fix that
 settles the finding when somebody follows it word for word.
+
+After a change to the scene format, print its TypeScript types again, and then run `sgt fix`:
+
+```console
+cargo run -p underpaint_script --example types > packages/underpaint_script/src/ts/schema.ts
+```

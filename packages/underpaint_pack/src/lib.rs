@@ -1,0 +1,119 @@
+//! What a video model needs to film a scene: the request, and the words that go with the film.
+//!
+//! The clay film says where everybody is and what the camera does. It cannot say who the red
+//! figure is, so the words do. Both come from the same scene and cannot disagree.
+
+mod deeds;
+mod limits;
+mod review;
+mod words;
+
+pub use limits::{Limits, SEEDANCE_2_5};
+pub use review::{Cut, Questions, Review, cuts, review};
+
+use serde::Serialize;
+use underpaint_schema::Scene;
+
+/// Everything but the pictures and the film.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pack {
+    pub request: Request,
+    /// What the scene does not say, so that the model will make it up.
+    pub unsaid: Vec<String>,
+}
+
+/// The settings of one generation. A path stands where the service wants an uploaded file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Request {
+    pub model: &'static str,
+    pub mode: &'static str,
+    pub duration: u16,
+    pub aspect_ratio: &'static str,
+    pub resolution: &'static str,
+    pub prompt: String,
+    pub medias: Vec<Media>,
+}
+
+/// One file that goes with the request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Media {
+    pub role: &'static str,
+    /// The film in the pack, or a picture by its path from the scene file.
+    pub file: String,
+}
+
+/// The name of the clay film in a pack.
+pub const FILM: &str = "clay.mp4";
+
+/// Makes the request, or says everything that the model would refuse.
+pub fn pack(scene: &Scene, blurred: bool) -> Result<Pack, Vec<String>> {
+    let limits = &SEEDANCE_2_5;
+    let pictures = pictures(scene);
+    let (duration, aspect_ratio) = limits.fit(scene, pictures.len())?;
+    let film = Media { role: "video_references", file: FILM.to_owned() };
+    let images = pictures.iter().map(|(_, file)| Media { role: "image_references", file: (*file).to_owned() });
+    let request = Request {
+        model: limits.model,
+        mode: "omni_reference",
+        duration,
+        aspect_ratio,
+        // The cheap draft comes first. A finished draft can be made again at full size.
+        resolution: "480p",
+        prompt: words::prompt(scene, &pictures, blurred),
+        medias: std::iter::once(film).chain(images).collect(),
+    };
+    Ok(Pack { request, unsaid: unsaid(scene) })
+}
+
+/// Whose picture it is, and its path. Nobody is the place. The order is the one in the request.
+fn pictures(scene: &Scene) -> Vec<(Option<&str>, &str)> {
+    let cast = scene.cast.iter().map(|person| (Some(person.id.as_str()), person.image.as_deref()));
+    let props = scene.props.iter().map(|prop| (Some(prop.id.as_str()), prop.image.as_deref()));
+    let all = cast.chain(props).chain([(None, scene.image.as_deref())]);
+    all.filter_map(|(who, image)| Some((who, image?))).collect()
+}
+
+fn unsaid(scene: &Scene) -> Vec<String> {
+    let mut unsaid = Vec::new();
+    if scene.look.is_none() && scene.image.is_none() {
+        unsaid.push("the scene has no \"look\" and no \"image\": the place, the light and the style".to_owned());
+    }
+    for person in scene.cast.iter().filter(|person| person.look.is_none() && person.image.is_none()) {
+        unsaid.push(format!("{} has no \"look\" and no \"image\": face and clothes", person.id));
+    }
+    for shot in scene.shots.iter().filter(|shot| shot.story.is_none()) {
+        unsaid.push(format!("{} has no \"story\": feelings, and what the hands do", shot.id));
+    }
+    unsaid
+}
+
+#[cfg(test)]
+mod tests {
+    use underpaint_schema::{Scene, from_json};
+
+    use super::pack;
+
+    fn gate() -> Scene {
+        from_json(&std::fs::read("../../examples/gate.scene.json").unwrap()).unwrap()
+    }
+
+    #[test]
+    fn the_example_fits_the_model() {
+        let pack = pack(&gate(), false).unwrap();
+        assert_eq!((pack.request.duration, pack.request.aspect_ratio), (14, "21:9"));
+        assert_eq!(pack.unsaid, Vec::<String>::new());
+        assert!(pack.request.prompt.contains("The red figure in video 1 is Mara"), "{}", pack.request.prompt);
+        assert!(pack.request.prompt.contains("SHOT 2, 7.5 to 10 seconds"), "{}", pack.request.prompt);
+    }
+
+    #[test]
+    fn everything_the_model_refuses_is_said_at_once() {
+        let mut scene = gate();
+        scene.fps = 12;
+        scene.picture = [500, 700];
+        scene.shots.truncate(1);
+        scene.shots[0].seconds = 3.4;
+        let refused = pack(&scene, false).unwrap_err();
+        assert_eq!(refused.len(), 4, "{refused:?}");
+    }
+}

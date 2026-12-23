@@ -15,7 +15,16 @@ copyleft, nothing was copied and nothing may be.
 | Intangible, Spark Story, LTX Studio                                       | One 3D scene that several video models can use                                                           | One scene, one profile for each video model                 | Proprietary      |
 | [OpenTimelineIO](https://opentimeline.io), [OpenUSD](https://openusd.org) | The film industry's shared formats for edits and scenes                                                  | Both, as exports                                            | Open source      |
 
-None of the tools we read has all of these together: made only for agents, a strict type for everything, checks in
-milliseconds, movement from real people, and a measured comparison of the finished video with the plan. That is the gap.
+We also looked at Twinmotion, Runway, Higgsfield, Krea, BudgetPixel Previs, Storyflow and Blender with a clay plugin. Many of them make a
+previs faster for a person with a mouse. In none of them did we find these together: made only for agents, contact that is solved and
+measured, and a scene that states what must be true and is proved before and after the video is made. That is the gap.
+
+## What research says
+
+| Paper                                             | What it found                                                                                                                       | What we did                                                               |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [PrevisWorld](https://arxiv.org/abs/2612.02018)   | More detail in a previs makes a model obey more and look worse. Agents get contact between people right only about half of the time | Two films from one scene. Contact is solved by the tool, not by the agent |
+| [ProxyGenBench](https://arxiv.org/abs/2611.34457) | Plain proxies are a strong way to steer a video model                                                                               | The clay film                                                             |
+| VibePrevisBench                                   | Agents get the height of the camera wrong in a third of shots or more. Exact facts in words help them more than their own pictures  | `facts`, `cameraHeight`, and a review item by item                        |
 
 The words for sizes, angles, sides, moves and operators match a sister camera library, so a shot means the same in both.

@@ -1,7 +1,8 @@
 {
   "version": "0.29.2",
   "providers": [
-    "rust"
+    "rust",
+    "ts"
   ],
   "packages": {
     "core": {
@@ -17,6 +18,13 @@
       "x86_64-apple-darwin": "2e1ab959740af2f35320fb1b8a72921621cfe5564e629c920036fb912a29383b",
       "x86_64-pc-windows-msvc": "321a8ef1db05600e3e0e833d13b4980834008e1f9b2cf077968d17bb78bb2c86",
       "x86_64-unknown-linux-musl": "d967d523e8c27abd5287a9fc8ca38196cd00d18340641e4bb8622569c0167f07"
+    },
+    "ts": {
+      "aarch64-apple-darwin": "0cf5f8e1f6ea9a5fca99a9b44b1cb0c788554ee87f685d02253576bf16d5b7a9",
+      "aarch64-unknown-linux-musl": "badc8692887c68289ef12f2fa4dff889f3498f1e3b59743b336fa4a58991f482",
+      "x86_64-apple-darwin": "1240052fe271c0580a13bf11225dd4700f6ea5ef1a1e37294df57cb2d61264f0",
+      "x86_64-pc-windows-msvc": "9c558f91ff0e704f9a2b5f8cbd4ff3aba80412a1f26929910aecd195b2739d6a",
+      "x86_64-unknown-linux-musl": "90549031819e56e399ba2b5adbbe511c9446d3f623812a562d996ff12285621d"
     }
   }
 }

@@ -27,9 +27,17 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
     for person in &scene.cast {
         for action in &person.actions {
             match action {
-                Action::Walk { .. } => {}
-                Action::Look { at, start } => point(&person.id, *start, at),
-                Action::Hold { prop, start, .. } => point(&person.id, *start, prop),
+                Action::Walk { .. } | Action::Turn { .. } | Action::Say { .. } | Action::Pose { on: None, .. } => {}
+                Action::Look { at, start }
+                | Action::Reach { at, start, .. }
+                | Action::Strike { at, start, .. }
+                | Action::Hold { prop: at, start, .. }
+                | Action::Open { prop: at, start, .. }
+                | Action::Pose { on: Some(at), start, .. } => point(&person.id, *start, at),
+                Action::Give { prop, to, start, .. } => {
+                    point(&person.id, *start, prop);
+                    point(&person.id, *start, to);
+                }
             }
         }
     }
@@ -38,6 +46,20 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
         if let Some(over) = &shot.over {
             point(&shot.id, shot.from, over);
         }
+        for name in &shot.without {
+            point(&shot.id, shot.from, name);
+        }
+    }
+    for expect in &scene.expect {
+        for name in expect.names() {
+            point("expect", 0.0, name);
+        }
+    }
+    let shots: BTreeSet<&str> = scene.shots.iter().map(|shot| shot.id.as_str()).collect();
+    for name in scene.expect.iter().filter_map(underpaint_schema::Expect::shot).filter(|name| !shots.contains(name)) {
+        let fix =
+            nearest(&shots, name).map_or_else(|| format!("add a shot \"{name}\""), |near| format!("write \"{near}\""));
+        found.push(finding(Rule::UnknownName, "expect", 0.0, format!("no shot is named \"{name}\""), fix));
     }
     found
 }

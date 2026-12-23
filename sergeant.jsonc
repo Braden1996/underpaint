@@ -1,7 +1,7 @@
 // The build. `sgt check` holds every crate to this file.
 {
   "$schema": "./.sergeant/schema.json",
-  "plugins": ["rust"],
+  "plugins": ["rust", "typescript"],
   "packages": ["packages/*"],
   "ci": {
     "profiles": {
@@ -18,9 +18,11 @@
     "noUnitCycles": true,
     "layers": [
       ["@underpaint/schema"],
-      ["@underpaint/motion"],
+      ["@underpaint/motion", "@underpaint/script"],
       ["@underpaint/camera"],
-      ["@underpaint/draw", "@underpaint/lint"],
+      ["@underpaint/facts", "@underpaint/draw"],
+      ["@underpaint/lint"],
+      ["@underpaint/pack"],
       ["@underpaint/cli"],
     ],
   },

@@ -1,6 +1,10 @@
 //! The `underpaint` command. Reports go to standard output, as text or as JSON.
 
+mod facts;
 mod film;
+mod pack;
+mod review;
+mod script;
 
 use std::io::{self, Write as _};
 use std::process::ExitCode;
@@ -10,11 +14,15 @@ use underpaint_lint::{Finding, Severity, lint};
 use underpaint_schema::{Scene, from_json, from_msgpack, to_json, to_msgpack};
 
 const HELP: &str = "\
+underpaint init <folder>                      typed helpers and a first scene, in TypeScript
 underpaint check <scene> [--json]             find what is wrong, and how to fix it
+underpaint facts <scene> [--json]             what every shot shows, in words and numbers
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
 underpaint film <scene> <out>                 the grey film: an .mp4, or a folder of frames
+underpaint pack <scene> <folder> [--blur]     the film, prompt and request for a video model
+underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
 ";
@@ -44,6 +52,14 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             writeln!(out, "{}", serde_json::to_string_pretty(&found)?)?;
             Ok(verdict(&found))
         }
+        ["facts", path] | ["facts", path, "--json"] | ["facts", "--json", path] => {
+            facts::write(&read(path)?, words.len() == 3, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["init", folder] => {
+            script::init(folder, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
         ["convert", from, to] => {
             let scene = read(from)?;
             fs::write(to, if packed(to) { to_msgpack(&scene) } else { to_json(&scene) }?)?;
@@ -62,9 +78,17 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             Ok(ExitCode::SUCCESS)
         }
         ["film", path, to] => {
-            let frames = film::film(&read(path)?, to)?;
+            let frames = film::film(&read(path)?, to, film::For::Eyes)?;
             writeln!(out, "{frames} frames in {to}")?;
             Ok(ExitCode::SUCCESS)
+        }
+        ["pack", path, to] | ["pack", path, to, "--blur"] => {
+            pack::pack(&read(path)?, path, to, words.len() == 4, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["review", path, video, to] => {
+            let good = review::review(&read(path)?, video, to, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
         }
         ["schema"] => {
             writeln!(out, "{}", serde_json::to_string_pretty(&schemars::schema_for!(Scene))?)?;
@@ -83,7 +107,11 @@ fn packed(path: &str) -> bool {
 }
 
 fn read(path: &str) -> Result<Scene, Fault> {
-    let bytes = fs::read(path).map_err(|error| format!("{path}: {error}"))?;
+    let bytes = if script::is_script(path) {
+        script::run(path)?
+    } else {
+        fs::read(path).map_err(|error| format!("{path}: {error}"))?
+    };
     let scene = if packed(path) { from_msgpack(&bytes) } else { from_json(&bytes) };
     scene.map_err(|error| format!("{path}: {error}").into())
 }

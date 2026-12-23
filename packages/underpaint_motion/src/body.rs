@@ -1,16 +1,35 @@
 //! One person as a jointed stand-in.
 
-use glam::{Vec2, Vec3};
-use underpaint_schema::{Pace, Performer};
+use glam::{Quat, Vec2, Vec3};
+use underpaint_schema::{Grip, Pace, Performer};
 
+use crate::act::{Posture, Touch};
 use crate::gait::{self, Step};
-use crate::joint::{bearing_of, bend, forward, right_of, turn_between};
+use crate::joint::{bearing_of, forward, right_of, turn_between};
+use crate::limbs::{Body, Gait, settle};
 use crate::time::{lerp, smooth};
 use crate::track::Track;
+
+/// Which part of the body a bone is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Trunk,
+    Neck,
+    Head,
+    Nose,
+    Thigh,
+    Shin,
+    Foot,
+    Shoulder,
+    UpperArm,
+    Forearm,
+    Hand,
+}
 
 /// A round limb between two joints.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Bone {
+    pub part: Part,
     pub from: Vec3,
     pub to: Vec3,
     pub from_radius: f32,
@@ -45,6 +64,13 @@ pub struct Figure {
     pub marks: Marks,
     /// Left, then right.
     pub hands: [Vec3; 2],
+    /// The way that something points which each hand holds by its base.
+    pub points: [Vec3; 2],
+    /// The way that the front of the chest and the face point.
+    pub chest: Vec3,
+    pub face: Vec3,
+    /// How open the mouth is, from 0 to 1.
+    pub jaw: f32,
     pub bones: Vec<Bone>,
 }
 
@@ -52,105 +78,97 @@ pub struct Figure {
 const HEAD_EASY: f32 = 35.0;
 const HEAD_MOST: f32 = 70.0;
 
-struct Frame {
-    ahead: Vec3,
-    right: Vec3,
+/// The ways ahead and to the right on the ground.
+pub(crate) struct Frame {
+    pub ahead: Vec3,
+    pub right: Vec3,
 }
 
-pub(crate) fn pose(
-    person: &Performer,
-    track: &Track,
-    time: f32,
-    look: Option<(Vec3, f32)>,
-    carries: [bool; 2],
-    index: usize,
-) -> Figure {
+/// Everything about one moment that does not follow from the walk.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Cue {
+    /// What is looked at, and how completely.
+    pub look: Option<(Vec3, f32)>,
+    /// How each hand holds something.
+    pub grips: [Option<Grip>; 2],
+    pub touches: [Option<Touch>; 2],
+    pub posture: Posture,
+    /// The place under the hips of somebody who sits or lies.
+    pub seat: Option<Vec3>,
+    /// How hard they were just hit, and from which way.
+    pub jolt: Vec3,
+    /// Metres to the body of somebody who stands in front. A held thing stays on this side of them.
+    pub room: Option<f32>,
+    /// Their place in the cast.
+    pub index: usize,
+}
+
+pub(crate) fn pose(person: &Performer, track: &Track, time: f32, cue: &Cue) -> Figure {
     let tall = person.height;
     let ground = track.place(time);
     let heading = track.heading(time);
     let stands = track.stands(time);
-    let eyes = ground.extend(tall * 0.93);
-    let turn = look.map_or(0.0, |(at, share)| turn_between(heading, bearing_of((at - eyes).truncate())) * share);
-    let body_turn = (turn.abs() - HEAD_EASY).max(0.0).copysign(turn) * stands;
+    let posture = &cue.posture;
+    let low = posture.sit.max(posture.kneel).max(posture.lie);
+    let level_eyes = ground.extend(tall * 0.35_f32.mul_add(-low, 0.93));
+    let turn =
+        cue.look.map_or(0.0, |(at, share)| turn_between(heading, bearing_of((at - level_eyes).truncate())) * share);
+    let body_turn = (turn.abs() - HEAD_EASY).max(0.0).copysign(turn) * stands * (1.0 - low);
     let facing = heading + body_turn;
-    let gaze = facing + (turn - body_turn).clamp(-HEAD_MOST, HEAD_MOST);
-    let nod = look.map_or(0.0, |(at, share)| {
-        let flat = (at - eyes).truncate().length().max(0.3);
-        libm::atan2f(at.z - eyes.z, flat).clamp(-0.5, 0.4) * share
+    let gaze = facing + (turn - body_turn).clamp(-HEAD_MOST, HEAD_MOST) * (1.0 - posture.lie);
+    let nod = cue.look.map_or(0.0, |(at, share)| {
+        let flat = (at - level_eyes).truncate().length().max(0.3);
+        libm::atan2f(at.z - level_eyes.z, flat).clamp(-0.5, 0.4) * share * (1.0 - posture.lie)
     });
 
     let steps = feet(track, time, tall);
     let frame = Frame { ahead: forward(facing), right: right_of(facing) };
-    let (ankles, toes) = plant(ground, &frame, &steps, tall, turning(track, time, body_turn, look));
+    let shuffle = turning(track, time, body_turn, cue.look) * (1.0 - low);
+    let (mut ankles, mut toes) = plant(ground, &frame, &steps, tall, shuffle);
 
     // Slow breathing, out of step from person to person, so that nobody freezes.
-    let breath = libm::sinf(time.mul_add(1.5, [0.0, 2.1, 4.0, 5.2][index % 4]));
+    let breath = libm::sinf(time.mul_add(1.5, [0.0, 2.1, 4.0, 5.2][cue.index % 4]));
     let moving = 1.0 - stands;
     let runs = track.walk(time).is_some_and(|walk| walk.pace == Pace::Run);
     let lean = frame.ahead * tall * moving * if runs { 0.09 } else { 0.025 };
     let hips_at = hips(ground, &frame, &ankles, tall, moving * if runs { 0.03 } else { 0.0 });
+    let torso = settle(cue, &frame, hips_at, tall, (&mut ankles, &mut toes));
     let stride = (steps[1].along - steps[0].along) / tall;
-    let level = |share: f32, forward: f32| hips_at + Vec3::Z * tall * (share - 0.53) + lean * forward;
+    let level = |share: f32, forward: f32| torso.hips + torso.up * tall * (share - 0.53) + lean * forward;
     let sway = frame.right * (breath * 0.004 * stands * tall);
 
     let waist = level(0.60, 0.2) + sway;
     let chest = level(0.72, 0.6) + sway + Vec3::Z * (breath * 0.0025);
     let neck = level(0.825, 1.0) + sway + Vec3::Z * (breath * 0.0025);
-    let face = forward(gaze);
-    let tilt = Vec3::Z * libm::cosf(nod) - face * libm::sinf(nod);
-    let chin = neck + Vec3::Z * tall * 0.045 + face * tall * 0.012;
+    // The skull is stiff: when the face goes up, the crown goes back.
+    let level_face = forward(gaze);
+    let head = Quat::IDENTITY.lerp(torso.turn, torso.stiff);
+    let face = head * (level_face * libm::cosf(nod) + Vec3::Z * libm::sinf(nod));
+    let tilt = head * (Vec3::Z * libm::cosf(nod) - level_face * libm::sinf(nod));
+    let chin = neck + Vec3::Z.lerp(torso.up, torso.stiff) * tall * 0.045 + face * tall * 0.012;
     let crown = neck + tilt * tall * 0.175 + face * tall * 0.008;
     let eyes = neck + tilt * tall * 0.108 + face * tall * 0.05;
 
-    let mut bones = Vec::with_capacity(18);
-    let mut limb = |from: Vec3, to: Vec3, a: f32, b: f32| {
-        bones.push(Bone { from, to, from_radius: a * tall, to_radius: b * tall });
+    let mut bones = Vec::with_capacity(25);
+    let mut limb = |part: Part, from: Vec3, to: Vec3, a: f32, b: f32| {
+        bones.push(Bone { part, from, to, from_radius: a * tall, to_radius: b * tall });
     };
-    limb(hips_at, waist, 0.078, 0.066);
-    limb(waist, chest, 0.066, 0.084);
-    limb(neck - Vec3::Z * tall * 0.02, chin, 0.036, 0.034);
-    limb(chin + tilt * tall * 0.032 + face * tall * 0.008, crown - tilt * tall * 0.057, 0.045, 0.057);
+    limb(Part::Trunk, torso.hips, waist, 0.078, 0.066);
+    limb(Part::Trunk, waist, chest, 0.066, 0.084);
+    limb(Part::Neck, neck + torso.up * tall * 0.004, chin, 0.034, 0.034);
+    limb(Part::Head, chin + tilt * tall * 0.032 + face * tall * 0.008, crown - tilt * tall * 0.057, 0.041, 0.052);
     // A small nose, so that a still shows which way the head is turned.
-    limb(
-        eyes + face * tall * 0.006 + tilt * tall * 0.004,
-        eyes - tilt * tall * 0.024 + face * tall * 0.02,
-        0.006,
-        0.0095,
-    );
+    let bridge = eyes + face * tall * 0.006 + tilt * tall * 0.004;
+    limb(Part::Nose, bridge, eyes - tilt * tall * 0.024 + face * tall * 0.02, 0.006, 0.0095);
 
     let mut hands = [Vec3::ZERO; 2];
+    let mut points = [Vec3::Z; 2];
+    let gait = Gait { stride, moving, runs };
     for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
-        let twist = frame.ahead * (stride * sign * 0.05 * tall);
-        let hip = hips_at + frame.right * (sign * 0.052 * tall);
-        let knee = bend(hip, ankles[side], tall * 0.245, tall * 0.245, toes[side] - ankles[side]);
-        limb(hip, knee, 0.052, 0.034);
-        limb(knee, ankles[side], 0.034, 0.022);
-        limb(ankles[side] - Vec3::Z * tall * 0.01, toes[side], 0.024, 0.017);
-
-        let shoulder = neck + frame.right * (sign * 0.106 * tall) - Vec3::Z * tall * 0.028 - twist;
-        let swing = (if side == 0 { stride } else { -stride } * 0.62).clamp(-0.6, 0.6);
-        let hand = if carries[side] {
-            shoulder + (frame.ahead * 0.21 + frame.right * (sign * 0.035) - Vec3::Z * 0.17) * tall
-        } else {
-            let bent = if runs { 0.10 } else { 0.012 + 0.03 * moving };
-            let down = -Vec3::Z * (0.322 - bent) * libm::cosf(swing);
-            let out = frame.ahead * (0.322 * libm::sinf(swing) + 0.02 + bent * 0.6) + frame.right * (sign * 0.03);
-            shoulder + (down + out) * tall
-        };
-        let elbow = bend(
-            shoulder,
-            hand,
-            tall * 0.168,
-            tall * 0.158,
-            -frame.ahead - Vec3::Z * 0.2 + frame.right * (sign * 0.35),
-        );
-        limb(neck + Vec3::Z * tall * 0.004, shoulder, 0.024, 0.035);
-        limb(shoulder, elbow, 0.034, 0.025);
-        limb(elbow, hand, 0.025, 0.018);
-        let palm = (hand - elbow).normalize_or(Vec3::NEG_Z);
-        limb(hand, hand + palm * tall * 0.055, 0.02, 0.017);
-        limb(chest + Vec3::Z * tall * 0.01, shoulder - Vec3::Z * tall * 0.012, 0.076, 0.036);
-        hands[side] = hand + palm * tall * 0.045;
+        let body = Body { cue, frame: &frame, torso: &torso, tall, side, sign };
+        body.leg(ankles[side], toes[side], low, &mut limb);
+        limb(Part::Trunk, chest + torso.up * tall * 0.01, body.shoulder(neck, stride), 0.076, 0.036);
+        (hands[side], points[side]) = body.arm(neck, &gait, &mut limb);
     }
 
     let marks = Marks {
@@ -161,10 +179,25 @@ pub(crate) fn pose(
         shoulders: neck,
         chest,
         waist,
-        thighs: hips_at - Vec3::Z * tall * 0.16,
+        thighs: torso.hips - Vec3::Z * tall * 0.16,
         feet: ground.extend(0.0),
     };
-    Figure { id: person.id.clone(), height: tall, place: ground.extend(0.0), facing, gaze, marks, hands, bones }
+    let place = ground.extend(0.0);
+    let id = person.id.clone();
+    Figure {
+        id,
+        height: tall,
+        place,
+        facing,
+        gaze,
+        marks,
+        hands,
+        points,
+        chest: torso.ahead,
+        face,
+        jaw: posture.jaw,
+        bones,
+    }
 }
 
 /// Both feet, measured along the walk from where the hips are.
