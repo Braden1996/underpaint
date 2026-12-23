@@ -21,6 +21,7 @@
       ["@underpaint/motion"],
       ["@underpaint/camera"],
       ["@underpaint/draw", "@underpaint/lint"],
+      ["@underpaint/pack"],
       ["@underpaint/cli"],
     ],
   },

@@ -18,6 +18,12 @@ pub struct Prop {
     /// The height of its base above the ground.
     #[serde(default)]
     pub lift: f32,
+    /// What it is and how it looks in the finished film. For the video model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<String>,
+    /// A finished picture of it, as a path from the scene file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
 }
 
 /// One person on the stage.
@@ -31,6 +37,12 @@ pub struct Performer {
     pub at: Ground,
     /// The bearing they face when the scene starts.
     pub facing: f32,
+    /// Face, hair, build and clothes in the finished film. For the video model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<String>,
+    /// A finished picture of them, as a path from the scene file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
     /// What they do, in order of `start`.
     #[serde(default)]
     pub actions: Vec<Action>,

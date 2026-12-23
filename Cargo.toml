@@ -14,6 +14,7 @@ underpaint_camera = { path = "packages/underpaint_camera" }
 underpaint_draw = { path = "packages/underpaint_draw" }
 underpaint_lint = { path = "packages/underpaint_lint" }
 underpaint_motion = { path = "packages/underpaint_motion" }
+underpaint_pack = { path = "packages/underpaint_pack" }
 underpaint_schema = { path = "packages/underpaint_schema" }
 
 fontdue = "0.9"

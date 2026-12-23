@@ -6,8 +6,8 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use rayon::prelude::*;
-use underpaint_camera::view;
-use underpaint_draw::{Detail, Picture, frame};
+use underpaint_camera::{View, view};
+use underpaint_draw::{Detail, Picture, clay, frame};
 use underpaint_motion::Stage;
 use underpaint_schema::{Scene, Shot};
 
@@ -43,8 +43,17 @@ pub(crate) fn still(scene: &Scene, seconds: f32, to: &str) -> Result<(), Fault> 
     Err(format!("the film ends before {seconds} s").into())
 }
 
+/// Who the film is for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum For {
+    /// Greys, for a person who judges the plan.
+    Eyes,
+    /// One colour for each person, for a video model.
+    Model { blurred: bool },
+}
+
 /// Draws the shots in the order they are cut together. The answer is the number of frames.
-pub(crate) fn film(scene: &Scene, to: &str) -> Result<usize, Fault> {
+pub(crate) fn film(scene: &Scene, to: &str, who: For) -> Result<usize, Fault> {
     let stage = Stage::new(scene);
     let fps = f32::from(scene.fps.max(1));
     let mut frames: Vec<(&Shot, f32)> = Vec::new();
@@ -60,7 +69,7 @@ pub(crate) fn film(scene: &Scene, to: &str) -> Result<usize, Fault> {
     };
     for (batch, part) in frames.chunks(BATCH).enumerate() {
         let drawn: Vec<Picture> =
-            part.par_iter().map(|(shot, time)| draw(&stage, shot, *time, Detail::Quick)).collect::<Result<_, _>>()?;
+            part.par_iter().map(|(shot, time)| film_frame(&stage, shot, *time, who)).collect::<Result<_, _>>()?;
         write.add(batch * BATCH, &drawn)?;
     }
     write.finish()?;
@@ -68,11 +77,20 @@ pub(crate) fn film(scene: &Scene, to: &str) -> Result<usize, Fault> {
 }
 
 fn draw(stage: &Stage<'_>, shot: &Shot, time: f32, detail: Detail) -> Result<Picture, Fault> {
-    let scene = stage.scene();
-    let camera = view(stage, shot, time, aspect(scene))
-        .ok_or_else(|| format!("{}: nothing is named \"{}\"", shot.id, shot.of))?;
-    let [width, height] = scene.picture.map(usize::from);
-    Ok(frame(&stage.at(time), &camera, width, height, detail))
+    let [width, height] = stage.scene().picture.map(usize::from);
+    Ok(frame(&stage.at(time), &camera(stage, shot, time)?, width, height, detail))
+}
+
+fn film_frame(stage: &Stage<'_>, shot: &Shot, time: f32, who: For) -> Result<Picture, Fault> {
+    let For::Model { blurred } = who else { return draw(stage, shot, time, Detail::Quick) };
+    let [width, height] = stage.scene().picture.map(usize::from);
+    let picture = clay(&stage.at(time), &camera(stage, shot, time)?, width, height);
+    Ok(if blurred { picture.blurred() } else { picture })
+}
+
+fn camera(stage: &Stage<'_>, shot: &Shot, time: f32) -> Result<View, Fault> {
+    let found = view(stage, shot, time, aspect(stage.scene()));
+    found.ok_or_else(|| format!("{}: nothing is named \"{}\"", shot.id, shot.of).into())
 }
 
 /// Where the frames go.

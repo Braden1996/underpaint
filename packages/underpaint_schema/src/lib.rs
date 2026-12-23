@@ -33,6 +33,12 @@ pub struct Scene {
     /// The width and height of the film in pixels. Both are even.
     #[serde(default = "wide_picture")]
     pub picture: [u16; 2],
+    /// How the finished film looks: the place, the light and the style. For the video model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<String>,
+    /// A finished picture of the place and the light, as a path from the scene file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
     /// Walls, doors, tables and everything else that does not act.
     #[serde(default)]
     pub props: Vec<Prop>,

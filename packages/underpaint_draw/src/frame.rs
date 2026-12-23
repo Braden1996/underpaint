@@ -40,6 +40,12 @@ struct Cover {
     third: f32,
 }
 
+/// How light each pixel is, and which person is there.
+pub(crate) struct Drawn {
+    pub light: Vec<f32>,
+    pub people: Vec<Option<usize>>,
+}
+
 /// The surface at a pixel.
 #[derive(Clone, Copy)]
 struct Hit {
@@ -48,10 +54,16 @@ struct Hit {
     place: Vec3,
     normal: Vec3,
     tone: f32,
+    person: Option<usize>,
 }
 
 /// Draws what this camera sees.
 pub fn frame(moment: &Moment, view: &View, width: usize, height: usize, detail: Detail) -> Picture {
+    let light = draw(moment, view, width, height, detail).light;
+    Picture { width, height, rgb: light.iter().flat_map(|value| [byte(value.clamp(0.0, 1.0)); 3]).collect() }
+}
+
+pub(crate) fn draw(moment: &Moment, view: &View, width: usize, height: usize, detail: Detail) -> Drawn {
     let mesh = Mesh::of(moment);
     let times = if detail == Detail::Fine { 2 } else { 1 };
     let (w, h) = (width * times, height * times);
@@ -59,15 +71,19 @@ pub fn frame(moment: &Moment, view: &View, width: usize, height: usize, detail: 
     let shadow = Shadow::new(&mesh, focus(view));
     let covers = surfaces(&mesh, view, w, h);
     let mut light = vec![0.0_f32; w * h];
+    let mut people = Vec::with_capacity(w * h);
     for (row, line) in light.chunks_exact_mut(w).enumerate() {
         for (column, value) in line.iter_mut().enumerate() {
             let across = (real(column) + 0.5) / real(w) * 2.0 - 1.0;
             let up = 1.0 - (real(row) + 0.5) / real(h) * 2.0;
-            *value = shade(surface(&mesh, covers[row * w + column]), view.ray(across, up), view.eye, &shadow);
+            let ray = view.ray(across, up);
+            let hit = grounded(surface(&mesh, covers[row * w + column]), ray, view.eye);
+            people.push(hit.person);
+            *value = shade(&hit, ray, view.eye, &shadow);
         }
     }
     let light = if detail == Detail::Fine { halve(&light, width, height) } else { soften(&light, width, height) };
-    Picture { width, height, rgb: light.iter().flat_map(|value| [byte(value.clamp(0.0, 1.0)); 3]).collect() }
+    Drawn { light, people }
 }
 
 fn focus(view: &View) -> Vec2 {
@@ -165,7 +181,7 @@ fn surfaces(mesh: &Mesh, view: &View, w: usize, h: usize) -> Vec<Cover> {
 fn surface(mesh: &Mesh, cover: Cover) -> Hit {
     let face = usize::try_from(cover.face).ok().and_then(|index| mesh.faces.get(index));
     let Some(face) = face.filter(|_| cover.near > 0.0) else {
-        return Hit { near: 0.0, place: Vec3::ZERO, normal: Vec3::Z, tone: 0.0 };
+        return Hit { near: 0.0, place: Vec3::ZERO, normal: Vec3::Z, tone: 0.0, person: None };
     };
     let corners = face.map(|index| mesh.corners[index]);
     let weight = Vec3::new(1.0 - cover.second - cover.third, cover.second, cover.third);
@@ -174,6 +190,10 @@ fn surface(mesh: &Mesh, cover: Cover) -> Hit {
         place: mix(weight, corners.map(|corner| corner.place)),
         normal: mix(weight, corners.map(|corner| corner.normal)),
         tone: corners[0].tone,
+        person: usize::try_from(cover.face)
+            .map(|face| mesh.people.partition_point(|end| *end <= face))
+            .ok()
+            .filter(|person| *person < mesh.people.len()),
     }
 }
 
@@ -201,15 +221,19 @@ fn clip(depths: [f32; 3]) -> Vec<Vec3> {
     part
 }
 
-fn shade(hit: Hit, ray: Vec3, eye: Vec3, shadow: &Shadow) -> f32 {
-    let mut hit = hit;
+/// The surface, or the ground where that is nearer.
+fn grounded(hit: Hit, ray: Vec3, eye: Vec3) -> Hit {
     if ray.z < 0.0 {
         let far = -eye.z / ray.z;
         if 1.0 / far > hit.near {
             let place = eye + ray * far;
-            hit = Hit { near: 1.0 / far, place, normal: Vec3::Z, tone: GROUND * tiles(place, far) };
+            return Hit { near: 1.0 / far, place, normal: Vec3::Z, tone: GROUND * tiles(place, far), person: None };
         }
     }
+    hit
+}
+
+fn shade(hit: &Hit, ray: Vec3, eye: Vec3, shadow: &Shadow) -> f32 {
     let sky = SKY + ray.normalize().z * 0.16;
     if hit.near <= 0.0 {
         return sky;

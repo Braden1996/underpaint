@@ -6,6 +6,7 @@
     "@underpaint/draw",
     "@underpaint/lint",
     "@underpaint/motion",
+    "@underpaint/pack",
     "@underpaint/schema",
   ],
 }

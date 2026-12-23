@@ -1,6 +1,7 @@
 //! The `underpaint` command. Reports go to standard output, as text or as JSON.
 
 mod film;
+mod pack;
 
 use std::io::{self, Write as _};
 use std::process::ExitCode;
@@ -15,6 +16,7 @@ underpaint sheet <scene> <out.png>            three frames of every shot, on one
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
 underpaint film <scene> <out>                 the grey film: an .mp4, or a folder of frames
+underpaint pack <scene> <folder> [--blur]     the film, prompt and request for a video model
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
 ";
@@ -62,8 +64,12 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             Ok(ExitCode::SUCCESS)
         }
         ["film", path, to] => {
-            let frames = film::film(&read(path)?, to)?;
+            let frames = film::film(&read(path)?, to, film::For::Eyes)?;
             writeln!(out, "{frames} frames in {to}")?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["pack", path, to] | ["pack", path, to, "--blur"] => {
+            pack::pack(&read(path)?, path, to, words.len() == 4, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["schema"] => {

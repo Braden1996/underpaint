@@ -104,7 +104,7 @@ fn look(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Sight {
             sight.inside = around(moment, camera.eye).map(|name| (name, *time));
         }
         let targets = targets(moment, shot);
-        let blocks: Vec<&str> = targets.iter().filter_map(|to| between(moment, &shot.of, camera.eye, *to)).collect();
+        let blocks: Vec<&str> = targets.iter().filter_map(|to| hides(moment, &shot.of, camera.eye, *to)).collect();
         if let Some(name) = blocks.first()
             && blocks.len() * 2 > targets.len()
         {
@@ -143,7 +143,7 @@ fn around(moment: &Moment, eye: Vec3) -> Option<String> {
 }
 
 /// What a straight line from the camera to a place on the subject goes through first.
-fn between<'a>(moment: &'a Moment, subject: &str, from: Vec3, to: Vec3) -> Option<&'a str> {
+pub fn hides<'a>(moment: &'a Moment, subject: &str, from: Vec3, to: Vec3) -> Option<&'a str> {
     let prop = moment.props.iter().find(|prop| prop.id != subject && through(prop, from, to));
     let person = moment.people.iter().find(|person| {
         person.id != subject

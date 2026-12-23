@@ -10,6 +10,7 @@ mod sight;
 mod walk;
 
 pub use finding::{Finding, Rule, Severity};
+pub use sight::hides;
 
 use underpaint_schema::Scene;
 

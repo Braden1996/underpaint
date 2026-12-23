@@ -3,6 +3,7 @@
 //! The same scene gives the same picture on every system. Frames do not depend on each other,
 //! so a film is drawn on every core at once.
 
+mod clay;
 mod frame;
 mod ink;
 mod mesh;
@@ -12,6 +13,7 @@ mod plan;
 mod raster;
 mod sheet;
 
+pub use clay::{COLOURS, clay};
 pub use frame::{Detail, frame};
 pub use picture::{DrawError, Picture};
 pub use plan::plan;

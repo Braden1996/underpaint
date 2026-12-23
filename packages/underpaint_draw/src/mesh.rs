@@ -27,6 +27,8 @@ pub(crate) struct Corner {
 pub(crate) struct Mesh {
     pub corners: Vec<Corner>,
     pub faces: Vec<[usize; 3]>,
+    /// For each person, the number of faces up to and including theirs.
+    pub people: Vec<usize>,
 }
 
 impl Mesh {
@@ -36,6 +38,7 @@ impl Mesh {
             for bone in &person.bones {
                 mesh.limb(bone, PEOPLE[index % PEOPLE.len()]);
             }
+            mesh.people.push(mesh.faces.len());
         }
         for prop in &moment.props {
             mesh.block(prop);
