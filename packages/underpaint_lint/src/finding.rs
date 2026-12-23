@@ -14,6 +14,14 @@ pub enum Rule {
     WalkPace,
     /// A walk goes through a prop.
     WalkThrough,
+    /// A hand does not get to what it goes to.
+    OutOfReach,
+    /// Somebody gives away a thing that they do not hold.
+    NotHeld,
+    /// Somebody sits down where there is no seat.
+    MissesSeat,
+    /// A line has more words than can be said in its time.
+    RushedLine,
     /// The camera is inside a wall or a person, or too close to see past it.
     CameraBlocked,
     /// Something stands between the camera and the subject.
@@ -34,6 +42,10 @@ impl Rule {
             Self::UnknownName => "unknown-name",
             Self::WalkPace => "walk-pace",
             Self::WalkThrough => "walk-through",
+            Self::OutOfReach => "out-of-reach",
+            Self::NotHeld => "not-held",
+            Self::MissesSeat => "misses-seat",
+            Self::RushedLine => "rushed-line",
             Self::CameraBlocked => "camera-blocked",
             Self::HiddenSubject => "hidden-subject",
             Self::CrossesLine => "crosses-line",

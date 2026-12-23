@@ -2,7 +2,7 @@
 
 use glam::Vec3;
 use underpaint_camera::view;
-use underpaint_motion::{Bone, Moment, Solid, Stage, forward, right_of};
+use underpaint_motion::{Bone, Moment, Solid, Stage};
 use underpaint_schema::{Scene, Shot, Side, Size};
 
 use crate::{Finding, Rule, Severity};
@@ -133,7 +133,7 @@ fn targets(moment: &Moment, shot: &Shot) -> Vec<Vec3> {
 
 fn around(moment: &Moment, eye: Vec3) -> Option<String> {
     let prop = moment.props.iter().find(|prop| {
-        let near = local(prop, eye).abs() - prop.size / 2.0;
+        let near = prop.local(eye).abs() - prop.size / 2.0;
         near.max_element() < ROOM
     });
     let person = moment.people.iter().find(|person| {
@@ -155,14 +155,8 @@ pub fn hides<'a>(moment: &'a Moment, subject: &str, from: Vec3, to: Vec3) -> Opt
     prop.map(|prop| prop.id.as_str()).or_else(|| person.map(|person| person.id.as_str()))
 }
 
-/// A place as seen from the middle of a prop: across, along and up.
-fn local(prop: &Solid, place: Vec3) -> Vec3 {
-    let away = place - prop.centre;
-    Vec3::new(away.dot(right_of(prop.facing)), away.dot(forward(prop.facing)), away.z)
-}
-
 fn through(prop: &Solid, from: Vec3, to: Vec3) -> bool {
-    let (start, end) = (local(prop, from), local(prop, to));
+    let (start, end) = (prop.local(from), prop.local(to));
     let half = prop.size / 2.0;
     let (mut first, mut last) = (0.0_f32, 1.0_f32);
     for axis in 0..3 {

@@ -7,6 +7,7 @@ mod cut;
 mod finding;
 mod names;
 mod sight;
+mod touch;
 mod walk;
 
 pub use finding::{Finding, Rule, Severity};
@@ -18,6 +19,7 @@ use underpaint_schema::Scene;
 pub fn lint(scene: &Scene) -> Vec<Finding> {
     let mut found = names::check(scene);
     found.extend(walk::check(scene));
+    found.extend(touch::check(scene));
     found.extend(sight::check(scene));
     found.extend(cut::check(scene));
     found

@@ -46,26 +46,36 @@ pub(crate) struct Track {
     at: Vec2,
     facing: f32,
     walks: Vec<Walk>,
+    /// Each time the body turns: the middle of the turn, and the bearing after it.
+    turns: Vec<(f32, f32)>,
     looks: Vec<(f32, String)>,
 }
 
 impl Track {
     pub(crate) fn new(person: &Performer) -> Self {
         let mut from = Vec2::from(person.at);
-        let mut track = Self { at: from, facing: person.facing, walks: Vec::new(), looks: Vec::new() };
+        let mut track = Self { at: from, facing: person.facing, walks: Vec::new(), turns: Vec::new(), looks: Vec::new() };
         for action in &person.actions {
             match action {
                 Action::Walk { to, pace, start, end } => {
                     let to = Vec2::from(*to);
                     let length = from.distance(to);
                     let bearing = bearing_of(to - from);
+                    track.turns.push((*start, bearing));
                     track.walks.push(Walk { start: *start, end: *end, from, to, pace: *pace, bearing, length });
                     from = to;
                 }
                 Action::Look { at, start } => track.looks.push((*start, at.clone())),
-                Action::Hold { .. } => {}
+                Action::Turn { to, start } => track.turns.push((start + TURN / 2.0, *to)),
+                // People look at what their hands are about to do.
+                Action::Reach { at, start, .. } | Action::Strike { at, start, .. } | Action::Give { to: at, start, .. } => {
+                    track.looks.push((start - TURN, at.clone()));
+                }
+                Action::Open { prop, start, .. } => track.looks.push((start - TURN, prop.clone())),
+                Action::Hold { .. } | Action::Pose { .. } | Action::Say { .. } => {}
             }
         }
+        track.turns.sort_by(|a, b| a.0.total_cmp(&b.0));
         track
     }
 
@@ -84,9 +94,9 @@ impl Track {
 
     /// The bearing of the body, before it turns to something it looks at.
     pub(crate) fn heading(&self, time: f32) -> f32 {
-        self.walks.iter().fold(self.facing, |bearing, walk| {
-            let share = smooth((time - walk.start + TURN / 2.0) / TURN);
-            turn_between(bearing, walk.bearing).mul_add(share, bearing)
+        self.turns.iter().fold(self.facing, |bearing, (middle, to)| {
+            let share = smooth((time - middle + TURN / 2.0) / TURN);
+            turn_between(bearing, *to).mul_add(share, bearing)
         })
     }
 

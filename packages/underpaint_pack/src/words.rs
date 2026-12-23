@@ -3,7 +3,7 @@
 use glam::Vec2;
 use underpaint_draw::COLOURS;
 use underpaint_motion::Stage;
-use underpaint_schema::{Action, Angle, Hand, Move, Operator, Pace, Scene, Shot, Side, Size};
+use underpaint_schema::{Action, Angle, Hand, Move, Operator, Pace, Performer, Pose, Scene, Shot, Side, Size, Spot};
 
 use crate::seen::{Seen, metres, seen};
 
@@ -104,6 +104,7 @@ fn people(seen: &[Seen]) -> String {
 fn deeds(scene: &Scene, shot: &Shot, start: f32) -> Vec<String> {
     let end = shot.from + shot.seconds;
     let clocked = |time: f32| clock(time.clamp(shot.from, end) - shot.from + start);
+    let within = |time: f32| (shot.from..end).contains(&time);
     let mut deeds = Vec::new();
     for person in &scene.cast {
         let name = named(&person.id);
@@ -120,18 +121,89 @@ fn deeds(scene: &Scene, shot: &Shot, start: f32) -> Vec<String> {
                         deeds.push(format!("From {first} to {last} seconds {name} {} {way}.", goes(*pace)));
                     }
                 }
-                Action::Look { at, start: begins } if (shot.from..end).contains(begins) => {
+                Action::Look { at, start: begins } if within(*begins) => {
                     deeds.push(format!("At {} seconds {name} turns to look at {}.", clocked(*begins), subject(scene, at)));
                 }
-                Action::Hold { prop, hand, start: begins, end: stops } if *begins < end && *stops > shot.from => {
-                    let hand = if *hand == Hand::Left { "left" } else { "right" };
-                    deeds.push(format!("{name} holds the {} in the {hand} hand.", plain(prop)));
+                Action::Hold { prop, hand, start: begins, end: stops, .. } if *begins < end && *stops > shot.from => {
+                    deeds.push(format!("{name} holds the {} in the {} hand.", plain(prop), side(*hand)));
                 }
-                Action::Look { .. } | Action::Hold { .. } => {}
+                Action::Reach { at, spot, hand, start: begins, end: stops } if *begins < end && *stops > shot.from => {
+                    let (first, last) = (clocked(*begins), clocked(*stops));
+                    let on = spot_of(scene, at, *spot);
+                    deeds.push(format!("From {first} to {last} seconds {name}'s {} hand rests on {on}.", side(*hand)));
+                }
+                Action::Strike { at, spot, hand, start: begins } if within(*begins) => {
+                    let on = spot_of(scene, at, *spot);
+                    let with = scene_held(person, *hand, *begins)
+                        .map_or_else(|| format!("the {} hand", side(*hand)), |prop| format!("the {}", plain(prop)));
+                    deeds.push(format!("At exactly {} seconds {name} hits {on} with {with}, and the blow lands.", clocked(*begins)));
+                }
+                Action::Give { prop, to, start: begins, .. } if within(*begins) => deeds.push(format!(
+                    "At {} seconds {name} puts the {} into the hand of {}, and lets go.",
+                    clocked(*begins),
+                    plain(prop),
+                    named(to)
+                )),
+                Action::Open { prop, start: begins, end: stops, .. } if *begins < end && *stops > shot.from => {
+                    let (first, last) = (clocked(*begins), clocked(*stops));
+                    deeds.push(format!("From {first} to {last} seconds {name} swings the {} open by hand.", plain(prop)));
+                }
+                Action::Pose { pose, on, start: begins, .. } if within(*begins) => {
+                    let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", plain(prop)));
+                    deeds.push(format!("At {} seconds {name} {}{on}.", clocked(*begins), poses(*pose)));
+                }
+                Action::Turn { start: begins, .. } if within(*begins) => {
+                    deeds.push(format!("At {} seconds {name} turns round.", clocked(*begins)));
+                }
+                Action::Say { line, start: begins, end: stops } if *begins < end && *stops > shot.from => {
+                    let (first, last) = (clocked(*begins), clocked(*stops));
+                    deeds.push(format!("From {first} to {last} seconds {name} says: \"{line}\"."));
+                }
+                _ => {}
             }
         }
     }
     deeds
+}
+
+const fn side(hand: Hand) -> &'static str {
+    match hand {
+        Hand::Left => "left",
+        Hand::Right => "right",
+    }
+}
+
+fn spot_of(scene: &Scene, at: &str, spot: Spot) -> String {
+    if !scene.cast.iter().any(|person| person.id == at) {
+        return format!("the {}", plain(at));
+    }
+    let spot = match spot {
+        Spot::Head => "head",
+        Spot::Shoulder => "shoulder",
+        Spot::Chest => "chest",
+        Spot::Waist => "waist",
+        Spot::Hand => "hand",
+    };
+    format!("the {spot} of {}", named(at))
+}
+
+fn scene_held(person: &Performer, with: Hand, time: f32) -> Option<&str> {
+    person.actions.iter().find_map(|action| match action {
+        Action::Hold { prop, hand, start, end, .. } if *hand == with && *start <= time && time < *end => {
+            Some(prop.as_str())
+        }
+        _ => None,
+    })
+}
+
+const fn poses(pose: Pose) -> &'static str {
+    match pose {
+        Pose::Bow => "bows",
+        Pose::Crouch => "crouches down",
+        Pose::Kneel => "goes down on both knees",
+        Pose::Sit => "sits down",
+        Pose::Lie => "falls and lies on their back",
+    }
 }
 
 const fn goes(pace: Pace) -> &'static str {

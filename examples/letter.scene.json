@@ -1,0 +1,447 @@
+{
+  "version": 1,
+  "id": "the-letter",
+  "fps": 24,
+  "look": "A candle-lit tavern at night, live-action period drama, warm firelight, deep shadows, shallow focus",
+  "light": {
+    "sky": "dusk",
+    "haze": 0.1
+  },
+  "ground": {
+    "material": "wood",
+    "colour": "#6a4c33"
+  },
+  "props": [
+    {
+      "id": "back-wall",
+      "at": [
+        -0.2,
+        3.1
+      ],
+      "size": [
+        7.4,
+        0.2,
+        3
+      ],
+      "material": "plaster",
+      "colour": "#a08c70",
+      "look": "A smoke-stained plaster wall with dark beams"
+    },
+    {
+      "id": "left-wall",
+      "at": [
+        -3.8,
+        0
+      ],
+      "size": [
+        0.2,
+        6.4,
+        3
+      ],
+      "material": "plaster",
+      "colour": "#a08c70"
+    },
+    {
+      "id": "beam",
+      "at": [
+        -0.2,
+        2.95
+      ],
+      "size": [
+        7.2,
+        0.14,
+        0.22
+      ],
+      "lift": 2.3,
+      "material": "wood",
+      "colour": "#4a3322"
+    },
+    {
+      "id": "right-wall-a",
+      "at": [
+        3.4,
+        2.15
+      ],
+      "size": [
+        0.2,
+        2.1,
+        3
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "right-wall-b",
+      "at": [
+        3.4,
+        -1.5
+      ],
+      "size": [
+        0.2,
+        3.2,
+        3
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "door",
+      "at": [
+        3.4,
+        0.6
+      ],
+      "size": [
+        1.0,
+        0.08,
+        2.1
+      ],
+      "facing": 90,
+      "material": "wood",
+      "colour": "#5f4128",
+      "look": "A heavy oak door"
+    },
+    {
+      "id": "door-head",
+      "at": [
+        3.4,
+        0.6
+      ],
+      "size": [
+        0.2,
+        1.0,
+        0.9
+      ],
+      "lift": 2.1,
+      "material": "stone"
+    },
+    {
+      "id": "table",
+      "at": [
+        -0.35,
+        0
+      ],
+      "size": [
+        1.5,
+        0.85,
+        0.74
+      ],
+      "material": "wood",
+      "colour": "#6e4b2e",
+      "look": "A worn oak table"
+    },
+    {
+      "id": "stool",
+      "at": [
+        -1.85,
+        0
+      ],
+      "size": [
+        0.42,
+        0.42,
+        0.46
+      ],
+      "shape": "cylinder",
+      "material": "wood",
+      "look": "A three-legged stool"
+    },
+    {
+      "id": "candle",
+      "at": [
+        -0.45,
+        0.1
+      ],
+      "size": [
+        0.07,
+        0.07,
+        0.2
+      ],
+      "lift": 0.74,
+      "shape": "cylinder",
+      "glow": {
+        "colour": "#ffb45e",
+        "reach": 0.95
+      },
+      "look": "A thick tallow candle"
+    },
+    {
+      "id": "fire",
+      "at": [
+        -2.4,
+        2.8
+      ],
+      "size": [
+        0.7,
+        0.3,
+        0.6
+      ],
+      "lift": 0.1,
+      "shape": "cone",
+      "glow": {
+        "colour": "#ff7a2a",
+        "reach": 1.9
+      },
+      "look": "A low fire in a stone hearth"
+    },
+    {
+      "id": "front-wall",
+      "at": [
+        -0.2,
+        -3.1
+      ],
+      "size": [
+        7.4,
+        0.2,
+        3
+      ],
+      "material": "plaster",
+      "colour": "#a08c70"
+    },
+    {
+      "id": "ceiling",
+      "at": [
+        -0.2,
+        0
+      ],
+      "size": [
+        7.4,
+        6.4,
+        0.1
+      ],
+      "lift": 3,
+      "material": "wood",
+      "colour": "#4a3322"
+    },
+    {
+      "id": "letter",
+      "at": [
+        0,
+        0
+      ],
+      "size": [
+        0.17,
+        0.02,
+        0.12
+      ],
+      "material": "plaster",
+      "colour": "#efe6cf",
+      "look": "A folded letter with a red wax seal"
+    }
+  ],
+  "cast": [
+    {
+      "id": "wren",
+      "height": 1.66,
+      "at": [
+        2.6,
+        0.75
+      ],
+      "facing": 270,
+      "look": "A messenger of about twenty-five, cropped red hair, muddy green coat",
+      "wears": {
+        "cut": "coat",
+        "head": "short",
+        "top": "#3f5a3a",
+        "hair": "#8c3b1e"
+      },
+      "actions": [
+        {
+          "kind": "hold",
+          "prop": "letter",
+          "hand": "right",
+          "grip": "upright",
+          "start": 0,
+          "end": 10.95
+        },
+        {
+          "kind": "walk",
+          "to": [
+            1.12,
+            1.1
+          ],
+          "pace": "walk",
+          "start": 0.3,
+          "end": 1.7
+        },
+        {
+          "kind": "look",
+          "at": "osric",
+          "start": 1
+        },
+        {
+          "kind": "say",
+          "line": "It is from your brother.",
+          "start": 2.2,
+          "end": 4.0
+        },
+        {
+          "kind": "give",
+          "prop": "letter",
+          "to": "osric",
+          "hand": "right",
+          "start": 7.6
+        },
+        {
+          "kind": "strike",
+          "at": "osric",
+          "spot": "head",
+          "hand": "right",
+          "start": 10.8
+        },
+        {
+          "kind": "walk",
+          "to": [
+            2.8,
+            0.72
+          ],
+          "pace": "walk",
+          "start": 12.4,
+          "end": 14.2
+        },
+        {
+          "kind": "open",
+          "prop": "door",
+          "hand": "right",
+          "hinge": "left",
+          "degrees": 80,
+          "start": 14.8,
+          "end": 16
+        }
+      ]
+    },
+    {
+      "id": "osric",
+      "height": 1.86,
+      "at": [
+        -1.385,
+        0
+      ],
+      "facing": 90,
+      "look": "A heavy man of about fifty, grey stubble, leather apron over a linen shirt",
+      "wears": {
+        "head": "bald",
+        "top": "#b9a78a",
+        "legs": "#4a3a2c"
+      },
+      "actions": [
+        {
+          "kind": "pose",
+          "pose": "sit",
+          "on": "stool",
+          "start": -2,
+          "end": 2.6
+        },
+        {
+          "kind": "look",
+          "at": "wren",
+          "start": 0.8
+        },
+        {
+          "kind": "walk",
+          "to": [
+            -1.385,
+            1.1
+          ],
+          "pace": "stroll",
+          "start": 3.6,
+          "end": 5
+        },
+        {
+          "kind": "walk",
+          "to": [
+            0.5,
+            1.1
+          ],
+          "pace": "stroll",
+          "start": 5,
+          "end": 7
+        },
+        {
+          "kind": "say",
+          "line": "I have no brother.",
+          "start": 8.7,
+          "end": 10
+        },
+        {
+          "kind": "pose",
+          "pose": "lie",
+          "start": 10.85,
+          "end": 40
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "enters",
+      "from": 0,
+      "seconds": 2.2,
+      "of": "wren",
+      "size": "full",
+      "side": "left",
+      "lens": 24
+    },
+    {
+      "id": "brother",
+      "from": 2.2,
+      "seconds": 2.3,
+      "of": "wren",
+      "size": "medium",
+      "side": "front",
+      "lens": 50,
+      "story": "Out of breath, trying to sound calm"
+    },
+    {
+      "id": "rises",
+      "from": 4.5,
+      "seconds": 2.5,
+      "of": "osric",
+      "size": "medium full",
+      "side": "front right",
+      "lens": 35,
+      "operator": "steadicam",
+      "story": "Osric gets up slowly, never looking away from the letter"
+    },
+    {
+      "id": "hand-over",
+      "from": 7,
+      "seconds": 1.5,
+      "of": "letter",
+      "size": "medium close",
+      "side": "left",
+      "lens": 65,
+      "story": "Two hands on the letter for a moment, neither letting go"
+    },
+    {
+      "id": "denies",
+      "from": 8.5,
+      "seconds": 1.8,
+      "of": "osric",
+      "over": "wren",
+      "size": "medium close",
+      "side": "front right",
+      "lens": 65,
+      "story": "Osric says it flatly, like a door closing"
+    },
+    {
+      "id": "blow",
+      "from": 10.3,
+      "seconds": 1.9,
+      "of": "wren",
+      "size": "full",
+      "side": "left",
+      "lens": 24,
+      "operator": "handheld",
+      "story": "One sudden punch. Osric drops like a sack"
+    },
+    {
+      "id": "leaves",
+      "from": 12.2,
+      "seconds": 4.8,
+      "of": "wren",
+      "size": "full",
+      "side": "back right",
+      "lens": 24,
+      "operator": "locked",
+      "angle": "low angle",
+      "story": "Wren walks out without looking back"
+    }
+  ]
+}

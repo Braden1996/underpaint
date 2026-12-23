@@ -1,8 +1,8 @@
 //! People walk at a speed a person can walk, and round things instead of through them.
 
 use glam::Vec2;
-use underpaint_motion::{forward, right_of};
-use underpaint_schema::{Action, Ground, Pace, Performer, Prop, Scene};
+use underpaint_motion::{Moment, Solid, Stage};
+use underpaint_schema::{Action, Ground, Pace, Performer, Scene};
 
 use crate::{Finding, Rule, Severity};
 
@@ -21,18 +21,20 @@ const fn limits(pace: Pace) -> (f32, f32) {
 }
 
 pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
-    scene.cast.iter().flat_map(|person| walks(scene, person)).collect()
+    let stage = Stage::new(scene);
+    scene.cast.iter().flat_map(|person| walks(&stage, person)).collect()
 }
 
-fn walks(scene: &Scene, person: &Performer) -> Vec<Finding> {
+fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
     let mut found = Vec::new();
     let mut from = person.at;
     for action in &person.actions {
         let Action::Walk { to, pace, start, end } = action else { continue };
         found.extend(paced(person, from, *to, *pace, (*start, *end)));
-        let held = carried(person);
-        for prop in scene.props.iter().filter(|prop| blocks(prop, person) && !held.contains(&prop.id.as_str())) {
-            if let Some(share) = entry(prop, from, *to) {
+        // A door that was opened in time is not in the way.
+        let halfway = stage.at(f32::midpoint(*start, *end));
+        for prop in halfway.props.iter().filter(|prop| blocks(prop, person) && !in_a_hand(prop, &halfway)) {
+            if let Some(share) = entry(prop, from.into(), Vec2::from(*to)) {
                 found.push(Finding {
                     rule: Rule::WalkThrough,
                     severity: Severity::Error,
@@ -71,26 +73,24 @@ fn paced(person: &Performer, from: Ground, to: Ground, pace: Pace, (start, end):
     })
 }
 
-fn carried(person: &Performer) -> Vec<&str> {
-    let held = person.actions.iter().filter_map(|action| match action {
-        Action::Hold { prop, .. } => Some(prop.as_str()),
-        Action::Walk { .. } | Action::Look { .. } => None,
-    });
-    held.collect()
+fn in_a_hand(prop: &Solid, moment: &Moment) -> bool {
+    let reach = prop.size.max_element() / 2.0 + 0.12;
+    prop.size.max_element() < 2.5
+        && moment.people.iter().flat_map(|person| person.hands).any(|hand| {
+            let away = prop.local(hand).abs() - prop.size / 2.0;
+            hand.distance(prop.centre) < reach && away.max_element() < 0.09
+        })
 }
 
-fn blocks(prop: &Prop, person: &Performer) -> bool {
-    prop.lift < person.height && prop.lift + prop.size[2] > STEP
+fn blocks(prop: &Solid, person: &Performer) -> bool {
+    let (low, high) = (prop.centre.z - prop.size.z / 2.0, prop.centre.z + prop.size.z / 2.0);
+    low < person.height && high > STEP
 }
 
 /// How far along a walk a person first touches a prop, from 0 to 1.
-fn entry(prop: &Prop, from: Ground, to: Ground) -> Option<f32> {
+fn entry(prop: &Solid, from: Vec2, to: Vec2) -> Option<f32> {
     let (mut first, mut last) = (0.0_f32, 1.0_f32);
-    let (right, ahead) = (right_of(prop.facing).truncate(), forward(prop.facing).truncate());
-    let local = |place: Ground| {
-        let away = Vec2::from(place) - Vec2::from(prop.at);
-        Vec2::new(away.dot(right), away.dot(ahead))
-    };
+    let local = |place: Vec2| prop.local(place.extend(prop.centre.z)).truncate();
     let (from, to) = (local(from), local(to));
     for axis in 0..2 {
         let half = prop.size[axis] / 2.0 + BODY;

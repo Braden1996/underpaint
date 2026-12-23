@@ -27,9 +27,17 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
     for person in &scene.cast {
         for action in &person.actions {
             match action {
-                Action::Walk { .. } => {}
-                Action::Look { at, start } => point(&person.id, *start, at),
-                Action::Hold { prop, start, .. } => point(&person.id, *start, prop),
+                Action::Walk { .. } | Action::Turn { .. } | Action::Say { .. } | Action::Pose { on: None, .. } => {}
+                Action::Look { at, start }
+                | Action::Reach { at, start, .. }
+                | Action::Strike { at, start, .. }
+                | Action::Hold { prop: at, start, .. }
+                | Action::Open { prop: at, start, .. }
+                | Action::Pose { on: Some(at), start, .. } => point(&person.id, *start, at),
+                Action::Give { prop, to, start, .. } => {
+                    point(&person.id, *start, prop);
+                    point(&person.id, *start, to);
+                }
             }
         }
     }

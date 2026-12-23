@@ -3,7 +3,7 @@
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use underpaint_camera::View;
-use underpaint_motion::{Moment, forward, right_of};
+use underpaint_motion::Moment;
 use underpaint_schema::{Colour, Head, Material, Scene, Shape};
 
 use crate::lamp::Lamp;
@@ -169,11 +169,9 @@ impl<'a> Set<'a> {
             return (Paint { colour, shine: if material == Material::Metal { 0.5 } else { 0.0 } }, own);
         };
         let solid = &self.moment.props[index];
-        let away = hit.place - solid.centre;
-        let (right, ahead) = (right_of(solid.facing), forward(solid.facing));
-        let place = Vec3::new(away.dot(right), away.dot(ahead), away.z + solid.size.z / 2.0);
-        let side = Vec2::new(normal.dot(right), normal.dot(ahead)).abs();
-        let at = if normal.z.abs() > 0.75 {
+        let place = solid.local(hit.place) + Vec3::Z * (solid.size.z / 2.0);
+        let side = Vec3::from(solid.axes.map(|axis| normal.dot(axis))).abs();
+        let at = if side.z > 0.75 {
             place.truncate()
         } else if matches!(solid.shape, Shape::Cylinder | Shape::Cone | Shape::Ball) {
             // Round things are unrolled.
@@ -200,8 +198,7 @@ impl<'a> Set<'a> {
         for prop in &self.moment.props {
             let low = prop.centre.z - prop.size.z / 2.0;
             if low < 0.3 {
-                let away = hit.place - prop.centre;
-                let local = Vec2::new(away.dot(right_of(prop.facing)), away.dot(forward(prop.facing))).abs();
+                let local = prop.local(hit.place).truncate().abs();
                 let gap = (local - prop.size.truncate() / 2.0).max(Vec2::ZERO).length() / prop.size.z.clamp(0.1, 0.9);
                 open *= 1.0 - 0.5 * (1.0 - gap).max(0.0) * (1.0 - gap).max(0.0);
             }

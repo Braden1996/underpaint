@@ -116,7 +116,9 @@ impl Mesh {
                 let eye = at(0.0012, sign * 0.0185, 0.0);
                 self.limb(eye - side * (0.0025 * tall), eye + side * (0.0025 * tall), 0.0058 * tall, 0.0058 * tall);
             }
-            self.limb(at(-0.001, -0.011, -0.043), at(-0.001, 0.011, -0.043), 0.0026 * tall, 0.0026 * tall);
+            let lip = 0.0026 + 0.0065 * figure.jaw;
+            let down = -0.043 - 0.003 * figure.jaw;
+            self.limb(at(0.0022, -0.011, down), at(0.0022, 0.011, down), lip * tall, lip * tall);
             self.part(Owner::Person(index), Skin::Skin);
             for sign in [-1.0, 1.0] {
                 self.limb(at(-0.044, sign * 0.048, -0.014), at(-0.047, sign * 0.051, 0.004), 0.0075 * tall, 0.009 * tall);
@@ -263,7 +265,7 @@ impl Mesh {
 
     /// A form with a round cross-section.
     fn turned(&mut self, prop: &Solid, rings: &[(f32, f32, f32)]) {
-        let (right, ahead) = (right_of(prop.facing), forward(prop.facing));
+        let [right, ahead, above] = prop.axes;
         let half = prop.size / 2.0;
         let base = self.corners.len();
         for (height, radius, up) in rings {
@@ -272,8 +274,8 @@ impl Mesh {
                 let (sin, cos) = libm::sincosf(real(step) / real(ROUND) * TAU);
                 let place = right * (cos * half.x * radius)
                     + ahead * (sin * half.y * radius)
-                    + Vec3::Z * ((height - 0.5) * prop.size.z);
-                let normal = (right * cos + ahead * sin) * flat + Vec3::Z * *up;
+                    + above * ((height - 0.5) * prop.size.z);
+                let normal = (right * cos + ahead * sin) * flat + above * *up;
                 self.corners.push(Corner { place: prop.centre + place, normal });
             }
         }
@@ -281,12 +283,12 @@ impl Mesh {
     }
 
     fn roof(&mut self, prop: &Solid) {
-        let (right, ahead) = (right_of(prop.facing), forward(prop.facing));
+        let [right, ahead, above] = prop.axes;
         let half = prop.size / 2.0;
-        let at = |x: f32, y: f32, z: f32| prop.centre + right * (x * half.x) + ahead * (y * half.y) + Vec3::Z * z;
+        let at = |x: f32, y: f32, z: f32| prop.centre + right * (x * half.x) + ahead * (y * half.y) + above * z;
         let ridge = [at(-1.0, 0.0, half.z), at(1.0, 0.0, half.z)];
         for sign in [-1.0, 1.0] {
-            let slope = (ahead * (sign * prop.size.z) + Vec3::Z * half.y).normalize_or(Vec3::Z);
+            let slope = (ahead * (sign * prop.size.z) + above * half.y).normalize_or(Vec3::Z);
             self.sheet(&[at(-1.0, sign, -half.z), at(1.0, sign, -half.z), ridge[1], ridge[0]], slope);
             let end = [at(sign, -1.0, -half.z), at(sign, 1.0, -half.z), at(sign, 0.0, half.z)];
             self.sheet(&end, right * sign);
@@ -294,7 +296,7 @@ impl Mesh {
     }
 
     fn block(&mut self, prop: &Solid) {
-        let axes = [right_of(prop.facing), forward(prop.facing), Vec3::Z];
+        let axes = prop.axes;
         for axis in 0..3 {
             for sign in [-1.0_f32, 1.0] {
                 let normal = axes[axis] * sign;
