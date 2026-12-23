@@ -11,8 +11,8 @@ const BODY: f32 = 0.25;
 /// A prop lower than this can be stepped over.
 const STEP: f32 = 0.2;
 
-/// How far a foot may be moved from where the recording has it, as a share of the height.
-const DRAG: f32 = 0.17;
+/// How far from every recording a way may be. Up to a third is usual, also for a quick turn.
+const STRAIN: f32 = 0.9;
 
 /// The slowest and the fastest a pace may be, in metres each second.
 const fn limits(pace: Pace) -> (f32, f32) {
@@ -80,19 +80,18 @@ fn paced(person: &Performer, from: Ground, to: Ground, pace: Pace, (start, end):
     })
 }
 
-/// The recordings have no person who goes this way in this time, so a foot is dragged along.
+/// No recorded person goes this way in this time, so the body on the stage would be dragged along.
 fn forced(stage: &Stage<'_>, person: &Performer, (start, end): (f32, f32)) -> Option<Finding> {
-    let (far, at) = stage.strain(&person.id, start - 0.3, end + 0.2)?;
-    let limit = DRAG * person.height;
-    (far > limit).then(|| Finding {
+    let (strain, at) = stage.strain(&person.id, start - 0.3, end + 0.2)?;
+    (strain > STRAIN).then(|| Finding {
         rule: Rule::ForcedStep,
         severity: Severity::Warning,
         who: person.id.clone(),
         at,
-        measured: Some(far),
-        limit: Some(limit),
-        message: format!("no real person moves like this: a foot is off by {:.0} cm at {at:.1} s", far * 100.0),
-        fix: "give the walk more time, or leave half a second for the turn before it".to_owned(),
+        measured: Some(strain),
+        limit: Some(STRAIN),
+        message: format!("nobody starts, turns or stops like this: {strain:.1} at {at:.1} s, and the limit is {STRAIN}"),
+        fix: format!("end the walk {:.1} s later, or start it that much earlier", (end - start) * 0.5),
     })
 }
 

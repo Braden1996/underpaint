@@ -67,9 +67,17 @@ pub(crate) fn settle(
     });
     let reach = far.fold(0.0, |most: f32, lean| if lean.abs() > most.abs() { lean } else { most });
     let hit = cue.jolt.dot(frame.ahead);
-    let lean = 0.72 * posture.bow + 0.42 * posture.crouch + 0.05 * posture.sit + reach + 0.3 * hit;
+    // Nobody gets off a seat without bringing the head over the feet first.
+    let rises = 2.2 * posture.sit * (1.0 - posture.sit);
+    let lean = 0.72 * posture.bow + 0.42 * posture.crouch + 0.05 * posture.sit + rises + reach + 0.3 * hit;
     let lean = lerp(lean, -1.53, posture.lie);
-    let turn = Quat::from_axis_angle(frame.right, -lean);
+    // A blow comes from the trunk: it winds up away from the hand, and then turns with it.
+    let wound = cue.touches.iter().zip([-1.0, 1.0]).filter_map(|(touch, sign)| {
+        let touch = touch.filter(|touch| touch.fist)?;
+        Some(sign * (0.4 * touch.back - 0.35 * touch.share))
+    });
+    let twist = Quat::from_rotation_z(-wound.sum::<f32>());
+    let turn = Quat::from_axis_angle(frame.right, -lean) * twist;
     let stiff = smooth((lean.abs() - 0.6) / 0.6).max(posture.bow * 0.6).max(hit.abs() * 0.7);
     Torso { hips: at, axis, up: turn * Vec3::Z, ahead: turn * frame.ahead, stiff, turn }
 }
@@ -135,7 +143,10 @@ impl Body<'_> {
         let up = across.cross(along);
         let heel = ankle - (up * 0.04 + along * 0.022) * tall;
         let ball = toes + up * 0.006 * tall;
-        let flat = along.with_z(along.z.max(0.0)).normalize_or(along);
+        // Close to the ground the toes are level. In the air they go on with the foot.
+        let level = (along.with_z(0.0) + self.frame.ahead * 0.3).normalize_or(along);
+        let near = 1.0 - smooth((toes.z / tall - 0.012) / 0.03);
+        let flat = if along.z < 0.0 { along.lerp(level, near).normalize_or(level) } else { along };
         limb(Part::Foot, heel, ball, 0.025, 0.02);
         limb(Part::Foot, ball, ball + flat.lerp(along, lie) * 0.045 * tall, 0.02, 0.014);
     }

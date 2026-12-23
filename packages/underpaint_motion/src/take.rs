@@ -17,6 +17,8 @@ const BLEND: usize = 9;
 pub(crate) struct Take {
     poses: Vec<Pose>,
     feet: Vec<Feet>,
+    /// How far each chosen recording is from the way of the scene.
+    astray: Vec<f32>,
 }
 
 /// A body at one moment, in metres. Places are on the stage, except where it says otherwise.
@@ -32,7 +34,7 @@ impl Take {
         let chosen = choose(course, manner, person);
         let (poses, down) = blend(&chosen, course.beats.len());
         let feet = plant(course, &poses, &down);
-        Self { poses, feet }
+        Self { poses, feet, astray: chosen.iter().map(|moment| moment.astray).collect() }
     }
 
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a time that is not negative")]
@@ -48,15 +50,14 @@ impl Take {
             feet: Feet {
                 ankles: [0, 1].map(|side| flat_curve(feet.map(|feet| feet.ankles[side]), share)),
                 balls: [0, 1].map(|side| flat_curve(feet.map(|feet| feet.balls[side]), share)),
-                pulled: feet[1].pulled,
             },
         }
     }
 
-    /// The farthest that a foot had to be moved from where the recording has it, in metres, and when.
-    pub(crate) fn pulled(&self, start: f32, end: f32) -> (f32, f32) {
-        let beats = self.feet.iter().enumerate().map(|(beat, feet)| (feet.pulled, whole(beat) / RATE));
-        beats
+    /// How far the recordings are from the way of the scene between two seconds, and when most.
+    pub(crate) fn strain(&self, start: f32, end: f32) -> (f32, f32) {
+        let times = self.astray.iter().enumerate().map(|(step, astray)| (*astray, whole(step * HOLD) / RATE));
+        times
             .filter(|(_, time)| (start..=end).contains(time))
             .fold((0.0, start), |most, one| if one.0 > most.0 { one } else { most })
     }

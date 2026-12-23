@@ -137,11 +137,11 @@ mod tests {
 
     #[test]
     fn a_way_that_no_body_goes_is_found() {
+        // Eight metres from standing to standing in 1.6 seconds.
         let forced = broken(|scene| {
-            let turns = [([2.9, 0.9], 0.3, 1.3), ([1.12, 1.1], 1.3, 2.3), ([2.9, 0.9], 2.3, 3.3)];
-            let walks = turns.map(|(to, start, end)| Action::Walk { to, pace: Pace::Walk, start, end });
-            scene.cast[0].at = [1.12, 1.1];
-            scene.cast[0].actions.splice(1..2, walks);
+            scene.cast[0].at = [-20.0, 9.0];
+            let walk = Action::Walk { to: [-12.0, 9.0], pace: Pace::Run, start: 1.0, end: 2.6 };
+            scene.cast[0].actions = vec![walk];
         });
         assert!(forced.contains(&Rule::ForcedStep), "{forced:?}");
     }

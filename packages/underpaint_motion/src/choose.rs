@@ -29,6 +29,8 @@ pub(crate) struct Moment {
     pub last: usize,
     pub mirrored: bool,
     pub speed: f32,
+    /// How far the recording is from the way of the scene after about a second. 1 is far.
+    pub astray: f32,
 }
 
 impl Moment {
@@ -192,7 +194,8 @@ struct Wish {
 #[derive(Clone, Copy)]
 struct Runner {
     moment: Moment,
-    /// How far it goes from the way of the scene.
+    /// How far it goes from the way of the scene, alone and with what else speaks against it.
+    off: f32,
     astray: f32,
     /// The lowest cost of a row that ends here, and the runner before it in that row.
     cost: f32,
@@ -246,7 +249,7 @@ pub(crate) fn choose(course: &Course, manner: u8, person: usize) -> Vec<Moment> 
         .filter_map(|row| {
             let runner = row.get(at)?;
             at = runner.before;
-            Some(runner.moment)
+            Some(Moment { astray: runner.off.sqrt() * 0.1, ..runner.moment })
         })
         .collect();
     chosen.reverse();
@@ -261,11 +264,12 @@ impl Table {
             let extra = taste(entry, wish, person);
             for (mirrored, wanted) in [false, true].into_iter().zip(wanted) {
                 for (speed, way) in SPEEDS.iter().zip(&entry.ways) {
-                    let cost = astray(wanted, way) + extra;
+                    let off = astray(wanted, way);
+                    let cost = off + extra;
                     if best.len() == KEPT && best.last().is_some_and(|last| last.cost <= cost) {
                         continue;
                     }
-                    let moment = Moment { frame: whole(entry.frame), last: entry.last, mirrored, speed: *speed };
+                    let moment = Moment { frame: whole(entry.frame), last: entry.last, mirrored, speed: *speed, astray: 0.0 };
                     let near = |old: &Runner| {
                         old.moment.mirrored == mirrored && (old.moment.frame - moment.frame).abs() < whole(NEAR)
                     };
@@ -276,7 +280,7 @@ impl Table {
                         best.remove(old);
                     }
                     let place = best.partition_point(|old| old.cost <= cost);
-                    best.insert(place, Runner { moment, astray: cost, cost, before: 0 });
+                    best.insert(place, Runner { moment, off, astray: cost, cost, before: 0 });
                     best.truncate(KEPT);
                 }
             }
@@ -293,8 +297,9 @@ impl Table {
             return None;
         }
         let speed = SPEEDS.iter().position(|speed| (speed - moment.speed).abs() < 1e-3)?;
-        let cost = astray(&wanted[usize::from(moment.mirrored)], &entry.ways[speed]) + taste(entry, wish, person);
-        Some(Runner { moment, astray: cost, cost, before: 0 })
+        let off = astray(&wanted[usize::from(moment.mirrored)], &entry.ways[speed]);
+        let cost = off + taste(entry, wish, person);
+        Some(Runner { moment, off, astray: cost, cost, before: 0 })
     }
 
     fn shape(&self, moment: Moment) -> Shape {

@@ -27,8 +27,6 @@ const SWING: usize = 5;
 pub(crate) struct Feet {
     pub ankles: [Vec3; 2],
     pub balls: [Vec3; 2],
-    /// How far the foot that was moved most was moved from where the recording has it.
-    pub pulled: f32,
 }
 
 pub(crate) fn plant(course: &Course, poses: &[Pose], down: &[[[bool; 2]; 2]]) -> Vec<Feet> {
@@ -39,7 +37,6 @@ pub(crate) fn plant(course: &Course, poses: &[Pose], down: &[[[bool; 2]; 2]]) ->
         .map(|(pose, beat)| Feet {
             ankles: both(beat.place, beat.facing, tall, pose, Joint::Ankle),
             balls: both(beat.place, beat.facing, tall, pose, Joint::Ball),
-            pulled: 0.0,
         })
         .collect();
     for side in 0..2 {
@@ -47,22 +44,25 @@ pub(crate) fn plant(course: &Course, poses: &[Pose], down: &[[[bool; 2]; 2]]) ->
         let places: Vec<[Vec3; 2]> = feet.iter().map(|feet| [feet.ankles[side], feet.balls[side]]).collect();
         let shifts = shifts(&places, &stands(&carries, &places, tall), tall);
         for (feet, shift) in feet.iter_mut().zip(shifts) {
-            feet.ankles[side] += shift;
-            feet.balls[side] += shift;
+            let long = feet.ankles[side].distance(feet.balls[side]);
+            feet.ankles[side] += shift[0];
+            feet.balls[side] += shift[1];
+            // A foot keeps its length. The ball stays, and the heel gives way.
+            let back = (feet.ankles[side] - feet.balls[side]).normalize_or(Vec3::Z);
+            feet.ankles[side] = feet.balls[side] + back * long;
             // No part of a foot goes into the ground.
             feet.ankles[side].z = feet.ankles[side].z.max(ANKLE * 0.9 * tall);
             feet.balls[side].z = feet.balls[side].z.max(BALL * tall);
-            feet.pulled = feet.pulled.max(shift.truncate().length());
         }
     }
     feet
 }
 
-/// A time for which a foot is down: its beats, and at each the part that stays in place.
+/// A time for which a foot is down: its first beat, and which parts carry weight at each beat, the
+/// heel and the ball.
 struct Stand {
     first: usize,
-    /// 0 for the heel and 1 for the ball.
-    parts: Vec<usize>,
+    parts: Vec<[bool; 2]>,
 }
 
 fn stands(carries: &[[bool; 2]], places: &[[Vec3; 2]], tall: f32) -> Vec<Stand> {
@@ -82,12 +82,11 @@ fn stands(carries: &[[bool; 2]], places: &[[Vec3; 2]], tall: f32) -> Vec<Stand> 
             slid = Vec3::ZERO;
             Stand { first: beat, parts: Vec::new() }
         });
-        let before = stand.parts.last().copied().unwrap_or(0);
-        let part = if here[before] { before } else { 1 - before };
         if !stand.parts.is_empty() {
+            let part = usize::from(!here[0]);
             slid += places[beat][part] - places[beat - 1][part];
         }
-        stand.parts.push(part);
+        stand.parts.push(here);
         if slid.truncate().length() > HELD * tall {
             found.extend(open.take().filter(|stand| stand.parts.len() >= SHORT));
             wait = beat + SWING;
@@ -96,25 +95,33 @@ fn stands(carries: &[[bool; 2]], places: &[[Vec3; 2]], tall: f32) -> Vec<Stand> 
     found
 }
 
-/// How far the foot is moved at each beat.
-fn shifts(places: &[[Vec3; 2]], stands: &[Stand], tall: f32) -> Vec<Vec3> {
-    let mut shifts = vec![Vec3::ZERO; places.len()];
+/// How far the heel and the ball are moved at each beat.
+fn shifts(places: &[[Vec3; 2]], stands: &[Stand], tall: f32) -> Vec<[Vec3; 2]> {
+    let mut shifts = vec![[Vec3::ZERO; 2]; places.len()];
     for stand in stands {
-        let mut shift = Vec3::ZERO;
+        let mut shift = [Vec3::ZERO; 2];
         let mut sum = Vec3::ZERO;
-        for (index, part) in stand.parts.iter().enumerate() {
+        for (index, down) in stand.parts.iter().enumerate() {
             let beat = stand.first + index;
-            if index > 0 {
-                shift -= places[beat][*part] - places[beat - 1][*part];
+            let before = shift;
+            for part in (0..2).filter(|part| index > 0 && down[*part]) {
+                shift[part] -= places[beat][part] - places[beat - 1][part];
             }
-            shift.z = [ANKLE, BALL][*part] * tall - places[beat][*part].z;
+            for part in (0..2).filter(|part| down[*part]) {
+                shift[part].z = [ANKLE, BALL][part] * tall - places[beat][part].z;
+            }
+            // The part that is up goes along with the one that is down.
+            for part in (0..2).filter(|part| !down[*part]) {
+                let other = 1 - part;
+                shift[part] = (shift[part] + shift[other] - before[other]).with_z(shift[other].z);
+            }
             shifts[beat] = shift;
-            sum += shift;
+            sum += shift[1];
         }
         // The place is the one that the recording has in the middle of the stand.
         let middle = (sum / whole(stand.parts.len())).with_z(0.0);
         for shift in &mut shifts[stand.first..stand.first + stand.parts.len()] {
-            *shift -= middle;
+            *shift = shift.map(|part| part - middle);
         }
     }
     let end = |stand: &Stand| stand.first + stand.parts.len() - 1;
@@ -122,14 +129,15 @@ fn shifts(places: &[[Vec3; 2]], stands: &[Stand], tall: f32) -> Vec<Vec3> {
         let (from, to) = (end(&pair[0]), pair[1].first);
         for beat in from + 1..to {
             let share = smooth(whole(beat - from) / whole(to - from));
-            shifts[beat] = shifts[from].lerp(shifts[to], share);
+            shifts[beat] = [0, 1].map(|part| shifts[from][part].lerp(shifts[to][part], share));
             // A foot that goes somewhere is lifted, also for a small step.
             let gone = |from: usize, to: usize| {
-                (places[to][1] + shifts[to] - places[from][1] - shifts[from]).truncate().length()
+                (places[to][1] + shifts[to][1] - places[from][1] - shifts[from][1]).truncate().length()
             };
-            let arc = 4.0 * share * (1.0 - share) * smooth(gone(from, to) / (0.12 * tall));
-            let low = places[beat][0].z.min(places[beat][1].z + (ANKLE - BALL) * tall) + shifts[beat].z;
-            shifts[beat].z += ((ANKLE + 0.022 * arc) * tall - low).max(0.0);
+            let arc = 4.0 * share * (1.0 - share) * smooth(gone(from, to) / (0.045 * tall));
+            let [ankle, ball] = [0, 1].map(|part| places[beat][part].z + shifts[beat][part].z);
+            let up = ((ANKLE + 0.022 * arc) * tall - ankle.min(ball + (ANKLE - BALL) * tall)).max(0.0);
+            shifts[beat] = shifts[beat].map(|part| part + Vec3::Z * up);
         }
     }
     if let (Some(first), Some(last)) = (stands.first(), stands.last()) {

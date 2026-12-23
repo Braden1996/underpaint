@@ -127,6 +127,8 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
         torso.hips + torso.turn * point
     };
     let (waist, chest, neck) = (upper(Joint::Waist), upper(Joint::Chest), upper(Joint::Neck));
+    // The shoulders fall away from the neck.
+    let neck = neck + torso.up * 0.012 * tall;
 
     // The skull is stiff: when the face goes up, the crown goes back.
     let level_face = forward(gaze);
@@ -162,7 +164,7 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
     });
     for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
         let body = Body { cue, frame: &frame, torso: &torso, tall, side, sign };
-        let hip = torso.hips + torso.axis * (sign * 0.056 * tall);
+        let hip = torso.hips + torso.axis * (sign * 0.052 * tall);
         let knee = way(pose.pair(Joint::Knee, side) - pose.pair(Joint::Ankle, side).midpoint(pose.at(Joint::Hips)));
         body.leg(hip, ankles[side], toes[side], (knee, low), &mut limb);
         let [shoulder, elbow, wrist] = arms.map(|pair| pair[side]);
@@ -178,7 +180,8 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
         chin,
         shoulders: neck,
         chest,
-        waist,
+        // The waist of the clothes is a little below the joint.
+        waist: torso.hips.lerp(waist, 0.6),
         thighs: torso.hips - Vec3::Z * tall * 0.16,
         feet: ground.extend(0.0),
     };
@@ -220,9 +223,9 @@ fn hips(at: Vec3, axis: Vec3, ankles: &[Vec3; 2], tall: f32) -> Vec3 {
     let leg = tall * (LEG[0] + LEG[1]) * 0.999;
     let mut high = at.z;
     for (ankle, sign) in ankles.iter().zip([-1.0_f32, 1.0]) {
-        let hip = at + axis * (sign * 0.056 * tall);
+        let hip = at + axis * (sign * 0.052 * tall);
         let apart = (*ankle - hip).truncate().length_squared();
-        let reach = ankle.z + (leg * leg - apart).max(0.01).sqrt() - axis.z * sign * 0.056 * tall;
+        let reach = ankle.z + (leg * leg - apart).max(0.01).sqrt() - axis.z * sign * 0.052 * tall;
         // A soft minimum, so that the hips do not jerk when the weight changes legs.
         let blend = smooth((high - reach) / (0.006 * tall) + 0.5);
         high = lerp(high, high.min(reach), blend);

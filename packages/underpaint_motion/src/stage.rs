@@ -86,11 +86,11 @@ impl<'a> Stage<'a> {
         attend(person, track, time, &posture(person, time), look)
     }
 
-    /// The farthest that a foot of this person had to be moved from where the recording has it
-    /// between two seconds, in metres, and when. Far means that the way does not fit a body.
+    /// How far any recording is from the way that this person goes between two seconds, and when
+    /// most. 0 is a way that people go, and from 1 on nobody goes like that.
     pub fn strain(&self, name: &str, start: f32, end: f32) -> Option<(f32, f32)> {
         let index = self.scene.cast.iter().position(|person| person.id == name)?;
-        self.takes.get(index).map(|take| take.pulled(start, end))
+        self.takes.get(index).map(|take| take.strain(start, end))
     }
 
     pub const fn scene(&self) -> &'a Scene {
