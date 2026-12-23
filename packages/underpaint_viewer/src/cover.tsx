@@ -1,19 +1,27 @@
-import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
+import { color } from "@underpaint/design/tokens.stylex.ts";
+import * as stylex from "@stylexjs/stylex";
+import { type MouseEvent, type ReactElement, useEffect, useRef } from "react";
 
 import { clock, type Desk, keyAt, named, shotAt } from "./desk.ts";
-import { type Notes, type Spot, useNotes } from "./notes.ts";
-import type { Player } from "./player.ts";
+import { type Spot, useNotes } from "./notes.ts";
 import { boxOf, poseAt } from "./pose.ts";
+import { useStudio } from "./studio.ts";
 
-interface Props {
-  desk: Desk;
-  player: Player;
-  notes: Notes;
-  view: string;
-}
+const styles = stylex.create({
+  cover: {
+    position: "absolute",
+    inset: 0,
+    zIndex: 2,
+    width: "100%",
+    cursor: "crosshair",
+    boxShadow: `inset 0 0 0 2px ${color.key}`,
+    outlineColor: color.ink,
+  },
+});
 
 /** Lies over a picture while somebody picks the place of a note. */
-export const Cover = ({ desk, player, notes, view }: Props): ReactNode => {
+export const Cover = ({ view }: { view: string }): ReactElement => {
+  const { desk, player, notes } = useStudio();
   const cover = useRef<HTMLButtonElement>(null);
   useNotes(notes);
   useEffect(() => {
@@ -36,10 +44,10 @@ export const Cover = ({ desk, player, notes, view }: Props): ReactNode => {
     <button
       ref={cover}
       type="button"
-      className="cover"
-      hidden={!notes.placing}
+      style={{ display: notes.placing ? undefined : "none" }}
       aria-label={`Note on ${view}`}
       onClick={click}
+      {...stylex.props(styles.cover)}
     />
   );
 };

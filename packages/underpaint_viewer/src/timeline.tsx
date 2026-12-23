@@ -1,169 +1,240 @@
-import { type PointerEvent, type ReactNode, useRef } from "react";
+import { IconButton, Text } from "@underpaint/design";
+import { color, corner, size, space, type } from "@underpaint/design/tokens.stylex.ts";
+import * as stylex from "@stylexjs/stylex";
+import { type PointerEvent, type ReactElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { clock, css, type Desk, keyAt, named, seconds } from "./desk.ts";
-import { type Notes, useNotes } from "./notes.ts";
-import type { Choice } from "./pane.tsx";
-import { type Player, usePlaying, useTime } from "./player.ts";
+import { clock, named, seconds, shotAt } from "./desk.ts";
+import { names } from "./names.stylex.ts";
+import { useNotes } from "./notes.ts";
+import { type Player, useMoment, usePlaying } from "./player.ts";
+import { nextKey, useStudio } from "./studio.ts";
+import { Keys, NoteTrack, PersonTrack, Ruler, Shots } from "./tracks.tsx";
 
-interface Props extends Choice {
-  desk: Desk;
-  player: Player;
-  notes: Notes;
-}
+const styles = stylex.create({
+  timeline: { display: "flex", flexDirection: "column", height: "100%", backgroundColor: color.sheet },
+  bar: {
+    display: "grid",
+    gridTemplateColumns: "1fr auto 1fr",
+    alignItems: "center",
+    flex: "none",
+    height: "44px",
+    paddingInline: space.s8,
+    borderBottom: `1px solid ${color.line}`,
+  },
+  shot: { paddingLeft: space.s8 },
+  play: { display: "flex", alignItems: "center", gap: space.s6 },
+  end: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.s8 },
+  now: { fontFamily: type.mono, fontSize: size.head, fontVariantNumeric: "tabular-nums", color: color.ink },
+  scroll: { flex: "1", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" },
+  inside: (zoom: number) => ({ position: "relative", width: `${zoom * 100}%`, minHeight: "100%", userSelect: "none" }),
+  over: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: names.width,
+    right: space.s12,
+    pointerEvents: "none",
+    zIndex: 4,
+  },
+  line: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: "1px",
+    marginLeft: "-0.5px",
+    backgroundColor: color.ink,
+  },
+  grip: {
+    position: "absolute",
+    top: "3px",
+    left: "50%",
+    width: "9px",
+    height: "14px",
+    translate: "-50% 0",
+    borderRadius: corner.small,
+    borderBottomLeftRadius: "5px",
+    borderBottomRightRadius: "5px",
+    backgroundColor: color.ink,
+  },
+  ghost: { width: "1px", backgroundColor: color.edge, opacity: 0 },
+});
 
-/** The whole film from left to right: its shots, its key frames, and what everybody does. */
-export const Timeline = ({ desk, player, notes, chosen, choose }: Props): ReactNode => {
-  const time = useTime(player);
-  const playing = usePlaying(player);
+/** Who does what, and when. A drag anywhere on it moves the clock. */
+export const Timeline = (): ReactElement => {
+  const { desk, player, people, notes, show } = useStudio();
   useNotes(notes);
-  const rail = useRef<HTMLDivElement>(null);
-  const all = seconds(desk);
-  const share = (at: number): string => `${(at / all) * 100}%`;
-  const now = keyAt(desk, time);
+  const [zoom, magnify] = useState(1);
+  const scroll = useRef<HTMLDivElement>(null);
+  /** The second under the pointer stays there while the film is magnified. */
+  const held = useRef<{ x: number; share: number }>(undefined);
+  const over = useRef<HTMLDivElement>(null);
+  const ghost = useRef<HTMLDivElement>(null);
+  const total = seconds(desk);
 
-  const drag = (event: PointerEvent): void => {
-    const box = rail.current?.getBoundingClientRect();
-    if (!box || event.buttons === 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    player.seek(((event.clientX - box.left) / box.width) * all);
+  const shareAt = (event: PointerEvent): number => {
+    const box = over.current?.getBoundingClientRect();
+    return box ? Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) : 0;
   };
-  const step = (way: number): void => {
-    const next =
-      way > 0 ? desk.keys.find((key) => key.film > time + 0.06) : desk.keys.findLast((key) => key.film < time - 0.06);
-    if (next) player.seek(next.film);
+  const scrub = (event: PointerEvent): void => {
+    player.seek(shareAt(event) * total);
   };
+  useEffect(() => {
+    const box = scroll.current;
+    if (!box) return undefined;
+    // React listens to the wheel without the right to stop it, and the browser would magnify the page.
+    const turn = (event: WheelEvent): void => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const [first, x] = [Number.parseFloat(names.width), event.clientX - box.getBoundingClientRect().left];
+      held.current = { x, share: (box.scrollLeft + x - first) / (box.scrollWidth - first) };
+      magnify((now) => Math.min(12, Math.max(1, now * Math.exp(-event.deltaY * 0.01))));
+    };
+    box.addEventListener("wheel", turn, { passive: false });
+    return () => {
+      box.removeEventListener("wheel", turn);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const [box, hold, first] = [scroll.current, held.current, Number.parseFloat(names.width)];
+    if (box && hold) box.scrollLeft = first + hold.share * (box.scrollWidth - first) - hold.x;
+  }, [zoom]);
+  useFollow(player, scroll, total, zoom);
 
   return (
-    <section className="timeline" aria-label="Timeline">
-      <div className="transport">
-        <button
-          type="button"
-          onClick={() => {
-            step(-1);
+    <section aria-label="Timeline" {...stylex.props(styles.timeline)}>
+      <Transport
+        zoomed={zoom > 1.01}
+        fit={() => {
+          magnify(1);
+        }}
+      />
+      <div ref={scroll} {...stylex.props(styles.scroll)}>
+        <div
+          onPointerDown={(event) => {
+            if ((event.target as Element).closest("button")) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            player.pause();
+            show({ choice: undefined });
+            scrub(event);
           }}
-        >
-          Previous key
-        </button>
-        <button
-          type="button"
-          className="play"
-          onClick={() => {
-            player.toggle();
+          onPointerMove={(event) => {
+            const line = ghost.current;
+            if (line) [line.style.left, line.style.opacity] = [`${shareAt(event) * 100}%`, "1"];
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) scrub(event);
           }}
-        >
-          {playing ? "Pause" : "Play"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            step(1);
+          onPointerLeave={() => {
+            if (ghost.current) ghost.current.style.opacity = "0";
           }}
+          {...stylex.props(styles.inside(zoom))}
         >
-          Next key
-        </button>
-        {notes.ready ? (
-          <button
-            type="button"
-            aria-pressed={notes.placing}
-            onClick={() => {
-              player.pause();
-              notes.toggle();
-            }}
-          >
-            {notes.placing ? "Click a picture" : "Add a note"}
-          </button>
-        ) : undefined}
-        <output>{`${clock(time)} of ${clock(all)}`}</output>
-      </div>
-      <div className="tracks">
-        <div className="names" aria-hidden="true">
-          <span>Shots</span>
-          <span>Keys</span>
-          {desk.people.map((person) => (
-            <span key={person.id}>{named(person.id)}</span>
+          <Ruler total={total} zoom={zoom} />
+          <Shots />
+          <Keys />
+          <NoteTrack />
+          {people.map((person) => (
+            <PersonTrack key={person.id} person={person} />
           ))}
-          {notes.list.length > 0 ? <span>Notes</span> : undefined}
-        </div>
-        <div className="rail" ref={rail} onPointerDown={drag} onPointerMove={drag}>
-          <div className="row shots">
-            {desk.shots.map((shot) => (
-              <span key={shot.id} style={{ left: share(shot.start), width: share(shot.end - shot.start) }}>
-                {named(shot.id)}
-              </span>
-            ))}
+          <div ref={over} {...stylex.props(styles.over)}>
+            <div ref={ghost} {...stylex.props(styles.line, styles.ghost)} />
+            <Head player={player} total={total} />
           </div>
-          <div className="row ticks">
-            {desk.keys.map((key, index) => (
-              <button
-                key={key.film}
-                type="button"
-                aria-label={`Key ${index + 1}, ${clock(key.film)}: ${key.why}`}
-                aria-current={index === now}
-                style={{ left: share(key.film) }}
-                onPointerDown={(event) => {
-                  event.stopPropagation();
-                }}
-                onClick={() => {
-                  player.seek(key.film);
-                }}
-              >
-                {index + 1}
-              </button>
-            ))}
-          </div>
-          {desk.people.map((person) => (
-            <div
-              key={person.id}
-              className="row acts"
-              data-dim={chosen !== undefined && chosen !== person.id}
-              style={{ color: css(person.guide) }}
-            >
-              {desk.shots.flatMap((shot) =>
-                shot.deeds
-                  .filter((deed) => deed.who === named(person.id))
-                  .map((deed) => (
-                    <button
-                      key={`${shot.id} ${deed.start} ${deed.does}`}
-                      type="button"
-                      title={`${deed.who} ${deed.does}`}
-                      aria-label={`${deed.who} ${deed.does}, ${clock(deed.start)}`}
-                      style={{
-                        left: share(deed.start),
-                        width: share(Math.max(0.12, (deed.end ?? deed.start) - deed.start)),
-                      }}
-                      onPointerDown={(event) => {
-                        event.stopPropagation();
-                      }}
-                      onClick={() => {
-                        player.seek(deed.start);
-                        choose(person.id);
-                      }}
-                    />
-                  )),
-              )}
-            </div>
-          ))}
-          {notes.list.length > 0 ? (
-            <div className="row notes">
-              {notes.list.map((note) => (
-                <button
-                  key={note.id}
-                  type="button"
-                  aria-label={`Note on ${note.spot.view}, ${clock(note.spot.time)}`}
-                  style={{ left: share(note.spot.time) }}
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                  }}
-                  onClick={() => {
-                    void notes.open(note);
-                  }}
-                />
-              ))}
-            </div>
-          ) : undefined}
-          <i className="head" style={{ left: share(time) }} />
         </div>
       </div>
     </section>
+  );
+};
+
+/** Keeps the line in sight while a magnified film plays. */
+const useFollow = (
+  player: Player,
+  scroll: { readonly current: HTMLDivElement | null },
+  total: number,
+  zoom: number,
+): void => {
+  useEffect(() => {
+    if (zoom <= 1.01) return undefined;
+    return player.watch(() => {
+      const box = scroll.current;
+      if (!box) return;
+      const first = Number.parseFloat(names.width);
+      const at = first + (player.time / total) * (box.scrollWidth - first);
+      const seen = at - box.scrollLeft;
+      if (seen < first || seen > box.clientWidth - 24) box.scrollLeft = at - box.clientWidth * 0.3;
+    });
+  }, [player, scroll, total, zoom]);
+};
+
+/** The white line. It moves without drawing the timeline again. */
+const Head = ({ player, total }: { player: Player; total: number }): ReactElement => {
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const move = (): void => {
+      if (line.current) line.current.style.left = `${(player.time / total) * 100}%`;
+    };
+    move();
+    return player.watch(move);
+  }, [player, total]);
+  return (
+    <div ref={line} {...stylex.props(styles.line)}>
+      <span {...stylex.props(styles.grip)} />
+    </div>
+  );
+};
+
+const Transport = ({ zoomed, fit }: { zoomed: boolean; fit: () => void }): ReactElement => {
+  const studio = useStudio();
+  const { desk, player, go } = studio;
+  const playing = usePlaying(player);
+  const shot = useMoment(player, (time) => shotAt(desk, time).id);
+  const now = useMoment(player, clock);
+  const step = (way: 1 | -1): void => {
+    const at = nextKey(studio, way);
+    const key = desk.keys[at];
+    if (key) go(key.film, { kind: "key", at });
+  };
+  return (
+    <div {...stylex.props(styles.bar)}>
+      <div {...stylex.props(styles.shot)}>
+        <Text look="strong" cut>
+          {named(shot)}
+        </Text>
+      </div>
+      <div {...stylex.props(styles.play)}>
+        <IconButton
+          icon="previous"
+          label="Key frame before"
+          hotkey="↑"
+          onClick={() => {
+            step(-1);
+          }}
+        />
+        <IconButton
+          icon={playing ? "pause" : "play"}
+          label={playing ? "Pause" : "Play"}
+          hotkey="Space"
+          look="filled"
+          round
+          onClick={() => {
+            player.toggle();
+          }}
+        />
+        <IconButton
+          icon="next"
+          label="Next key frame"
+          hotkey="↓"
+          onClick={() => {
+            step(1);
+          }}
+        />
+      </div>
+      <div {...stylex.props(styles.end)}>
+        {zoomed ? <IconButton icon="fit" label="Show the whole film" onClick={fit} /> : undefined}
+        <span {...stylex.props(styles.now)}>{now}</span>
+        <Text as="span" look="time">
+          {clock(seconds(desk))}
+        </Text>
+      </div>
+    </div>
   );
 };

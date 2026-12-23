@@ -1,0 +1,21 @@
+{
+  "name": "@underpaint/design",
+  "private": true,
+  "description": "The look of the desk: palette, themes, icons and components, in StyleX.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.stylex.ts": "./src/tokens.stylex.ts",
+    "./base.css": "./src/base.css"
+  },
+  "dependencies": {
+    "@base-ui/react": "catalog:",
+    "@stylexjs/stylex": "catalog:",
+    "react": "catalog:",
+    "react-resizable-panels": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:"
+  },
+  "sideEffects": ["*.css"]
+}

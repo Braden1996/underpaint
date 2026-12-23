@@ -2,6 +2,7 @@
   "name": "@underpaint/desk",
   "kind": "rust:lib",
   "dependencies": [
+    "@underpaint/camera",
     "@underpaint/draw",
     "@underpaint/facts",
     "@underpaint/motion",

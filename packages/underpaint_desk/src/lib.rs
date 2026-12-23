@@ -4,10 +4,11 @@
 //! and everything is all the time, as plain numbers. So it can never show another scene than the one that was
 //! checked.
 
+mod chance;
 mod keys;
 mod track;
 
-pub use keys::{Key, keys};
+pub use keys::{Key, Kind, keys};
 pub use track::{Frame, RATE, Track, track};
 
 use serde::Serialize;

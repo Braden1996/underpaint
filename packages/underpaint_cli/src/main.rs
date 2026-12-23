@@ -3,9 +3,11 @@
 mod desk;
 mod facts;
 mod film;
+mod open;
 mod pack;
 mod review;
 mod script;
+mod shelf;
 
 use std::io::{self, Write as _};
 use std::process::ExitCode;
@@ -27,7 +29,9 @@ underpaint prompt <scene> [--guide <kind>]    the words for the video model, to 
 underpaint plates <scene> <folder>            the empty place from every camera, to paint pictures from
 underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
                  [--guide plain | empty | jointed]
-underpaint desk <scene> <folder> [<take>...]   everything that the viewer shows, with finished films beside it
+underpaint keys <scene> [--json]              the frames that are worth a picture for the video model, and why
+underpaint open <scene or folder>             the desk: play the scene, look round, compare takes. Follows every change
+underpaint desk <scene> <folder> [<take>...]  the same as files, for a page that needs no server
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
@@ -80,7 +84,7 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             Ok(ExitCode::SUCCESS)
         }
         ["still", path, seconds, to] => {
-            film::still(&read(path)?, seconds.parse()?, to)?;
+            fs::write(to, film::still(&read(path)?, seconds.parse()?)?)?;
             Ok(ExitCode::SUCCESS)
         }
         ["film", path, to] => {
@@ -100,6 +104,18 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["pack", path, to, "--guide", name] => {
             pack::pack(&read(path)?, path, to, guide(name)?, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["open", path] => {
+            open::open(path, None, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["open", path, "--app", app] => {
+            open::open(path, Some(app), out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["keys", path] | ["keys", path, "--json"] => {
+            facts::keys(&read(path)?, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["desk", path, to, takes @ ..] => {

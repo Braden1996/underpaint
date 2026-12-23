@@ -31,12 +31,13 @@ pub(crate) fn plan(scene: &Scene, to: &str) -> Result<(), Fault> {
     Ok(fs::write(to, picture.png()?)?)
 }
 
-pub(crate) fn still(scene: &Scene, seconds: f32, to: &str) -> Result<(), Fault> {
+/// One frame as a PNG, by its time in the film.
+pub(crate) fn still(scene: &Scene, seconds: f32) -> Result<Vec<u8>, Fault> {
     let mut left = seconds.max(0.0);
     for shot in &scene.shots {
         if left < shot.seconds {
             let picture = draw(&Stage::new(scene), shot, shot.from + left, Detail::Fine)?;
-            return Ok(fs::write(to, picture.png()?)?);
+            return Ok(picture.png()?);
         }
         left -= shot.seconds;
     }

@@ -16,6 +16,7 @@ rayon.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tiny_http.workspace = true
 underpaint_camera.workspace = true
 underpaint_desk.workspace = true
 underpaint_draw.workspace = true

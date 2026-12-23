@@ -42,7 +42,8 @@ pub(crate) fn plain(id: &str) -> String {
     id.replace('-', " ")
 }
 
-pub(crate) fn named(id: &str) -> String {
+/// "stone-cross" as a reader would write it: "Stone cross".
+pub fn named(id: &str) -> String {
     capital(&plain(id))
 }
 

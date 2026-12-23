@@ -3,6 +3,7 @@
 use std::io;
 
 use underpaint_facts::{Seen, facts};
+use underpaint_motion::Stage;
 use underpaint_schema::Scene;
 
 use crate::Fault;
@@ -48,4 +49,19 @@ fn line(seen: &Seen, out: &mut impl io::Write) -> io::Result<()> {
         tall => format!("{tall:.0}% of its height"),
     };
     writeln!(out, "    {:<14}{}, {tall}, {shown:.0}% visible", seen.name, seen.words())
+}
+
+/// The key frames, one line each, or as JSON.
+pub(crate) fn keys(scene: &Scene, json: bool, out: &mut impl io::Write) -> Result<(), Fault> {
+    let keys = underpaint_desk::keys(&Stage::new(scene));
+    if json {
+        writeln!(out, "{}", serde_json::to_string_pretty(&keys)?)?;
+        return Ok(());
+    }
+    for key in &keys {
+        writeln!(out, "{:>5.2} s  {:<12} {}", key.film, key.shot, key.why)?;
+        writeln!(out, "         fixes: {}", key.fixes)?;
+    }
+    writeln!(out, "{} key frames in {} shots", keys.len(), scene.shots.len())?;
+    Ok(())
 }

@@ -7,23 +7,35 @@ the same bytes.
 
 A crate may depend only on layers above it. `sgt check` enforces the list in `sergeant.jsonc`.
 
-| Layer | Crate               | Owns                                                                                                    |
-| ----- | ------------------- | ------------------------------------------------------------------------------------------------------- |
-| 1     | `underpaint_schema` | Every type an agent can write, JSON and MessagePack, the JSON Schema                                    |
-| 2     | `underpaint_bank`   | Recordings of a real person who stands, walks, turns and runs, and how they are stored                  |
-| 3     | `underpaint_motion` | Where everybody and everything is at any second: walks, poses, hands, doors, falling things             |
-| 3     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                              |
-| 4     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                                        |
-| 5     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden                      |
-| 5     | `underpaint_draw`   | The rich film, the three guides, contact sheets and overhead plans                                      |
-| 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                                     |
-| 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back                   |
-| 8     | `underpaint_desk`   | What the film desk shows: the key frames and their reasons, and where everybody is, frame by frame      |
-| 9     | `underpaint_cli`    | The command, its reports and its exit codes                                                             |
-| 10    | `underpaint_viewer` | The film desk, a page in React and three.js. It draws `desk.json` and works nothing out about the scene |
+| Layer | Crate               | Owns                                                                                                            |
+| ----- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 1     | `underpaint_schema` | Every type an agent can write, JSON and MessagePack, the JSON Schema                                            |
+| 2     | `underpaint_bank`   | Recordings of a real person who stands, walks, turns and runs, and how they are stored                          |
+| 3     | `underpaint_motion` | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                     |
+| 3     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                                      |
+| 4     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                                                |
+| 5     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden                              |
+| 5     | `underpaint_draw`   | The rich film, the three guides, contact sheets and overhead plans                                              |
+| 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                                             |
+| 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back                           |
+| 8     | `underpaint_desk`   | What the film desk shows: the key frames and their reasons, and where everybody is, frame by frame              |
+| 9     | `underpaint_cli`    | The command, its reports and its exit codes, and the small server behind `underpaint open`                      |
+| 10    | `underpaint_design` | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films              |
+| 11    | `underpaint_viewer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.
+
+## How the desk looks
+
+`underpaint_design` has three steps, and each uses only the one before it.
+
+1. `palette.stylex.ts`: raw colours by hue and step. The greys are verdaccio, the green earth that painters put under skin.
+2. `tokens.stylex.ts` and `light.ts`: what each colour is for, dark and light, and the only sizes, gaps and corners there are.
+3. `parts/`: components. They take no class and no style from outside, so a page cannot bend one.
+
+Ochre means a key frame and nothing else. A person has one hue everywhere. The rest is grey, so that the pictures have the colour. Icons are Iconic's, and ours
+on the same grid where it has none.
 
 ## One set of facts
 

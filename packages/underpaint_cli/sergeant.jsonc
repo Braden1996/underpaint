@@ -12,4 +12,5 @@
     "@underpaint/schema",
     "@underpaint/script",
   ],
+  "test": { "reads": ["//examples"] },
 }

@@ -16,8 +16,9 @@ People should read [README.md](README.md) instead. To change this repository's o
 7. `underpaint sheet <scene> sheet.png` and **open the picture**. Judge every row. Go to 2 when a frame is dull or unclear.
 8. `underpaint film <scene> film.mp4` for the person. They judge this film, not the guide.
 9. When the person agrees: `underpaint pack <scene> <folder>`. **Ask before you pay for a video.**
-10. `underpaint desk <scene> packages/underpaint_viewer/public <take>...` and `bun run dev` in `packages/underpaint_viewer`, when the person wants to look round. It costs nothing, so offer it before you pay as well.
-11. `underpaint review <scene> <video> <folder>` on what comes back. Open `review.png` and answer every line of the list with yes or no.
+10. `underpaint keys <scene>` for the frames that are worth a picture for the video model, and why.
+11. `underpaint open <folder>` when the person wants to look round. It prints an address for their browser and runs until you stop it. The page follows every change to the script. Put finished takes in `takes/<scene>-1.mp4` beside it. It costs nothing, so offer it before you pay as well.
+12. `underpaint review <scene> <video> <folder>` on what comes back. Open `review.png` and answer every line of the list with yes or no.
 
 | Exit | Meaning                                                                 |
 | ---- | ----------------------------------------------------------------------- |
@@ -42,7 +43,9 @@ People should read [README.md](README.md) instead. To change this repository's o
 | `underpaint plates <scene> <folder>`           | The empty place from the camera of every shot, to make its `image` from                                               |
 | `underpaint pack <scene> <folder>`             | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`    |
 | `underpaint review <scene> <video> <folder>`   | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick                                |
-| `underpaint desk <scene> <folder> [<take>...]` | Everything the film desk shows: key frames with the reason for each, the stage, the films, the pictures. Needs ffmpeg |
+| `underpaint keys <scene>`                      | The key frames: the second, what happens, and what a picture settles there. `--json`. [Why these](docs/key-frames.md) |
+| `underpaint open <scene or folder>`            | The desk in a browser, for this computer only. `--app <folder>` for another build of the page                         |
+| `underpaint desk <scene> <folder> [<take>...]` | The same as files, for a page without a server. More scenes can go to one folder                                      |
 | `underpaint convert <from> <to>`               | `.json` to `.msgpack`, or back                                                                                        |
 | `underpaint schema`                            | JSON Schema of a scene. The final word on any field                                                                   |
 

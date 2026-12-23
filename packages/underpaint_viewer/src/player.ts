@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /** One clock for everything on the page: the stage, the films and the timeline. */
 export class Player {
-  readonly seconds: number;
+  seconds: number;
   time = 0;
   playing = false;
   readonly #listeners = new Set<() => void>();
@@ -10,6 +10,12 @@ export class Player {
 
   constructor(seconds: number) {
     this.seconds = seconds;
+  }
+
+  /** The scene has another length now. */
+  load(seconds: number): void {
+    this.seconds = seconds;
+    this.seek(this.time);
   }
 
   readonly watch = (listener: () => void): (() => void) => {
@@ -51,6 +57,15 @@ export class Player {
     for (const listener of this.#listeners) listener();
   }
 }
+
+/**
+ * Something that is worked out from the clock. It draws again only when that changes, not at every frame, so it has to
+ * be a plain value.
+ */
+export const useMoment = <Value extends string | number | boolean | undefined>(
+  player: Player,
+  pick: (time: number) => Value,
+): Value => useSyncExternalStore(player.watch, () => pick(player.time));
 
 export const useTime = (player: Player): number => useSyncExternalStore(player.watch, () => player.time);
 

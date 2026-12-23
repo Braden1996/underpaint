@@ -13,6 +13,7 @@ mod words;
 pub use deeds::{Deed, deeds};
 pub use limits::{Limits, SEEDANCE_2_5};
 pub use review::{Cut, Questions, Review, cuts, review};
+pub use words::named;
 
 use serde::Serialize;
 use underpaint_draw::Guide;

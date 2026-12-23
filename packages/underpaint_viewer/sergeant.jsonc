@@ -1,4 +1,5 @@
 {
   "name": "@underpaint/viewer",
   "kind": "vite:web",
+  "dependencies": ["@underpaint/design"],
 }

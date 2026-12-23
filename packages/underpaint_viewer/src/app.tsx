@@ -1,79 +1,116 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { Text } from "@underpaint/design";
+import * as stylex from "@stylexjs/stylex";
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
 
-import { Board } from "./board.tsx";
-import { type Desk, named, seconds } from "./desk.ts";
+import { type Desk, seconds } from "./desk.ts";
 import { Notes } from "./notes.ts";
-import { CAMERA, Pane, STAGE } from "./pane.tsx";
-import { Panel } from "./panel.tsx";
 import { Player } from "./player.ts";
-import { Timeline } from "./timeline.tsx";
+import { Shell } from "./shell.tsx";
+import { find, type Source } from "./source.ts";
+import { type Open, peopleOf, type Studio, StudioContext } from "./studio.ts";
 
-export const App = ({ desk }: { desk: Desk }): ReactNode => {
-  const [player] = useState(() => new Player(seconds(desk)));
-  const [chosen, choose] = useState<string>();
-  const last = desk.films.find((film) => film.name.startsWith("Take")) ?? desk.films[0];
-  const [views, show] = useState([STAGE, last?.name ?? CAMERA]);
+/** Milliseconds between two looks at the folder. */
+const LOOK = 600;
+
+const styles = stylex.create({ wait: { display: "grid", placeItems: "center", height: "100%" } });
+
+const AT_FIRST: Open = { view: "stage", choice: undefined, through: false, take: undefined, finding: false };
+
+const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Finds the scenes, opens one, and opens it again after every change to its script. */
+export const App = (): ReactElement => {
+  const [source, found] = useState<Source>();
+  const [scene, load] = useState<string>();
+  const [desk, put] = useState<Desk>();
+  const [fault, fail] = useState<string>();
+  const [state, turn] = useState("");
+  const [open, set] = useState(AT_FIRST);
+  const [player] = useState(() => new Player(1));
   const [notes] = useState(() => new Notes());
+
   useEffect(() => {
-    notes.onReveal = (spot) => {
-      player.pause();
-      player.seek(spot.time);
-      show((now) => (now.includes(spot.view) ? now : [now[0] ?? STAGE, spot.view]));
+    const start = async (): Promise<void> => {
+      try {
+        const there = await find();
+        found(there);
+        load(there.first);
+      } catch (error) {
+        fail(words(error));
+      }
     };
-    const place = (): void => {
-      notes.place(player.time);
-    };
-    void notes.connect();
-    addEventListener("resize", place);
-    const stop = player.watch(place);
-    return () => {
-      stop();
-      removeEventListener("resize", place);
-    };
-  }, [notes, player]);
+    void start();
+  }, []);
   useEffect(() => {
-    const press = (event: KeyboardEvent): void => {
-      if (event.target instanceof HTMLButtonElement && event.key === " ") return;
-      if (event.key === " ") player.toggle();
-      else if (event.key === "ArrowRight") player.seek(player.time + 1 / 24);
-      else if (event.key === "ArrowLeft") player.seek(player.time - 1 / 24);
-      else if (event.key === "Escape" && notes.placing) notes.toggle();
-      else if (event.key === "Escape") choose(undefined);
-      else return;
-      event.preventDefault();
+    const revision = source?.revision;
+    if (!revision) return undefined;
+    const ask = async (): Promise<void> => {
+      try {
+        turn(await revision());
+      } catch {
+        // The command was stopped. What is on the desk stays there.
+      }
     };
-    addEventListener("keydown", press);
+    const look = setInterval(() => void ask(), LOOK);
     return () => {
-      removeEventListener("keydown", press);
+      clearInterval(look);
     };
-  }, [notes, player]);
-  const shared = { desk, player, notes, chosen, choose };
+  }, [source]);
+  useEffect(() => {
+    if (!source || scene === undefined) return undefined;
+    let late = false;
+    const read = async (): Promise<void> => {
+      try {
+        const next = await source.desk(scene);
+        if (late) return;
+        player.load(seconds(next));
+        put(next);
+        fail(undefined);
+      } catch (error) {
+        // The last scene that ran stays on the desk.
+        if (!late) fail(words(error));
+      }
+    };
+    void read();
+    return () => {
+      late = true;
+    };
+  }, [source, scene, state, player]);
+
+  const show = useCallback((change: Partial<Open>) => {
+    set((now) => ({ ...now, ...change }));
+  }, []);
+  const people = useMemo(() => (desk ? peopleOf(desk) : []), [desk]);
+  const studio = useMemo((): Studio | undefined => {
+    if (!desk || !source) return undefined;
+    return {
+      ...open,
+      desk,
+      player,
+      notes,
+      people,
+      fault,
+      scenes: source.scenes,
+      show,
+      load: (name) => {
+        player.pause();
+        player.seek(0);
+        set((now) => ({ ...now, choice: undefined, take: undefined }));
+        load(name);
+      },
+      go: (time, choice) => {
+        player.pause();
+        player.seek(time);
+        set((now) => ({ ...now, choice }));
+      },
+    };
+  }, [open, desk, player, notes, people, fault, source, show]);
+  if (!studio) {
+    return <div {...stylex.props(styles.wait)}>{fault === undefined ? undefined : <Text>{fault}</Text>}</div>;
+  }
   return (
-    <>
-      <header>
-        <svg viewBox="0 0 512 512" aria-hidden="true">
-          <path d="M58 84C84 66 122 58 158 64C168 66 172 74 171 86C167 150 159 214 159 266C159 292 163 312 173 326C185 304 208 292 232 288C241 286 244 279 240 271C223 257 212 234 212 208C212 177 231 156 257 156C283 156 302 177 302 208C302 234 291 257 274 271C270 279 273 286 282 288C306 292 329 304 341 326C351 312 355 292 355 266C355 196 348 120 344 62C343 48 350 41 364 39C396 35 428 37 456 44C452 110 452 176 452 248C452 376 374 456 256 456C138 456 60 376 60 248C60 190 62 138 58 84Z" />
-        </svg>
-        <h1>{named(desk.scene.id)}</h1>
-      </header>
-      <main>
-        <div className="panes">
-          {["Left", "Right"].map((name, side) => (
-            <Pane
-              key={name}
-              name={name}
-              view={views[side] ?? STAGE}
-              show={(view) => {
-                show((now) => now.map((one, index) => (index === side ? view : one)));
-              }}
-              {...shared}
-            />
-          ))}
-        </div>
-        <Timeline {...shared} />
-        <Board desk={desk} player={player} />
-        <Panel {...shared} />
-      </main>
-    </>
+    <StudioContext value={studio}>
+      <Shell />
+    </StudioContext>
   );
 };

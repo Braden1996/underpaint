@@ -1,4 +1,4 @@
-/** What `underpaint desk` writes. All times are seconds of the finished film, and all places are metres. */
+/** What `underpaint open` answers and `underpaint desk` writes. All times are seconds of the finished film, and all places are metres. */
 
 export type Triple = [number, number, number];
 
@@ -26,11 +26,29 @@ export interface Shot {
   track: { parts: string[][]; frames: Frame[] };
 }
 
+/** What happens at a key frame. */
+export type Kind = "change" | "contact" | "opening" | "answer" | "line" | "act" | "arrival";
+
 export interface Key {
   shot: string;
   film: number;
+  kind: Kind;
   why: string;
+  /** What a picture says here and the guide film cannot. */
+  fixes: string;
+  /** From 0 to 1. */
+  worth: number;
   people: string[];
+}
+
+export interface Finding {
+  rule: string;
+  severity: string;
+  who: string;
+  /** The clock of the scene, not of the film. */
+  at: number;
+  message: string;
+  fix: string;
 }
 
 export interface Prop {
@@ -50,7 +68,20 @@ export interface Performer {
   wears?: { cut?: string; head?: string; top?: string; legs?: string; hair?: string; skin?: string };
 }
 
+export interface Plan {
+  id: string;
+  from: number;
+  size: string;
+  lens: number;
+  angle?: string;
+  side?: string;
+  operator?: string;
+  without?: string[];
+}
+
 export interface Desk {
+  /** The name of the file that says all this. */
+  script: string;
   scene: {
     id: string;
     look?: string;
@@ -59,14 +90,15 @@ export interface Desk {
     light?: { sky?: string };
     props: Prop[];
     cast: Performer[];
-    shots: { id: string; size: string; lens: number; operator?: string; without?: string[] }[];
+    shots: Plan[];
   };
   shots: Shot[];
   keys: Key[];
   people: { id: string; guide: Triple }[];
+  findings: Finding[];
   prompt: string;
   stills: string[];
-  films: { name: string; file: string }[];
+  takes: { name: string; file: string }[];
   pictures: { of: string; file: string }[];
 }
 
@@ -91,7 +123,15 @@ export const named = (id: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-export const clock = (time: number): string => `${time.toFixed(1)} s`;
+/** "0:08.01" */
+export const clock = (time: number): string => `${Math.floor(time / 60)}:${(time % 60).toFixed(2).padStart(5, "0")}`;
+
+/** The second of the film at a second of the scene. */
+export const filmed = (desk: Desk, scene: number): number => {
+  const plans = desk.scene.shots.map((plan, index) => ({ from: plan.from, shot: desk.shots[index] }));
+  const found = plans.find(({ from, shot }) => shot && scene >= from && scene <= from + shot.end - shot.start);
+  return found?.shot ? scene - found.from + found.shot.start : 0;
+};
 
 export const css = ([red, green, blue]: Triple): string =>
   `rgb(${[red, green, blue].map((part) => Math.round(part * 255)).join(" ")})`;
