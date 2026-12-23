@@ -1,0 +1,25 @@
+# For an agent that changes this repository
+
+To write a scene, read [README.agents.md](README.agents.md) instead.
+
+Read [docs/architecture.md](docs/architecture.md) before you add a file or a crate.
+
+Before you call a change finished:
+
+1. `sgt fix`, then `sgt doctor` and `sgt check`. Fix what they report.
+2. `sgt test`.
+3. If you changed a command, a field or a rule, change `README.agents.md` and the skills in
+   `plugins/underpaint/skills` in the same commit. If you changed what works, change the tables in `README.md`.
+
+Rules:
+
+- A crate depends only on the layers above it in `sergeant.jsonc`.
+- The types in `underpaint_schema` are the one source of truth. Never write a second copy by hand.
+- The same scene gives the same bytes on every machine. No clock, no random numbers without a seed, no order from a
+  hash map.
+- A finding names who, when, and one fix that works. Add a scene to the tests that has the fault, and check that a
+  good scene stays quiet.
+- No `#[allow]`. Use `#[expect(lint, reason = "...")]` on one item.
+- A file has at most 400 lines.
+- Never copy code from a tool with a copyleft licence. [docs/prior-art.md](docs/prior-art.md) lists them.
+- A number in the README is one that somebody measured, and says where.

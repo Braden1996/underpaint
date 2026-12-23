@@ -1,0 +1,27 @@
+# What `cargo deny check` holds the dependency tree to. Underpaint ships as one program that
+# agents run on people's machines, so what is compiled into it is part of what it promises.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+unmaintained = "workspace"
+ignore = []
+
+[licenses]
+version = 2
+# A new licence is added here on purpose. Copyleft licences are left out, so that a film
+# studio can build Underpaint into its own tools.
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

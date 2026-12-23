@@ -1,0 +1,42 @@
+//! The scene: every type an agent can write, and how it is stored.
+//!
+//! These types are the one source of truth. The JSON Schema, and the TypeScript types that come
+//! from it, are printed from here, so an editor, the linter and the renderer cannot disagree.
+//!
+//! Distances are metres and times are seconds. A place on the ground is `[east, north]`. A
+//! bearing is in degrees, clockwise from north.
+
+mod shot;
+mod stage;
+mod store;
+
+pub use shot::{Angle, Move, Operator, Shot, Side, Size};
+pub use stage::{Action, Ground, Hand, Pace, Performer, Prop};
+pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// The version of the scene format that this crate reads and writes.
+pub const VERSION: u16 = 1;
+
+/// One scene: a stage, the people on it, and the shots that film them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Scene {
+    /// The scene format, always 1 for now.
+    pub version: u16,
+    /// A short name in kebab-case, used for file names.
+    pub id: String,
+    /// Frames in each second of the finished film.
+    pub fps: u16,
+    /// Walls, doors, tables and everything else that does not act.
+    #[serde(default)]
+    pub props: Vec<Prop>,
+    /// The people, and what each one does.
+    #[serde(default)]
+    pub cast: Vec<Performer>,
+    /// The shots in the order they are cut together.
+    #[serde(default)]
+    pub shots: Vec<Shot>,
+}

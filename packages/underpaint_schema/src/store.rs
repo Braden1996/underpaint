@@ -1,0 +1,58 @@
+//! Reading and writing a scene. JSON is for people and diffs. `MessagePack` is for programs.
+
+use std::fmt;
+
+use crate::Scene;
+
+/// Why a file is not a scene. The text names the field and what was expected there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReadError(String);
+
+impl fmt::Display for ReadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for ReadError {}
+
+/// Reads a scene from JSON.
+pub fn from_json(bytes: &[u8]) -> Result<Scene, ReadError> {
+    serde_json::from_slice(bytes).map_err(|error| ReadError(error.to_string()))
+}
+
+/// Reads a scene from `MessagePack`.
+pub fn from_msgpack(bytes: &[u8]) -> Result<Scene, ReadError> {
+    rmp_serde::from_slice(bytes).map_err(|error| ReadError(error.to_string()))
+}
+
+/// Writes a scene as JSON with one field on each line, so that a diff shows what changed.
+pub fn to_json(scene: &Scene) -> Result<Vec<u8>, ReadError> {
+    serde_json::to_vec_pretty(scene).map_err(|error| ReadError(error.to_string()))
+}
+
+/// Writes a scene as `MessagePack`. Fields keep their names, so a newer reader can still read it.
+pub fn to_msgpack(scene: &Scene) -> Result<Vec<u8>, ReadError> {
+    rmp_serde::to_vec_named(scene).map_err(|error| ReadError(error.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{from_json, from_msgpack, to_json, to_msgpack};
+
+    const GATE: &[u8] = include_bytes!("../../../examples/gate.scene.json");
+
+    #[test]
+    fn a_scene_survives_both_formats() {
+        let scene = from_json(GATE).unwrap();
+        assert_eq!(from_msgpack(&to_msgpack(&scene).unwrap()).unwrap(), scene);
+        assert_eq!(from_json(&to_json(&scene).unwrap()).unwrap(), scene);
+    }
+
+    #[test]
+    fn a_misspelt_field_is_named() {
+        let text = String::from_utf8(GATE.to_vec()).unwrap().replacen("\"seconds\"", "\"secnods\"", 1);
+        let error = from_json(text.as_bytes()).unwrap_err().to_string();
+        assert!(error.contains("secnods"), "{error}");
+    }
+}

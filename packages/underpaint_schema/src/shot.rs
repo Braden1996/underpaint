@@ -1,0 +1,141 @@
+//! What the camera does, in the words a film crew uses.
+
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// One uninterrupted view, from one cut to the next.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Shot {
+    pub id: String,
+    /// The scene's clock at the first frame. Two shots of the same seconds give coverage.
+    pub from: f32,
+    pub seconds: f32,
+    /// The person or prop that the shot is about.
+    pub of: String,
+    /// The person whose shoulder the camera looks over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub over: Option<String>,
+    pub size: Size,
+    #[serde(default)]
+    pub angle: Angle,
+    /// Where the camera stands. Right is the subject's own right.
+    #[serde(default)]
+    pub side: Side,
+    /// Focal length in millimetres, on a 36 mm wide sensor.
+    pub lens: f32,
+    #[serde(default, rename = "move")]
+    pub moves: Vec<Move>,
+    #[serde(default)]
+    pub operator: Operator,
+    /// Rules this shot may break, by name, each with the reason.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub allow: BTreeMap<String, String>,
+}
+
+/// How much of a person the frame holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Size {
+    /// The place, with small people in it.
+    Establishing,
+    /// The body in its place.
+    Wide,
+    /// The whole body.
+    Full,
+    /// From the thighs up.
+    #[serde(rename = "medium full")]
+    MediumFull,
+    /// From the waist up.
+    Medium,
+    /// From the chest up.
+    #[serde(rename = "medium close")]
+    MediumClose,
+    /// The face.
+    Close,
+    /// The eyes, or a detail.
+    #[serde(rename = "extreme close")]
+    ExtremeClose,
+}
+
+/// How high the camera stands.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Angle {
+    #[serde(rename = "ground level")]
+    GroundLevel,
+    #[serde(rename = "low angle")]
+    LowAngle,
+    #[default]
+    #[serde(rename = "eye level")]
+    EyeLevel,
+    #[serde(rename = "high angle")]
+    HighAngle,
+    #[serde(rename = "overhead")]
+    Overhead,
+    #[serde(rename = "dutch")]
+    Dutch,
+}
+
+/// Where the camera stands around the subject, clockwise from the front.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Side {
+    #[default]
+    #[serde(rename = "front")]
+    Front,
+    #[serde(rename = "front right")]
+    FrontRight,
+    #[serde(rename = "right")]
+    Right,
+    #[serde(rename = "back right")]
+    BackRight,
+    #[serde(rename = "behind")]
+    Behind,
+    #[serde(rename = "back left")]
+    BackLeft,
+    #[serde(rename = "left")]
+    Left,
+    #[serde(rename = "front left")]
+    FrontLeft,
+}
+
+/// One camera move. A shot with no move is held still.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum Move {
+    #[serde(rename = "push in")]
+    PushIn,
+    #[serde(rename = "pull out")]
+    PullOut,
+    #[serde(rename = "orbit left")]
+    OrbitLeft,
+    #[serde(rename = "orbit right")]
+    OrbitRight,
+    #[serde(rename = "crane up")]
+    CraneUp,
+    #[serde(rename = "crane down")]
+    CraneDown,
+    #[serde(rename = "zoom in")]
+    ZoomIn,
+    #[serde(rename = "zoom out")]
+    ZoomOut,
+    #[serde(rename = "dolly zoom")]
+    DollyZoom,
+}
+
+/// Who holds the camera, and so how it follows a subject that moves.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum Operator {
+    /// Nothing moves but the planned move.
+    Locked,
+    /// Stands, and turns after the subject.
+    #[default]
+    Tripod,
+    /// Rolls along smoothly.
+    Dolly,
+    /// Walks along and floats a little.
+    Steadicam,
+    /// A person holds it.
+    Handheld,
+}

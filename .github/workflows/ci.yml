@@ -1,0 +1,80 @@
+# Every pull request, and every push to main: formatted, lint-clean, in the right layers, tested on three systems,
+# and built from dependencies whose licences and known faults were looked at.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_TARGET_DIR: .sergeant/work/cargo
+
+jobs:
+  sergeant:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: sergeant
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: . -> .sergeant/work/cargo
+      - uses: Braden1996/sergeant-releases/actions/setup@5aaa99ac63a5025814ab3733b13e0f0ae84b8e97 # v0.29.2
+        with:
+          seal-sysctl: true
+          github-cache: true
+      - run: sgt doctor
+      - uses: Braden1996/sergeant-releases/actions/ci@5aaa99ac63a5025814ab3733b13e0f0ae84b8e97 # v0.29.2
+      - name: The documentation builds, and every link in it leads somewhere
+        run: cargo doc --workspace --no-deps --document-private-items --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  # The same scene must give the same answer everywhere.
+  systems:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ${{ matrix.os }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: . -> .sergeant/work/cargo
+      - run: cargo test --workspace --locked
+      - name: The example has no faults
+        run: cargo run --locked -- check examples/gate.scene.json
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with:
+          tool: cargo-machete@0.10.1,cargo-deny@0.21.0
+      - run: cargo machete
+      - run: cargo deny check

@@ -1,0 +1,59 @@
+//! The rules a scene is held to, and what they report.
+//!
+//! A finding is written for the agent that has to act on it. It says where and when, what was
+//! measured, what the limit is, and one change that would settle it.
+
+mod cut;
+mod finding;
+mod names;
+mod walk;
+
+pub use finding::{Finding, Rule, Severity};
+
+use underpaint_schema::Scene;
+
+/// Checks the whole scene. The order of the findings depends only on the scene.
+pub fn lint(scene: &Scene) -> Vec<Finding> {
+    let mut found = names::check(scene);
+    found.extend(walk::check(scene));
+    found.extend(cut::check(scene));
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use underpaint_schema::{Scene, from_json};
+
+    use super::{Finding, Rule, lint};
+
+    fn read(bytes: &[u8]) -> Scene {
+        from_json(bytes).unwrap()
+    }
+
+    fn rules(found: &[Finding]) -> Vec<Rule> {
+        found.iter().map(|finding| finding.rule).collect()
+    }
+
+    #[test]
+    fn a_good_scene_is_quiet() {
+        assert_eq!(lint(&read(include_bytes!("../../../examples/gate.scene.json"))), []);
+    }
+
+    #[test]
+    fn each_fault_is_found_once() {
+        let found = lint(&read(include_bytes!("../../../examples/gate-broken.scene.json")));
+        assert_eq!(
+            rules(&found),
+            [Rule::UnknownName, Rule::WalkPace, Rule::WalkThrough, Rule::CrossesLine, Rule::TimeJump]
+        );
+    }
+
+    #[test]
+    fn a_shot_may_break_a_rule_for_a_reason() {
+        let mut scene = read(include_bytes!("../../../examples/gate-broken.scene.json"));
+        for shot in &mut scene.shots {
+            shot.allow.insert("crosses-line".to_owned(), "the fight turns round".to_owned());
+        }
+        assert!(!rules(&lint(&scene)).contains(&Rule::CrossesLine));
+    }
+}

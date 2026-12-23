@@ -1,0 +1,14 @@
+{
+  "name": "underpaint",
+  "description": "Previs that agents write in code.",
+  "owner": {
+    "name": "Underpaint"
+  },
+  "plugins": [
+    {
+      "name": "underpaint",
+      "source": "./plugins/underpaint",
+      "description": "Skills that teach an agent to stage a scene, direct its shots and settle every fault before a video model paints it."
+    }
+  ]
+}

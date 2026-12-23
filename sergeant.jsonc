@@ -1,0 +1,18 @@
+// The build. `sgt check` holds every crate to this file.
+{
+  "$schema": "./.sergeant/schema.json",
+  "plugins": ["rust"],
+  "packages": ["packages/*"],
+  "ci": {
+    "profiles": {
+      "quick": { "affected": true, "steps": [{ "verb": "check" }, { "verb": "test" }] },
+      "full": { "steps": [{ "verb": "check" }, { "verb": "test" }, { "verb": "build" }] },
+    },
+  },
+  "rust": { "cache": "local", "preset": "strict" },
+  // A crate may depend only on layers above it in this list. docs/architecture.md says why.
+  "boundaries": {
+    "noUnitCycles": true,
+    "layers": [["@underpaint/schema"], ["@underpaint/lint"], ["@underpaint/cli"]],
+  },
+}

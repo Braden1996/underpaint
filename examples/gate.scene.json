@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "id": "the-gate",
+  "fps": 24,
+  "props": [
+    { "id": "gate", "at": [0, 12], "size": [3, 0.2, 2.4] },
+    { "id": "left-wall", "at": [-5.5, 12], "size": [8, 0.6, 3] },
+    { "id": "right-wall", "at": [5.5, 12], "size": [8, 0.6, 3] },
+    { "id": "lantern", "at": [0.3, 0], "size": [0.2, 0.2, 0.35], "lift": 0.8 }
+  ],
+  "cast": [
+    {
+      "id": "mara",
+      "height": 1.68,
+      "at": [0, 0],
+      "facing": 0,
+      "actions": [
+        { "kind": "hold", "prop": "lantern", "hand": "right", "start": 0, "end": 14 },
+        { "kind": "walk", "to": [0, 9.5], "pace": "walk", "start": 0.5, "end": 7.5 },
+        { "kind": "look", "at": "guard", "start": 6 }
+      ]
+    },
+    {
+      "id": "guard",
+      "height": 1.84,
+      "at": [0, 11],
+      "facing": 180,
+      "actions": [{ "kind": "look", "at": "mara", "start": 2 }]
+    }
+  ],
+  "shots": [
+    {
+      "id": "arrival",
+      "from": 0,
+      "seconds": 5,
+      "of": "mara",
+      "size": "wide",
+      "side": "front left",
+      "lens": 28,
+      "operator": "dolly"
+    },
+    {
+      "id": "guard-waits",
+      "from": 5,
+      "seconds": 3,
+      "of": "guard",
+      "over": "mara",
+      "size": "medium",
+      "side": "front left",
+      "lens": 50
+    },
+    {
+      "id": "mara-answers",
+      "from": 8,
+      "seconds": 3,
+      "of": "mara",
+      "over": "guard",
+      "size": "close",
+      "side": "front right",
+      "lens": 85,
+      "move": ["push in"]
+    },
+    { "id": "lantern-light", "from": 11, "seconds": 3, "of": "lantern", "size": "extreme close", "lens": 100 }
+  ]
+}

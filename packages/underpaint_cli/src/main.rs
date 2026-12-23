@@ -1,0 +1,84 @@
+//! The `underpaint` command. Reports go to standard output, as text or as JSON.
+
+use std::io::{self, Write as _};
+use std::process::ExitCode;
+use std::{env, error, fs, path::Path};
+
+use underpaint_lint::{Finding, Severity, lint};
+use underpaint_schema::{Scene, from_json, from_msgpack, to_json, to_msgpack};
+
+const HELP: &str = "\
+underpaint check <scene> [--json]   find what is wrong, and how to fix it
+underpaint convert <from> <to>      turn .json into .msgpack, or back
+underpaint schema                   print the JSON Schema of a scene
+";
+
+type Outcome = Result<ExitCode, Box<dyn error::Error>>;
+
+fn main() -> ExitCode {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    run(&words, &mut io::stdout().lock()).unwrap_or_else(|error| {
+        // Nothing is left to report to when standard error is closed.
+        drop(writeln!(io::stderr(), "{error}"));
+        ExitCode::from(2)
+    })
+}
+
+fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
+    match words {
+        ["check", path] => {
+            let found = lint(&read(path)?);
+            report(&found, out)?;
+            Ok(verdict(&found))
+        }
+        ["check", path, "--json"] | ["check", "--json", path] => {
+            let found = lint(&read(path)?);
+            writeln!(out, "{}", serde_json::to_string_pretty(&found)?)?;
+            Ok(verdict(&found))
+        }
+        ["convert", from, to] => {
+            let scene = read(from)?;
+            fs::write(to, if packed(to) { to_msgpack(&scene) } else { to_json(&scene) }?)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["schema"] => {
+            writeln!(out, "{}", serde_json::to_string_pretty(&schemars::schema_for!(Scene))?)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        [] | ["help" | "--help" | "-h"] => {
+            out.write_all(HELP.as_bytes())?;
+            Ok(ExitCode::SUCCESS)
+        }
+        _ => Err(format!("I do not know that command.\n\n{HELP}").into()),
+    }
+}
+
+fn packed(path: &str) -> bool {
+    Path::new(path).extension().is_some_and(|extension| extension == "msgpack")
+}
+
+fn read(path: &str) -> Result<Scene, Box<dyn error::Error>> {
+    let bytes = fs::read(path).map_err(|error| format!("{path}: {error}"))?;
+    let scene = if packed(path) { from_msgpack(&bytes) } else { from_json(&bytes) };
+    scene.map_err(|error| format!("{path}: {error}").into())
+}
+
+/// 1 when the scene cannot be filmed as written. Warnings alone do not stop a script.
+fn verdict(found: &[Finding]) -> ExitCode {
+    ExitCode::from(u8::from(found.iter().any(|finding| finding.severity == Severity::Error)))
+}
+
+fn report(found: &[Finding], out: &mut impl io::Write) -> io::Result<()> {
+    for finding in found {
+        let mark = match finding.severity {
+            Severity::Error => "error",
+            Severity::Warning => "warning",
+        };
+        writeln!(out, "{mark:<8}{:<15}{} at {:.1} s", finding.rule.name(), finding.who, finding.at)?;
+        writeln!(out, "        {}", finding.message)?;
+        writeln!(out, "        fix: {}\n", finding.fix)?;
+    }
+    let errors = found.iter().filter(|finding| finding.severity == Severity::Error).count();
+    writeln!(out, "{errors} errors, {} warnings", found.len() - errors)
+}

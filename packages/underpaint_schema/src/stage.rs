@@ -1,0 +1,66 @@
+//! What stands on the stage, and who acts on it.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// A place on the ground, `[east, north]`, in metres.
+pub type Ground = [f32; 2];
+
+/// A plain block that stands in for a wall, a door, a table or a tree.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Prop {
+    pub id: String,
+    /// The middle of its base.
+    pub at: Ground,
+    /// Width along east, depth along north, and height.
+    pub size: [f32; 3],
+    /// The height of its base above the ground.
+    #[serde(default)]
+    pub lift: f32,
+}
+
+/// One person on the stage.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Performer {
+    pub id: String,
+    /// Standing height.
+    pub height: f32,
+    /// Where they stand when the scene starts.
+    pub at: Ground,
+    /// The bearing they face when the scene starts.
+    pub facing: f32,
+    /// What they do, in order of `start`.
+    #[serde(default)]
+    pub actions: Vec<Action>,
+}
+
+/// One thing a person does.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Action {
+    /// Go to a place in a straight line.
+    Walk { to: Ground, pace: Pace, start: f32, end: f32 },
+    /// Turn the head, and then the body, to a person or a prop.
+    Look { at: String, start: f32 },
+    /// Keep a prop in one hand.
+    Hold { prop: String, hand: Hand, start: f32, end: f32 },
+}
+
+/// How a person goes from place to place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Pace {
+    Stroll,
+    Walk,
+    Run,
+}
+
+/// A hand, from the point of view of its owner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Hand {
+    Left,
+    Right,
+}

@@ -1,0 +1,12 @@
+{
+  "name": "underpaint",
+  "interface": { "displayName": "Underpaint" },
+  "plugins": [
+    {
+      "name": "underpaint",
+      "source": { "source": "local", "path": "./plugins/underpaint" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Creativity"
+    }
+  ]
+}

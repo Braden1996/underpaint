@@ -1,0 +1,65 @@
+//! What a rule reports.
+
+use serde::Serialize;
+
+/// Every rule, by the name that `allow` and the reports use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Rule {
+    /// Two things share one name.
+    DuplicateName,
+    /// Something points at a person or prop that is not in the scene.
+    UnknownName,
+    /// A walk is faster or slower than its pace allows.
+    WalkPace,
+    /// A walk goes through a prop.
+    WalkThrough,
+    /// Two shots of one conversation film it from opposite sides, so people swap places.
+    CrossesLine,
+    /// Two shots in a row look almost the same, so the cut looks like a mistake.
+    JumpCut,
+    /// The story's clock moves between two shots.
+    TimeJump,
+}
+
+impl Rule {
+    /// The name in `allow` and in a report.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::DuplicateName => "duplicate-name",
+            Self::UnknownName => "unknown-name",
+            Self::WalkPace => "walk-pace",
+            Self::WalkThrough => "walk-through",
+            Self::CrossesLine => "crosses-line",
+            Self::JumpCut => "jump-cut",
+            Self::TimeJump => "time-jump",
+        }
+    }
+}
+
+/// How much a finding matters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Severity {
+    /// The scene cannot be filmed as written.
+    Error,
+    /// The scene can be filmed, and a viewer will probably notice.
+    Warning,
+}
+
+/// One fault, and one way to settle it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Finding {
+    pub rule: Rule,
+    pub severity: Severity,
+    /// The person, prop or shot that has to change.
+    pub who: String,
+    /// The scene's clock where it starts.
+    pub at: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub measured: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<f32>,
+    pub message: String,
+    pub fix: String,
+}
