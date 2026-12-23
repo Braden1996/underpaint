@@ -109,6 +109,20 @@ impl Lamp {
 
 /// Puts one triangle into one of the six pictures.
 fn cast(near: &mut [f32], seen: [Vec3; 3]) {
+    // Most triangles are not in this picture at all.
+    let outside = |past: fn(Vec3) -> bool| seen.iter().all(|at| past(*at));
+    if outside(|at| at.z <= NEAR)
+        || outside(|at| at.x > at.z)
+        || outside(|at| -at.x > at.z)
+        || outside(|at| at.y > at.z)
+        || outside(|at| -at.y > at.z)
+    {
+        return;
+    }
+    if seen.iter().all(|at| at.z > NEAR) {
+        put(near, seen);
+        return;
+    }
     let mut part = Vec::with_capacity(4);
     for index in 0..3 {
         let (here, there) = (seen[index], seen[(index + 1) % 3]);
@@ -120,9 +134,12 @@ fn cast(near: &mut [f32], seen: [Vec3; 3]) {
         }
     }
     for last in 2..part.len() {
-        let corners = [part[0], part[last - 1], part[last]];
-        let flat = corners.map(|at| (at.truncate() / at.z * 0.5 + Vec2::splat(0.5)) * real(SIDE));
-        let nears = Vec3::from(corners.map(|at| 1.0 / at.z));
-        fill(SIDE, SIDE, flat, |pixel, share| near[pixel] = near[pixel].max(nears.dot(share)));
+        put(near, [part[0], part[last - 1], part[last]]);
     }
+}
+
+fn put(near: &mut [f32], corners: [Vec3; 3]) {
+    let flat = corners.map(|at| (at.truncate() / at.z * 0.5 + Vec2::splat(0.5)) * real(SIDE));
+    let nears = Vec3::from(corners.map(|at| 1.0 / at.z));
+    fill(SIDE, SIDE, flat, |pixel, share| near[pixel] = near[pixel].max(nears.dot(share)));
 }

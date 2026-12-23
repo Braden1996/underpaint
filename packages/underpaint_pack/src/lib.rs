@@ -110,7 +110,7 @@ mod tests {
     fn everything_the_model_refuses_is_said_at_once() {
         let mut scene = gate();
         scene.fps = 12;
-        scene.picture = [600, 600];
+        scene.picture = [500, 700];
         scene.shots.truncate(1);
         scene.shots[0].seconds = 3.4;
         let refused = pack(&scene, false).unwrap_err();

@@ -108,7 +108,8 @@ pub(crate) fn without(stage: &Stage<'_>, shot: &Shot) -> Option<Vec<String>> {
         }
         let name = sight.inside.or(sight.hidden)?.0;
         let wall = stage.scene().props.iter().find(|prop| prop.id == name)?;
-        if wall.size.iter().copied().fold(0.0, f32::max) < WALL || shot.without.contains(&name) {
+        // What has a look of its own is part of the story and not only of the set.
+        if wall.look.is_some() || wall.size.iter().copied().fold(0.0, f32::max) < WALL || shot.without.contains(&name) {
             return None;
         }
         shot.without.push(name);

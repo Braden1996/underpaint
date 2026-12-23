@@ -47,13 +47,17 @@ pub struct Review {
 pub fn cuts(changes: &[f32]) -> Vec<usize> {
     let mut found = Vec::new();
     for (index, change) in changes.iter().enumerate() {
-        let near = &changes[index.saturating_sub(6)..(index + 7).min(changes.len())];
-        let mut calm = near.to_vec();
-        calm.sort_by(f32::total_cmp);
+        let near = |reach: usize| {
+            let mut near = changes[index.saturating_sub(reach)..(index + reach + 1).min(changes.len())].to_vec();
+            near.sort_by(f32::total_cmp);
+            near
+        };
+        let (calm, close) = (near(6), near(3));
         let usual = calm.get(calm.len() / 2).copied().unwrap_or(0.0);
-        let most = calm.last().copied().unwrap_or(0.0);
+        // The most that any other frame near it changes, if this one changes the most.
+        let next = close.iter().rev().nth(1).copied().unwrap_or(0.0);
         // A fast move changes many frames in a row. A cut changes one.
-        if *change > 0.035 && *change > 4.0 * usual && change.total_cmp(&most).is_ge() {
+        if *change > 0.035 && *change > 4.0 * usual && *change > 1.6 * next {
             found.push(index);
         }
     }

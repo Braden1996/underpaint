@@ -106,7 +106,7 @@ impl Output {
         let child = Command::new("ffmpeg")
             .args(["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"])
             .args(["-s", &format!("{width}x{height}"), "-r", &scene.fps.to_string(), "-i", "-"])
-            .args(["-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", "-movflags", "+faststart", to])
+            .args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-movflags", "+faststart", to])
             .stdin(Stdio::piped())
             .spawn()
             .map_err(|error| format!("ffmpeg did not start ({error}). Install it, or give a folder to get frames"))?;

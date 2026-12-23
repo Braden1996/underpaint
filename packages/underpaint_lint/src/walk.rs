@@ -1,7 +1,7 @@
 //! People walk at a speed a person can walk, and round things instead of through them.
 
 use glam::Vec2;
-use underpaint_motion::{Moment, Solid, Stage};
+use underpaint_motion::{Solid, Stage};
 use underpaint_schema::{Action, Ground, Pace, Performer, Scene};
 
 use crate::{Finding, Rule, Severity};
@@ -32,8 +32,11 @@ fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
         let Action::Walk { to, pace, start, end } = action else { continue };
         found.extend(paced(person, from, *to, *pace, (*start, *end)));
         // A door that was opened in time is not in the way.
-        let halfway = stage.at(f32::midpoint(*start, *end));
-        for prop in halfway.props.iter().filter(|prop| blocks(prop, person) && !in_a_hand(prop, &halfway)) {
+        let middle = f32::midpoint(*start, *end);
+        let held: Vec<&str> =
+            stage.held().filter(|held| (held.start..held.end).contains(&middle)).map(|held| held.prop).collect();
+        let halfway = stage.at(middle);
+        for prop in halfway.props.iter().filter(|prop| blocks(prop, person) && !held.contains(&prop.id.as_str())) {
             if let Some(share) = entry(prop, from.into(), Vec2::from(*to)) {
                 found.push(Finding {
                     rule: Rule::WalkThrough,
@@ -71,15 +74,6 @@ fn paced(person: &Performer, from: Ground, to: Ground, pace: Pace, (start, end):
         message: format!("{length:.1} m in {:.1} s is {speed:.1} m/s, and the limit here is {limit:.1}", end - start),
         fix: format!("end the walk at {:.1} s, or choose another pace", start + length / usual),
     })
-}
-
-fn in_a_hand(prop: &Solid, moment: &Moment) -> bool {
-    let reach = prop.size.max_element() / 2.0 + 0.12;
-    prop.size.max_element() < 2.5
-        && moment.people.iter().flat_map(|person| person.hands).any(|hand| {
-            let away = prop.local(hand).abs() - prop.size / 2.0;
-            hand.distance(prop.centre) < reach && away.max_element() < 0.09
-        })
 }
 
 fn blocks(prop: &Solid, person: &Performer) -> bool {
