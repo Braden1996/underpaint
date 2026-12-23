@@ -1,17 +1,17 @@
 //! The scene as something that can be asked where everything is.
 
 use glam::{Vec2, Vec3};
-use underpaint_schema::{Action, Grip, Hand, Pace, Pose, Prop, Scene, Shot};
+use underpaint_schema::{Action, Grip, Hand, Pace, Pose, Scene, Shot};
 
 use crate::act::{Contact, Goal, Keep, Touch, contacts, jolt, keeps, posture};
 use crate::attend::{Attention, attend};
-use crate::body::{self, Cue, Figure};
+use crate::body::{self, Cue, Figure, trunk};
 use crate::choose::whole;
 use crate::course::{Beat, Course, beats};
 use crate::joint::{forward, right_of};
-use crate::solid::{Solid, in_hand, on_body, resting};
+use crate::ride::keyed;
+use crate::solid::{Solid, on_body};
 use crate::take::Take;
-use crate::time::smooth;
 use crate::track::Track;
 
 /// Everything on the stage at one moment.
@@ -48,8 +48,8 @@ pub struct Held<'a> {
 /// A scene that can be asked where everything is.
 #[derive(Debug, Clone)]
 pub struct Stage<'a> {
-    scene: &'a Scene,
-    tracks: Vec<Track>,
+    pub(crate) scene: &'a Scene,
+    pub(crate) tracks: Vec<Track>,
     /// The recorded movement of each person.
     takes: Vec<Take>,
     pub(crate) keeps: Vec<Keep<'a>>,
@@ -75,7 +75,7 @@ impl<'a> Stage<'a> {
             let runs = track.walk(time).is_some_and(|walk| walk.pace == Pace::Run && time < walk.end);
             Beat { place: track.place(time), facing: self.attention(index, time).facing, runs }
         };
-        let course = Course { beats: (0..=beats(self.end() + 1.0)).map(beat).collect(), tall: person.height };
+        let course = Course { beats: (0..=beats(self.end() + 1.0)).map(beat).collect(), tall: trunk(person) };
         Take::new(&course, person.manner as u8, index)
     }
 
@@ -83,6 +83,7 @@ impl<'a> Stage<'a> {
         let person = &self.scene.cast[index];
         let track = &self.tracks[index];
         let look = track.gaze(time).and_then(|(name, since)| Some((self.eyes(name, time)?, since)));
+        let look = self.raft(index, time).map_or(look, |raft| look.map(|(at, since)| (raft.into(at), since)));
         attend(person, track, time, &posture(person, time), look)
     }
 
@@ -129,12 +130,6 @@ impl<'a> Stage<'a> {
         moment
     }
 
-    /// Where a person stands on the ground, without working out the body.
-    pub fn place(&self, name: &str, time: f32) -> Option<Vec2> {
-        let index = self.scene.cast.iter().position(|person| person.id == name)?;
-        self.tracks.get(index).map(|track| track.place(time))
-    }
-
     /// Every time that somebody has a prop.
     pub fn held(&self) -> impl Iterator<Item = Held<'a>> + '_ {
         self.keeps.iter().map(|keep| Held {
@@ -174,7 +169,7 @@ impl<'a> Stage<'a> {
         found
     }
 
-    fn figure(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
+    pub(crate) fn figure(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
         let person = &self.scene.cast[index];
         let track = &self.tracks[index];
         let hit = jolt(&self.scene.cast, &person.id, time);
@@ -194,7 +189,11 @@ impl<'a> Stage<'a> {
             jolt: if hit > 0.0 { self.blow(index, time) * hit } else { Vec3::ZERO },
             index,
         };
-        body::pose(person, track.place(time), &self.takes[index].at(time), time, &cue)
+        let figure = body::pose(person, track.place(time), &self.takes[index].at(time), time, &cue);
+        match self.raft(index, time) {
+            Some(raft) => raft.carry(figure),
+            None => figure,
+        }
     }
 
     /// The free metres in front of somebody's chest, when another person stands there.
@@ -203,7 +202,7 @@ impl<'a> Stage<'a> {
         const BODY: f32 = 0.3;
         let track = &self.tracks[index];
         let (here, ahead) = (track.place(time), forward(track.heading(time)).truncate());
-        let others = self.tracks.iter().enumerate().filter(|(other, _)| *other != index);
+        let others = self.tracks.iter().enumerate().filter(|(other, _)| *other != index && self.beside(index, *other));
         let gaps = others.map(|(_, other)| other.place(time) - here).filter(|gap| gap.perp_dot(ahead).abs() < 0.35);
         gaps.map(|gap| gap.dot(ahead)).filter(|far| (0.0..1.2).contains(far)).reduce(f32::min).map(|far| far - BODY)
     }
@@ -226,12 +225,17 @@ impl<'a> Stage<'a> {
         let person = &self.scene.cast[index];
         let (on, back) = person.actions.iter().find_map(|action| {
             let Action::Pose { pose, on: Some(on), start, end, .. } = action else { return None };
-            let back = if *pose == Pose::Lie { 0.47 } else { 0.25 };
+            let back = match pose {
+                Pose::Lie => 0.47,
+                Pose::Ride => 0.0,
+                Pose::Bow | Pose::Crouch | Pose::Kneel | Pose::Sit => 0.25,
+            };
             (*start..end + 1.0).contains(&time).then_some((on, back))
         })?;
         let prop = self.scene.props.iter().find(|prop| prop.id == *on)?;
         let track = &self.tracks[index];
-        let behind = track.place(time).extend(0.0) - forward(track.heading(time)) * (back * person.height);
+        let behind = track.place(time).extend(0.0) - forward(track.heading(time)) * (back * trunk(person));
+        let (prop, _) = keyed(prop, time);
         Some(behind.with_z(prop.lift + prop.size[2]))
     }
 
@@ -247,7 +251,9 @@ impl<'a> Stage<'a> {
                 return None;
             }
             let place = self.goal(contact, index, time, people, props)?;
-            Some(Touch { place: self.short(contact, index, &people[index], place), share, back, fist: contact.blow })
+            let place = self.short(contact, index, &people[index], place);
+            let place = self.raft(index, time).map_or(place, |raft| raft.into(place));
+            Some(Touch { place, share, back, fist: contact.blow })
         })
     }
 
@@ -262,7 +268,7 @@ impl<'a> Stage<'a> {
         let prop =
             held.filter(|_| contact.blow).and_then(|keep| self.scene.props.iter().find(|prop| prop.id == keep.prop));
         prop.map_or(place, |prop| {
-            let shoulder = person.marks.shoulders - Vec3::Z * (0.03 * person.height);
+            let shoulder = person.marks.shoulders - Vec3::Z * (0.03 * person.trunk);
             place - (place - shoulder).normalize_or(Vec3::Y) * (prop.size[2] * 0.8)
         })
     }
@@ -270,7 +276,7 @@ impl<'a> Stage<'a> {
     fn goal(&self, contact: &Contact<'_>, index: usize, time: f32, people: &[Figure], props: &[Solid]) -> Option<Vec3> {
         let me = &people[index];
         let side = if contact.hand == Hand::Right { 1.0 } else { -1.0 };
-        let shoulder = me.marks.shoulders + right_of(me.facing) * (side * 0.106 * me.height);
+        let shoulder = me.marks.shoulders + right_of(me.facing) * (side * 0.106 * me.trunk);
         match contact.goal {
             Goal::Body(name, spot) => {
                 if let Some(who) = people.iter().position(|person| person.id == name) {
@@ -281,7 +287,7 @@ impl<'a> Stage<'a> {
                 }
                 let prop = props.iter().find(|prop| prop.id == name)?;
                 // A wall is touched at the height of the chest, not at that of the shoulder.
-                Some(prop.nearest(shoulder - Vec3::Z * (0.12 * me.height)))
+                Some(prop.nearest(shoulder - Vec3::Z * (0.12 * me.trunk)))
             }
             Goal::Handle(name, hinge) => {
                 let prop = props.iter().find(|prop| prop.id == name)?;
@@ -298,13 +304,18 @@ impl<'a> Stage<'a> {
                     let person = &self.scene.cast[who];
                     let posture = posture(person, contact.start);
                     let low = posture.sit.max(posture.kneel).max(posture.crouch);
-                    person.height * 0.24_f32.mul_add(-low, 0.64)
+                    trunk(person) * 0.24_f32.mul_add(-low, 0.64)
                 });
-                Some(me.place.midpoint(other.place).with_z(high[0].min(high[1])))
+                Some(me.place.midpoint(other.place) + Vec3::Z * high[0].min(high[1]))
             }
             Goal::Lying(name) => {
                 let prop = self.scene.props.iter().find(|prop| prop.id == name)?;
-                let solid = self.lying(prop, contact.start.min(time));
+                // What hangs on somebody is drawn from there.
+                let solid = if prop.on.is_some() {
+                    self.unheld(prop, contact.start.min(time), people)
+                } else {
+                    self.lying(prop, contact.start.min(time))
+                };
                 Some(solid.centre + Vec3::Z * solid.size.z.mul_add(0.5, 0.02))
             }
         }
@@ -315,9 +326,16 @@ impl<'a> Stage<'a> {
         if let Some(person) = self.scene.cast.iter().find(|person| person.id == name) {
             let posture = posture(person, time);
             let low = posture.sit.max(posture.kneel).mul_add(0.3, posture.lie * 0.85);
-            return self.place(name, time).map(|place| place.extend(person.height * (0.93 - low)));
+            let index = self.scene.cast.iter().position(|one| one.id == name)?;
+            let eyes = self.tracks[index].place(time).extend(person.height * (0.93 - low));
+            return Some(self.raft(index, time).map_or(eyes, |raft| raft.out(eyes)));
         }
         let prop = self.scene.props.iter().find(|prop| prop.id == name)?;
+        if let Some(on) = &prop.on {
+            // What somebody wears is where they are.
+            let person = self.scene.cast.iter().any(|person| person.id == *on);
+            return if person { self.eyes(on, time) } else { Some(self.solid(prop, time, &[]).centre) };
+        }
         let before = self.keeps.iter().filter(|keep| keep.prop == name && keep.start <= time);
         let Some(keep) = before.max_by(|a, b| a.start.total_cmp(&b.start)) else {
             return Some(self.lying(prop, time).centre);
@@ -327,53 +345,5 @@ impl<'a> Stage<'a> {
         let holder = self.tracks[keep.person].place(time.min(keep.end));
         let high = if time < keep.end { self.scene.cast[keep.person].height * 0.55 } else { prop.size[2] / 2.0 };
         Some(holder.extend(high))
-    }
-
-    fn solids(&self, time: f32, people: &[Figure]) -> Vec<Solid> {
-        self.scene.props.iter().map(|prop| self.solid(prop, time, people)).collect()
-    }
-
-    fn solid(&self, prop: &Prop, time: f32, people: &[Figure]) -> Solid {
-        let kept = self.keeps.iter().find(|keep| keep.prop == prop.id && (keep.start..keep.end).contains(&time));
-        let Some(keep) = kept else { return self.lying(prop, time) };
-        in_hand(prop, keep, &people[keep.person], keep.turn(&self.scene.cast, time))
-    }
-
-    /// A prop that nobody holds: where it was put, where it fell, or how far it has swung open.
-    fn lying(&self, prop: &Prop, time: f32) -> Solid {
-        let solid = self.swung(prop, time);
-        let last = self.keeps.iter().filter(|keep| keep.prop == prop.id && keep.end <= time);
-        let Some(keep) = last.max_by(|a, b| a.end.total_cmp(&b.end)) else { return solid };
-        let holder = self.figure(keep.person, keep.end - 0.001, [None; 2]);
-        let turn = keep.turn(&self.scene.cast, keep.end);
-        let from = in_hand(prop, keep, &holder, turn);
-        let since = time - keep.end;
-        // It falls on the highest thing below it.
-        let below = self.scene.props.iter().filter(|other| other.id != prop.id).map(resting);
-        let tops = below.filter(|other| {
-            let local = other.local(from.centre).abs();
-            local.x < other.size.x / 2.0 && local.y < other.size.y / 2.0 && other.centre.z < from.centre.z
-        });
-        let floor = tops.map(|other| other.size.z.mul_add(0.5, other.centre.z)).fold(0.0, f32::max);
-        let high = 4.9_f32.mul_add(-since * since, from.centre.z).max(floor + prop.size[2] / 2.0);
-        Solid { centre: from.centre.with_z(high), ..solid.turned(from.facing + turn) }
-    }
-
-    fn swung(&self, prop: &Prop, time: f32) -> Solid {
-        let mut solid = resting(prop);
-        for action in self.scene.cast.iter().flat_map(|person| &person.actions) {
-            if let Action::Open { prop: name, hinge, degrees, start, end, .. } = action
-                && *name == prop.id
-                && time > *start
-            {
-                let turn = degrees * smooth((time - start) / (end - start).max(0.05));
-                let edge = if *hinge == Hand::Left { -0.5 } else { 0.5 } * solid.size.x;
-                let pivot = solid.centre + solid.axes[0] * edge;
-                let facing = solid.facing + turn;
-                solid = solid.turned(facing);
-                solid.centre = pivot - solid.axes[0] * edge;
-            }
-        }
-        solid
     }
 }

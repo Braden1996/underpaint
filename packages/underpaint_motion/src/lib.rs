@@ -19,9 +19,11 @@ mod handle;
 mod joint;
 mod limbs;
 mod plant;
+mod ride;
 mod solid;
 mod stage;
 mod take;
+mod things;
 mod time;
 mod track;
 
@@ -30,4 +32,4 @@ pub use handle::State;
 pub use joint::{bearing_of, forward, right_of, turn_between};
 pub use solid::Solid;
 pub use stage::{Held, Meeting, Moment, Stage};
-pub use time::{lerp, smooth};
+pub use time::{glide, lerp, smooth};

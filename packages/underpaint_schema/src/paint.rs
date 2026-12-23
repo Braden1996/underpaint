@@ -77,6 +77,8 @@ pub enum Shape {
     Ball,
     /// Stands on its round end, with the point up.
     Cone,
+    /// A round tube that lies flat. Its height is how thick the tube is.
+    Ring,
     /// Two slopes that meet in a ridge along its width.
     Roof,
 }
@@ -88,7 +90,7 @@ pub struct Glow {
     #[serde(alias = "color")]
     pub colour: Colour,
     /// The distance in metres at which it is as bright as a lit room. A candle is 0.5, a lantern
-    /// 1.5, a bonfire 5.
+    /// 1.5, a bonfire 5. At 0 it shines and lights nothing, which costs no time to draw.
     pub reach: f32,
 }
 

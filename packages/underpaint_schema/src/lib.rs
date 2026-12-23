@@ -7,12 +7,14 @@
 //! bearing is in degrees, clockwise from north.
 
 mod expect;
+mod moved;
 mod paint;
 mod shot;
 mod stage;
 mod store;
 
 pub use expect::{Expect, Way};
+pub use moved::{Build, Key, Stand};
 pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
 pub use shot::{Angle, Move, Operator, Shot, Side, Size};
 pub use stage::{Action, Front, Grip, Ground, Hand, Manner, Pace, Performer, Pose, Prop, Spot};

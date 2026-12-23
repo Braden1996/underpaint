@@ -130,6 +130,14 @@ mod tests {
     }
 
     #[test]
+    fn slow_motion_is_not_forbidden_where_a_shot_asks_for_it() {
+        let mut scene = gate();
+        assert!(pack(&scene, Guide::Plain).unwrap().request.prompt.contains("no slow motion"));
+        scene.shots[0].story = Some("In slow motion, the rain stands in the air".to_owned());
+        assert!(!pack(&scene, Guide::Plain).unwrap().request.prompt.contains("no slow motion"));
+    }
+
+    #[test]
     fn a_close_up_says_who_is_who_and_a_hidden_door_is_not_named() {
         let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
         scene.shots.retain(|shot| ["hand-over", "denies", "blow"].contains(&shot.id.as_str()));

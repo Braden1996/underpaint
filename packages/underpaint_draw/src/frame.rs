@@ -97,11 +97,11 @@ impl<'a> Set<'a> {
     fn new(scene: &'a Scene, moment: &'a Moment, view: &View, width: f32) -> Self {
         let mesh = Mesh::dressed(moment, scene);
         let air = Air::new(&scene.light);
-        let paints = mesh.parts.iter().map(|part| look(scene, part.owner, part.skin)).collect();
+        let paints = mesh.parts.iter().map(|part| look(scene, moment, part.owner, part.skin)).collect();
         let glowing = scene.props.iter().zip(&moment.props).enumerate();
         let lamps = glowing.filter_map(|(index, (prop, solid))| {
-            let glow = prop.glow?;
-            Some(Lamp::new(&mesh, index, solid.centre, linear(glow.colour) * (glow.reach * glow.reach)))
+            let glow = prop.glow.filter(|glow| glow.reach * solid.shine > 0.0)?;
+            Some(Lamp::new(&mesh, index, solid.centre, linear(glow.colour) * (glow.reach * glow.reach * solid.shine)))
         });
         Self {
             scene,
@@ -148,23 +148,25 @@ impl<'a> Set<'a> {
             if sun > 0.0 && self.air.sun_light != Vec3::ZERO { sun * self.shadow.lit(hit.place, normal) } else { 0.0 };
         let open = normal.z * 0.5 + 0.5;
         let mut light = (self.air.below.lerp(self.air.above, open)) * self.room(hit) + self.air.sun_light * sun;
+        let mirror = way - normal * (2.0 * way.dot(normal));
+        let mut spots = Vec3::ZERO;
         for lamp in &self.lamps {
-            light += lamp.on(hit.place, normal);
+            let lit = lamp.on(hit.place, normal);
+            light += lit;
+            if paint.shine > 0.0 && lit != Vec3::ZERO {
+                let to = (lamp.place - hit.place).normalize_or(Vec3::Z);
+                spots += lit * (paint.shine * power(mirror.dot(to).max(0.0), 4) * 2.0);
+            }
         }
         // A lit glass is brightest where it is looked straight into.
         let straight = -normal.dot(way);
         let mut seen = paint.colour * light + own * (0.35 + 0.65 * straight.max(0.0));
         if paint.shine > 0.0 {
-            let mirror = way - normal * (2.0 * way.dot(normal));
             let grazing = power(1.0 - (-way.dot(normal)).clamp(0.0, 1.0), 2);
             seen += self.air.sky(mirror.with_z(mirror.z.abs())) * (paint.shine * (0.12 + 0.7 * grazing));
             seen += self.air.sun_light * (sun * paint.shine * power(mirror.dot(self.air.sun).max(0.0), 5));
-            for lamp in &self.lamps {
-                let to = (lamp.place - hit.place).normalize_or(Vec3::Z);
-                seen += lamp.on(hit.place, normal) * (paint.shine * power(mirror.dot(to).max(0.0), 4) * 2.0);
-            }
         }
-        seen
+        seen + spots
     }
 
     /// The paint at a place, and the light that it gives off itself.
@@ -183,7 +185,7 @@ impl<'a> Set<'a> {
         let side = Vec3::from(solid.axes.map(|axis| normal.dot(axis))).abs();
         let at = if side.z > 0.75 {
             place.truncate()
-        } else if matches!(solid.shape, Shape::Cylinder | Shape::Cone | Shape::Ball) {
+        } else if matches!(solid.shape, Shape::Cylinder | Shape::Cone | Shape::Ball | Shape::Ring) {
             // Round things are unrolled.
             Vec2::new(libm::atan2f(place.y, place.x) * solid.size.x / 2.0, place.z)
         } else if side.x > side.y {
@@ -218,11 +220,12 @@ impl<'a> Set<'a> {
 }
 
 /// The material, the colour and the own light of one part.
-fn look(scene: &Scene, owner: Owner, skin: Skin) -> (Material, Vec3, Vec3) {
+fn look(scene: &Scene, moment: &Moment, owner: Owner, skin: Skin) -> (Material, Vec3, Vec3) {
     let index = match owner {
         Owner::Prop(index) => {
             let prop = &scene.props[index];
-            let own = prop.glow.map_or(Vec3::ZERO, |glow| linear(glow.colour) * 2.6);
+            let shine = moment.props[index].shine;
+            let own = prop.glow.map_or(Vec3::ZERO, |glow| linear(glow.colour) * (2.6 * shine));
             return (prop.material, linear(prop.colour.unwrap_or_else(|| usual(prop.material))), own);
         }
         Owner::Person(index) => index,

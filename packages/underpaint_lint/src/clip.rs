@@ -26,9 +26,21 @@ pub(crate) fn check(stage: &Stage<'_>, walks: &[Finding]) -> Vec<Finding> {
     let end = stage.end();
     for time in (0_u16..).map(|step| f32::from(step) / RATE).take_while(|time| *time <= end) {
         let moment = stage.at(time);
-        for ((figure, clips), touched) in moment.people.iter().zip(&mut worst).zip(&touched) {
-            for prop in &moment.props {
-                if touched.contains(&prop.id.as_str()) || stage.held().any(|held| held.prop == prop.id) {
+        let rafts = scene.cast.iter().map(|person| {
+            let raft = moment.props.iter().find(|prop| Some(&prop.id) == person.on.as_ref())?;
+            Some(raft.root.as_deref().unwrap_or(&raft.id))
+        });
+        for (((figure, clips), touched), raft) in moment.people.iter().zip(&mut worst).zip(&touched).zip(rafts) {
+            // What somebody wears or rides is as near as it is meant to be.
+            let own = |prop: &Solid| prop.belongs(&figure.id) || raft.is_some_and(|raft| prop.belongs(raft));
+            for (prop, plan) in moment.props.iter().zip(&scene.props) {
+                // Sparks and threads of light are no bodies.
+                let light = plan.glow.is_some_and(|glow| glow.reach <= 0.0);
+                if light || prop.open() || own(prop) {
+                    continue;
+                }
+                let whole = prop.root.as_deref().unwrap_or(&prop.id);
+                if touched.contains(&prop.id.as_str()) || stage.held().any(|held| held.prop == whole) {
                     continue;
                 }
                 let deep = depth(figure, prop);

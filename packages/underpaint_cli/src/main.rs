@@ -24,7 +24,7 @@ underpaint facts <scene> [--json]             what every shot shows, in words an
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
-underpaint film <scene> <out>                 the grey film: an .mp4, or a folder of frames
+underpaint film <scene>... <out>              the grey film: an .mp4, or a folder of frames. Joins several scenes
 underpaint prompt <scene> [--guide <kind>]    the words for the video model, to read and to improve
 underpaint plates <scene> <folder>            the empty place from every camera, to paint pictures from
 underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
@@ -87,8 +87,9 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             fs::write(to, film::still(&read(path)?, seconds.parse()?)?)?;
             Ok(ExitCode::SUCCESS)
         }
-        ["film", path, to] => {
-            let frames = film::film(&read(path)?, to, film::For::Eyes)?;
+        ["film", paths @ .., to] if !paths.is_empty() => {
+            let scenes = paths.iter().map(|path| read(path)).collect::<Result<Vec<_>, _>>()?;
+            let frames = film::film(&scenes, to, film::For::Eyes)?;
             writeln!(out, "{frames} frames in {to}")?;
             Ok(ExitCode::SUCCESS)
         }
