@@ -1,3 +1,5 @@
+import "@fontsource-variable/inter/opsz.css";
+
 import { Tooltip } from "@base-ui/react/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement, ReactNode } from "react";
@@ -8,12 +10,13 @@ import { color, leading, size, type } from "./tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     height: "100%",
-    backgroundColor: color.desk,
+    backgroundColor: color.frame,
     color: color.body,
     fontFamily: type.text,
     fontSize: size.text,
     lineHeight: leading.text,
-    accentColor: color.ink,
+    letterSpacing: "-0.006em",
+    accentColor: color.accent,
   },
   dark: { colorScheme: "dark" },
   bright: { colorScheme: "light" },

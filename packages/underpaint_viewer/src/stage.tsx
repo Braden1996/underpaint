@@ -21,13 +21,13 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     gap: space.s4,
-    height: "22px",
-    paddingLeft: space.s2,
+    height: "24px",
+    paddingLeft: "3px",
     paddingRight: space.s8,
     borderRadius: corner.round,
     backgroundColor: color.float,
-    boxShadow: color.shadow,
-    outlineColor: color.ink,
+    boxShadow: { default: color.shadow, ":is([aria-pressed='true'])": `0 0 0 1.5px ${color.accent}` },
+    outlineColor: color.accent,
   },
   fault: { display: "grid", placeItems: "center", height: "100%" },
 });
@@ -35,8 +35,8 @@ const styles = stylex.create({
 type Stand = Set3D["stand"];
 
 /** The scene in three dimensions, at the second of the clock. */
-export const Stage = ({ name }: { name: string }): ReactElement => {
-  const { desk, player, people, through, choice, show } = useStudio();
+export const Stage = ({ name, through }: { name: string; through: boolean }): ReactElement => {
+  const { desk, player, people, chosen, show, open } = useStudio();
   const canvas = useRef<HTMLCanvasElement>(null);
   const names = useRef<(HTMLButtonElement | null)[]>([]);
   const set = useRef<Set3D>(undefined);
@@ -44,7 +44,6 @@ export const Stage = ({ name }: { name: string }): ReactElement => {
   const down = useRef([0, 0]);
   const [fault, fail] = useState(false);
   const time = useTime(player);
-  const chosen = choice?.kind === "person" ? choice.id : undefined;
 
   useEffect(() => {
     const place = canvas.current;
@@ -92,7 +91,7 @@ export const Stage = ({ name }: { name: string }): ReactElement => {
   }, [chosen]);
 
   const choose = (id: string | undefined): void => {
-    show({ choice: id === undefined ? undefined : { kind: "person", id } });
+    show({ chosen: id });
   };
   const release = (event: PointerEvent): void => {
     const [x = 0, y = 0] = down.current;
@@ -134,6 +133,9 @@ export const Stage = ({ name }: { name: string }): ReactElement => {
               aria-pressed={person.id === chosen}
               onClick={() => {
                 choose(person.id === chosen ? undefined : person.id);
+              }}
+              onDoubleClick={() => {
+                open({ kind: "person", id: person.id });
               }}
               {...stylex.props(styles.name)}
             >

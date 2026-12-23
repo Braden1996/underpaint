@@ -8,9 +8,9 @@ const styles = stylex.create({
   bar: {
     position: "relative",
     flex: "none",
-    backgroundColor: { default: color.line, ":is([data-separator='hover'], [data-separator='active'])": color.edge },
+    backgroundColor: { default: color.line, ":is([data-separator='hover'], [data-separator='active'])": color.accent },
     transitionProperty: "background-color",
-    transitionDuration: motion.quick,
+    transitionDuration: motion.leave,
     outline: "none",
   },
   upright: { width: "1px" },

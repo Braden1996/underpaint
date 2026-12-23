@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::{env, thread};
 
 use serde::Serialize;
-use tiny_http::{Header, Request, Response, Server, StatusCode};
+use tiny_http::{HTTPVersion, Header, Request, Response, Server, StatusCode};
 use underpaint_schema::Scene;
 
 use crate::Fault;
@@ -56,7 +56,7 @@ pub(crate) fn open(path: &str, app: Option<&str>, out: &mut impl io::Write) -> R
                 while let Ok(request) = server.recv() {
                     let answer = desk.answer(&request);
                     // The browser went away. That is no fault.
-                    drop(request.respond(answer));
+                    drop(send(request, answer));
                 }
             })
         })
@@ -65,6 +65,16 @@ pub(crate) fn open(path: &str, app: Option<&str>, out: &mut impl io::Write) -> R
         hand.join().map_err(|_panic| "the desk stopped")?;
     }
     Ok(())
+}
+
+/// Answers in the way of HTTP 1.0, after which the browser hangs up.
+///
+/// The server gives a connection a thread for as long as it lasts, and when several come at once it can leave one
+/// without. That one waits until another ends, so none may stay open.
+fn send(request: Request, answer: Answer) -> io::Result<()> {
+    let mut to = request.into_writer();
+    answer.raw_print(&mut to, HTTPVersion(1, 0), &[], false, None)?;
+    to.flush()
 }
 
 /// The built page: as asked, beside this command, or in a copy of the repository.

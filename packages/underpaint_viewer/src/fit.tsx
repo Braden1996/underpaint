@@ -1,3 +1,4 @@
+import { color, corner } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement, ReactNode, Ref } from "react";
 
@@ -7,6 +8,9 @@ const styles = stylex.create({
     position: "relative",
     width: `min(100cqw, calc(100cqh * ${shape}))`,
     aspectRatio: String(shape),
+    borderRadius: corner.row,
+    overflow: "hidden",
+    backgroundColor: color.well,
   }),
   whole: { position: "relative", width: "100%", height: "100%" },
 });

@@ -238,13 +238,14 @@ side by side on one page, and prints a short list for each shot that is answered
 underpaint open scenes/
 ```
 
-<img src="docs/brand/desk.webp" alt="The desk: the stage over a finished take, the shots and cast at the left, a timeline under them, and the chosen key frame at the right" width="100%">
+<img src="docs/brand/desk.webp" alt="The desk: shots with their key frames as a tree at the left, the stage beside a finished take, and a timeline of who does what" width="100%">
 
-It opens like a code editor. Every script in the folder is a scene. Change the script, and the stage, the timeline and the storyboard change with it, at the
-same second. If the script breaks, the last good scene stays. Films in `takes/` play beside the stage on one clock.
+Every script in the folder is a scene. Change the script, and the stage, the timeline and the storyboard change with it, at the
+same second. The stage has the sky, the lamps, the faces and the clothes of the film. If the script breaks, the last good scene stays. Films in `takes/` play beside the stage on one clock.
 
-The ochre diamonds are the frames that are worth a picture for the video model. `underpaint keys` prints them, and [Which frames are worth a picture](docs/key-frames.md)
-says how they are chosen. <kbd>↑</kbd> and <kbd>↓</kbd> step through them, <kbd>⌘K</kbd> finds anything.
+Every shot, key frame, person and take has a page of its own, and <kbd>⌘</kbd> click opens it in a new tab. The circle beside a shot fills as the work goes on: staged,
+pictures under way, ready to film, filmed. In ochre are the frames that are worth a picture for the video model. `underpaint keys` prints them, and
+[Which frames are worth a picture](docs/key-frames.md) says how they are chosen. <kbd>↑</kbd> and <kbd>↓</kbd> step through them, <kbd>⌘K</kbd> finds anything.
 
 `underpaint desk <scene> <folder>` writes the same as files, for a page without a server. Where that page is a Claude artifact, a person can put a note on a
 place in a picture, and the agent gets the second, the place and what was planned there.

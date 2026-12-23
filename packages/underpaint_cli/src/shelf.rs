@@ -11,10 +11,11 @@ use crate::script::is_script;
 /// The folder beside a scene that holds its finished films.
 const TAKES: &str = "takes";
 /// What the page may read, and how a browser has to take it.
-const KINDS: [(&str, &str); 9] = [
+const KINDS: [(&str, &str); 10] = [
     ("html", "text/html; charset=utf-8"),
     ("js", "text/javascript"),
     ("css", "text/css"),
+    ("woff2", "font/woff2"),
     ("svg", "image/svg+xml"),
     ("png", "image/png"),
     ("jpg", "image/jpeg"),

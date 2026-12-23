@@ -4,17 +4,35 @@ import { type ReactElement, useCallback, useEffect, useMemo, useState } from "re
 
 import { type Desk, seconds } from "./desk.ts";
 import { Notes } from "./notes.ts";
+import { addTab, FIRST, frontOf, type Place, standing, visit } from "./places.ts";
 import { Player } from "./player.ts";
 import { Shell } from "./shell.tsx";
 import { find, type Source } from "./source.ts";
 import { type Open, peopleOf, type Studio, StudioContext } from "./studio.ts";
+import { isNarrow } from "./width.ts";
 
 /** Milliseconds between two looks at the folder. */
 const LOOK = 600;
 
 const styles = stylex.create({ wait: { display: "grid", placeItems: "center", height: "100%" } });
 
-const AT_FIRST: Open = { view: "stage", choice: undefined, through: false, take: undefined, finding: false };
+const AT_FIRST: Open = {
+  tabs: FIRST,
+  chosen: undefined,
+  through: false,
+  beside: true,
+  finding: undefined,
+  sidebar: !isNarrow(),
+  rail: true,
+  dock: { picture: true, read: false },
+  hidden: new Set(),
+};
+
+/** The second that a page is about. */
+const secondOf = (desk: Desk, place: Place): number | undefined => {
+  if (place.kind === "shot") return desk.shots.find(({ id }) => id === place.id)?.start;
+  return place.kind === "key" ? desk.keys[place.at]?.film : undefined;
+};
 
 const words = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -44,13 +62,17 @@ export const App = (): ReactElement => {
   useEffect(() => {
     const revision = source?.revision;
     if (!revision) return undefined;
+    let last: string | undefined;
     const ask = async (): Promise<void> => {
       try {
-        turn(await revision());
+        const next = await revision();
+        if (last !== undefined && next !== last) turn(next);
+        last = next;
       } catch {
         // The command was stopped. What is on the desk stays there.
       }
     };
+    void ask();
     const look = setInterval(() => void ask(), LOOK);
     return () => {
       clearInterval(look);
@@ -83,6 +105,19 @@ export const App = (): ReactElement => {
   const people = useMemo(() => (desk ? peopleOf(desk) : []), [desk]);
   const studio = useMemo((): Studio | undefined => {
     if (!desk || !source) return undefined;
+    const seek = (time: number): void => {
+      player.pause();
+      player.seek(time);
+    };
+    const turnTo = (place: Place, how: "here" | "tab" = "here"): void => {
+      const time = secondOf(desk, place);
+      if (time !== undefined) seek(time);
+      set((now) => ({
+        ...now,
+        tabs: how === "tab" ? addTab(now.tabs, place) : visit(now.tabs, place),
+        sidebar: now.sidebar && !isNarrow(),
+      }));
+    };
     return {
       ...open,
       desk,
@@ -91,17 +126,19 @@ export const App = (): ReactElement => {
       people,
       fault,
       scenes: source.scenes,
+      live: source.revision !== undefined,
+      place: standing(desk, frontOf(open.tabs).place),
       show,
-      load: (name) => {
-        player.pause();
-        player.seek(0);
-        set((now) => ({ ...now, choice: undefined, take: undefined }));
-        load(name);
+      seek,
+      open: turnTo,
+      watch: (time) => {
+        seek(time);
+        turnTo({ kind: "stage" });
       },
-      go: (time, choice) => {
-        player.pause();
-        player.seek(time);
-        set((now) => ({ ...now, choice }));
+      load: (name) => {
+        seek(0);
+        set((now) => ({ ...now, chosen: undefined, tabs: FIRST }));
+        load(name);
       },
     };
   }, [open, desk, player, notes, people, fault, source, show]);

@@ -1,5 +1,5 @@
 {
-  "extends": "@sgt-build/tsconfig/browser",
+  "extends": ["@sgt-build/tsconfig/browser", "@sgt-build/tsconfig/src"],
   "compilerOptions": {
     "target": "ES2024",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],

@@ -3,30 +3,34 @@ import * as stylex from "@stylexjs/stylex";
 /**
  * Every raw colour, by hue and step. A low step is light. Only the themes use these.
  *
- * The greys are verdaccio, the green earth that painters laid under skin before any colour. They hold just enough of
- * it that a warm picture stands out of them.
+ * Ash is a grey with almost nothing in it, so that the pictures are the colour on the desk.
  */
-export const earth = stylex.defineConsts({
-  e0: "#ffffff",
-  e50: "#f7f8f5",
-  e100: "#eff1ec",
-  e150: "#e6e9e2",
-  e200: "#dadfd6",
-  e300: "#bcc2b8",
-  e400: "#9aa197",
-  e500: "#7a8178",
-  e600: "#5c635b",
-  e700: "#434942",
-  e800: "#2d322d",
-  e850: "#232723",
-  e900: "#1b1e1b",
-  e925: "#161916",
-  e950: "#111311",
-  e975: "#0c0e0c",
-  e1000: "#060706",
+export const ash = stylex.defineConsts({
+  a0: "#ffffff",
+  a50: "#fafafb",
+  a100: "#f2f2f4",
+  a150: "#e9e9ec",
+  a200: "#dedee2",
+  a300: "#c3c4ca",
+  a400: "#95969d",
+  a500: "#787981",
+  a600: "#5c5d64",
+  a700: "#3f4046",
+  a800: "#2a2b2e",
+  a850: "#212123",
+  a900: "#1a1a1c",
+  a950: "#121213",
+  a1000: "#09090a",
 });
 
-/** The colour of a key frame, as on every editing desk. */
-export const ochre = stylex.defineConsts({ o300: "#f3d08a", o400: "#e9b957", o600: "#a8741b", o700: "#8a5d12" });
+/** Smalt, a blue glass: what can be pressed and what is done. */
+export const smalt = stylex.defineConsts({ s300: "#a9b3f7", s400: "#7f8df0", s500: "#5d6ddb", s600: "#4857c4" });
 
-export const madder = stylex.defineConsts({ m400: "#f08b78", m700: "#b23a27" });
+/** Ochre: a key frame, and what is under way. */
+export const ochre = stylex.defineConsts({ o400: "#f0bd3a", o600: "#a87108" });
+
+/** Verdigris: what is ready. */
+export const verdigris = stylex.defineConsts({ v400: "#4cb878", v600: "#23854c" });
+
+/** Madder: a fault. */
+export const madder = stylex.defineConsts({ m400: "#f1705f", m600: "#c23a2b" });

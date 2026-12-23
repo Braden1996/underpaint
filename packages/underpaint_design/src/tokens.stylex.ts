@@ -1,43 +1,59 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { earth, madder, ochre } from "./palette.stylex.ts";
+import { ash, madder, ochre, smalt, verdigris } from "./palette.stylex.ts";
 
 /** What each colour is for. This is the dark theme. `light.ts` answers the same questions for the light one. */
 export const color = stylex.defineVars({
-  /** The desk itself, the sheets on it, and what floats above both. */
-  desk: earth.e950,
-  sheet: earth.e900,
-  float: earth.e850,
+  /** From the back to the front: the window, the page on it, a card on the page, and what floats over all. */
+  frame: ash.a1000,
+  sheet: ash.a950,
+  card: ash.a900,
+  float: ash.a850,
   /** Behind a picture. */
-  well: earth.e1000,
-  /** Laid over a row: under the pointer, and when it is chosen. */
-  hover: "rgb(236 244 232 / 0.055)",
-  chosen: "rgb(236 244 232 / 0.1)",
-  line: "rgb(236 244 232 / 0.075)",
-  edge: "rgb(236 244 232 / 0.13)",
-  ink: earth.e100,
-  body: earth.e300,
-  quiet: earth.e400,
-  faint: earth.e600,
+  well: "#060607",
+  /** Laid over whatever is there: under the pointer, and when it is chosen. */
+  hover: "rgb(244 245 255 / 0.05)",
+  chosen: "rgb(244 245 255 / 0.1)",
+  /** What a quiet button is filled with. */
+  fill: "rgb(244 245 255 / 0.05)",
+  fillOver: "rgb(244 245 255 / 0.1)",
+  line: "rgb(244 245 255 / 0.07)",
+  edge: "rgb(244 245 255 / 0.13)",
+  /** The lines of a tree. */
+  twig: "rgb(244 245 255 / 0.16)",
+  ink: ash.a0,
+  body: "#dfe0e4",
+  quiet: ash.a400,
+  faint: ash.a600,
+  accent: smalt.s500,
+  accentOver: "#6b7be6",
+  accentInk: smalt.s400,
+  onAccent: ash.a0,
   key: ochre.o400,
+  going: ochre.o400,
+  ready: verdigris.v400,
   fault: madder.m400,
-  /** The one filled button. */
-  action: earth.e100,
-  onAction: earth.e950,
-  shadow: "0 0 0 1px rgb(236 244 232 / 0.09), 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35)",
+  shadow: `0 0 0 0.5px ${ash.a700}, 0 8px 28px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.3)`,
+  lift: "0 0 0 0.5px rgb(255 255 255 / 0.09), 0 1px 1.5px rgb(0 0 0 / 0.35)",
   /** Lightness and strength of the colour of a person: words, and the block behind words. */
-  personInk: "0.82 0.09",
-  personFill: "0.42 0.075",
+  personInk: "0.84 0.085",
+  personFill: "0.4 0.085",
 });
 
 export const type = stylex.defineConsts({
-  text: '-apple-system, BlinkMacSystemFont, "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif',
+  text: '"Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
   mono: 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace',
 });
 
-/** Sizes of text. A desk is dense, so there are four, and each has its line height. */
-export const size = stylex.defineConsts({ note: "11px", text: "12.5px", head: "13px", title: "17px" });
-export const leading = stylex.defineConsts({ note: "14px", text: "18px", head: "18px", title: "22px" });
+/** Sizes of text, each with its line height. */
+export const size = stylex.defineConsts({ note: "11px", small: "12px", text: "13px", read: "15px", title: "24px" });
+export const leading = stylex.defineConsts({
+  note: "14px",
+  small: "16px",
+  text: "18px",
+  read: "24px",
+  title: "32px",
+});
 
 /** Every gap. The names are pixels. */
 export const space = stylex.defineConsts({
@@ -51,16 +67,29 @@ export const space = stylex.defineConsts({
   s32: "32px",
 });
 
-/** A box inside a box has the corner of the outer one minus the gap between them. */
-export const corner = stylex.defineConsts({ small: "4px", row: "6px", sheet: "10px", float: "12px", round: "999px" });
+export const corner = stylex.defineConsts({
+  small: "4px",
+  row: "8px",
+  float: "12px",
+  sheet: "12px",
+  round: "999px",
+});
 
-/** The height of what can be pressed. A finger gets more room than a pointer. */
-export const control = stylex.defineConsts({ small: "24px", row: "28px", finger: "44px" });
+/** How high things are. A finger gets more room than a pointer. */
+export const control = stylex.defineConsts({
+  small: "24px",
+  row: "28px",
+  item: "32px",
+  list: "44px",
+  bar: "44px",
+  finger: "44px",
+});
 
+/** A colour comes at once and goes slowly, so that the pointer never has to wait. */
 export const motion = stylex.defineConsts({
-  quick: "110ms",
-  calm: "220ms",
-  out: "cubic-bezier(0.16, 1, 0.3, 1)",
+  leave: "150ms",
+  calm: "200ms",
+  out: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
 });
 
 export const media = stylex.defineConsts({

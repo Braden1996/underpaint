@@ -1,50 +1,39 @@
 import {
-  ACESFilmicToneMapping,
+  CustomToneMapping,
   CameraHelper,
   Color,
-  DoubleSide,
-  Fog,
-  Group,
-  HemisphereLight,
   Mesh,
   MeshStandardMaterial,
   type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
-  PointLight,
   Raycaster,
   Scene,
-  SphereGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-import { css, type Desk, type Frame, type Prop, type Shot } from "./desk.ts";
-import { cloth, form, limb, usual } from "./forms.ts";
+import { developAsFilm, Weather } from "./air.ts";
+import type { Desk, Frame, Prop, Shot } from "./desk.ts";
+import { usual } from "./forms.ts";
+import { Body } from "./people.ts";
+import { type Thing, things } from "./things.ts";
 
-/** Behind and beyond the stage. */
-const GROUND = "#0c0e0c";
 const UP = new Vector3(0, 0, 1);
+/** Whoever stands farther than this from the first camera is not in its scene yet, in metres. */
+const NEAR = 14;
 /** A block this large is part of the building. A wall between the viewer and the room is not drawn. */
 const isWall = (prop: Prop): boolean => prop.size[2] > 1.4 && Math.max(prop.size[0], prop.size[1]) > 0.8;
-
-/** Light keeps a little of its colour. A clay stage shows places, and a red room hides them. */
-const clay = (colour: string): Color => new Color(colour).lerp(new Color("#ffffff"), 0.55);
 
 /** A ceiling or a beam. It is not drawn for a viewer who looks down on it. */
 const isRoof = (prop: Prop, base: number): boolean => base > 1.8 && Math.max(prop.size[0], prop.size[1]) > 0.8;
 
 const three = (values: number[], at: number): Vector3 => new Vector3(values[at], values[at + 1], values[at + 2]);
 
-interface Person {
-  group: Group;
-  bones: Mesh<ReturnType<typeof limb>, MeshStandardMaterial>[];
-}
-
-/** The stage in three dimensions. It draws what the scene says and works nothing out itself. */
+/** The stage in three dimensions. It draws what the scene says, in the light of the film, and works nothing out itself. */
 export class Set3D {
   readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
@@ -52,10 +41,10 @@ export class Set3D {
   readonly #film: PerspectiveCamera;
   readonly #rig: CameraHelper;
   readonly #controls: OrbitControls;
-  readonly #props: { prop: Prop; mesh: Mesh; light?: PointLight }[] = [];
-  readonly #people: Person[] = [];
+  readonly #props: Thing[];
+  readonly #people: Body[];
+  readonly #weather: Weather;
   readonly #middle = new Vector3();
-  readonly #fog = new Fog(GROUND, 9, 26);
   #through = false;
   #wide = 1;
   #high = 1;
@@ -65,17 +54,21 @@ export class Set3D {
   onDraw: (heads: (readonly [number, number] | undefined)[]) => void = () => undefined;
 
   constructor(canvas: HTMLCanvasElement, desk: Desk) {
+    developAsFilm();
     this.desk = desk;
+    this.#props = things(desk.scene.props);
+    this.#people = this.#cast();
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-    this.#renderer.toneMapping = ACESFilmicToneMapping;
+    this.#renderer.toneMapping = CustomToneMapping;
+    this.#renderer.toneMappingExposure = desk.air.exposure;
     this.#renderer.shadowMap.enabled = true;
     this.#renderer.shadowMap.type = PCFShadowMap;
-    this.#scene.background = new Color(GROUND);
+    this.#weather = new Weather(this.#scene, desk.air);
     this.#film = new PerspectiveCamera(40, desk.scene.picture[0] / desk.scene.picture[1], 0.1, 0.62);
     this.#rig = new CameraHelper(this.#film);
     const [frame, rest] = [new Color("#e9b957"), new Color("#7a6431")];
     this.#rig.setColors(frame, rest, rest, rest, rest);
-    this.#scene.add(new HemisphereLight("#c3cbd6", "#6b6258", 2), this.#rig);
+    this.#scene.add(this.#rig);
     this.#ground();
     this.#build();
     this.#eye.up.copy(UP);
@@ -87,86 +80,45 @@ export class Set3D {
     });
   }
 
+  #cast(): Body[] {
+    const first = this.desk.shots[0]?.track;
+    const frame = first?.frames[0];
+    return this.desk.scene.cast.map((person, index) => {
+      const { top } = this.desk.people[index] ?? { top: "#999999" };
+      return new Body(person, first?.parts[index] ?? [], frame?.people[index] ?? [], frame?.skirts[index] ?? [], top);
+    });
+  }
+
   #ground(): void {
     const { ground } = this.desk.scene;
     const material = new MeshStandardMaterial({
       color: usual(ground?.material ?? "earth", ground?.colour),
       roughness: 0.95,
     });
-    const floor = new Mesh(new PlaneGeometry(60, 60), material);
+    const floor = new Mesh(new PlaneGeometry(400, 400), material);
     floor.receiveShadow = true;
     this.#scene.add(floor);
   }
 
   #build(): void {
-    const first = this.desk.shots[0]?.track;
-    for (const prop of this.desk.scene.props) {
-      const material = new MeshStandardMaterial({
-        color: usual(prop.material, prop.colour),
-        roughness: 0.9,
-        side: DoubleSide,
-      });
-      const mesh = new Mesh(form(prop), material);
-      mesh.matrixAutoUpdate = false;
-      mesh.castShadow = !prop.glow;
-      mesh.receiveShadow = !prop.glow;
-      this.#scene.add(mesh);
-      if (prop.glow) {
-        material.emissive = new Color(prop.glow.colour);
-        material.emissiveIntensity = 1.6;
-        const light = new PointLight(clay(prop.glow.colour), 4 * prop.glow.reach ** 2, 0, 2);
-        light.castShadow = true;
-        light.shadow.bias = -0.004;
-        light.shadow.normalBias = 0.03;
-        this.#scene.add(light);
-        this.#props.push({ prop, mesh, light });
-      } else {
-        this.#props.push({ prop, mesh });
-      }
-    }
-    for (const [index, person] of this.desk.scene.cast.entries()) {
-      const group = new Group();
-      group.name = person.id;
-      const bones = first?.frames[0]?.people[index] ?? [];
-      const guide = this.desk.people[index]?.guide ?? [0.6, 0.6, 0.6];
-      const made = (first?.parts[index] ?? []).map((part, bone) => {
-        const at = bone * 8;
-        const long = three(bones, at).distanceTo(three(bones, at + 4));
-        const color = cloth(person, part, css(guide));
-        const mesh = new Mesh(
-          limb(long, bones[at + 3] ?? 0, bones[at + 7] ?? 0),
-          new MeshStandardMaterial({ color, roughness: 0.85 }),
-        );
-        mesh.userData["long"] = long;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        group.add(mesh);
-        if (part === "head" && person.wears?.head !== "bald") {
-          const wide = Math.max(bones[at + 3] ?? 0, bones[at + 7] ?? 0) * 1.12;
-          const hair = new Mesh(
-            new SphereGeometry(wide, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.46),
-            new MeshStandardMaterial({ color: person.wears?.hair ?? "#3a2a20" }),
-          );
-          hair.rotation.x = Math.PI / 2;
-          hair.position.z = long;
-          mesh.add(hair);
-        }
-        return mesh;
-      });
-      this.#scene.add(group);
-      this.#people.push({ group, bones: made });
-    }
+    for (const thing of this.#props) thing.addTo(this.#scene);
+    for (const body of this.#people) body.addTo(this.#scene);
   }
 
-  /** A view of the whole stage, over the shoulder of the first camera. */
+  /** A view of the stage, over the shoulder of the first camera and round the people near it. */
   #home(): void {
     const frame = this.desk.shots[0]?.track.frames[0];
     if (!frame) return;
-    const places = frame.people.map((bones) => three(bones, 0));
-    for (const place of places) this.#middle.addScaledVector(place, 1 / places.length);
-    const away = three(frame.camera, 0).sub(this.#middle).setZ(0).normalize();
-    this.#controls.target.copy(this.#middle).setZ(0.9);
-    this.#eye.position.copy(this.#middle).addScaledVector(away, 5).setZ(3.3);
+    const eye = three(frame.camera, 0);
+    const near = frame.people.map((bones) => three(bones, 0)).filter((place) => place.distanceTo(eye) < NEAR);
+    if (near.length === 0) near.push(eye.clone().addScaledVector(three(frame.camera, 3), 4));
+    for (const place of near) this.#middle.addScaledVector(place, 1 / near.length);
+    const spread = Math.max(...near.map((place) => place.distanceTo(this.#middle)));
+    const away = eye.clone().sub(this.#middle).setZ(0).normalize();
+    const far = Math.max(5, spread * 1.8);
+    this.#controls.target.copy(this.#middle);
+    this.#eye.position.copy(this.#middle).addScaledVector(away, far);
+    this.#eye.position.z += far * 0.48;
     this.#controls.update();
   }
 
@@ -186,7 +138,6 @@ export class Set3D {
     this.#through = through;
     this.#controls.enabled = !through;
     this.#rig.visible = !through;
-    this.#scene.fog = through ? null : this.#fog;
     this.draw();
   }
 
@@ -202,25 +153,12 @@ export class Set3D {
   /** Puts everything where it is in this frame. */
   pose(frame: Frame, shot: Shot, chosen: string | undefined): void {
     const without = this.desk.scene.shots.find((one) => one.id === shot.id)?.without ?? [];
-    for (const [index, { prop, mesh, light }] of this.#props.entries()) {
-      const at = frame.props[index] ?? [];
-      const middle = three(at, 0);
-      mesh.matrix.makeBasis(three(at, 3), three(at, 6), three(at, 9)).setPosition(middle);
-      mesh.userData["away"] = without.includes(prop.id);
-      light?.position.copy(middle).setZ(middle.z + prop.size[2] * 0.7);
+    for (const [index, thing] of this.#props.entries()) {
+      thing.pose(frame.props[index] ?? []);
+      thing.away = without.includes(thing.prop.id);
     }
-    for (const [index, person] of this.#people.entries()) {
-      const bones = frame.people[index] ?? [];
-      for (const [bone, mesh] of person.bones.entries()) {
-        const from = three(bones, bone * 8);
-        const way = three(bones, bone * 8 + 4).sub(from);
-        const long = way.length();
-        mesh.position.copy(from);
-        mesh.quaternion.setFromUnitVectors(UP, way.normalize());
-        mesh.scale.z = long / Math.max(0.001, mesh.userData["long"] as number);
-        mesh.material.emissive.set(person.group.name === chosen ? "#ffffff" : "#000000");
-        mesh.material.emissiveIntensity = 0.04;
-      }
+    for (const [index, body] of this.#people.entries()) {
+      body.pose(frame.people[index] ?? [], frame.skirts[index] ?? [], body.group.name === chosen);
     }
     const { camera } = frame;
     const [eye, ahead] = [three(camera, 0), three(camera, 3)];
@@ -237,10 +175,10 @@ export class Set3D {
 
   /** Turns the view to somebody, and comes near. */
   goTo(name: string): void {
-    const body = this.#people.find((person) => person.group.name === name)?.bones[0];
+    const body = this.#people.find((person) => person.group.name === name);
     if (!body || this.#through) return;
     const away = this.#eye.position.clone().sub(this.#controls.target).setLength(3.4);
-    this.#controls.target.copy(body.position).setZ(1.1);
+    this.#controls.target.copy(body.place).setZ(1.1);
     this.#eye.position.copy(this.#controls.target).add(away);
     this.#controls.update();
     this.draw();
@@ -267,26 +205,31 @@ export class Set3D {
   draw(): void {
     const camera = this.#camera();
     const eye = camera.getWorldPosition(new Vector3());
-    for (const { prop, mesh } of this.#props) {
+    for (const thing of this.#props) {
+      const { prop, mesh } = thing;
       const middle = new Vector3().setFromMatrixPosition(mesh.matrix);
       // A wall is in the way when it stands between the viewer and the middle of the stage.
       const thin = prop.size[0] < prop.size[1] ? 0 : 1;
       const face = new Vector3().setFromMatrixColumn(mesh.matrix, thin);
       const outside = face.dot(eye.clone().sub(middle)) * face.dot(this.#middle.clone().sub(middle)) < 0;
       const away = this.#through
-        ? mesh.userData["away"] === true
+        ? thing.away
         : (isWall(prop) && outside) || (isRoof(prop, middle.z) && eye.z > middle.z);
-      mesh.visible = !away;
+      thing.show(!away);
     }
+    this.#weather.follow(
+      camera,
+      this.#through ? camera.getWorldDirection(new Vector3()).multiplyScalar(8).add(eye) : this.#controls.target,
+    );
     this.#renderer.render(this.#scene, camera);
-    this.onDraw(this.#people.map(({ bones }) => this.#onPicture(bones, camera)));
+    this.onDraw(this.#people.map(({ crown }) => this.#onPicture(crown, camera)));
   }
 
-  #onPicture(bones: Person["bones"], camera: PerspectiveCamera): readonly [number, number] | undefined {
-    const top = bones.reduce((high, bone) => (bone.position.z > high.z ? bone.position : high), new Vector3(0, 0, -9));
-    const { x, y, z } = top
+  /** Where the space above a head is in the picture. */
+  #onPicture(crown: Vector3, camera: PerspectiveCamera): readonly [number, number] | undefined {
+    const { x, y, z } = crown
       .clone()
-      .setZ(top.z + 0.42)
+      .setZ(crown.z + 0.12)
       .project(camera);
     return z < 1 && Math.abs(x) < 1 && Math.abs(y) < 1 ? [(x + 1) / 2, (1 - y) / 2] : undefined;
   }
