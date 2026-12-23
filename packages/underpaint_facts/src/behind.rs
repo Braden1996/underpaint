@@ -7,6 +7,7 @@ use underpaint_camera::View;
 use underpaint_motion::{Moment, Solid, Stage};
 use underpaint_schema::Shot;
 
+use crate::seen::part;
 use crate::{camera, hides};
 
 /// Lines of sight across and up the picture.
@@ -56,7 +57,9 @@ pub fn behind(stage: &Stage<'_>, shot: &Shot, time: f32) -> Behind {
             let across = (f32::from(column) + 0.5) / f32::from(ACROSS) * 2.0 - 1.0;
             let up = (f32::from(row) + 0.5) / f32::from(UP) * 2.0 - 1.0;
             if let Some(prop) = hit(&moment, &camera, across, up) {
-                hits.push((column * 3 / ACROSS, &prop.id));
+                // A part of something stands for the whole of it.
+                let whole = prop.root.as_deref().filter(|_| part(stage, prop));
+                hits.push((column * 3 / ACROSS, whole.unwrap_or(&prop.id)));
             }
         }
     }
@@ -77,8 +80,12 @@ pub fn behind(stage: &Stage<'_>, shot: &Shot, time: f32) -> Behind {
         (lines * 9 > whole).then(|| name.to_owned())
     };
     let surfaces = count(None).into_iter().map(|(name, lines)| (name.to_owned(), f32::from(lines) / f32::from(whole)));
-    let mut things: Vec<(String, f32)> =
-        moment.props.iter().filter_map(|prop| Some((prop.id.clone(), place(&moment, &camera, prop)?))).collect();
+    let mut things: Vec<(String, f32)> = moment
+        .props
+        .iter()
+        .filter(|prop| !part(stage, prop))
+        .filter_map(|prop| Some((prop.id.clone(), place(&moment, &camera, prop)?)))
+        .collect();
     things.sort_by(|a, b| a.1.total_cmp(&b.1));
     let lights = subject.map_or_else(Vec::new, |subject| lights(stage, &moment, &camera, subject));
     Behind { thirds: [most(0), most(1), most(2)], surfaces: surfaces.collect(), things, lights }
@@ -88,7 +95,13 @@ pub fn behind(stage: &Stage<'_>, shot: &Shot, time: f32) -> Behind {
 fn hit<'a>(moment: &'a Moment, camera: &View, across: f32, up: f32) -> Option<&'a Solid> {
     let way = camera.ray(across, up) * FAR;
     let far = |prop: &&Solid| meets(prop, camera.eye, way);
-    moment.props.iter().filter_map(|prop| Some((prop, far(&prop)?))).min_by(|a, b| a.1.total_cmp(&b.1)).map(|one| one.0)
+    moment
+        .props
+        .iter()
+        .filter(|prop| !prop.open())
+        .filter_map(|prop| Some((prop, far(&prop)?)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|one| one.0)
 }
 
 /// The share of the way at which a line goes into a prop.
@@ -133,10 +146,13 @@ fn lights(stage: &Stage<'_>, moment: &Moment, camera: &View, subject: Vec3) -> V
         let Some(glow) = &prop.glow else { continue };
         let Some(solid) = moment.props.iter().find(|solid| solid.id == prop.id) else { continue };
         let away = solid.centre - subject;
+        if glow.reach * solid.shine <= 0.0 {
+            continue;
+        }
         let shown = place(moment, camera, solid).is_some();
         let flat = camera.ahead.with_z(0.0).normalize_or(camera.ahead);
         let lit = Lit { name: prop.id.clone(), right: away.dot(camera.right), ahead: away.dot(flat), shown };
-        found.push((glow.reach / away.length().max(0.3), lit));
+        found.push((glow.reach * solid.shine / away.length().max(0.3), lit));
     }
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
     // A lamp that gives the subject almost nothing is not where the light comes from.

@@ -147,6 +147,9 @@ const shots = cut(
 the acting does. The whole scene is in [`scene.effect.ts`](packages/underpaint_script/src/ts/scene.effect.ts), and a second one is in
 [`last-train.ts`](examples/last-train.ts).
 
+Things can move as well: `moves` turns a dial or sails a ship, `on` lets one thing carry another, `beast` makes a wolf that gallops, and `path` flies a camera
+where no word describes the way. [`the-rider.ts`](examples/the-rider.ts) uses all four, and `underpaint film a.ts b.ts film.mp4` joins scenes into one film.
+
 It needs Node 22.18 or newer, or Bun, and nothing else to install. Scenes can also be plain JSON.
 
 ### Check it

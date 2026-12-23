@@ -81,7 +81,7 @@ impl Mesh {
     }
 
     fn shape(&mut self, index: usize, person: &Figure) {
-        let tall = person.height;
+        let tall = person.trunk;
         let feet: Vec<Vec3> =
             person.bones.iter().filter(|bone| bone.part == Limb::Foot).map(|bone| bone.from).collect();
         let hips = person.bones.first().map_or(person.marks.waist, |bone| bone.from);
@@ -89,8 +89,9 @@ impl Mesh {
         let ground = ground + (hips - ground).normalize_or(Vec3::Z) * (0.07 * tall);
         let neck = person.marks.chest.lerp(person.marks.shoulders, 0.4);
         self.part(Owner::Person(index), Skin::Top);
-        self.limb(ground, hips, 0.085 * tall, 0.095 * tall);
-        self.limb(hips, neck, 0.095 * tall, 0.105 * tall);
+        let broad = tall * person.wide;
+        self.limb(ground, hips, 0.085 * broad, 0.095 * broad);
+        self.limb(hips, neck, 0.095 * broad, 0.105 * broad);
         // The head shows which way they look.
         for bone in person.bones.iter().filter(|bone| matches!(bone.part, Limb::Head | Limb::Nose | Limb::Neck)) {
             self.limb(bone.from, bone.to, bone.from_radius, bone.to_radius);
@@ -240,8 +241,29 @@ impl Mesh {
                     .collect();
                 self.turned(prop, &rings);
             }
+            Shape::Ring => self.ring(prop),
             Shape::Roof => self.roof(prop),
         }
+    }
+
+    /// A tube that goes round in a circle and lies flat.
+    fn ring(&mut self, prop: &Solid) {
+        const STEPS: usize = 48;
+        let [right, ahead, above] = prop.axes;
+        let thick = prop.size.z / 2.0;
+        let half = (prop.size / 2.0 - Vec3::splat(thick)).max(Vec3::ZERO);
+        let base = self.corners.len();
+        for along in 0..=STEPS {
+            let (sin, cos) = libm::sincosf(real(along) / real(STEPS) * TAU);
+            let out = right * cos + ahead * sin;
+            let middle = prop.centre + right * (cos * half.x) + ahead * (sin * half.y);
+            for step in 0..ROUND {
+                let (up, wide) = libm::sincosf(real(step) / real(ROUND) * TAU);
+                let normal = out * wide + above * up;
+                self.corners.push(Corner { place: middle + normal * thick, normal });
+            }
+        }
+        self.tube(base, STEPS + 1);
     }
 
     /// A form with a round cross-section.

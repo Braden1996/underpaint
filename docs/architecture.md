@@ -123,6 +123,17 @@ from its goal, and reports a gap above 4 centimetres.
 Limits on joints do not make a walk look natural. They only make it possible. Recorded people make it natural. Sitting, kneeling, falling and
 blows are still worked out, and are next.
 
+## Things that move and things that carry
+
+A prop has a place, keys of its own, or something that carries it. `underpaint_motion::ride` works out one `Base` (a place and a turn) for whatever carries, and
+the carried thing is measured from it. The base of a prop, of a hand and of a head are the same type, so a gem can be on a dial, on a case, in a hand, on a rider, on a wolf.
+People stand on props and never on people: otherwise the place of a person would depend on a body that is not worked out yet. `carried-in-circles` holds a scene to that.
+
+A `path` is the same idea for a camera. The words come first, because a camera in words can be checked, repaired and told to a video model. A path is for the few
+seconds that no word describes. The prompt then says what can be seen from it: nearer, farther, higher, and how fast.
+
+The brightest lamps get large shadow pictures and the faint ones small ones, and a lamp lights only what it can reach.
+
 ## Rules for the whole system
 
 - **Any frame first.** A stage is a function of time. No frame needs the one before it, so every core can draw at once.

@@ -10,6 +10,10 @@ pub enum Rule {
     DuplicateName,
     /// Something points at a person or prop that is not in the scene.
     UnknownName,
+    /// Two things carry each other, or something hangs on nothing that can carry it.
+    CarriedInCircles,
+    /// The keys of something that moves are not in order of time.
+    KeysOutOfOrder,
     /// A walk is faster or slower than its pace allows.
     WalkPace,
     /// A walk goes through a prop.
@@ -66,6 +70,8 @@ impl Rule {
         match self {
             Self::DuplicateName => "duplicate-name",
             Self::UnknownName => "unknown-name",
+            Self::CarriedInCircles => "carried-in-circles",
+            Self::KeysOutOfOrder => "keys-out-of-order",
             Self::WalkPace => "walk-pace",
             Self::WalkThrough => "walk-through",
             Self::ForcedStep => "forced-step",

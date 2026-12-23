@@ -28,8 +28,11 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide) -
         1 => "Only this one person.",
         _ => "Only these people, with the same faces and clothes in every shot.",
     };
+    // A scene that asks for slow motion must not be told in the last line that there is none.
+    let slow = scene.shots.iter().filter_map(|shot| shot.story.as_ref()).any(|story| story.contains("slow motion"));
+    let pace = if slow { "Real time, except where a shot says slow motion." } else { "Real time, no slow motion." };
     parts.push(format!(
-        "Real time, no slow motion. Weight, breath and small unplanned movements the whole time; cloth and hands \
+        "{pace} Weight, breath and small unplanned movements the whole time; cloth and hands \
          follow late. {only} The grey rehearsal never shows. No music, no subtitles, no black bars."
     ));
     parts.retain(|part| !part.is_empty());
@@ -143,7 +146,7 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Op
         clock(start + shot.seconds),
         shot.over.as_ref().map_or_else(String::new, |name| format!(" over the shoulder of {}", named(name))),
         turned(&shot.of, &first, &last),
-        height(shot.angle),
+        if shot.path.is_empty() { height(shot.angle) } else { "" },
         camera(shot),
     )];
     lines.extend(places(&first, &last));
@@ -260,6 +263,9 @@ const fn height(angle: Angle) -> &'static str {
 }
 
 fn camera(shot: &Shot) -> String {
+    if !shot.path.is_empty() {
+        return "The camera travels exactly the way of the rehearsal, in one unbroken move.".to_owned();
+    }
     let still = shot.moves.is_empty();
     let holds = match shot.operator {
         // One model starts a held shot on the hands and tilts up to the face when nobody forbids it.

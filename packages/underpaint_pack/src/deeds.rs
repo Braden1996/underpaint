@@ -224,6 +224,7 @@ const fn poses(pose: Pose) -> &'static str {
         Pose::Crouch => "crouches down",
         Pose::Kneel => "goes down on both knees",
         Pose::Sit => "sits down",
+        Pose::Ride => "gets on and rides",
         Pose::Lie => "falls and lies on their back",
     }
 }
@@ -235,6 +236,7 @@ const fn rests(pose: Pose) -> &'static str {
         Pose::Crouch => "crouches",
         Pose::Kneel => "kneels",
         Pose::Sit => "sits",
+        Pose::Ride => "rides",
         Pose::Lie => "lies on their back",
     }
 }

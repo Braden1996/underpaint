@@ -28,15 +28,18 @@ Give every shot a job before you give it a camera.
 5. **Pick the lens.** 28 to 35 shows the place. 50 is neutral. 85 to 100 isolates a face.
 6. **Let the camera live in shots with a walk.** `steadicam` or `dolly` goes along. A held camera is for a face that says enough. Use `move` only for a reason: `push in`
    when something becomes clear, `pull out` when somebody is left alone.
-7. **Time it.** At least 2 seconds, or the acting has no room. A wide shot 3 to 5. The clip is a whole number of seconds.
-8. **Show a face in every shot with two people**, or models swap their hands and sleeves. A hand-over is better as `medium full` over a shoulder than as a
+7. **A path only where no word fits**: the view of somebody's own eyes, a dive through a gate, a flight down a chain. `path: way(from, to, (time) => ({ eye, at }))`
+   with `soft` for every start and stop. Keep `at` near one place of the picture when two scenes join, so that the viewer's eye does not jump. Slow down
+   where there is something to see, and go fast between those places. Watch it in moving film: a path that is fine on the sheet can still jerk.
+8. **Time it.** At least 2 seconds, or the acting has no room. A wide shot 3 to 5. The clip is a whole number of seconds.
+9. **Show a face in every shot with two people**, or models swap their hands and sleeves. A hand-over is better as `medium full` over a shoulder than as a
    close-up of the letter: both faces, both hands, and nobody can be mistaken.
-9. **Say what each shot must show.** One or two expectations each: `showsFace`, `sees`, `leftOf`, `cameraHeight`, `goes`.
-10. **Check.** `underpaint check <file> --json`. When a finding names a camera, that camera was tried and works. Then
+10. **Say what each shot must show.** One or two expectations each: `showsFace`, `sees`, `leftOf`, `cameraHeight`, `goes`.
+11. **Check.** `underpaint check <file> --json`. When a finding names a camera, that camera was tried and works. Then
     `underpaint facts <file>`: is the camera as high as you meant, and is everybody where you think?
-11. **Look.** `underpaint sheet <file> sheet.png`, then open the picture. Read it from top to bottom as if you had never seen
+12. **Look.** `underpaint sheet <file> sheet.png`, then open the picture. Read it from top to bottom as if you had never seen
     the script. If two rows teach the same thing, remove one. If you cannot tell what a frame is about, change its size before anything else.
-12. **Show.** `underpaint film <file> film.mp4`. **Watch it yourself first**, at 6 frames for each second: does anybody turn
+13. **Show.** `underpaint film <file> film.mp4`. **Watch it yourself first**, at 6 frames for each second: does anybody turn
     away, snap round, or lose what they hold? A sheet of three frames hid exactly that in our own demo. Give the person the film and the sheet, and say which shot you trust least.
 
 `underpaint plan` shows where the cameras stand. In a room, take the wall behind the camera away with `without`.

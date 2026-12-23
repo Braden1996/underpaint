@@ -6,7 +6,7 @@ description: Settle the errors and warnings that underpaint check reports, witho
 # Fix findings
 
 1. `underpaint check <file> --json`.
-2. Settle them in this order, because the first ones cause the later ones: `duplicate-name`, `unknown-name`,
+2. Settle them in this order, because the first ones cause the later ones: `duplicate-name`, `unknown-name`, `carried-in-circles`, `keys-out-of-order`,
    `walk-through`, `walk-pace`, `forced-step`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `never-filmed`, `time-jump`, `camera-blocked`,
    `hidden-subject`, `out-of-picture`, `unmet`, `head-cut-off`, `crosses-line`, `jump-cut`, `no-acting`, `only-a-feeling`, `literal-word`, `crowded-shot`.
 3. After a changed walk, move the actions and shots that follow it by the same number of seconds. In TypeScript this happens by itself.

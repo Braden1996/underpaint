@@ -43,10 +43,17 @@ pub fn seen(stage: &Stage<'_>, shot: &Shot, time: f32) -> Vec<Seen> {
     let Some(camera) = camera(stage, shot, time) else { return Vec::new() };
     let moment = stage.filmed(shot, time);
     let people = moment.people.iter().filter_map(|person| someone(&moment, &camera, person));
-    let props = moment.props.iter().filter(|prop| !prop.away).filter_map(|prop| something(&moment, &camera, prop));
+    let told = |prop: &Solid| !prop.away && !part(stage, prop);
+    let props = moment.props.iter().filter(|prop| told(prop)).filter_map(|prop| something(&moment, &camera, prop));
     let mut found: Vec<Seen> = people.chain(props).collect();
     found.sort_by(|a, b| a.across.total_cmp(&b.across));
     found
+}
+
+/// Whether it is only a part of something else: it is carried, and nobody says how it looks.
+pub(crate) fn part(stage: &Stage<'_>, prop: &Solid) -> bool {
+    let look = || stage.scene().props.iter().any(|one| one.id == prop.id && one.look.is_some());
+    prop.root.is_some() && !look()
 }
 
 fn someone(moment: &Moment, camera: &View, person: &Figure) -> Option<Seen> {

@@ -42,7 +42,11 @@ pub(crate) fn pack(scene: &Scene, path: &str, to: &str, guide: Guide, out: &mut 
         media.file = name;
     }
     let video = to.join(FILM);
-    let frames = film(scene, video.to_str().ok_or("the name of the folder is not Unicode")?, For::Model(guide))?;
+    let frames = film(
+        std::slice::from_ref(scene),
+        video.to_str().ok_or("the name of the folder is not Unicode")?,
+        For::Model(guide),
+    )?;
     fs::write(to.join("prompt.txt"), &pack.request.prompt)?;
     fs::write(to.join("request.json"), serde_json::to_string_pretty(&pack.request)? + "\n")?;
     let request = &pack.request;

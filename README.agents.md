@@ -6,7 +6,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 ## Loop
 
-1. `underpaint init <folder>` writes `underpaint.ts`, `actor.ts` and `stage.ts` (helpers), `schema.ts` (every type), `scene.ts` (a finished scene to learn from) and `tsconfig.json`.
+1. `underpaint init <folder>` writes `underpaint.ts`, `actor.ts`, `stage.ts` and `moving.ts` (helpers), `schema.ts` (every type), `scene.ts` (a finished scene to learn from) and `tsconfig.json`.
    Or write `<name>.scene.json` yourself.
 2. Write the stage, then the acting: where everybody is, then how they play it. Then write `expect`: what must be true for the story to be understood. Do this before you look at any picture.
 3. `underpaint check <scene> --json`. Apply each `fix`, or a better one. Repeat.
@@ -39,6 +39,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 | `underpaint plan <scene> <out.png>`            | The stage from above: walks, and a numbered camera for each shot                                                      |
 | `underpaint still <scene> <seconds> <out>`     | One full frame. Seconds of the film, not of the scene                                                                 |
 | `underpaint film <scene> <out>`                | The rich film as `.mp4` (needs ffmpeg), or a folder of PNG frames. About 3 s per second                               |
+| `underpaint film <scene> <scene>... <out.mp4>` | Several scenes as one film, joined without a gap. They need the same `picture` and `fps`                              |
 | `underpaint prompt <scene>`                    | The words for the video model, and how many. `--guide` as below                                                       |
 | `underpaint plates <scene> <folder>`           | The empty place from the camera of every shot, to make its `image` from                                               |
 | `underpaint pack <scene> <folder>`             | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`    |
@@ -120,6 +121,14 @@ them, and a walk to a prop stops clear of it.
 | `whole(second)`                              | The next whole second, which is where a clip for a video model must end             |
 | `bearing`, `toward`, `reachable`             | A bearing, a place some metres on the way, a place in front of something            |
 
+| Helper for what moves                 | Gives                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `soft(time, from, to)`                | 0 to 1 between two seconds, with a soft start and stop. Add and multiply them to make any move         |
+| `keys(from, to, (time) => …)`         | `moves` for a prop from a function of the time, twelve keys a second                                   |
+| `way(from, to, (time) => …)`          | `path` for a camera from a function of the time                                                        |
+| `part(on, id, { spot, at, lift, … })` | Something that sticks to a prop or a person: an ear, a sail, a lamp on a cart. Its name is `<on>-<id>` |
+| `beast(id, { way, from, to, tall })`  | A wolf, a horse or a wyvern (`wings`) that runs: `props`, its `saddle` to ride, its `trunk` to film    |
+
 `between` counts sides from the way that leads from one person to the other, wherever they happen to look. So its shots cannot cross the line.
 
 ## Scene in JSON
@@ -153,35 +162,43 @@ them, and a walk to a prop stops clear of it.
 
 **Prop**: `id`, `at` (middle of its base), `size` `[width, depth, height]`. Optional: `facing` (the bearing of its front, default 0, so
 width is along east), `lift` (base above ground), `shape`, `material`, `colour` (`#rrggbb`), `glow`, `look`, `image`,
-`front` and `back`.
+`front`, `back`, `tilt`, `on`, `spot` and `moves`.
 
 - `front`, `back`: what only that side has, for a thing with two sides: "the red wax seal", "blank paper". The prompt then says in each shot which side
   the camera sees. Without it, a model turns the thing round at a cut.
-- `shape`: `block`, `cylinder`, `cone`, `ball`, `roof`.
+- `tilt`: `[forward, right]`, the degrees that its top leans round the middle of its base. `[90, 0]` lies on its front, `[180, 0]` hangs down.
+- `on`: the prop or the person that carries it. `at`, `lift` and `facing` then count from the middle of its base, or from the `spot` on that person:
+  right, ahead, up. What is on something that moves goes with it and turns with it, also through several things: gem on dial on case in a hand.
+- `moves`: keys `{ time, at, lift, facing, tilt, size, shine }`. It goes smoothly between them, and each key says only what it changes. `shine` is
+  the share of its `glow`, from 0 to 1. A thing that is not there yet waits far below the ground with `lift`, or has a tiny `size`.
+- A prop with `on` and a person can be drawn with `hold` as well: a sword is on the belt until its `start`.
+- `shape`: `block`, `cylinder`, `cone`, `ball`, `roof`, `ring` (a round tube that lies flat; its height is how thick the tube is).
 - `material`: `plaster`, `stone`, `brick`, `wood`, `cobbles`, `earth`, `grass`, `snow`, `sand`, `water`, `leaves`, `tiles`, `metal`, `cloth`.
-- `glow`: `colour` and `reach`, the metres at which it is as bright as a lit room. A candle 0.5, a lantern 1.5, a bonfire 5.
+- `glow`: `colour` and `reach`, the metres at which it is as bright as a lit room. A candle 0.5, a lantern 1.5, a bonfire 5. With 0 it shines and lights nothing: gems, sparks, stars.
 - A table is a top with `lift` and two legs. One solid block hides everybody behind it.
 
-**Person**: `id`, `height`, `at`, `facing` (bearing), `actions`. Optional: `look`, `image`, `manner`, `wears` (`cut`: `plain`, `coat`, `robe`.
+**Person**: `id`, `height`, `at`, `facing` (bearing), `actions`. Optional: `look`, `image`, `manner`, `on`, `build`, `wears` (`cut`: `plain`, `coat`, `robe`.
 `head`: `short`, `long`, `bald`, `hood`, `helmet`. `top`, `legs`, `hair`, `skin`: colours).
 
+- `on`: the prop that carries them for the whole scene, a ship or a horse. Their places and walks then count from the middle of its base.
+- `build`: `{ head, wide }`. A gnome is `{ head: 1.8, wide: 1.5 }`. The `height` stays the same.
 - `manner`: how they stand and walk. `plain`, `heavy`, `hurried`, `old`, `proud`, `sad`, `angry`, `drunk`, `limping` (spares the left leg).
   Each is a recording of a real person. The prompt says it too.
 
-| Action `kind` | Fields                                             | Note                                                                         |
-| ------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `walk`        | `to`, `pace`, `start`, `end`                       | A straight line. Add walks to go round something                             |
-| `look`        | `at`, `start`                                      | `at` is a name. The body follows when the head cannot turn that far          |
-| `turn`        | `to`, `start`                                      | `to` is a bearing                                                            |
-| `hold`        | `prop`, `hand`, `grip`, `front`, `start`, `end`    | `grip`: `hang`, `point`, `upright`. `front`: `away` from them, or `holder`   |
-| `change`      | `prop`, `does`, `front`, `look`, `start`, `end`    | Turn over, open, break. `look` is how it is from then on, in every shot      |
-| `give`        | `prop`, `to`, `hand`, `start`                      | Both hands are on it at `start`. The other person has it from then on        |
-| `reach`       | `at`, `spot`, `hand`, `start`, `end`               | `spot`: `head`, `shoulder`, `chest`, `waist`, `hand`                         |
-| `strike`      | `at`, `spot`, `hand`, `start`                      | Lands at `start`, with what the hand holds. Give the other a `pose` of `lie` |
-| `open`        | `prop`, `hand`, `hinge`, `degrees`, `start`, `end` | `degrees` clockwise from above. Negative swings the other way                |
-| `pose`        | `pose`, `on`, `start`, `end`                       | `sit`, `kneel`, `crouch`, `bow`, `lie`. `lie` with no `on` is also a fall    |
-| `say`         | `line`, `start`, `end`                             | The mouth moves, and the line goes into the prompt                           |
-| `act`         | `does`, `start`, `end`                             | The grey film does not show it. The prompt says it, in its place             |
+| Action `kind` | Fields                                             | Note                                                                                            |
+| ------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `walk`        | `to`, `pace`, `start`, `end`                       | A straight line. Add walks to go round something                                                |
+| `look`        | `at`, `start`                                      | `at` is a name. The body follows when the head cannot turn that far                             |
+| `turn`        | `to`, `start`                                      | `to` is a bearing                                                                               |
+| `hold`        | `prop`, `hand`, `grip`, `front`, `start`, `end`    | `grip`: `hang`, `point`, `upright`, `middle` (a shield). `front`: `away` from them, or `holder` |
+| `change`      | `prop`, `does`, `front`, `look`, `start`, `end`    | Turn over, open, break. `look` is how it is from then on, in every shot                         |
+| `give`        | `prop`, `to`, `hand`, `start`                      | Both hands are on it at `start`. The other person has it from then on                           |
+| `reach`       | `at`, `spot`, `hand`, `start`, `end`               | `spot`: `head`, `shoulder`, `chest`, `waist`, `hand`                                            |
+| `strike`      | `at`, `spot`, `hand`, `start`                      | Lands at `start`, with what the hand holds. Give the other a `pose` of `lie`                    |
+| `open`        | `prop`, `hand`, `hinge`, `degrees`, `start`, `end` | `degrees` clockwise from above. Negative swings the other way                                   |
+| `pose`        | `pose`, `on`, `start`, `end`                       | `sit`, `ride`, `kneel`, `crouch`, `bow`, `lie`. `lie` with no `on` is also a fall               |
+| `say`         | `line`, `start`, `end`                             | The mouth moves, and the line goes into the prompt                                              |
+| `act`         | `does`, `start`, `end`                             | The grey film does not show it. The prompt says it, in its place                                |
 
 A thing is picked up at the `start` of a `hold` and falls at its `end`. When it is given, it does not turn: a seal that the giver turned away faces the taker.
 
@@ -204,7 +221,7 @@ The grey film fixes places. Only words carry the acting, and a video model plays
 - Do not write "outstretched", "frozen" or "like a statue": see `literal-word`.
 - `manner` and `look` hold for the whole scene. `how` holds for one action.
 
-**Shot**: `id`, `from`, `seconds`, `of`, `size`, `lens`. Optional: `over`, `toward`, `angle`, `side`, `move`, `operator`, `without`, `story`,
+**Shot**: `id`, `from`, `seconds`, `of`, `size`, `lens`. Optional: `over`, `toward`, `angle`, `side`, `move`, `operator`, `path`, `without`, `story`,
 `image`, `allow`.
 
 | Field      | Values (first is the default)                                                                                                       |
@@ -215,6 +232,7 @@ The grey film fixes places. Only words carry the acting, and a video model plays
 | `move`     | A list. Empty, or `push in`, `pull out`, `orbit left`, `orbit right`, `crane up`, `crane down`, `zoom in`, `zoom out`, `dolly zoom` |
 | `operator` | `tripod`, `locked`, `dolly`, `steadicam`, `handheld`                                                                                |
 | `lens`     | Millimetres on a 36 mm wide sensor. Usual: wide 28 to 35, medium 50, close 85, extreme close 100                                    |
+| `path`     | Keys `{ time, eye, at, lens, roll }` for a camera that no word describes: out of somebody's eyes, through a tunnel. `way` writes it |
 | `without`  | Props taken away for this shot, as a crew takes out a wall to make room for the camera. They still throw their shadow               |
 | `image`    | A finished picture of the empty place from this camera. It keeps the room the same after a cut                                      |
 | `story`    | What happens and what people feel, in a sentence or two. The video model cannot see it in clay                                      |
@@ -226,6 +244,8 @@ The grey film fixes places. Only words carry the acting, and a video model plays
 - `over` stands behind that person's shoulder. `side` then only says which shoulder: `front left` looks past the right one.
 - `toward` names whoever the subject deals with. `side` then counts from the way to them, and not from where the subject happens to look. Use it for
   every shot of two people, so that they never swap places at a cut. `between` does.
+- `path` takes the place of `side`, `angle`, `over`, `toward`, `move` and `operator`. `size` then only says how large the subject was meant to be, and the
+  facts measure how large it is. Use it for a few seconds that need it, and words for the rest: the check can suggest another word, and no other path.
 - For a prop, `side` counts from the front of the person who holds it.
 - In a room, the camera needs space. Take the wall behind it away with `without`.
 
@@ -271,6 +291,8 @@ conversation, `cameraHeight` for each low or high angle.
 | `swings-into`        | error   | A door swings through somebody                                     | Change the sign of `degrees`                           |
 | `misses-seat`        | error   | Somebody sits down beside the seat                                 | Stand at the place in `fix`                            |
 | `unmet`              | error   | An expectation is not true                                         | Take the camera in `fix`: it was tried                 |
+| `carried-in-circles` | error   | A thing is carried by itself in the end, or a person by a person   | Let the last thing stand on the ground                 |
+| `keys-out-of-order`  | error   | Two keys of `moves` or `path` are not in order of `time`           | Sort them                                              |
 | `walk-pace`          | warning | The distance and the times do not fit the pace                     | Move `end`. Then check later actions                   |
 | `forced-step`        | warning | Nobody starts, turns or stops as fast as this walk asks            | Give the walk the seconds in `fix`                     |
 | `rushed-line`        | warning | More than 3.6 words a second                                       | Move `end`, or cut words                               |

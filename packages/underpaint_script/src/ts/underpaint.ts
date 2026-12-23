@@ -4,6 +4,8 @@ import { nameOf, round } from "./stage.ts";
 import type { Named } from "./stage.ts";
 
 export { Actor, actor, played, spoken, together } from "./actor.ts";
+export { beast, keys, part, soft, way } from "./moving.ts";
+export type { Beast } from "./moving.ts";
 export { bearing, beside, held, prop, reachable, room, table, toward, wall } from "./stage.ts";
 export type { Beside, Gap, Named, Place, Spot, Wall } from "./stage.ts";
 

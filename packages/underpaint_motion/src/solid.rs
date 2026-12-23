@@ -20,9 +20,23 @@ pub struct Solid {
     pub axes: [Vec3; 3],
     /// Whether it is taken away for the shot. It is not seen, but it throws its shadow.
     pub away: bool,
+    /// The share of its glow that it gives, from 0 to 1.
+    pub shine: f32,
+    /// What carries it in the end, over everything between them: the prop or the person.
+    pub root: Option<String>,
 }
 
 impl Solid {
+    /// Whether it is one thing with this name, or a part of the same thing.
+    pub fn belongs(&self, name: &str) -> bool {
+        self.id == name || self.root.as_deref() == Some(name)
+    }
+
+    /// Whether a line goes through the middle of it: a ring is mostly a hole.
+    pub fn open(&self) -> bool {
+        self.shape == Shape::Ring
+    }
+
     /// A place as seen from its middle: across, along and up.
     pub fn local(&self, place: Vec3) -> Vec3 {
         let away = place - self.centre;
@@ -47,8 +61,18 @@ impl Solid {
 pub(crate) fn resting(prop: &Prop) -> Solid {
     let size = Vec3::from(prop.size);
     let centre = Vec2::from(prop.at).extend(size.z.mul_add(0.5, prop.lift));
-    Solid { id: prop.id.clone(), centre, size, shape: prop.shape, facing: 0.0, axes: Vec3::AXES, away: false }
-        .turned(prop.facing)
+    Solid {
+        id: prop.id.clone(),
+        centre,
+        size,
+        shape: prop.shape,
+        facing: 0.0,
+        axes: Vec3::AXES,
+        away: false,
+        shine: 1.0,
+        root: None,
+    }
+    .turned(prop.facing)
 }
 
 /// A prop in the hand of somebody. `turn` is how far its front is from pointing away from them.
@@ -61,6 +85,7 @@ pub(crate) fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure, turn: f32) 
     let long = solid.size.z;
     match keep.grip {
         Grip::Hang => solid.centre = palm - Vec3::Z * long.mul_add(0.5, 0.03),
+        Grip::Middle => solid.centre = palm + forward(person.facing) * solid.size.y.mul_add(0.5, 0.02),
         Grip::Upright => {
             // A staff stands on the ground. Anything shorter is held near its foot.
             let high =
@@ -79,11 +104,11 @@ pub(crate) fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure, turn: f32) 
 
 /// The place on somebody that a hand coming from `from` gets to.
 pub(crate) fn on_body(other: &Figure, spot: Spot, from: Vec3) -> Vec3 {
-    let tall = other.height;
+    let tall = other.trunk;
     let marks = &other.marks;
     let toward = |middle: Vec3, thick: f32| middle + (from - middle).with_z(0.0).normalize_or(Vec3::Y) * (thick * tall);
     match spot {
-        Spot::Head => toward(marks.eyes - other.face * (0.05 * tall), 0.055),
+        Spot::Head => toward(marks.eyes - other.face * (0.05 * other.skull), 0.055 * other.skull / tall),
         Spot::Chest => toward(marks.chest, 0.085),
         Spot::Waist => toward(marks.waist, 0.07),
         Spot::Shoulder => {
