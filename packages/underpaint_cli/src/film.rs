@@ -68,8 +68,28 @@ pub(crate) enum For {
     Model(Guide),
 }
 
-/// Draws the shots in the order they are cut together. The answer is the number of frames.
-pub(crate) fn film(scene: &Scene, to: &str, who: For) -> Result<usize, Fault> {
+/// Draws the shots of one scene or more in the order they are cut together. The answer is the number of frames.
+pub(crate) fn film(scenes: &[Scene], to: &str, who: For) -> Result<usize, Fault> {
+    let first = scenes.first().ok_or("there is no scene to film")?;
+    if let Some(other) = scenes.iter().find(|one| (one.fps, one.picture) != (first.fps, first.picture)) {
+        return Err(format!("\"{}\" and \"{}\" need the same fps and the same picture", first.id, other.id).into());
+    }
+    let mut write = if Path::new(to).extension().is_some_and(|extension| extension == "mp4") {
+        Output::video(first, to)?
+    } else {
+        fs::create_dir_all(to)?;
+        Output::Folder(to.to_owned())
+    };
+    let mut done = 0;
+    for scene in scenes {
+        done += shoot(scene, &mut write, done, who)?;
+    }
+    write.finish()?;
+    Ok(done)
+}
+
+/// Adds one scene to the film. `done` frames are there already.
+fn shoot(scene: &Scene, write: &mut Output, done: usize, who: For) -> Result<usize, Fault> {
     let stage = Stage::new(scene);
     let fps = f32::from(scene.fps.max(1));
     let mut frames: Vec<(&Shot, f32)> = Vec::new();
@@ -77,18 +97,11 @@ pub(crate) fn film(scene: &Scene, to: &str, who: For) -> Result<usize, Fault> {
         let times = (0_u16..).map(|count| f32::from(count) / fps).take_while(|time| time + 0.5 / fps < shot.seconds);
         frames.extend(times.map(|time| (shot, shot.from + time)));
     }
-    let mut write = if Path::new(to).extension().is_some_and(|extension| extension == "mp4") {
-        Output::video(scene, to)?
-    } else {
-        fs::create_dir_all(to)?;
-        Output::Folder(to.to_owned())
-    };
     for (batch, part) in frames.chunks(BATCH).enumerate() {
         let drawn: Vec<Picture> =
             part.par_iter().map(|(shot, time)| film_frame(&stage, shot, *time, who)).collect::<Result<_, _>>()?;
-        write.add(batch * BATCH, &drawn)?;
+        write.add(done + batch * BATCH, &drawn)?;
     }
-    write.finish()?;
     Ok(frames.len())
 }
 

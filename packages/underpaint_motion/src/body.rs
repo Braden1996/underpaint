@@ -58,6 +58,11 @@ pub struct Marks {
 pub struct Figure {
     pub id: String,
     pub height: f32,
+    /// The height of somebody of usual build with a body of this size, and with a head of this size.
+    pub trunk: f32,
+    pub skull: f32,
+    /// How broad they are: 1 is usual.
+    pub wide: f32,
     /// Where they stand on the ground.
     pub place: Vec3,
     /// The bearing of the chest.
@@ -101,8 +106,16 @@ pub(crate) struct Cue {
     pub index: usize,
 }
 
+/// The height of somebody of usual build who has a body of this size. A big head takes from the body.
+pub(crate) fn trunk(person: &Performer) -> f32 {
+    let head = person.build.map_or(1.0, |build| build.head);
+    person.height / 0.13_f32.mul_add(head - 1.0, 1.0)
+}
+
 pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: f32, cue: &Cue) -> Figure {
-    let tall = person.height;
+    let build = person.build.unwrap_or_default();
+    let tall = trunk(person);
+    let skull = tall * build.head;
     let posture = &cue.posture;
     let Attention { facing, gaze, nod, share: looks } = cue.attention;
     // Somebody who speaks nods a little with each word that matters.
@@ -142,20 +155,25 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
     let nape = (upper(Joint::Skull) - neck).normalize_or(torso.up);
     let chin = neck + nape * tall * 0.045 + face * tall * 0.012;
     let base = neck + nape * tall * 0.06 - tilt * tall * 0.06;
-    let crown = base + tilt * tall * 0.175 + face * tall * 0.008;
-    let eyes = base + tilt * tall * 0.108 + face * tall * 0.05;
+    // A big head grows up and ahead from the same neck.
+    let base = base + tilt * ((skull - tall) * -0.045);
+    let chin = chin + face * ((skull - tall) * 0.012);
+    let crown = base + tilt * skull * 0.175 + face * skull * 0.008;
+    let eyes = base + tilt * skull * 0.108 + face * skull * 0.05;
 
     let mut bones = Vec::with_capacity(25);
     let mut limb = |part: Part, from: Vec3, to: Vec3, a: f32, b: f32| {
-        bones.push(Bone { part, from, to, from_radius: a * tall, to_radius: b * tall });
+        bones.push(Bone { part, from, to, from_radius: a * tall * build.wide, to_radius: b * tall * build.wide });
     };
     limb(Part::Trunk, torso.hips, waist, 0.078, 0.066);
     limb(Part::Trunk, waist, chest, 0.066, 0.084);
     limb(Part::Neck, neck + torso.up * tall * 0.004, chin, 0.034, 0.034);
-    limb(Part::Head, chin + tilt * tall * 0.032 + face * tall * 0.008, crown - tilt * tall * 0.057, 0.041, 0.052);
+    let big = build.head / build.wide;
+    let jaw = chin + tilt * skull * 0.032 + face * skull * 0.008;
+    limb(Part::Head, jaw, crown - tilt * skull * 0.057, 0.041 * big, 0.052 * big);
     // A small nose, so that a still shows which way the head is turned.
-    let bridge = eyes + face * tall * 0.006 + tilt * tall * 0.004;
-    limb(Part::Nose, bridge, eyes - tilt * tall * 0.024 + face * tall * 0.02, 0.006, 0.0095);
+    let bridge = eyes + face * skull * 0.006 + tilt * skull * 0.004;
+    limb(Part::Nose, bridge, eyes - tilt * skull * 0.024 + face * skull * 0.02, 0.006 * big, 0.0095 * big);
 
     let mut hands = [Vec3::ZERO; 2];
     let mut points = [Vec3::Z; 2];
@@ -175,7 +193,7 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
 
     let marks = Marks {
         crown,
-        brow: eyes + tilt * tall * 0.03,
+        brow: eyes + tilt * skull * 0.03,
         eyes,
         chin,
         shoulders: neck,
@@ -189,7 +207,10 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
     let id = person.id.clone();
     Figure {
         id,
-        height: tall,
+        height: person.height,
+        trunk: tall,
+        skull,
+        wide: build.wide,
         place,
         facing,
         gaze,

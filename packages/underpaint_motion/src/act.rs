@@ -17,6 +17,8 @@ pub(crate) struct Posture {
     pub crouch: f32,
     pub kneel: f32,
     pub sit: f32,
+    /// How far the legs are on both sides of what they sit on.
+    pub ride: f32,
     pub lie: f32,
     /// How open the mouth is.
     pub jaw: f32,
@@ -177,10 +179,13 @@ pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
                 Pose::Bow => &mut posture.bow,
                 Pose::Crouch => &mut posture.crouch,
                 Pose::Kneel => &mut posture.kneel,
-                Pose::Sit => &mut posture.sit,
+                Pose::Sit | Pose::Ride => &mut posture.sit,
                 Pose::Lie => &mut posture.lie,
             };
             *held = held.max(share);
+            if *pose == Pose::Ride {
+                posture.ride = posture.ride.max(share);
+            }
         }
         if let Action::Say { start, end, .. } = action
             && (*start..*end).contains(&time)

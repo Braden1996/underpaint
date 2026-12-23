@@ -11,7 +11,7 @@ use crate::num::real;
 
 impl Mesh {
     pub(crate) fn eyes(&mut self, index: usize, figure: &Figure) {
-        let tall = figure.height;
+        let tall = figure.skull;
         let (side, at) = on_face(figure);
         self.part(Owner::Person(index), Skin::Eyes);
         for sign in [-1.0, 1.0] {
@@ -24,7 +24,7 @@ impl Mesh {
     }
 
     pub(crate) fn dress(&mut self, index: usize, figure: &Figure, person: &Performer) {
-        let tall = figure.height;
+        let tall = figure.skull;
         let marks = &figure.marks;
         if let Some(head) = figure.bones.iter().find(|bone| bone.part == Limb::Head) {
             let tilt = (marks.crown - marks.chin).normalize_or(Vec3::Z);
@@ -47,7 +47,7 @@ impl Mesh {
             }
             let big = head.to_radius;
             let top = |back: f32, up: f32| head.to + (tilt * up - face * back) * tall;
-            let nape = marks.shoulders - face * (0.03 * tall);
+            let nape = marks.shoulders - face * (0.03 * figure.trunk);
             match person.wears.head {
                 Head::Bald => {}
                 Head::Short => self.dome(top(0.0, -0.002), tilt * 0.8 - face * 0.6, big * 1.09),
@@ -65,6 +65,8 @@ impl Mesh {
                 }
             }
         }
+        let tall = figure.trunk;
+        let broad = tall * figure.wide;
         // Trousers go up to the belt. A coat covers them, also when its wearer bends.
         let (skin, low, high) = match person.wears.cut {
             Cut::Plain => (Skin::Legs, 0.0805, 0.0785),
@@ -73,12 +75,12 @@ impl Mesh {
         self.part(Owner::Person(index), skin);
         if let Some(trunk) = figure.bones.first() {
             let up = (trunk.to - trunk.from).normalize_or(Vec3::Z) * tall;
-            self.limb(trunk.from, trunk.from + up * 0.022, low * tall, high * tall);
+            self.limb(trunk.from, trunk.from + up * 0.022, low * broad, high * broad);
         }
         // A collar, so that no neck shows between the shoulders from behind.
         self.part(Owner::Person(index), Skin::Top);
         let nape = marks.shoulders - figure.chest * (0.012 * tall);
-        self.limb(nape, marks.chest - figure.chest * (0.012 * tall), 0.036 * tall, 0.07 * tall);
+        self.limb(nape, marks.chest - figure.chest * (0.012 * tall), 0.036 * broad, 0.07 * broad);
         self.skirt(index, figure, person.wears.cut);
     }
 
@@ -89,22 +91,23 @@ impl Mesh {
         };
         let (knees, ankles) = (ends(Limb::Thigh), ends(Limb::Shin));
         let ([a, b], [c, d]) = (knees.as_slice(), ankles.as_slice()) else { return };
-        let tall = figure.height;
+        let tall = figure.trunk;
+        let broad = tall * figure.wide;
         let (right, ahead) = (right_of(figure.facing), forward(figure.facing));
         // Each ring: its middle, and half its width across and along.
         let round = |one: Vec3, two: Vec3, down: f32, room: f32| {
             let apart = (one - two).dot(ahead).abs() / 2.0;
             let middle = one.midpoint(two);
-            (middle.with_z(middle.z - down * tall), room * tall, (0.8 * room).mul_add(tall, apart))
+            (middle.with_z(middle.z - down * tall), room * broad, (0.8 * room).mul_add(broad, apart))
         };
         let waist = figure.marks.waist;
         let hips = figure.bones.first().map_or(waist, |bone| bone.from);
         // The thighs are widest just above the hip joints.
         let belt = hips.lerp(waist, 0.75);
         let mut rings = vec![
-            (waist, 0.074 * tall, 0.07 * tall),
-            (belt, 0.112 * tall, 0.094 * tall),
-            (hips, 0.119 * tall, 0.1 * tall),
+            (waist, 0.074 * broad, 0.07 * broad),
+            (belt, 0.112 * broad, 0.094 * broad),
+            (hips, 0.119 * broad, 0.1 * broad),
         ];
         match cut {
             Cut::Plain => return,
@@ -127,7 +130,7 @@ impl Mesh {
 /// The way to the right of a face, and the places on it: ahead, aside and up from between the eyes.
 fn on_face(figure: &Figure) -> (Vec3, impl Fn(f32, f32, f32) -> Vec3 + use<>) {
     let marks = figure.marks;
-    let tall = figure.height;
+    let tall = figure.skull;
     let side = right_of(figure.gaze);
     let tilt = (marks.crown - marks.chin).normalize_or(Vec3::Z);
     let face = tilt.cross(side);

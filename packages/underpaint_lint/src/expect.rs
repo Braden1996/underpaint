@@ -230,6 +230,9 @@ fn on_stage(stage: &Stage<'_>, moment: &Moment, expect: &Expect) -> Option<(Miss
 
 /// Tries other cameras, the smallest change first, until everything expected of the shot is true.
 fn camera_that_works(stage: &Stage<'_>, shot: &Shot) -> String {
+    if !shot.path.is_empty() {
+        return "move the keys of its path".to_owned();
+    }
     let wanted: Vec<&Expect> = stage.scene().expect.iter().filter(|one| one.shot() == Some(shot.id.as_str())).collect();
     let works = |shot: &Shot| {
         film(stage, shot).is_some_and(|film| wanted.iter().all(|expect| in_shot(expect, &film).is_none()))

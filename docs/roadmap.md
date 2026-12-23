@@ -101,6 +101,10 @@ tried on a paid draft yet.
 - Faces have eyes and a mouth, and no expressions. What people feel goes into `story`.
 - The rich film takes a little more than three seconds for each second with two lamps. The shadows of the lamps cost the most.
 
+- Animals from `beast` are solids that swing their legs by a formula. They read well when they run, and poorly when they stand near the camera.
+- The desk does not draw `ring`, a `glow` with `reach` 0, `build`, `shine` or a `size` that changes. The films do.
+- The check can repair a camera in words and not a `path`.
+
 ## Ideas we want to try
 
 - **Budget by doubt.** Send the shots with the riskiest actions to a cheap draft first, and the safe ones straight to final.

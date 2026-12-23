@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::moved::Stand;
+
 /// One uninterrupted view, from one cut to the next.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -32,6 +34,10 @@ pub struct Shot {
     pub lens: f32,
     #[serde(default, rename = "move")]
     pub moves: Vec<Move>,
+    /// The way of a camera that no word describes: through a tunnel, out of somebody's eyes, after a dive. It takes the
+    /// place of `side`, `angle`, `over`, `toward` and `move`. Two keys or more, in order of `time`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub path: Vec<Stand>,
     #[serde(default)]
     pub operator: Operator,
     /// Props that are taken away for this shot, as a film crew takes out a wall to make room for

@@ -38,6 +38,16 @@ scene that is too full comes back with things left out, and you do not choose wh
 - A fire needs its hearth and a door its wall, or the video model puts them where it likes.
 - Real heights. People talk 1 to 1.5 m apart. A threat is closer and a stranger is farther. To touch or hand over: 0.6 to 0.9 m.
 
+### Things that move by themselves
+
+Read `moving.ts`. `keys` moves a thing, `part` puts one thing on another, and `beast` makes a wolf, a horse or a wyvern that runs.
+
+- **Build a machine from the parts that move.** A compass is a case in a hand, a dial `on` the case, and gems `on` the dial. Turn the dial and the gems go round.
+- **Write one clock.** `const PRESS = 9.2;` once, and use it for the hand, the dial, the light and the camera. A cause that moves then takes its effects with it.
+- Light comes after its cause. `shine: soft(time, TURN + 0.6, TURN + 0.9)` lights a gem when the turn has ended, and not before.
+- Give a thing that comes in later a place far below the ground until then, and look at the frame before it comes.
+- A film of several scenes: one file each, what they share (people, a room, a compass) in files beside them, and `underpaint film a.ts b.ts film.mp4`.
+
 ## 4. Write each script
 
 One chain for each person, in the order in which it happens. Use `direct-the-acting` for the words.

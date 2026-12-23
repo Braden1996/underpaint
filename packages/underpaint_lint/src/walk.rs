@@ -40,7 +40,9 @@ fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
         let held: Vec<&str> =
             stage.held().filter(|held| (held.start..held.end).contains(&middle)).map(|held| held.prop).collect();
         let halfway = stage.at(middle);
-        for prop in halfway.props.iter().filter(|prop| blocks(prop, person) && !held.contains(&prop.id.as_str())) {
+        // The way of somebody who is carried is not a way over this ground.
+        let props = halfway.props.iter().filter(|_| person.on.is_none());
+        for prop in props.filter(|prop| blocks(prop, person) && !held.contains(&prop.id.as_str())) {
             if let Some(share) = entry(prop, from.into(), Vec2::from(*to)) {
                 found.push(Finding {
                     rule: Rule::WalkThrough,
@@ -99,7 +101,7 @@ fn forced(stage: &Stage<'_>, person: &Performer, (start, end): (f32, f32)) -> Op
 
 fn blocks(prop: &Solid, person: &Performer) -> bool {
     let (low, high) = (prop.centre.z - prop.size.z / 2.0, prop.centre.z + prop.size.z / 2.0);
-    low < person.height && high > STEP
+    low < person.height && high > STEP && !prop.open() && !prop.belongs(&person.id)
 }
 
 /// How far along a walk a person first touches a prop, from 0 to 1.

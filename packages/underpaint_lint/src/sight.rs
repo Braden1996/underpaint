@@ -111,6 +111,9 @@ fn moments(stage: &Stage<'_>, shot: &Shot) -> Vec<(f32, Moment)> {
 fn judge(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Vec<Finding> {
     let sight = look(stage, shot, moments);
     let fix = || {
+        if !shot.path.is_empty() {
+            return "move the keys of its path, or allow it with a reason".to_owned();
+        }
         if let Some(names) = without(stage, shot) {
             return format!("take it away for this shot: \"without\": [\"{}\"]", names.join("\", \""));
         }
@@ -242,7 +245,7 @@ fn targets(moment: &Moment, shot: &Shot) -> Vec<Vec3> {
 fn around(moment: &Moment, eye: Vec3) -> Option<String> {
     let prop = moment.props.iter().find(|prop| {
         let near = prop.local(eye).abs() - prop.size / 2.0;
-        !prop.away && near.max_element() < ROOM
+        !prop.away && !prop.open() && near.max_element() < ROOM
     });
     let person = moment.people.iter().find(|person| {
         person.bones.iter().any(|bone| to_bone(eye, bone) < bone.from_radius.max(bone.to_radius) + ROOM)

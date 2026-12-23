@@ -111,7 +111,7 @@ export type Action =
       end: number;
       /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
       how?: string;
-      /** The prop to sit on. */
+      /** The prop to sit, ride or lie on. */
       on?: string;
     }
   /** Speak a line. */
@@ -133,6 +133,14 @@ export type Action =
 
 /** How high the camera stands. */
 export type Angle = "ground level" | "low angle" | "eye level" | "high angle" | "overhead" | "dutch";
+
+/** How somebody is built, for a gnome, a goblin or an ogre. */
+export interface Build {
+  /** The size of the head: 1.8 is a gnome. The height stays the same, so a big head stands on a short body. Without it: `1`. */
+  head?: number;
+  /** The breadth of the body and the limbs. Without it: `1`. */
+  wide?: number;
+}
 
 /** A colour, as `#rrggbb`. */
 export type Colour = string;
@@ -242,7 +250,7 @@ export type Front =
 /** Light that a prop gives off. It moves with the prop. */
 export interface Glow {
   colour: Colour;
-  /** The distance in metres at which it is as bright as a lit room. A candle is 0.5, a lantern 1.5, a bonfire 5. */
+  /** The distance in metres at which it is as bright as a lit room. A candle is 0.5, a lantern 1.5, a bonfire 5. At 0 it shines and lights nothing, which costs no time to draw. */
   reach: number;
 }
 
@@ -253,13 +261,29 @@ export type Grip =
   /** It points away from the hand by its base: a sword, a gun, a wand. */
   | "point"
   /** It stands upright: a staff, a torch, a cup. */
-  | "upright";
+  | "upright"
+  /** By its middle, in front of the hand: a shield, a book. */
+  | "middle";
 
 /** A hand, from the point of view of its owner. */
 export type Hand = "left" | "right";
 
 /** What is on somebody's head. */
 export type Head = "short" | "long" | "bald" | "hood" | "helmet";
+
+/** Where a prop is at one second. It goes smoothly from one to the next, and what a key does not say goes on between the keys that say it. */
+export interface Key {
+  /** The scene's clock. */
+  time: number;
+  at?: [number, number];
+  /** Bearings are not cut at 360: from 0 to 720 it turns round twice. */
+  facing?: number;
+  lift?: number;
+  /** The share of its glow that it gives: 0 is out, and 1 is all of it. */
+  shine?: number;
+  size?: [number, number, number];
+  tilt?: [number, number];
+}
 
 /** The light on the whole stage. */
 export interface Light {
@@ -352,12 +376,15 @@ export interface Performer {
   facing: number;
   /** What they do, in order of `start`. Without it: `[]`. */
   actions?: Action[];
+  build?: Build;
   /** A finished picture of them, as a path from the scene file. */
   image?: string;
   /** Face, hair, build and clothes in the finished film. For the video model. */
   look?: string;
-  /** How they carry themselves when they stand and walk. Without it: `"plain"`. */
+  /** Without it: `"plain"`. */
   manner?: Manner;
+  /** How they carry themselves when they stand and walk. The prop that carries them for the whole scene: a horse, a ship. `at`, `facing` and every walk are then measured from the middle of its base, and their feet are level with that base. To ride, sit on a saddle that has the same `on`. */
+  on?: string;
   /** Without it: `{"cut":"plain","head":"short"}`. */
   wears?: Wears;
 }
@@ -368,6 +395,8 @@ export type Pose =
   | "crouch"
   | "kneel"
   | "sit"
+  /** Astride a saddle or a back, right above the place where they stand, with a leg on each side. */
+  | "ride"
   /** On the back. With nothing to lie on, this is also a fall. */
   | "lie";
 
@@ -395,8 +424,16 @@ export interface Prop {
   look?: string;
   /** Without it: `"plaster"`. */
   material?: Material;
+  /** How it moves by itself: a gem that lights, a dial that turns, a ship. In order of `time`. */
+  moves?: Key[];
+  /** The prop or the person that carries it. `at`, `lift` and `facing` are then measured from the middle of the base of that prop, or from the `spot` on that person: right, ahead and up. */
+  on?: string;
   /** Without it: `"block"`. */
   shape?: Shape;
+  /** The place on the person that carries it: ears go on the head, a pack goes on the chest. `hand` is the right one. */
+  spot?: Spot;
+  /** How far its top leans, in degrees round the middle of its base: forward along `facing`, and then to its right. `[90, 0]` lies on its front, and `[180, 0]` hangs down from its base. */
+  tilt?: [number, number];
 }
 
 /** The form of a prop inside its size. */
@@ -407,6 +444,8 @@ export type Shape =
   | "cylinder"
   /** Stands on its round end, with the point up. */
   | "cone"
+  /** A round tube that lies flat. Its height is how thick the tube is. */
+  | "ring"
   /** Two slopes that meet in a ridge along its width. */
   | "roof";
 
@@ -433,6 +472,8 @@ export interface Shot {
   operator?: Operator;
   /** The person whose shoulder the camera looks over. */
   over?: string;
+  /** The way of a camera that no word describes: through a tunnel, out of somebody's eyes, after a dive. It takes the place of `side`, `angle`, `over`, `toward` and `move`. Two keys or more, in order of `time`. */
+  path?: Stand[];
   /** Where the camera stands. Right is the subject's own right. Without it: `"front"`. */
   side?: Side;
   /** What happens in the shot, in a sentence or two. For the video model, which cannot see feelings, faces or weather in a clay film. */
@@ -486,6 +527,19 @@ export type Spot =
   | "shoulder"
   /** The nearer hand. */
   | "hand";
+
+/** Where a camera is at one second, and what it looks at. Places are `[east, north, up]`, in metres. */
+export interface Stand {
+  /** The scene's clock. */
+  time: number;
+  eye: [number, number, number];
+  /** The place in the middle of the picture. */
+  at: [number, number, number];
+  /** Without it, the lens of the shot. */
+  lens?: number;
+  /** Degrees that the camera leans clockwise, as it sees the picture. */
+  roll?: number;
+}
 
 /** A way in the picture. */
 export type Way = "left" | "right" | "nearer" | "farther";

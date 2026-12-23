@@ -55,6 +55,11 @@ pub(crate) fn settle(
         let back = line - frame.ahead * 0.21 * tall + Vec3::Z * 0.05 * tall;
         ankles[side] = ankles[side].lerp(back, posture.kneel);
         toes[side] = toes[side].lerp(back - frame.ahead * 0.07 * tall - Vec3::Z * 0.03 * tall, posture.kneel);
+        let stirrup =
+            seat.with_z(seat.z - 0.36 * tall) + frame.right * (sign * 0.17 * tall) + frame.ahead * 0.03 * tall;
+        ankles[side] = ankles[side].lerp(stirrup, posture.ride);
+        let toe = stirrup + frame.ahead * 0.07 * tall - Vec3::Z * 0.02 * tall;
+        toes[side] = toes[side].lerp(toe, posture.ride);
         let flat = line + Vec3::Z * (0.045 * tall + bed);
         ankles[side] = ankles[side].lerp(flat, posture.lie);
         toes[side] = toes[side].lerp(flat + (Vec3::Z + frame.right * (sign * 0.5)) * 0.1 * tall, posture.lie);
@@ -69,7 +74,13 @@ pub(crate) fn settle(
     let hit = cue.jolt.dot(frame.ahead);
     // Nobody gets off a seat without bringing the head over the feet first.
     let rises = 2.2 * posture.sit * (1.0 - posture.sit);
-    let lean = 0.72 * posture.bow + 0.42 * posture.crouch + 0.05 * posture.sit + rises + reach + 0.3 * hit;
+    let lean = 0.72 * posture.bow
+        + 0.42 * posture.crouch
+        + 0.05 * posture.sit
+        + 0.3 * posture.ride
+        + rises
+        + reach
+        + 0.3 * hit;
     let lean = lerp(lean, -1.53, posture.lie);
     // A blow comes from the trunk: it winds up away from the hand, and then turns with it.
     let wound = cue.touches.iter().zip([-1.0, 1.0]).filter_map(|(touch, sign)| {
@@ -131,8 +142,9 @@ impl Body<'_> {
         let (tall, lie) = (self.tall, self.cue.posture.lie);
         let (recorded, low) = bent;
         // A straight leg says little about where its knee points. The foot says more.
+        let astride = self.frame.right * (self.sign * 0.7 * self.cue.posture.ride);
         let ahead = ((toes - ankle).normalize_or(self.frame.ahead) * 0.05 + recorded)
-            .lerp(self.frame.ahead + Vec3::Z * lie, low);
+            .lerp(self.frame.ahead + Vec3::Z * lie + astride, low);
         let knee = bend(hip, ankle, tall * LEG[0], tall * LEG[1], ahead);
         limb(Part::Thigh, hip, knee, 0.052, 0.034);
         limb(Part::Shin, knee, ankle, 0.034, 0.022);
@@ -167,6 +179,7 @@ impl Body<'_> {
         match self.cue.grips[self.side].filter(|_| posture.lie < 0.3) {
             Some(Grip::Hang) => ahead * near(0.21) + aside * 0.035 + hang * 0.17 + moves,
             Some(Grip::Point) => ahead * near(0.17) + aside * 0.05 + hang * 0.2 + moves,
+            Some(Grip::Middle) => ahead * near(0.24) + aside * 0.02 + hang * 0.09 + moves,
             Some(Grip::Upright) => ahead * near(0.2) + aside * 0.07 + hang * (0.1 + 0.5 * (0.2 - near(0.2))) + moves,
             None => {
                 // The hands of somebody who sits lie on the thighs.

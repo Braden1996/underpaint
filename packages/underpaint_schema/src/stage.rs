@@ -3,6 +3,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::moved::{Build, Key};
 use crate::paint::{Colour, Glow, Material, Shape, Wears};
 
 /// A place on the ground, `[east, north]`, in metres.
@@ -32,6 +33,20 @@ pub struct Prop {
     /// The height of its base above the ground.
     #[serde(default)]
     pub lift: f32,
+    /// How far its top leans, in degrees round the middle of its base: forward along `facing`, and then to its right.
+    /// `[90, 0]` lies on its front, and `[180, 0]` hangs down from its base.
+    #[serde(default, skip_serializing_if = "level")]
+    pub tilt: [f32; 2],
+    /// The prop or the person that carries it. `at`, `lift` and `facing` are then measured from the middle of the base
+    /// of that prop, or from the `spot` on that person: right, ahead and up.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on: Option<String>,
+    /// The place on the person that carries it: ears go on the head, a pack goes on the chest. `hand` is the right one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spot: Option<Spot>,
+    /// How it moves by itself: a gem that lights, a dial that turns, a ship. In order of `time`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moves: Vec<Key>,
     /// What it is and how it looks in the finished film. For the video model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<String>,
@@ -47,6 +62,11 @@ pub struct Prop {
     pub back: Option<String>,
 }
 
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde passes every field by reference")]
+fn level(tilt: &[f32; 2]) -> bool {
+    tilt.iter().all(|degrees| *degrees == 0.0)
+}
+
 /// One person on the stage.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -59,8 +79,14 @@ pub struct Performer {
     /// The bearing they face when the scene starts.
     pub facing: f32,
     /// How they carry themselves when they stand and walk.
+    /// The prop that carries them for the whole scene: a horse, a ship. `at`, `facing` and every walk are then measured
+    /// from the middle of its base, and their feet are level with that base. To ride, sit on a saddle that has the same `on`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on: Option<String>,
     #[serde(default)]
     pub manner: Manner,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<Build>,
     #[serde(default)]
     pub wears: Wears,
     /// Face, hair, build and clothes in the finished film. For the video model.
@@ -187,7 +213,7 @@ pub enum Action {
     /// Take a pose at `start`, and leave it at `end`.
     Pose {
         pose: Pose,
-        /// The prop to sit on.
+        /// The prop to sit, ride or lie on.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         on: Option<String>,
         start: f32,
@@ -258,6 +284,8 @@ pub enum Grip {
     Point,
     /// It stands upright: a staff, a torch, a cup.
     Upright,
+    /// By its middle, in front of the hand: a shield, a book.
+    Middle,
 }
 
 /// Where the front of a held prop points.
@@ -303,6 +331,8 @@ pub enum Pose {
     Crouch,
     Kneel,
     Sit,
+    /// Astride a saddle or a back, right above the place where they stand, with a leg on each side.
+    Ride,
     /// On the back. With nothing to lie on, this is also a fall.
     Lie,
 }

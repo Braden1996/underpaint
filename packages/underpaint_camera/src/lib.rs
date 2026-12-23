@@ -10,7 +10,7 @@ pub use view::View;
 pub use words::{Span, span};
 
 use glam::Vec3;
-use underpaint_motion::{Figure, Moment, Solid, Stage, bearing_of, forward, lerp, smooth};
+use underpaint_motion::{Figure, Moment, Solid, Stage, bearing_of, forward, glide, lerp, smooth};
 use underpaint_schema::{Move, Operator, Shot, Size};
 
 /// How the camera follows somebody who moves.
@@ -46,6 +46,9 @@ struct Change {
 /// The camera of one shot at one second of the scene. `aspect` is width over height. Nothing
 /// comes back if the subject is not in the scene.
 pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<View> {
+    if !shot.path.is_empty() {
+        return along(stage, shot, time, aspect);
+    }
     let follow = follow(shot.operator);
     let middle = shot.seconds.mul_add(0.5, shot.from);
     // A camera that stays in one place is set up for the middle of its shot.
@@ -75,6 +78,19 @@ pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<Vi
     eye.z = eye.z.max(0.12);
     let sway = sway(time, follow.sway * 50.0 / lens);
     Some(View::new(eye, aim.centre, lens, aspect, roll).turned(sway))
+}
+
+/// The camera of a shot that has a way of its own.
+fn along(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<View> {
+    // The shot is still about somebody, and they have to be in the scene.
+    subject(&stage.at(time), shot)?;
+    let keys = || shot.path.iter();
+    let eye = glide(keys().map(|key| (key.time, key.eye)), time)?;
+    let at = glide(keys().map(|key| (key.time, key.at)), time)?;
+    let lens = glide(keys().filter_map(|key| Some((key.time, [key.lens?]))), time).map_or(shot.lens, |[lens]| lens);
+    let roll = glide(keys().filter_map(|key| Some((key.time, [key.roll?]))), time).map_or(0.0, |[roll]| roll);
+    let sway = sway(time, follow(shot.operator).sway * 50.0 / lens);
+    Some(View::new(eye.into(), at.into(), lens, aspect, roll).turned(sway))
 }
 
 /// Where a camera stands to look past somebody.

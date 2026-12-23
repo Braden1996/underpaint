@@ -24,7 +24,13 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
             found.push(finding(Rule::UnknownName, who, at, format!("nothing is named \"{name}\""), fix));
         }
     };
+    for (who, on) in scene.props.iter().filter_map(|prop| Some((&prop.id, prop.on.as_ref()?))) {
+        point(who, 0.0, on);
+    }
     for person in &scene.cast {
+        if let Some(on) = &person.on {
+            point(&person.id, 0.0, on);
+        }
         for action in &person.actions {
             match action {
                 Action::Walk { .. }

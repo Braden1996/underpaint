@@ -9,6 +9,7 @@ mod continuity;
 mod cut;
 mod expect;
 mod finding;
+mod moved;
 mod names;
 mod sight;
 mod touch;
@@ -22,6 +23,11 @@ use underpaint_schema::Scene;
 /// Checks the whole scene. The order of the findings depends only on the scene.
 pub fn lint(scene: &Scene) -> Vec<Finding> {
     let mut found = names::check(scene);
+    found.extend(moved::check(scene));
+    if found.iter().any(|finding| finding.rule == Rule::CarriedInCircles) {
+        // Nobody can say where these things are, so nothing else can be measured.
+        return found;
+    }
     let stage = Stage::new(scene);
     found.extend(walk::check(&stage));
     let clips = clip::check(&stage, &found);
@@ -199,6 +205,23 @@ mod tests {
             scene.shots = shots;
         });
         assert!(swapped.contains(&Rule::CrossesLine), "{swapped:?}");
+    }
+
+    #[test]
+    fn things_that_carry_each_other_and_keys_out_of_order_are_found() {
+        let carry = |scene: &mut Scene, name: &str, on: &str| {
+            scene.props.iter_mut().find(|prop| prop.id == name).unwrap().on = Some(on.to_owned());
+        };
+        let round = broken(|scene| {
+            carry(scene, "letter", "table");
+            carry(scene, "table", "letter");
+        });
+        assert_eq!(round, [Rule::CarriedInCircles]);
+        let mixed = broken(|scene| {
+            let key = |time: f32| underpaint_schema::Key { time, lift: Some(0.0), ..Default::default() };
+            scene.props.iter_mut().find(|prop| prop.id == "table").unwrap().moves = vec![key(2.0), key(1.0)];
+        });
+        assert_eq!(mixed, [Rule::KeysOutOfOrder]);
     }
 
     #[test]
