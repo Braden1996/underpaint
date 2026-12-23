@@ -55,12 +55,15 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
         );
     }
     let kind = if guide == Guide::Plain { "solid" } else { "figure" };
-    let who = scene.cast.iter().enumerate().map(|(index, person)| {
-        format!("the {} {kind} for {}", colour(index), named(&person.id))
-    });
+    let who = scene
+        .cast
+        .iter()
+        .enumerate()
+        .map(|(index, person)| format!("the {} {kind} for {}", colour(index), named(&person.id)));
     let who = capital(&list(&who.collect::<Vec<_>>())).replacen(" for ", " stands in for ", 1);
     let limbs = if guide == Guide::Plain { "without arms or legs, and never appear in the film" } else { "" };
-    let copy = if guide == Guide::Plain { "" } else { ": do not copy their poses, their gestures or the way they move" };
+    let copy =
+        if guide == Guide::Plain { "" } else { ": do not copy their poses, their gestures or the way they move" };
     let stands = match scene.cast.len() {
         0 => String::new(),
         1 => format!(" {who}. It is a placeholder {limbs}{copy}.").replace("appear in", "appears in"),
@@ -114,7 +117,8 @@ fn article(look: &str) -> String {
 fn cast(scene: &Scene, picture: impl Fn(Option<&str>) -> Option<usize>) -> String {
     let one = scene.cast.iter().map(|person| {
         let name = named(&person.id);
-        let mut line = picture(Some(&person.id)).map_or_else(|| name.clone(), |image| format!("{name} is in image {image}"));
+        let mut line =
+            picture(Some(&person.id)).map_or_else(|| name.clone(), |image| format!("{name} is in image {image}"));
         if let Some(look) = &person.look {
             line.extend([": ", &sentence(look)]);
         } else {
@@ -160,9 +164,7 @@ fn places(first: &[Seen], last: &[Seen]) -> Option<String> {
     };
     let (start, end) = (order(first), order(last));
     match (sides(&start), sides(&end)) {
-        (Some(before), Some(after)) if start != end => {
-            Some(format!("{}. At the end, {after}.", capital(&before)))
-        }
+        (Some(before), Some(after)) if start != end => Some(format!("{}. At the end, {after}.", capital(&before))),
         (Some(before), _) => Some(capital(&format!("{before}."))),
         (None, Some(after)) => Some(format!("At the end, {after}.")),
         (None, None) => None,
@@ -197,7 +199,7 @@ fn faceless(scene: &Scene, first: &[Seen], last: &[Seen]) -> Option<String> {
     if people.len() < 2 || !people.iter().any(|person| headless(&person.id)) {
         return None;
     }
-    let told = people.iter().filter_map(|person| {
+    let told = people.iter().filter(|person| headless(&person.id)).filter_map(|person| {
         let look = person.look.as_deref()?.trim().trim_end_matches('.');
         Some(format!("The hands and sleeves of {} are those of: {look}.", named(&person.id)))
     });

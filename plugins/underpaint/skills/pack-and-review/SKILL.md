@@ -10,11 +10,11 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 1. `underpaint check <scene>` has no errors, and the person has seen and approved the film.
 2. **Pick the guide.** It is the grey film that the model sees.
 
-   | Guide     | Shows                                       | Use it                                                                                  |
-   | --------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
-   | `plain`   | One solid for each person, no arms or legs  | Nearly always. Places and camera hold, and people act by themselves                     |
-   | `empty`   | The place and the camera, nobody in it      | One person alone, or when a take still looks stiff. With two people the places get lost |
-   | `jointed` | Bodies with arms and legs                   | A gesture that has to be exact. One model copied the stiff arms                         |
+   | Guide     | Shows                                      | Use it                                                                                  |
+   | --------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
+   | `plain`   | One solid for each person, no arms or legs | Nearly always. Places and camera hold, and people act by themselves                     |
+   | `empty`   | The place and the camera, nobody in it     | One person alone, or when a take still looks stiff. With two people the places get lost |
+   | `jointed` | Bodies with arms and legs                  | A gesture that has to be exact. One model copied the stiff arms                         |
 
 3. `underpaint pack <scene> <folder>`, with `--guide empty` or `--guide jointed` if you must. Read `prompt.txt` from start to end. Open `clay.mp4`, or a
    few of its frames, and compare: every sentence has to be true.
@@ -39,14 +39,14 @@ work with any model that takes a reference video.
 
 ## Which repair
 
-| What is wrong                          | Repair                                                                                     |
-| -------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Good places, dull acting               | The words, not the stage. Use `direct-the-acting`                                          |
-| Somebody is stiff, or jumps            | `plain` in place of `jointed`. Then look for a word that is played to the letter           |
-| People in the wrong places             | `plain` in place of `empty`                                                                |
-| Something is left out                  | The clip is too full. Fewer things in the shot, or two clips                               |
-| One shot, the rest is good             | Pack that shot alone and replace it                                                        |
-| The same thing in every take           | Change the scene: a simpler action, a closer camera, a longer shot                         |
-| The people are right, the place wrong  | `image` for the scene: words alone did not keep a fireplace in its place                   |
+| What is wrong                         | Repair                                                                           |
+| ------------------------------------- | -------------------------------------------------------------------------------- |
+| Good places, dull acting              | The words, not the stage. Use `direct-the-acting`                                |
+| Somebody is stiff, or jumps           | `plain` in place of `jointed`. Then look for a word that is played to the letter |
+| People in the wrong places            | `plain` in place of `empty`                                                      |
+| Something is left out                 | The clip is too full. Fewer things in the shot, or two clips                     |
+| One shot, the rest is good            | Pack that shot alone and replace it                                              |
+| The same thing in every take          | Change the scene: a simpler action, a closer camera, a longer shot               |
+| The people are right, the place wrong | `image` for the scene: words alone did not keep a fireplace in its place         |
 
 A fault that a rule could have caught belongs in `expect`, so that it is caught for free next time.

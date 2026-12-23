@@ -62,7 +62,7 @@ pub fn facts(scene: &Scene) -> Vec<ShotFacts> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::from_json;
+    use underpaint_schema::{Side, Size, from_json};
 
     use super::facts;
 
@@ -80,11 +80,13 @@ mod tests {
         let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
         let shot = scene.shots.iter_mut().find(|shot| shot.id == "hand-over").unwrap();
         (shot.from, shot.seconds) = (6.8, 4.0);
+        (shot.of, shot.over, shot.size) = ("letter".to_owned(), None, Size::MediumClose);
+        (shot.side, shot.lens) = (Side::Right, 65.0);
         let facts = facts(&scene);
         let close = facts.iter().find(|shot| shot.id == "hand-over").unwrap();
         for frame in [&close.first, &close.last] {
             let names: Vec<&str> = frame.iter().filter(|one| one.person).map(|one| one.name.as_str()).collect();
-            assert_eq!(names, ["wren", "osric"]);
+            assert_eq!(names, ["osric", "wren"]);
         }
     }
 }

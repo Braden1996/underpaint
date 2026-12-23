@@ -1,0 +1,6 @@
+{
+  "name": "@underpaint/library",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/ts/underpaint.ts" }
+}

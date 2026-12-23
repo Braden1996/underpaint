@@ -4,6 +4,7 @@
 //! so a film is drawn on every core at once.
 
 mod clay;
+mod dress;
 mod frame;
 mod ink;
 mod lamp;
@@ -54,12 +55,12 @@ mod tests {
         let sum = sum(|stage, shot, time, camera| {
             frame(stage.scene(), &stage.filmed(shot, time), camera, 320, 160, Detail::Quick)
         });
-        assert_eq!(sum, 0x8b43_a9c4_b7ea_c27b, "{sum:#x}");
+        assert_eq!(sum, 0x6cfe_beb2_77a7_856a, "{sum:#x}");
     }
 
     #[test]
     fn a_clay_frame_is_the_same_everywhere() {
         let sum = sum(|stage, shot, time, camera| clay(&stage.filmed(shot, time), camera, 320, 160, Guide::Jointed));
-        assert_eq!(sum, 0x9b9a_1c5e_51d6_a85f, "{sum:#x}");
+        assert_eq!(sum, 0xa695_eb85_dfca_2f3e, "{sum:#x}");
     }
 }

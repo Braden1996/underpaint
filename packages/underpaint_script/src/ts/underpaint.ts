@@ -7,31 +7,41 @@ export { Actor, actor, played, spoken, together } from "./actor.ts";
 export { bearing, beside, held, prop, reachable, room, table, toward, wall } from "./stage.ts";
 export type { Beside, Gap, Named, Place, Spot, Wall } from "./stage.ts";
 
-/** One shot. It lasts for some `seconds`, or `until` a second of the story: `until: osric.now`. */
-export type Take = Omit<Shot, "from" | "seconds" | "of" | "over" | "without"> & {
+/** How long a shot lasts: some `seconds`, or `until` a second of the story. */
+type Length = { seconds: number; until?: never } | { until: number; seconds?: never };
+
+type Framing = Omit<Shot, "from" | "seconds" | "of" | "over" | "toward" | "without"> & {
   of: Named;
   over?: Named;
+  toward?: Named;
   without?: Named[];
   /** Without it, the shot starts where the last one ends. */
   from?: number;
-} & ({ seconds: number; until?: never } | { until: number; seconds?: never });
+};
+
+/** One shot. It lasts for some `seconds`, or `until` a second of the story: `until: osric.now`. */
+export type Take = Framing & Length;
 
 /** Shots one after the other, so that the clock never jumps by accident. */
 export function cut(...takes: Take[]): Shot[] {
+  const shots: Shot[] = [];
   let clock = 0;
-  return takes.map(({ from = clock, seconds, until, of, over, without, ...rest }) => {
+  for (const { from: start, seconds, until, of, over, toward, without, ...rest } of takes) {
+    const from = start ?? clock;
     const long = round(seconds ?? until - from);
     if (long <= 0) throw new Error(`shot "${rest.id}" ends at ${until}, before it starts at ${from}`);
     clock = round(from + long);
-    return {
+    shots.push({
       ...rest,
       from,
       seconds: long,
       of: nameOf(of),
       ...(over && { over: nameOf(over) }),
+      ...(toward && { toward: nameOf(toward) }),
       ...(without && { without: without.map(nameOf) }),
-    };
-  });
+    });
+  }
+  return shots;
 }
 
 /** The next whole second. Video models make films of whole seconds: `until: whole(osric.now)`. */
@@ -39,13 +49,13 @@ export function whole(time: number): number {
   return Math.ceil(round(time));
 }
 
-/** What `between` works out for a shot. */
-type Known = "of" | "over" | "side";
-type Rest<T> = T extends unknown ? Omit<T, Known> : never;
+/** A shot without what `between` works out for it. */
+type Rest = Omit<Framing, "of" | "over" | "side" | "toward"> & Length;
 
 /**
- * Two people who face each other, filmed from one side of the line between them, so that they never swap places at a
- * cut. The camera stays on the `side` of the first one, from that person's own point of view.
+ * Two people, filmed from one side of the line between them, so that they never swap places at a
+ * cut. The camera stays on the `side` of the first one, as that person sees it when they look at the other. It holds
+ * wherever the two happen to look.
  */
 export function between(one: Named, other: Named, side: "left" | "right" = "right") {
   const hand = (who: Named): "left" | "right" => {
@@ -53,14 +63,14 @@ export function between(one: Named, other: Named, side: "left" | "right" = "righ
     return side === "left" ? "right" : "left";
   };
   const facing = (who: Named): Side => `front ${hand(who)}`;
+  const partner = (who: Named): Named => (nameOf(who) === nameOf(one) ? other : one);
   return {
     /** Both of them, from the side. */
-    both: (take: Rest<Take>): Take => ({ ...take, of: one, side }) as Take,
+    both: (take: Rest): Take => ({ ...take, of: one, toward: other, side }),
     /** The face of one of them, over the shoulder of the other. */
-    over: (who: Named, take: Rest<Take>): Take =>
-      ({ ...take, of: who, over: nameOf(who) === nameOf(one) ? other : one, side: facing(who) }) as Take,
-    /** One of them alone. */
-    single: (who: Named, take: Rest<Take>): Take => ({ ...take, of: who, side: facing(who) }) as Take,
+    over: (who: Named, take: Rest): Take => ({ ...take, of: who, over: partner(who), side: facing(who) }),
+    /** One of them, from the front. */
+    single: (who: Named, take: Rest): Take => ({ ...take, of: who, toward: partner(who), side: facing(who) }),
   };
 }
 

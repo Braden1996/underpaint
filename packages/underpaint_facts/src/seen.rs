@@ -10,6 +10,8 @@ use crate::{camera, hides};
 
 /// The share of a body below which a viewer would not notice it.
 const SLIVER: f32 = 0.02;
+/// Metres from the middle of a face to its side.
+const CHEEK: f32 = 0.055;
 
 /// One person or prop in the picture.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -31,6 +33,9 @@ pub struct Seen {
     /// front is turned away.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub turned: Option<f32>,
+    /// How much of a face the camera could see from the front: 0.5 when a shoulder covers half of it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face: Option<f32>,
 }
 
 /// Everything visible in one shot at one second of the scene, from left to right.
@@ -54,11 +59,14 @@ fn someone(moment: &Moment, camera: &View, person: &Figure) -> Option<Seen> {
         .extend(person.bones.iter().filter(|bone| bone.part == Part::Forearm).map(|bone| bone.from.midpoint(bone.to)));
     let to_camera = bearing_of((camera.eye - person.place).truncate());
     let turned = one(moment, camera, &person.id, &head).map(|_| turn_between(person.gaze, to_camera));
+    let cheek = person.face.cross(Vec3::Z).normalize_or(Vec3::X) * CHEEK;
+    let face = [marks.brow, marks.chin, marks.eyes, marks.eyes + cheek, marks.eyes - cheek];
+    let face = one(moment, camera, &person.id, &face).map(|seen| seen.shown);
     // In a close-up a sleeve or a shoulder can fill the edge while no joint is in the picture.
     let skin = || one(moment, camera, &person.id, &skin(camera, person)).filter(|seen| seen.shown > SLIVER);
     one(moment, camera, &person.id, &places).or_else(skin).map(|seen| {
         let ends = person.bones.iter().flat_map(|bone| [bone.from, bone.to]);
-        Seen { person: true, turned, tall: tall(camera, ends), ..seen }
+        Seen { person: true, turned, face, tall: tall(camera, ends), ..seen }
     })
 }
 
@@ -113,7 +121,7 @@ fn one(moment: &Moment, camera: &View, name: &str, places: &[Vec3]) -> Option<Se
     let middle = sum / f32::from(count);
     let shown = f32::from(count) / f32::from(u16::try_from(places.len()).unwrap_or(u16::MAX));
     let (name, across, up, far) = (name.to_owned(), middle.x, middle.y, middle.z);
-    Some(Seen { name, person: false, across, up, tall: 0.0, far, shown, turned: None })
+    Some(Seen { name, person: false, across, up, tall: 0.0, far, shown, turned: None, face: None })
 }
 
 impl Seen {

@@ -27,7 +27,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(clips);
     found.extend(touch::check(&stage));
     found.extend(sight::check(&stage));
-    found.extend(cut::check(scene));
+    found.extend(cut::check(&stage));
     found.extend(acting::check(scene));
     found.extend(expect::check(&stage));
     found
@@ -183,6 +183,20 @@ mod tests {
         let found = lint(&scene);
         assert_eq!(rules(&found), [Rule::Unmet], "{found:?}");
         assert!(found[0].fix.starts_with("side \"front"), "{}", found[0].fix);
+    }
+
+    #[test]
+    fn people_who_swap_places_at_a_cut_are_found_also_without_a_reverse() {
+        let swapped = broken(|scene| {
+            // Osric looks at Wren from both sides of the line between them.
+            let mut shots: Vec<_> = scene.shots.iter().filter(|shot| shot.id == "denies").cloned().collect();
+            shots.push(shots[0].clone());
+            (shots[0].side, shots[1].side) = (Side::FrontRight, Side::FrontLeft);
+            shots[1].from = shots[0].from + shots[0].seconds;
+            shots[1].id = "again".to_owned();
+            scene.shots = shots;
+        });
+        assert!(swapped.contains(&Rule::CrossesLine), "{swapped:?}");
     }
 
     #[test]

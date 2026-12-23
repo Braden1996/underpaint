@@ -1,7 +1,7 @@
 {
   "name": "underpaint",
   "version": "0.0.0",
-  "description": "Skills that teach an agent to stage a scene, direct its shots and settle every fault before a video model paints it.",
+  "description": "Skills that teach an agent to write a scene, direct its acting and its shots, and settle every fault before a video model paints it.",
   "skills": "./skills/",
   "interface": {
     "displayName": "Underpaint",

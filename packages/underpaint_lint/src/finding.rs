@@ -34,6 +34,8 @@ pub enum Rule {
     HiddenSubject,
     /// The subject is outside the edges of the picture.
     OutOfPicture,
+    /// The top of the picture goes through somebody who stands beside the subject.
+    HeadCutOff,
     /// Two shots of one conversation film it from opposite sides, so people swap places.
     CrossesLine,
     /// Two shots in a row look almost the same, so the cut looks like a mistake.
@@ -72,6 +74,7 @@ impl Rule {
             Self::CameraBlocked => "camera-blocked",
             Self::HiddenSubject => "hidden-subject",
             Self::OutOfPicture => "out-of-picture",
+            Self::HeadCutOff => "head-cut-off",
             Self::CrossesLine => "crosses-line",
             Self::JumpCut => "jump-cut",
             Self::TimeJump => "time-jump",

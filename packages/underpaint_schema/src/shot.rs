@@ -24,6 +24,10 @@ pub struct Shot {
     /// Where the camera stands. Right is the subject's own right.
     #[serde(default)]
     pub side: Side,
+    /// Whoever the subject deals with. `side` then counts from the way to them, wherever the subject looks, so
+    /// that every shot of the two stays on one side of the line between them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toward: Option<String>,
     /// Focal length in millimetres, on a 36 mm wide sensor.
     pub lens: f32,
     #[serde(default, rename = "move")]

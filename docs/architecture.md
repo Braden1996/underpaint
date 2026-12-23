@@ -15,7 +15,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 3     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                  |
 | 4     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                            |
 | 5     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden          |
-| 5     | `underpaint_draw`   | The rich film, the clay film, contact sheets and overhead plans                             |
+| 5     | `underpaint_draw`   | The rich film, the three guides, contact sheets and overhead plans                          |
 | 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                         |
 | 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back       |
 | 8     | `underpaint_cli`    | The command, its reports and its exit codes                                                 |
@@ -34,9 +34,18 @@ when the check proved that he is on the right, and the list for the finished vid
 
 - **Rich**, for people. Triangles, one sun or moon with a shadow picture, six shadow pictures for each lamp, materials worked out from the
   place on the surface in metres. A pattern finer than a pixel is left out, so that nothing flickers.
-- **Clay**, for the model. One flat colour for each person. Walls are dark, furniture lighter, small things pale, so that a room can be read without
+- **A guide**, for the model. One flat colour for each person, and no limbs: a model copies the limbs that it sees. `plain` draws a solid for each
+  person, `empty` draws nobody, and `jointed` draws the whole body. Walls are dark, furniture lighter, small things pale, so that a room can be read without
   any texture. Eyes and a mouth appear only when a head fills more than 16% of the picture, because only then does the way somebody
   looks matter.
+
+## The stage and the acting
+
+A scene has two halves, and they reach the video model by two ways. The **stage** is geometry: who is where at which second, the camera, the cuts. It is checked
+to the centimetre and goes into the guide. The **acting** is words: `act`, and the `how` of every action. The guide cannot show it, so it goes into the prompt, in the shot
+and the order in which it happens. The two share one clock, so the check knows when a line has no shot, or when a shot holds more than anybody can play.
+
+The prompt is short on purpose. It says each thing once, also when it goes on over a cut, and leaves out what the guide already fixes.
 
 ## One source of truth
 

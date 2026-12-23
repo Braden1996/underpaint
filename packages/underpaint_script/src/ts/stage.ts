@@ -39,10 +39,10 @@ export function toward(from: Spot, to: Spot, metres: number): Place {
 }
 
 /** Metres from the middle of a prop to its edge, along this bearing. */
-function edge(prop: Prop, way: number): number {
-  const turn = ((way - (prop.facing ?? 0)) * Math.PI) / 180;
+function edge(thing: Prop, way: number): number {
+  const turn = ((way - (thing.facing ?? 0)) * Math.PI) / 180;
   const [across, along] = [Math.abs(Math.sin(turn)), Math.abs(Math.cos(turn))];
-  return Math.min(prop.size[0] / 2 / Math.max(across, 1e-6), prop.size[1] / 2 / Math.max(along, 1e-6));
+  return Math.min(thing.size[0] / 2 / Math.max(across, 1e-6), thing.size[1] / 2 / Math.max(along, 1e-6));
 }
 
 /** Where somebody who comes from `from` stops: in front of a person, clear of a prop, or at a place. */
@@ -56,12 +56,12 @@ export function reachable(from: Spot, to: Spot, gap?: number): Place {
 export type Beside = "front" | "right" | "back" | "left";
 
 /** A place beside a prop, and the bearing that looks at it: `actor("osric", { ...beside(hearth, "front"), … })`. */
-export function beside(prop: Prop, side: Beside = "front", gap = CLEAR): { at: Place; facing: number } {
-  const way = (prop.facing ?? 0) + { front: 0, right: 90, back: 180, left: 270 }[side];
-  const far = edge(prop, way) + gap;
+export function beside(thing: Prop, side: Beside = "front", gap: number = CLEAR): { at: Place; facing: number } {
+  const way = (thing.facing ?? 0) + { front: 0, right: 90, back: 180, left: 270 }[side];
+  const far = edge(thing, way) + gap;
   const turn = (way * Math.PI) / 180;
-  const at: Place = [round(prop.at[0] + Math.sin(turn) * far), round(prop.at[1] + Math.cos(turn) * far)];
-  return { at, facing: bearing(at, prop) };
+  const at: Place = [round(thing.at[0] + Math.sin(turn) * far), round(thing.at[1] + Math.cos(turn) * far)];
+  return { at, facing: bearing(at, thing) };
 }
 
 /** One solid thing. Keep it in a `const`, and pass that around instead of its name. */

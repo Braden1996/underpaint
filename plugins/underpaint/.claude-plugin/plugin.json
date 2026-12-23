@@ -2,7 +2,7 @@
   "name": "underpaint",
   "displayName": "Underpaint",
   "version": "0.0.0",
-  "description": "Skills that teach an agent to stage a scene, direct its shots and settle every fault before a video model paints it.",
+  "description": "Skills that teach an agent to write a scene, direct its acting and its shots, and settle every fault before a video model paints it.",
   "license": "MIT",
   "keywords": ["previs", "film", "storyboard", "video", "camera"],
   "author": {

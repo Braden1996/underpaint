@@ -9,8 +9,8 @@ Each step ends in something an agent can use, and in a test that says whether to
 | **2. Two films**    | Show people a rich film, and give the model a plain one                         | Done                                                                                                                                                                                      |
 | **3. Acting**       | Hand over, strike, sit, fall, open doors and speak, with every contact measured | Done. Sitting, falling and blows are still computed                                                                                                                                       |
 | **4. Proof**        | Say what must be true, and get a camera that makes it true                      | Done                                                                                                                                                                                      |
-| **5. Code mode**    | Write scenes in TypeScript that time themselves                                 | Done. Open: does an agent need fewer turns than with JSON?                                                                                                                                |
-| **6. Hand it over** | Get a clay film, a prompt and a request, and review the video against its plan  | Works. Five paid drafts, below. **Next:** the close-up of the letter, until nobody swaps in ten drafts                                                                                    |
+| **5. Code mode**    | Write scenes in TypeScript that time themselves, with acting and coverage       | Done. Open: does an agent need fewer turns than with JSON?                                                                                                                                |
+| **6. Hand it over** | Get a guide, a prompt and a request, and review the video against its plan      | Works. Fourteen paid takes, below. **Next:** the same scene in a stronger model, and ten takes of one shot, to give a rate and not a hint                                                 |
 | **7. Bodies**       | Use recorded movement that fits the scene                                       | Walking, running, turning and standing are done, in nine manners. **Next:** recorded sitting, falling and blows. Done when people who do not know the source prefer it to a computed walk |
 | **8. See the take** | Have people found in the finished video and compared with the plan              | Done when it finds swapped people and a wrong camera height in takes that people marked                                                                                                   |
 | **9. Coverage**     | Act once, film from many cameras, compare takes                                 | Works by hand: two shots may film the same seconds. Done when three edits need no change to the acting                                                                                    |
@@ -19,6 +19,27 @@ Each step ends in something an agent can use, and in a test that says whether to
 Step 6 came before step 7, and that was wrong. This page used to say that the video model gives computed movement weight of its own. It does not. It
 copies how the clay moves, so a walk like a robot stays a walk like a robot. We had judged stills and timings, and a still does not
 show it. Movement is now measured against a real person, in `packages/underpaint_motion/src/alive.rs`, and looked at in moving film.
+
+That was true of jointed guides. A guide without limbs has nothing to copy, and the next section shows what that changed. Recorded movement still matters,
+because people judge the rich film.
+
+## What nine takes showed
+
+On 23 December 2026 one scene of 8 seconds went to two models with the same 320 words and the same pictures. Only the guide was different: a jointed
+body, one plain solid for each person, or nobody at all. All planned cuts landed within two frames in every take.
+
+| Guide   | Seedance 2.5, one take                            | Muse Video 2, two takes                                                   |
+| ------- | ------------------------------------------------- | ------------------------------------------------------------------------- |
+| Jointed | Copied the stiff arms, and a body jumped at 6.0 s | Mostly ignored the joints                                                 |
+| Plain   | Places and camera held, and people acted          | The best of the nine: weight, breath and small movements nobody asked for |
+| Empty   | People acted, and stood in other places           | The two people swapped sides in one of two                                |
+
+- **The plain guide is now the default.** One or two takes of each is a hint and not a proof.
+- **Words are played to the letter.** "An outstretched hand" gave an arm like a plank in take after take. The check now finds such words.
+- **A held camera drifts** unless the prompt forbids it, so it says "without a tilt or a pan".
+- **We crossed the line ourselves.** The close-up in which models swapped the two people was planned from the other side of them. The rule only compared
+  the names of sides, and missed it. It now measures both pictures of a cut. We do not know how many of the swaps that explains.
+- The review tool found the jumping body, as a cut that nobody planned. Nobody has listened to the sound of these takes.
 
 ## What the first paid drafts showed
 
@@ -49,14 +70,15 @@ tried on a paid draft yet.
 - All recordings are of one person. Walks above 1.5 m/s and runs above 3 m/s are stretched.
 - Somebody who stops may stay with one foot far behind the other.
 - A leg can come through a long coat for a moment.
-- Hands, and the heads of people who are not the subject, may be cut by the edge of the picture without a finding.
+- Hands may be cut by the edge of the picture without a finding.
+- What people do in `act` is not drawn in the rich film. It stands in the prompt only.
+- The rules for acting know English words. They cannot tell good acting from bad: a person can.
 - A prop that falls lands as it was held, and does not tip over.
 - Faces have eyes and a mouth, and no expressions. What people feel goes into `story`.
-- The rich film takes a little more than two seconds for each second with two lamps. The shadows of the lamps cost the most.
+- The rich film takes a little more than three seconds for each second with two lamps. The shadows of the lamps cost the most.
 
 ## Ideas we want to try
 
-- **Blur each person, not the frame.** Keep the lead sharp where the acting matters, and hide the crowd.
 - **Budget by doubt.** Send the shots with the riskiest actions to a cheap draft first, and the safe ones straight to final.
 - **A rule from every bad take.** When a video goes wrong, save the scene as a test, so that the fault is caught before the
   next payment.

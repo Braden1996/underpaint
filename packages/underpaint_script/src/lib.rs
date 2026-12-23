@@ -10,8 +10,12 @@ pub use types::types;
 
 /// Everything that a scene in TypeScript needs, by file name. The files stand beside the scene, so
 /// nothing has to be installed.
-pub const LIBRARY: [(&str, &str); 4] =
-    [("schema.ts", include_str!("ts/schema.ts")), ("stage.ts", include_str!("ts/stage.ts")), ("actor.ts", include_str!("ts/actor.ts")), ("underpaint.ts", include_str!("ts/underpaint.ts"))];
+pub const LIBRARY: [(&str, &str); 4] = [
+    ("schema.ts", include_str!("ts/schema.ts")),
+    ("stage.ts", include_str!("ts/stage.ts")),
+    ("actor.ts", include_str!("ts/actor.ts")),
+    ("underpaint.ts", include_str!("ts/underpaint.ts")),
+];
 
 /// A first scene that has no faults.
 pub const STARTER: &str = include_str!("ts/scene.effect.ts");

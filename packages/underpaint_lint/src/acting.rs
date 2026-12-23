@@ -10,9 +10,30 @@ const BEAT: f32 = 0.7;
 
 /// Words that name a feeling. No camera can film one: it films what a feeling does to a body.
 const FEELINGS: [&str; 24] = [
-    "afraid", "angrily", "angry", "anxious", "anxiously", "calm", "confused", "desperate", "emotional", "happily",
-    "happy", "hopeful", "nervous", "nervously", "sad", "sadly", "sadness", "scared", "shocked", "surprised", "tense",
-    "thoughtful", "thoughtfully", "worried",
+    "afraid",
+    "angrily",
+    "angry",
+    "anxious",
+    "anxiously",
+    "calm",
+    "confused",
+    "desperate",
+    "emotional",
+    "happily",
+    "happy",
+    "hopeful",
+    "nervous",
+    "nervously",
+    "sad",
+    "sadly",
+    "sadness",
+    "scared",
+    "shocked",
+    "surprised",
+    "tense",
+    "thoughtful",
+    "thoughtfully",
+    "worried",
 ];
 
 /// Words that a model plays to the letter, each with a way to say what was meant.
@@ -52,7 +73,8 @@ fn allowed(shot: &Shot, rule: Rule) -> bool {
 
 fn words(who: &str, at: f32, told: &str) -> Vec<Finding> {
     let lower = told.to_lowercase();
-    let split: Vec<&str> = lower.split(|sign: char| !sign.is_alphanumeric() && sign != '-').filter(|word| !word.is_empty()).collect();
+    let split: Vec<&str> =
+        lower.split(|sign: char| !sign.is_alphanumeric() && sign != '-').filter(|word| !word.is_empty()).collect();
     let has = |word: &str| split.contains(&word);
     let mut found = Vec::new();
     // "looks up, too calm" shows something. "very sad" does not.
@@ -75,7 +97,15 @@ fn unfilmed(scene: &Scene, person: &Performer, action: &Action) -> Option<Findin
     let what = match action {
         Action::Say { line, .. } => format!("the line \"{line}\""),
         Action::Act { does, .. } => format!("\"{does}\""),
-        _ => return None,
+        Action::Walk { .. }
+        | Action::Look { .. }
+        | Action::Turn { .. }
+        | Action::Hold { .. }
+        | Action::Reach { .. }
+        | Action::Give { .. }
+        | Action::Strike { .. }
+        | Action::Open { .. }
+        | Action::Pose { .. } => return None,
     };
     let (start, end) = action.time();
     let last = scene.shots.iter().filter(|shot| shot.from < end).map(|shot| shot.from + shot.seconds);
@@ -83,8 +113,14 @@ fn unfilmed(scene: &Scene, person: &Performer, action: &Action) -> Option<Findin
     // An act may ring out over the cut. A line may not.
     let slack = if matches!(action, Action::Say { .. }) { 0.1 } else { (end - start) / 2.0 };
     (!scene.shots.is_empty() && end - slack > last).then(|| {
-        let message = format!("{what} goes on until {end:.1} s, and the last shot that films it ends at {:.1} s", last.max(0.0));
-        let mut one = finding(Rule::NeverFilmed, (&person.id, start), message, format!("let that shot last until {end:.1} s, or do it earlier"));
+        let message =
+            format!("{what} goes on until {end:.1} s, and the last shot that films it ends at {:.1} s", last.max(0.0));
+        let mut one = finding(
+            Rule::NeverFilmed,
+            (&person.id, start),
+            message,
+            format!("let that shot last until {end:.1} s, or do it earlier"),
+        );
         (one.measured, one.limit) = (Some(last.max(0.0)), Some(end));
         one
     })
@@ -107,7 +143,12 @@ fn crowded(scene: &Scene, shot: &Shot) -> Option<Finding> {
     let needs = f32::from(u16::try_from(count).unwrap_or(u16::MAX)) * BEAT;
     (count > 1 && needs > shot.seconds + 0.01 && allowed(shot, Rule::CrowdedShot)).then(|| {
         let message = format!("{} does {count} things in {:.1} seconds, so some are dropped", person.id, shot.seconds);
-        let mut one = finding(Rule::CrowdedShot, (&shot.id, shot.from), message, format!("give the shot {needs:.1} seconds, or keep the one thing that matters"));
+        let mut one = finding(
+            Rule::CrowdedShot,
+            (&shot.id, shot.from),
+            message,
+            format!("give the shot {needs:.1} seconds, or keep the one thing that matters"),
+        );
         (one.measured, one.limit) = (Some(shot.seconds), Some(needs));
         one
     })

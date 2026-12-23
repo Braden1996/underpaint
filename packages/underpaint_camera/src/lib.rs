@@ -88,6 +88,8 @@ struct Over {
 
 /// Half the width of a head with its hair, and some air beside it, in metres.
 const HEAD: f32 = 0.15;
+/// The same for a trunk with its arm, which is what stands in the way of somebody who sits.
+const TRUNK: f32 = 0.3;
 
 /// The shoulder is always in the picture and never in front of the face: the lens says how wide
 /// the picture is where that person stands, and their head goes beside its middle.
@@ -98,10 +100,14 @@ fn shoulder(moment: &Moment, name: &str, subject: Vec3, shot: &Shot, wanted: f32
     // Behind a shoulder the camera cannot come closer than that shoulder. A long lens needs more room.
     let distance = wanted.max(apart + 0.55_f32.max(shot.lens * 0.011));
     let wide = (distance - apart) * 18.0 / shot.lens;
-    let aside = libm::asinf((wide.mul_add(0.3, HEAD) / apart).min(0.9)).to_degrees();
+    let height = person.height.mul_add(0.9, 0.06);
+    // How high the camera looks past that person: over the shoulder, or beside the ribs.
+    let past = lerp(height.max(subject.z), subject.z, (distance - apart) / distance);
+    let half = lerp(TRUNK, HEAD, smooth((past - 0.72 * person.height) / (0.1 * person.height)));
+    let aside = libm::asinf((wide.mul_add(0.3, half) / apart).min(0.9)).to_degrees();
     // The subject's right is clockwise from the front.
     let hand: f32 = if words::side(shot.side) > 0.0 { 1.0 } else { -1.0 };
-    Some(Over { bearing: hand.mul_add(aside, bearing_of(line)), distance, height: person.height.mul_add(0.9, 0.06) })
+    Some(Over { bearing: hand.mul_add(aside, bearing_of(line)), distance, height })
 }
 
 struct Framed {
@@ -136,11 +142,21 @@ fn reach(stage: &Stage<'_>, shot: &Shot) -> Option<f32> {
 
 fn subject(moment: &Moment, shot: &Shot) -> Option<Framed> {
     let span = span(shot.size);
-    if let Some(person) = moment.people.iter().find(|person| person.id == shot.of) {
-        return Some(framed_person(person, &span, shot));
+    let person = moment.people.iter().find(|person| person.id == shot.of);
+    let thing = || moment.props.iter().find(|prop| prop.id == shot.of);
+    let mut framed =
+        person.map(|person| framed_person(person, &span, shot)).or_else(|| Some(framed_thing(thing()?, &span)))?;
+    let other = shot.toward.as_ref().and_then(|name| whereabouts(moment, name));
+    let way = other.map(|place| (place - framed.centre).truncate());
+    if let Some(way) = way.filter(|way| way.length() > 0.05) {
+        framed.facing = bearing_of(way);
     }
-    let thing = moment.props.iter().find(|prop| prop.id == shot.of)?;
-    Some(framed_thing(thing, &span))
+    Some(framed)
+}
+
+fn whereabouts(moment: &Moment, name: &str) -> Option<Vec3> {
+    let person = moment.people.iter().find(|person| person.id == name).map(|person| person.marks.chest);
+    person.or_else(|| moment.props.iter().find(|prop| prop.id == name).map(|prop| prop.centre))
 }
 
 fn framed_person(person: &Figure, span: &Span, shot: &Shot) -> Framed {
@@ -202,7 +218,7 @@ fn sway(time: f32, amount: f32) -> (f32, f32) {
 #[cfg(test)]
 mod tests {
     use underpaint_motion::Stage;
-    use underpaint_schema::from_json;
+    use underpaint_schema::{Action, Scene, from_json};
 
     use super::view;
 
@@ -216,5 +232,19 @@ mod tests {
         let guard = moment.people.iter().find(|person| person.id == "guard").unwrap();
         let share = (camera.project(guard.marks.crown).y - camera.project(guard.marks.waist).y) / 2.0;
         assert!((share - 0.82).abs() < 0.03, "{share}");
+    }
+
+    #[test]
+    fn toward_somebody_holds_when_the_subject_looks_away() {
+        let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let shot = scene.shots.iter_mut().find(|shot| shot.id == "denies").unwrap();
+        (shot.over, shot.toward) = (None, Some("wren".to_owned()));
+        let shot = shot.clone();
+        let eye = |scene: &Scene| view(&Stage::new(scene), &shot, 9.0, 2.39).unwrap().eye;
+        let before = eye(&scene);
+        let osric = scene.cast.iter_mut().find(|person| person.id == "osric").unwrap();
+        osric.actions.retain(|action| !matches!(action, Action::Look { .. }));
+        osric.actions.push(Action::Turn { to: 0.0, start: 7.5, how: None });
+        assert!((eye(&scene) - before).length() < 0.3, "{before} {}", eye(&scene));
     }
 }

@@ -146,6 +146,11 @@ export class Actor {
     return this.#add({ kind: "pose", pose, ...(on && { on: nameOf(on) }), start: this.now, end }, seconds + 1);
   }
 
+  /** Is in a pose when the scene starts, and stays in it until `end`: `nora.already("sit", 9, bench)`. */
+  already(pose: Of<"pose", never>["pose"], end: number, on?: Named): this {
+    return this.#add({ kind: "pose", pose, ...(on && { on: nameOf(on) }), start: -3, end }, 0);
+  }
+
   /** What the scene file holds. */
   script(): Performer {
     return { ...this.#person, actions: this.#actions };

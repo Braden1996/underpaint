@@ -96,7 +96,7 @@ fn unsaid(scene: &Scene) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Scene, from_json};
+    use underpaint_schema::{Scene, Side, Size, from_json};
 
     use underpaint_draw::Guide;
 
@@ -120,10 +120,13 @@ mod tests {
         let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
         scene.shots.retain(|shot| ["hand-over", "denies", "blow"].contains(&shot.id.as_str()));
         scene.shots[1].seconds = 2.6;
+        let hands = &mut scene.shots[0];
+        (hands.of, hands.over, hands.size) = ("letter".to_owned(), None, Size::Close);
+        (hands.side, hands.lens) = (Side::Right, 85.0);
         scene.expect.clear();
         let prompt = pack(&scene, Guide::Jointed).unwrap().request.prompt;
-        assert!(prompt.contains("Wren is on the left and Osric on the right."), "{prompt}");
-        let clothes = "The hands and sleeves of Wren are those of: A messenger";
+        assert!(prompt.contains("Osric is on the left and Wren on the right."), "{prompt}");
+        let clothes = "The hands and sleeves of Osric are those of: A heavy man";
         assert_eq!(prompt.matches(clothes).count(), 1, "{prompt}");
         assert!(!prompt.contains("oak door"), "{prompt}");
     }

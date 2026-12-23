@@ -74,14 +74,7 @@ const story: Scene = scene({
   look: "Live-action period drama. A tavern at night, lit by a hearth and one candle: deep shadows, shallow focus, natural skin, a little film grain",
   light: { sky: "dusk", haze: 0.1 },
   ground: { material: "wood", colour: "#6a4c33" },
-  props: [
-    room("tavern", [0, 0], [7, 5.8], { colour: "#a08c70", height: 3 }),
-    hearth,
-    fire,
-    oak,
-    candle,
-    letter,
-  ],
+  props: [room("tavern", [0, 0], [7, 5.8], { colour: "#a08c70", height: 3 }), hearth, fire, oak, candle, letter],
   cast: [osric, wren],
   shots: cut(
     talk.single(osric, { id: "takes-it", until: taken, size: "medium full", lens: 35, operator: "steadicam" }),

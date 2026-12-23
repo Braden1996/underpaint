@@ -43,6 +43,7 @@ One chain for each person, in the order in which it happens. Use `direct-the-act
 - Somebody starts, and the others answer. `wren.at(osric)` waits for Osric. `together(osric, wren)` waits for the last one, and returns the second.
 - `.at(osric.now - 0.6)` overlaps. People do not take turns like chess players.
 - `meanwhile` is for what goes on during something else: the listener, too.
+- Somebody who sits from the start: `nora.already("sit", 9, bench)`. A scene does not have to begin with people who walk in.
 - Arrive first, then speak. A line is said to somebody: `look` at them before it, or away, and mean it.
 
 ## 5. Film it
@@ -62,10 +63,10 @@ the line, who stands on the left. Three to six of them.
 
 ## Good and bad
 
-| Bad                                                  | Good                                                                    |
-| ---------------------------------------------------- | ----------------------------------------------------------------------- |
-| `walk([0.1, 1.15])`, worked out by hand              | `walk(wren)`                                                            |
-| Five people who all start at second 0                | One starts, and the others answer                                       |
-| `story: "Osric is shocked by the letter"`            | `.act("turns the letter to the light and sees the seal, and the breath stops")` |
-| Twenty props "for detail"                            | Eight that matter. The model paints the detail                          |
-| An expectation copied from what the scene already does | One that would catch a broken story                                     |
+| Bad                                                    | Good                                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `walk([0.1, 1.15])`, worked out by hand                | `walk(wren)`                                                                    |
+| Five people who all start at second 0                  | One starts, and the others answer                                               |
+| `story: "Osric is shocked by the letter"`              | `.act("turns the letter to the light and sees the seal, and the breath stops")` |
+| Twenty props "for detail"                              | Eight that matter. The model paints the detail                                  |
+| An expectation copied from what the scene already does | One that would catch a broken story                                             |

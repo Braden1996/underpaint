@@ -195,9 +195,10 @@ impl Action {
             | Self::Pose { start, end, .. }
             | Self::Say { start, end, .. }
             | Self::Act { start, end, .. } => (*start, *end),
-            Self::Look { start, .. } | Self::Turn { start, .. } | Self::Give { start, .. } | Self::Strike { start, .. } => {
-                (*start, *start)
-            }
+            Self::Look { start, .. }
+            | Self::Turn { start, .. }
+            | Self::Give { start, .. }
+            | Self::Strike { start, .. } => (*start, *start),
         }
     }
 

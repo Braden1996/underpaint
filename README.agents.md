@@ -6,16 +6,17 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 ## Loop
 
-1. `underpaint init <folder>` writes `underpaint.ts` (helpers), `schema.ts` (every type), `scene.ts` (a first scene without faults) and `tsconfig.json`.
+1. `underpaint init <folder>` writes `underpaint.ts`, `actor.ts` and `stage.ts` (helpers), `schema.ts` (every type), `scene.ts` (a finished scene to learn from) and `tsconfig.json`.
    Or write `<name>.scene.json` yourself.
-2. Write the scene. Then write `expect`: what must be true for the story to be understood. Do this before you look at any picture.
+2. Write the stage, then the acting: where everybody is, then how they play it. Then write `expect`: what must be true for the story to be understood. Do this before you look at any picture.
 3. `underpaint check <scene> --json`. Apply each `fix`, or a better one. Repeat.
 4. When a fault is deliberate, add the rule and the reason to the shot's `allow`.
 5. `underpaint facts <scene>`. Read where everybody is in the picture, and how high the camera is. Is that what you meant?
-6. `underpaint sheet <scene> sheet.png` and **open the picture**. Judge every row. Go to 2 when a frame is dull or unclear.
-7. `underpaint film <scene> film.mp4` for the person. They judge this film, not the clay one.
-8. When the person agrees: `underpaint pack <scene> <folder>`. **Ask before you pay for a video.**
-9. `underpaint review <scene> <video> <folder>` on what comes back. Open `review.png` and answer every line of the list with yes or no.
+6. `underpaint prompt <scene>`. Read it aloud, as an actor who gets it cold. Every sentence has to be true and playable.
+7. `underpaint sheet <scene> sheet.png` and **open the picture**. Judge every row. Go to 2 when a frame is dull or unclear.
+8. `underpaint film <scene> film.mp4` for the person. They judge this film, not the guide.
+9. When the person agrees: `underpaint pack <scene> <folder>`. **Ask before you pay for a video.**
+10. `underpaint review <scene> <video> <folder>` on what comes back. Open `review.png` and answer every line of the list with yes or no.
 
 | Exit | Meaning                                                                 |
 | ---- | ----------------------------------------------------------------------- |
@@ -27,19 +28,20 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 `<scene>` is a `.ts`, `.mts`, `.js`, `.mjs`, `.json` or `.msgpack` file. Scripts need Node 22.18 or newer, or Bun.
 
-| Command                                      | Does                                                                                     |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `underpaint init <folder>`                   | Types, helpers and a first scene in TypeScript                                           |
-| `underpaint check <scene>`                   | Findings as text. `--json` for data                                                      |
-| `underpaint facts <scene>`                   | Each shot in words: camera height, and who is where, how large and how visible. `--json` |
-| `underpaint sheet <scene> <out.png>`         | Start, middle and end of every shot on one page. A few seconds                           |
-| `underpaint plan <scene> <out.png>`          | The stage from above: walks, and a numbered camera for each shot                         |
-| `underpaint still <scene> <seconds> <out>`   | One full frame. Seconds of the film, not of the scene                                    |
-| `underpaint film <scene> <out>`              | The rich film as `.mp4` (needs ffmpeg), or a folder of PNG frames. About 2 s per second  |
-| `underpaint pack <scene> <folder>`           | `clay.mp4`, `prompt.txt` and `request.json` for the video model. `--blur` hides bodies   |
-| `underpaint review <scene> <video> <folder>` | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick   |
-| `underpaint convert <from> <to>`             | `.json` to `.msgpack`, or back                                                           |
-| `underpaint schema`                          | JSON Schema of a scene. The final word on any field                                      |
+| Command                                      | Does                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `underpaint init <folder>`                   | Types, helpers and a first scene in TypeScript                                                                     |
+| `underpaint check <scene>`                   | Findings as text. `--json` for data                                                                                |
+| `underpaint facts <scene>`                   | Each shot in words: camera height, and who is where, how large and how visible. `--json`                           |
+| `underpaint sheet <scene> <out.png>`         | Start, middle and end of every shot on one page. A few seconds                                                     |
+| `underpaint plan <scene> <out.png>`          | The stage from above: walks, and a numbered camera for each shot                                                   |
+| `underpaint still <scene> <seconds> <out>`   | One full frame. Seconds of the film, not of the scene                                                              |
+| `underpaint film <scene> <out>`              | The rich film as `.mp4` (needs ffmpeg), or a folder of PNG frames. About 3 s per second                            |
+| `underpaint prompt <scene>`                  | The words for the video model, and how many. `--guide` as below                                                    |
+| `underpaint pack <scene> <folder>`           | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed` |
+| `underpaint review <scene> <video> <folder>` | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick                             |
+| `underpaint convert <from> <to>`             | `.json` to `.msgpack`, or back                                                                                     |
+| `underpaint schema`                          | JSON Schema of a scene. The final word on any field                                                                |
 
 Nothing else exists yet. The review does not find people in a video: you do, with the list. Do not tell a person that a shot
 looks good before you have opened the sheet.
@@ -55,30 +57,63 @@ looks good before you have opened the sheet.
 ## Scene in TypeScript
 
 ```ts
-import { actor, cut, room, scene } from "./underpaint.ts";
+import { actor, beside, between, cut, held, prop, room, scene, together, whole } from "./underpaint.ts";
 
-const ada = actor("ada", { height: 1.7, at: [-1.6, 0], facing: 90, look: "A clockmaker of about sixty" });
-ada.hold("key", { grip: "point" }).look("clock").wait(0.8).walk([1.3, 0]).reach("clock", 1.2, { hand: "left" });
+const bench = prop("bench", { at: [0, 1.6], size: [1.6, 0.5, 0.8], facing: 180, material: "wood", look: "A clockmaker's bench" });
+const key = held("key", { size: [0.03, 0.01, 0.08], material: "metal", look: "A small brass key" });
+const ada = actor("ada", { height: 1.7, ...beside(bench, "front", 0.4), look: "A clockmaker of about sixty" });
+const finn = actor("finn", { height: 1.8, at: [2, -0.6], facing: 300, look: "Her son, about thirty, travelling coat" });
 
-export default scene({ id: "the-clock", props: [room("shop", [0, 0], [5, 4.6])], cast: [ada], shots: cut(/* … */) });
+ada.hold(key).act("polishes the key on a sleeve, slower and slower", 1.2).look(finn);
+finn.look(ada).at(0.4).walk(ada).how("quick, then careful for the last step");
+const close = together(ada, finn);
+ada.give(key, finn).how("lets go late");
+finn.at(ada).say("I will bring it back.").how("without looking up");
+
+const talk = between(ada, finn);
+export default scene({
+  id: "the-key",
+  props: [room("shop", [0, 0], [6, 5]), bench, key],
+  cast: [ada, finn],
+  shots: cut(
+    talk.both({ id: "comes", until: close, size: "medium full", lens: 35 }),
+    talk.over(finn, { id: "promises", until: whole(finn.now), size: "medium close", lens: 65 }),
+  ),
+});
 ```
 
-An actor's script is written in order. Each call starts when the last one ends, and takes as long as it takes. `ada.now` is the time it has got
-to, so `bob.at(ada.now)` waits for her.
+An actor's script is written in order. Each call starts when the last one ends, and takes as long as it takes. Pass the thing itself and not its name:
+a wrong name is then an error in the editor. A place can be `[east, north]`, a person or a prop. A walk to a person stops 0.85 m in front of
+them, and a walk to a prop stops clear of it.
 
-| Helper                                            | Takes                                                                  |
-| ------------------------------------------------- | ---------------------------------------------------------------------- |
-| `.walk(...places)`, `.go(pace, ...places)`        | The length of the way at that pace                                     |
-| `.say(line)`                                      | As long as its words                                                   |
-| `.look(name)`, `.hold(prop)`, `.drop(prop)`       | No time                                                                |
-| `.give(prop, to)`, `.reach(name)`, `.open(prop)`  | The hand's way there, and back                                         |
-| `.strike(name)`                                   | 0.6 s. `now` is then the moment it lands                               |
-| `.pose(pose, seconds, on)`                        | The seconds, and one to get up                                         |
-| `.turn(bearing)`, `.wait(seconds)`, `.at(second)` |                                                                        |
-| `wall(id, from, to, { gaps })`                    | A wall with openings. A gap with `door` gets a door that can be opened |
-| `room(id, middle, [wide, deep], { gaps })`        | `<id>-north`, `-east`, `-south`, `-west` and `-ceiling`                |
-| `cut(...shots)`                                   | Fills in `from`, so the clock never jumps by accident                  |
-| `bearing(from, to)`, `toward(from, to, metres)`   |                                                                        |
+| Script                                         | Takes                                                                              |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `.act(does, seconds?)`                         | As long as the words need. Anything the stage cannot show: breath, hands, a doubt  |
+| `.meanwhile(does, seconds?)`                   | No time. The same, during what comes next                                          |
+| `.how(words)`                                  | No time. How the last thing is played                                              |
+| `.walk(...spots)`, `.go(pace, ...spots)`       | The length of the way at that pace                                                 |
+| `.say(line)`                                   | As long as its words                                                               |
+| `.look(at)`, `.hold(prop)`, `.drop(prop)`      | No time                                                                            |
+| `.give(prop, to)`, `.reach(at)`, `.open(prop)` | The hand's way there, and back                                                     |
+| `.strike(at)`                                  | 0.6 s. `now` is then the moment it lands                                           |
+| `.pose(pose, seconds, on)`                     | The seconds, and one to get up                                                     |
+| `.already(pose, end, on)`                      | No time. In that pose from the first frame until `end`                             |
+| `.turn(bearing)`, `.wait(seconds)`             |                                                                                    |
+| `.at(second)`, `.at(person)`                   | Goes on at that second, or when that person has got to here. `ada.now` is a second |
+
+| Helper                                       | Gives                                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `together(...people)`                        | Everybody waits for the last one. The second at which they go on                   |
+| `beside(prop, side, gap)`                    | `at` and `facing` of somebody in front of a prop, at its `right`, `back` or `left` |
+| `prop(id, …)`, `held(id, …)`, `table(id, …)` | A thing, a thing that is in a hand from the start, a top with two legs             |
+| `wall(id, from, to, { gaps })`               | A wall with openings. A gap with `door` gets a door that can be opened             |
+| `room(id, middle, [wide, deep], { gaps })`   | `<id>-north`, `-east`, `-south`, `-west` and `-ceiling`                            |
+| `cut(...shots)`                              | Fills in `from`. A shot has `seconds`, or `until`: a second of the story           |
+| `between(one, other, side)`                  | `.both`, `.over(who)` and `.single(who)`, all from one side of the line            |
+| `whole(second)`                              | The next whole second, which is where a clip for a video model must end            |
+| `bearing`, `toward`, `reachable`             | A bearing, a place some metres on the way, a place in front of something           |
+
+`between` counts sides from the way that leads from one person to the other, wherever they happen to look. So its shots cannot cross the line.
 
 ## Scene in JSON
 
@@ -135,6 +170,9 @@ width is along east), `lift` (base above ground), `shape`, `material`, `colour` 
 | `open`        | `prop`, `hand`, `hinge`, `degrees`, `start`, `end` | `degrees` clockwise from above. Negative swings the other way                |
 | `pose`        | `pose`, `on`, `start`, `end`                       | `sit`, `kneel`, `crouch`, `bow`, `lie`. `lie` with no `on` is also a fall    |
 | `say`         | `line`, `start`, `end`                             | The mouth moves, and the line goes into the prompt                           |
+| `act`         | `does`, `start`, `end`                             | The grey film does not show it. The prompt says it, in its place             |
+
+Every action can have `how`: the way it is played, in a few words. It goes into the prompt beside the action.
 
 | `pace`   | Metres each second |
 | -------- | ------------------ |
@@ -142,7 +180,18 @@ width is along east), `lift` (base above ground), `shape`, `material`, `colour` 
 | `walk`   | 0.9 to 1.9         |
 | `run`    | 2.0 to 6.5         |
 
-**Shot**: `id`, `from`, `seconds`, `of`, `size`, `lens`. Optional: `over`, `angle`, `side`, `move`, `operator`, `without`, `story`,
+### Acting
+
+The grey film fixes places. Only words carry the acting, and a video model plays them to the letter.
+
+- Write what a camera would see: breath, eyes, hands, weight. "Swallows, and folds the paper too small", not "is sad".
+- Give a cause and then its effect, and the effect a little late.
+- One or two things for each person in a shot. 0.7 seconds for each is the least that can be read.
+- Give the listener something as well, with `meanwhile`.
+- Do not write "outstretched", "frozen" or "like a statue": see `literal-word`.
+- `manner` and `look` hold for the whole scene. `how` holds for one action.
+
+**Shot**: `id`, `from`, `seconds`, `of`, `size`, `lens`. Optional: `over`, `toward`, `angle`, `side`, `move`, `operator`, `without`, `story`,
 `allow`.
 
 | Field      | Values (first is the default)                                                                                                       |
@@ -161,6 +210,8 @@ width is along east), `lift` (base above ground), `shape`, `material`, `colour` 
 - `size` and `lens` together fix the distance. A longer lens stands farther away and flattens the background.
 - `tripod` and `locked` stand still and are set for the middle of the shot. Use `dolly` or `steadicam` for somebody who walks.
 - `over` stands behind that person's shoulder. `side` then only says which shoulder: `front left` looks past the right one.
+- `toward` names whoever the subject deals with. `side` then counts from the way to them, and not from where the subject happens to look. Use it for
+  every shot of two people, so that they never swap places at a cut. `between` does.
 - For a prop, `side` counts from the front of the person who holds it.
 - In a room, the camera needs space. Take the wall behind it away with `without`.
 
@@ -195,28 +246,34 @@ conversation, `cameraHeight` for each low or high angle.
 
 ## Rules
 
-| Rule             | Level   | Means                                                              | Usual fix                                     |
-| ---------------- | ------- | ------------------------------------------------------------------ | --------------------------------------------- |
-| `duplicate-name` | error   | Two things share a name                                            | Rename one                                    |
-| `unknown-name`   | error   | Something points at a name that is not there                       | Take the name in `fix`                        |
-| `walk-through`   | error   | A straight walk goes through a prop higher than 0.2 m              | Stop 0.3 m short, or add a walk round it      |
-| `inside-prop`    | error   | A body is inside a prop, also when somebody falls, sits or turns   | Move the prop, or the person                  |
-| `out-of-reach`   | error   | A hand stops short of what it goes to                              | Stand at the place in `fix`                   |
-| `not-held`       | error   | Somebody gives away what they do not hold                          | Add a `hold` that lasts until the `give`      |
-| `swings-into`    | error   | A door swings through somebody                                     | Change the sign of `degrees`                  |
-| `misses-seat`    | error   | Somebody sits down beside the seat                                 | Stand at the place in `fix`                   |
-| `unmet`          | error   | An expectation is not true                                         | Take the camera in `fix`: it was tried        |
-| `walk-pace`      | warning | The distance and the times do not fit the pace                     | Move `end`. Then check later actions          |
-| `forced-step`    | warning | Nobody starts, turns or stops as fast as this walk asks            | Give the walk the seconds in `fix`            |
-| `rushed-line`    | warning | More than 3.6 words a second                                       | Move `end`, or cut words                      |
-| `camera-blocked` | error   | The camera is inside a wall, a prop or a person                    | Take the `side` or `without` in `fix`         |
-| `hidden-subject` | error   | Something hides the subject for more than a third of the shot      | Take the `side` or `without` in `fix`         |
-| `out-of-picture` | error   | The subject is outside the edges for more than a third of the shot | `operator`: `tripod`, or start the shot later |
-| `crosses-line`   | warning | Two reverse shots film from opposite sides, so people swap sides   | `front left` on one, `front right` on other   |
-| `jump-cut`       | warning | Two shots in a row look almost the same                            | Change the size by two steps, or the side     |
-| `time-jump`      | warning | The clock moves at a cut                                           | `from` = previous `from` + `seconds`          |
+| Rule             | Level   | Means                                                              | Usual fix                                              |
+| ---------------- | ------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| `duplicate-name` | error   | Two things share a name                                            | Rename one                                             |
+| `unknown-name`   | error   | Something points at a name that is not there                       | Take the name in `fix`                                 |
+| `walk-through`   | error   | A straight walk goes through a prop higher than 0.2 m              | Stop 0.3 m short, or add a walk round it               |
+| `inside-prop`    | error   | A body is inside a prop, also when somebody falls, sits or turns   | Move the prop, or the person                           |
+| `out-of-reach`   | error   | A hand stops short of what it goes to                              | Stand at the place in `fix`                            |
+| `not-held`       | error   | Somebody gives away what they do not hold                          | Add a `hold` that lasts until the `give`               |
+| `swings-into`    | error   | A door swings through somebody                                     | Change the sign of `degrees`                           |
+| `misses-seat`    | error   | Somebody sits down beside the seat                                 | Stand at the place in `fix`                            |
+| `unmet`          | error   | An expectation is not true                                         | Take the camera in `fix`: it was tried                 |
+| `walk-pace`      | warning | The distance and the times do not fit the pace                     | Move `end`. Then check later actions                   |
+| `forced-step`    | warning | Nobody starts, turns or stops as fast as this walk asks            | Give the walk the seconds in `fix`                     |
+| `rushed-line`    | warning | More than 3.6 words a second                                       | Move `end`, or cut words                               |
+| `camera-blocked` | error   | The camera is inside a wall, a prop or a person                    | Take the `side` or `without` in `fix`                  |
+| `hidden-subject` | error   | Something hides the subject for more than a third of the shot      | Take the `side` or `without` in `fix`                  |
+| `out-of-picture` | error   | The subject is outside the edges for more than a third of the shot | `operator`: `tripod`, or start the shot later          |
+| `crosses-line`   | warning | Two people swap sides at a cut. Measured in both pictures          | Film one of them from the other side, or use `between` |
+| `head-cut-off`   | warning | The top of the picture cuts off somebody beside the subject        | Take a wider size, or make them the subject            |
+| `no-acting`      | warning | People are in a shot, and nothing says how they play it            | Add `act` or `how`, or a `story`                       |
+| `only-a-feeling` | warning | Words that name a feeling and show nothing                         | What it does to breath, eyes, hands or weight          |
+| `literal-word`   | warning | A word that a model plays to the letter, such as "outstretched"    | Take the words in `fix`                                |
+| `crowded-shot`   | warning | Less than 0.7 s for each thing that happens                        | Cut a thing, or give the shot more time                |
+| `never-filmed`   | warning | A line or an `act` that no shot shows to its end                   | End the last shot on `whole(ada.now)`                  |
+| `jump-cut`       | warning | Two shots in a row look almost the same                            | Change the size by two steps, or the side              |
+| `time-jump`      | warning | The clock moves at a cut                                           | `from` = previous `from` + `seconds`                   |
 
-Allow the last five on the shot that is named: `"allow": { "time-jump": "the walk home is skipped" }`. The reason is for a
+Allow a warning about a shot on the shot that is named: `"allow": { "time-jump": "the walk home is skipped" }`. The reason is for a
 person to read, so write one that a director would accept.
 
 ## What the rules cannot see
@@ -236,11 +293,10 @@ They do not judge the story. Open the sheet and check:
 
 `pack` writes for Seedance 2.5: 4 to 30 whole seconds, 24 to 60 frames a second. It refuses a scene that does not fit and says why.
 
-- Write `look` for the scene and for each person, and `story` for each shot. Without them the model invents.
-- Past about 5,000 characters a prompt is followed less well. Seven shots with acting come to about 5,600, so split a longer scene.
-- Use `--blur`: the model then copies less of the clay. It does not stop people from swapping in a close-up without faces. That happened in
-  one of four blurred drafts. So write clothes in each `look`: the prompt then says who wears what in such a shot.
-- Give the scene an `image` of the place when it matters where things stand. From words alone the model moved the fireplace in all three
-  drafts. With a picture, and with the hearth as a prop, it stood where the scene has it in both. Draw that picture from an empty still of your
-  own scene.
-- Do not add detail to the clay film. A model paints what it sees, and plain clay gave the best pictures in published tests.
+- **Keep the guide plain.** It is the default: one solid for each person, without arms or legs. In nine takes it gave the best acting and kept everybody in
+  place. `jointed` made one model copy stiff arms. `empty` is for one person alone: two people lost their places. Never add detail to a guide.
+- **At most 400 words**, better 350. `prompt` counts them. Past that, things are left out, and you do not choose which. Two to four shots in one clip.
+- Write `look` for the scene and for each person. Without them the model invents. In a shot without faces, the prompt repeats who wears what.
+- **Show a face whenever two people touch.** In a close-up of hands alone, people swapped in two of five drafts.
+- Give the scene an `image` of the place when it matters where things stand, and one for each person. Draw the place from an empty still of your own scene.
+- Ask for two takes or more. One take shows what can happen, and not what usually does.

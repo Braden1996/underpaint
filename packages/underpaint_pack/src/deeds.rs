@@ -65,6 +65,9 @@ pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
             deeds.push(Deed { who: named(held.who), does, start: held.start.max(shot.from), end: None });
         }
     }
+    let next_to = |one: &&Shot, other: f32, at: f32| one.id != shot.id && (other - at).abs() < 0.05;
+    let before = scene.shots.iter().find(|one| next_to(one, one.from + one.seconds, shot.from));
+    let after = scene.shots.iter().find(|one| next_to(one, one.from, last));
     for person in &scene.cast {
         for action in &person.actions {
             let (start, end) = action.time();
@@ -72,7 +75,29 @@ pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
             if !now {
                 continue;
             }
+            let carried = before.filter(|one| start < one.from + one.seconds - 0.1);
+            // What goes on over a cut is told once: a model that reads a line twice says it twice.
+            let covers = |one: &Shot| end.min(one.from + one.seconds) - start.max(one.from);
+            let after = after.filter(|one| end > one.from);
+            let more = |one: &Shot| covers(one) > covers(shot);
             let does = match action {
+                Action::Act { .. } if carried.is_some_and(more) || after.is_some_and(more) => None,
+                Action::Say { .. } if carried.is_some() => Some("is still speaking".to_owned()),
+                Action::Pose { pose, on, .. } if start < shot.from - 0.5 && shown.contains(&person.id) => {
+                    let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", plain(prop)));
+                    let how = action.told().filter(|_| carried.is_none());
+                    let how = how.map_or_else(String::new, |how| format!(", {how}"));
+                    Some(format!("{}{on}{how}", rests(*pose)))
+                }
+                // The next stretch of the same way says it.
+                Action::Walk { .. }
+                    if carried.is_some() && person.actions.iter().any(|next| goes_on(next, end, last)) =>
+                {
+                    None
+                }
+                Action::Walk { pace, .. } if carried.is_some() && shown.contains(&person.id) => {
+                    Some(format!("still {}", goes(*pace)))
+                }
                 Action::Say { line, .. } if !shown.contains(&person.id) => {
                     Some(format!("says, outside the picture: \"{line}\""))
                 }
@@ -81,7 +106,17 @@ pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
                     let how = how.as_ref().map_or_else(String::new, |how| format!(", {how}"));
                     Some(format!("looks at somebody outside the picture{how}"))
                 }
-                _ => done(stage, person, action),
+                Action::Walk { .. }
+                | Action::Look { .. }
+                | Action::Turn { .. }
+                | Action::Hold { .. }
+                | Action::Reach { .. }
+                | Action::Give { .. }
+                | Action::Strike { .. }
+                | Action::Open { .. }
+                | Action::Pose { .. }
+                | Action::Say { .. }
+                | Action::Act { .. } => done(stage, person, action),
             };
             let end = (end > start).then_some(end);
             deeds.extend(does.map(|does| Deed { who: named(&person.id), does, start, end }));
@@ -89,7 +124,7 @@ pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
     }
     // "holds the letter" says nothing new beside "turns the letter to the light".
     let hands = stage.held().map(|held| (named(held.who), plain(held.prop)));
-    for (who, prop) in hands.collect::<BTreeSet<_>>() {
+    for (who, prop) in hands {
         let does = format!("holds the {prop} in the ");
         let told = |deed: &Deed| deed.who == who && !deed.does.starts_with(&does) && deed.does.contains(&prop);
         if deeds.iter().any(told) {
@@ -116,7 +151,9 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
             return Some(format!("says{how}: \"{line}\""));
         }
         Action::Walk { to, pace, end, .. } => format!("{}{}", goes(*pace), goal(stage, person, Vec2::from(*to), *end)),
-        Action::Reach { at, spot, hand, .. } => format!("puts the {} hand on {}", side(*hand), spot_of(scene, at, *spot)),
+        Action::Reach { at, spot, hand, .. } => {
+            format!("puts the {} hand on {}", side(*hand), spot_of(scene, at, *spot))
+        }
         Action::Open { prop, .. } => format!("swings the {} open by hand", plain(prop)),
         Action::Look { at, .. } => format!("looks at {}", subject(scene, at)),
         Action::Turn { .. } => "turns round".to_owned(),
@@ -141,16 +178,18 @@ fn goal(stage: &Stage<'_>, walker: &Performer, to: Vec2, end: f32) -> String {
     let people = scene.cast.iter().filter(|person| person.id != walker.id);
     let people = people.filter_map(|person| Some((person.id.as_str(), stage.place(&person.id, end)?.distance(to))));
     let props = scene.props.iter().filter(|prop| prop.look.is_some() && prop.size[2] > 0.3 && prop.size[0] < 2.5);
-    let props = props.map(|prop| (prop.id.as_str(), Vec2::from(prop.at).distance(to) - prop.size[0].min(prop.size[1]) / 2.0));
-    let near = people.chain(props).filter(|(_, far)| *far < NEAR).min_by(|a, b| a.1.total_cmp(&b.1));
+    let props =
+        props.map(|prop| (prop.id.as_str(), Vec2::from(prop.at).distance(to) - prop.size[0].min(prop.size[1]) / 2.0));
+    // Somebody who stops beside a person and a table went to the person.
+    let near = people.filter(|(_, far)| *far < NEAR).min_by(|a, b| a.1.total_cmp(&b.1));
+    let near = near.or_else(|| props.filter(|(_, far)| *far < NEAR).min_by(|a, b| a.1.total_cmp(&b.1)));
     near.map_or_else(String::new, |(name, _)| format!(" up to {}", subject(scene, name)))
 }
 
 /// What a blow is struck with.
 fn weapon(stage: &Stage<'_>, person: &Performer, with: Hand, time: f32) -> String {
-    let held = stage
-        .held()
-        .find(|held| held.who == person.id && held.hand == with && (held.start..held.end).contains(&time));
+    let held =
+        stage.held().find(|held| held.who == person.id && held.hand == with && (held.start..held.end).contains(&time));
     held.map_or_else(|| format!("the {} hand", side(with)), |held| format!("the {}", plain(held.prop)))
 }
 
@@ -185,12 +224,28 @@ const fn poses(pose: Pose) -> &'static str {
     }
 }
 
+/// The same poses, for somebody who is in them when the shot starts.
+const fn rests(pose: Pose) -> &'static str {
+    match pose {
+        Pose::Bow => "stands bowed",
+        Pose::Crouch => "crouches",
+        Pose::Kneel => "kneels",
+        Pose::Sit => "sits",
+        Pose::Lie => "lies on their back",
+    }
+}
+
 const fn goes(pace: Pace) -> &'static str {
     match pace {
         Pace::Stroll => "strolls",
         Pace::Walk => "walks",
         Pace::Run => "runs",
     }
+}
+
+/// A walk that starts where the last one ended, in this shot.
+fn goes_on(next: &Action, end: f32, last: f32) -> bool {
+    matches!(next, Action::Walk { start, .. } if (start - end).abs() < 0.3 && *start < last)
 }
 
 #[cfg(test)]

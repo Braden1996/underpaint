@@ -47,8 +47,8 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
     }
     for shot in &scene.shots {
         point(&shot.id, shot.from, &shot.of);
-        if let Some(over) = &shot.over {
-            point(&shot.id, shot.from, over);
+        for name in shot.over.iter().chain(&shot.toward) {
+            point(&shot.id, shot.from, name);
         }
         for name in &shot.without {
             point(&shot.id, shot.from, name);
