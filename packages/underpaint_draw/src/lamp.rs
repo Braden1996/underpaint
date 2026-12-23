@@ -60,10 +60,10 @@ impl Lamp {
 
     /// The share of the lamp that is seen from there, from 0 to 1.
     fn open(&self, away: Vec3) -> f32 {
-        let size = away.abs();
-        let side = if size.x >= size.y && size.x >= size.z {
+        let long = away.abs();
+        let side = if long.x >= long.y && long.x >= long.z {
             usize::from(away.x < 0.0)
-        } else if size.y >= size.z {
+        } else if long.y >= long.z {
             2 + usize::from(away.y < 0.0)
         } else {
             4 + usize::from(away.z < 0.0)

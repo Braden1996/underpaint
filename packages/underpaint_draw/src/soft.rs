@@ -90,7 +90,8 @@ fn spread(light: &[Vec3], width: usize, height: usize, reach: usize) -> Vec<Vec3
     let mut turned = vec![Vec3::ZERO; light.len()];
     for (index, value) in turned.iter_mut().enumerate() {
         let (row, column) = (index % height, index / height);
-        let part = &light[row * width + column.saturating_sub(reach)..(row * width + column + reach + 1).min((row + 1) * width)];
+        let part = &light
+            [row * width + column.saturating_sub(reach)..(row * width + column + reach + 1).min((row + 1) * width)];
         *value = part.iter().copied().sum::<Vec3>() / real(2 * reach + 1);
     }
     turned

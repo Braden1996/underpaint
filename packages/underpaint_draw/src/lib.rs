@@ -23,30 +23,43 @@ pub use clay::{COLOURS, clay};
 pub use frame::{Detail, frame};
 pub use picture::{DrawError, Picture};
 pub use plan::plan;
-pub use sheet::sheet;
+pub use sheet::{FRAME, TIMES, compare, sheet};
 
 #[cfg(test)]
 mod tests {
-    use underpaint_camera::view;
+    use underpaint_camera::{View, view};
     use underpaint_motion::Stage;
-    use underpaint_schema::from_json;
+    use underpaint_schema::{Shot, from_json};
 
-    use super::{Detail, frame};
+    use super::{Detail, Picture, clay, frame};
 
-    /// The same number on Linux, macOS and Windows. When a change to the look is meant, the
-    /// test prints the new one.
-    #[test]
-    fn a_frame_is_the_same_everywhere() {
-        let scene = from_json(&std::fs::read("../../examples/gate.scene.json").unwrap()).unwrap();
+    fn sum(draw: impl Fn(&Stage<'_>, &Shot, f32, &View) -> Picture) -> u64 {
+        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let mut sum = 0xcbf2_9ce4_8422_2325_u64;
         for shot in &scene.shots {
             let time = shot.from + 1.0;
             let camera = view(&stage, shot, time, 2.0).unwrap();
-            for byte in frame(&scene, &stage.at(time), &camera, 320, 160, Detail::Quick).rgb {
+            for byte in draw(&stage, shot, time, &camera).rgb {
                 sum = (sum ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
             }
         }
-        assert_eq!(sum, 0xc584_c212_55ba_cb67, "{sum:#x}");
+        sum
+    }
+
+    /// The same number on Linux, macOS and Windows. When a change to the look is meant, the
+    /// test prints the new one.
+    #[test]
+    fn a_frame_is_the_same_everywhere() {
+        let sum = sum(|stage, shot, time, camera| {
+            frame(stage.scene(), &stage.filmed(shot, time), camera, 320, 160, Detail::Quick)
+        });
+        assert_eq!(sum, 0xcff1_c987_e71f_b992, "{sum:#x}");
+    }
+
+    #[test]
+    fn a_clay_frame_is_the_same_everywhere() {
+        let sum = sum(|stage, shot, time, camera| clay(&stage.filmed(shot, time), camera, 320, 160));
+        assert_eq!(sum, 0x0d8b_5016_ef5c_8c19, "{sum:#x}");
     }
 }

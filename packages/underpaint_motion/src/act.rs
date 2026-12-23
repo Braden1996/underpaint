@@ -77,18 +77,18 @@ pub(crate) fn keeps(cast: &[Performer]) -> Vec<Keep<'_>> {
         }
     }
     let gifts = cast.iter().enumerate().flat_map(|(giver, person)| {
-        person.actions.iter().filter_map(move |action| match action {
-            Action::Give { prop, to, hand, start } => Some((giver, prop, to, *hand, *start)),
-            _ => None,
+        person.actions.iter().filter_map(move |action| {
+            let Action::Give { prop, to, hand, start } = action else { return None };
+            Some((giver, prop, to, *hand, *start))
         })
     });
     let mut gifts: Vec<_> = gifts.collect();
     gifts.sort_by(|a, b| a.4.total_cmp(&b.4));
     for (giver, prop, to, hand, start) in gifts {
         let Some(taker) = cast.iter().position(|person| person.id == *to) else { continue };
-        let held = keeps.iter_mut().find(|keep| {
-            keep.prop == prop && keep.person == giver && keep.start <= start && start <= keep.end
-        });
+        let held = keeps
+            .iter_mut()
+            .find(|keep| keep.prop == prop && keep.person == giver && keep.start <= start && start <= keep.end);
         let Some(held) = held else { continue };
         let end = std::mem::replace(&mut held.end, start);
         let grip = held.grip;
@@ -115,7 +115,12 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
                 (Goal::Between(to), hand, *start, *start, false)
             }
             Action::Hold { prop, hand, start, .. } if *start > 0.0 => (Goal::Lying(prop), *hand, *start, *start, false),
-            _ => continue,
+            Action::Hold { .. }
+            | Action::Walk { .. }
+            | Action::Look { .. }
+            | Action::Turn { .. }
+            | Action::Pose { .. }
+            | Action::Say { .. } => continue,
         };
         found.push(Contact { goal, hand, start, end, blow });
     }
@@ -149,24 +154,23 @@ impl Contact<'_> {
 pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
     let mut posture = Posture::default();
     for action in &person.actions {
-        match action {
-            Action::Pose { pose, start, end, .. } => {
-                let share = smooth((time - start) / SETTLE) * (1.0 - smooth((time - end) / SETTLE));
-                let held = match pose {
-                    Pose::Bow => &mut posture.bow,
-                    Pose::Crouch => &mut posture.crouch,
-                    Pose::Kneel => &mut posture.kneel,
-                    Pose::Sit => &mut posture.sit,
-                    Pose::Lie => &mut posture.lie,
-                };
-                *held = held.max(share);
-            }
-            Action::Say { start, end, .. } if (*start..*end).contains(&time) => {
-                // Four or five syllables a second, none like the one before.
-                let voice = libm::sinf(time * 27.0) * 0.6 + libm::sinf(time.mul_add(17.3, 1.1)) * 0.4;
-                posture.jaw = voice.mul_add(0.5, 0.5) * smooth((time - start) / 0.1) * smooth((end - time) / 0.1);
-            }
-            _ => {}
+        if let Action::Pose { pose, start, end, .. } = action {
+            let share = smooth((time - start) / SETTLE) * (1.0 - smooth((time - end) / SETTLE));
+            let held = match pose {
+                Pose::Bow => &mut posture.bow,
+                Pose::Crouch => &mut posture.crouch,
+                Pose::Kneel => &mut posture.kneel,
+                Pose::Sit => &mut posture.sit,
+                Pose::Lie => &mut posture.lie,
+            };
+            *held = held.max(share);
+        }
+        if let Action::Say { start, end, .. } = action
+            && (*start..*end).contains(&time)
+        {
+            // Four or five syllables a second, none like the one before.
+            let voice = libm::sinf(time * 27.0) * 0.6 + libm::sinf(time.mul_add(17.3, 1.1)) * 0.4;
+            posture.jaw = voice.mul_add(0.5, 0.5) * smooth((time - start) / 0.1) * smooth((end - time) / 0.1);
         }
     }
     posture
@@ -174,9 +178,9 @@ pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
 
 /// How hard somebody has just been hit, from 0 to 1.
 pub(crate) fn jolt(cast: &[Performer], name: &str, time: f32) -> f32 {
-    let blows = cast.iter().flat_map(|person| &person.actions).filter_map(|action| match action {
-        Action::Strike { at, start, .. } if at == name => Some(time - start),
-        _ => None,
+    let blows = cast.iter().flat_map(|person| &person.actions).filter_map(|action| {
+        let Action::Strike { at, start, .. } = action else { return None };
+        (at == name).then_some(time - start)
     });
     blows.map(|since| smooth(since / 0.12) * (1.0 - smooth((since - 0.15) / 0.7))).fold(0.0, f32::max)
 }

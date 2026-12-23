@@ -108,4 +108,3 @@ fn clip(depths: [f32; 3]) -> Vec<Vec3> {
     }
     part
 }
-

@@ -16,7 +16,7 @@ use crate::Fault;
 /// Frames drawn at once, so that a long film does not fill the memory.
 const BATCH: usize = 96;
 
-fn aspect(scene: &Scene) -> f32 {
+pub(crate) fn aspect(scene: &Scene) -> f32 {
     let [width, height] = scene.picture;
     f32::from(width) / f32::from(height.max(1))
 }

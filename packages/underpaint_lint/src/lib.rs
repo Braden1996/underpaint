@@ -28,7 +28,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Scene, from_json};
+    use underpaint_schema::{Action, Scene, Side, Spot, from_json};
 
     use super::{Finding, Rule, lint};
 
@@ -67,6 +67,72 @@ mod tests {
                 Rule::TimeJump
             ]
         );
+    }
+
+    #[test]
+    fn a_hard_scene_is_quiet() {
+        assert_eq!(lint(&read(&std::fs::read("../../examples/letter.scene.json").unwrap())), []);
+    }
+
+    /// The tavern scene with one change, and the only rule that it breaks.
+    fn broken(change: impl Fn(&mut Scene)) -> Vec<Rule> {
+        let mut scene = read(&std::fs::read("../../examples/letter.scene.json").unwrap());
+        scene.expect.clear();
+        change(&mut scene);
+        let mut rules = rules(&lint(&scene));
+        rules.dedup();
+        rules
+    }
+
+    #[test]
+    fn hands_that_miss_are_found() {
+        let far = broken(|scene| {
+            for action in &mut scene.cast[0].actions {
+                if let Action::Strike { spot, .. } = action {
+                    *spot = Spot::Chest;
+                }
+                if let Action::Walk { to, .. } = action
+                    && to[0] < 2.0
+                {
+                    to[0] = 1.9;
+                }
+            }
+        });
+        assert!(far.contains(&Rule::OutOfReach), "{far:?}");
+    }
+
+    #[test]
+    fn a_door_that_hits_somebody_is_found() {
+        let hit = broken(|scene| {
+            for action in &mut scene.cast[0].actions {
+                if let Action::Open { degrees, .. } = action {
+                    *degrees = -*degrees;
+                }
+            }
+        });
+        assert_eq!(hit, [Rule::SwingsInto]);
+    }
+
+    #[test]
+    fn a_line_that_is_too_long_is_found() {
+        let fast = broken(|scene| {
+            for action in &mut scene.cast[1].actions {
+                if let Action::Say { line, .. } = action {
+                    *line = "I have never in my whole life had anything like a brother".to_owned();
+                }
+            }
+        });
+        assert_eq!(fast, [Rule::RushedLine]);
+    }
+
+    #[test]
+    fn an_unmet_expectation_names_a_camera_that_works() {
+        let mut scene = read(&std::fs::read("../../examples/letter.scene.json").unwrap());
+        let shot = scene.shots.iter_mut().find(|shot| shot.id == "brother").unwrap();
+        shot.side = Side::BackLeft;
+        let found = lint(&scene);
+        assert_eq!(rules(&found), [Rule::Unmet], "{found:?}");
+        assert!(found[0].fix.starts_with("side \"front"), "{}", found[0].fix);
     }
 
     #[test]

@@ -34,7 +34,8 @@ pub(crate) enum Owner {
 /// What a surface is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Skin {
-    Skin,
+    /// Face, neck and hands.
+    Bare,
     Top,
     Legs,
     Shoes,
@@ -97,7 +98,7 @@ impl Mesh {
         for bone in &person.bones {
             let skin = match bone.part {
                 Limb::Trunk | Limb::Shoulder | Limb::UpperArm | Limb::Forearm => Skin::Top,
-                Limb::Neck | Limb::Head | Limb::Nose | Limb::Hand => Skin::Skin,
+                Limb::Neck | Limb::Head | Limb::Nose | Limb::Hand => Skin::Bare,
                 Limb::Thigh | Limb::Shin => Skin::Legs,
                 Limb::Foot => Skin::Shoes,
             };
@@ -136,9 +137,14 @@ impl Mesh {
             let face = tilt.cross(right_of(figure.gaze));
             let (_, at) = on_face(figure);
             self.eyes(index, figure);
-            self.part(Owner::Person(index), Skin::Skin);
+            self.part(Owner::Person(index), Skin::Bare);
             for sign in [-1.0, 1.0] {
-                self.limb(at(-0.044, sign * 0.048, -0.014), at(-0.047, sign * 0.051, 0.004), 0.0075 * tall, 0.009 * tall);
+                self.limb(
+                    at(-0.044, sign * 0.048, -0.014),
+                    at(-0.047, sign * 0.051, 0.004),
+                    0.0075 * tall,
+                    0.009 * tall,
+                );
             }
             self.part(Owner::Person(index), Skin::Hair);
             for sign in [-1.0, 1.0] {

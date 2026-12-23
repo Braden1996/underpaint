@@ -6,11 +6,12 @@ use underpaint_schema::Scene;
 /// Every type of a scene, with the comments of the schema.
 pub fn types() -> String {
     let schema = schemars::schema_for!(Scene).to_value();
-    let mut text = "// Printed by `underpaint init`. Do not change this file: run it again after an update.\n".to_owned();
+    let mut text =
+        "// Printed by `underpaint init`. Do not change this file: run it again after an update.\n".to_owned();
     let none = Map::new();
     let parts = schema.get("$defs").and_then(Value::as_object).unwrap_or(&none);
     for (name, part) in parts.iter().chain([(&"Scene".to_owned(), &schema)]) {
-        text += &format!("\n{}export type {name} = {};\n", comment(part, ""), written(part, ""));
+        text.extend(["\n", &comment(part, ""), "export type ", name, " = ", &written(part, ""), ";\n"]);
     }
     text
 }
@@ -60,7 +61,8 @@ fn written(part: &Value, indent: &str) -> String {
         Some("object") => object(part, indent),
         Some("array") => {
             let item = part.get("items").map_or_else(|| "unknown".to_owned(), |item| written(item, indent));
-            let count = part.get("minItems").filter(|least| Some(*least) == part.get("maxItems")).and_then(Value::as_u64);
+            let count =
+                part.get("minItems").filter(|least| Some(*least) == part.get("maxItems")).and_then(Value::as_u64);
             match count {
                 Some(count) => format!("[{}]", (0..count).map(|_| item.as_str()).collect::<Vec<_>>().join(", ")),
                 None if item.contains(' ') => format!("({item})[]"),
@@ -76,11 +78,15 @@ fn written(part: &Value, indent: &str) -> String {
 fn object(part: &Value, indent: &str) -> String {
     let Some(fields) = part.get("properties").and_then(Value::as_object) else {
         let value = part.get("additionalProperties").filter(|value| value.is_object());
-        return format!("Record<string, {}>", value.map_or_else(|| "string".to_owned(), |value| written(value, indent)));
+        return format!(
+            "Record<string, {}>",
+            value.map_or_else(|| "string".to_owned(), |value| written(value, indent))
+        );
     };
-    let must: Vec<&str> = part.get("required").and_then(Value::as_array).map_or_else(Vec::new, |names| {
-        names.iter().filter_map(Value::as_str).collect()
-    });
+    let must: Vec<&str> = part
+        .get("required")
+        .and_then(Value::as_array)
+        .map_or_else(Vec::new, |names| names.iter().filter_map(Value::as_str).collect());
     let inner = format!("{indent}  ");
     let mut text = "{\n".to_owned();
     // What every value has comes first, then the rest in the order of the alphabet.
@@ -89,7 +95,7 @@ fn object(part: &Value, indent: &str) -> String {
     for name in names {
         let Some(field) = fields.get(name) else { continue };
         let mark = if must.contains(&name.as_str()) { "" } else { "?" };
-        text += &format!("{}{inner}{name}{mark}: {};\n", comment(field, &inner), written(field, &inner));
+        text.extend([&comment(field, &inner), &inner, name.as_str(), mark, ": ", &written(field, &inner), ";\n"]);
     }
     text + indent + "}"
 }

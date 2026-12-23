@@ -3,6 +3,7 @@
 mod facts;
 mod film;
 mod pack;
+mod review;
 mod script;
 
 use std::io::{self, Write as _};
@@ -21,6 +22,7 @@ underpaint plan <scene> <out.png>             the stage from above, with walks a
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
 underpaint film <scene> <out>                 the grey film: an .mp4, or a folder of frames
 underpaint pack <scene> <folder> [--blur]     the film, prompt and request for a video model
+underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
 ";
@@ -84,6 +86,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             pack::pack(&read(path)?, path, to, words.len() == 4, out)?;
             Ok(ExitCode::SUCCESS)
         }
+        ["review", path, video, to] => {
+            let good = review::review(&read(path)?, video, to, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
+        }
         ["schema"] => {
             writeln!(out, "{}", serde_json::to_string_pretty(&schemars::schema_for!(Scene))?)?;
             Ok(ExitCode::SUCCESS)
@@ -101,8 +107,11 @@ fn packed(path: &str) -> bool {
 }
 
 fn read(path: &str) -> Result<Scene, Fault> {
-    let bytes =
-        if script::is_script(path) { script::run(path)? } else { fs::read(path).map_err(|error| format!("{path}: {error}"))? };
+    let bytes = if script::is_script(path) {
+        script::run(path)?
+    } else {
+        fs::read(path).map_err(|error| format!("{path}: {error}"))?
+    };
     let scene = if packed(path) { from_msgpack(&bytes) } else { from_json(&bytes) };
     scene.map_err(|error| format!("{path}: {error}").into())
 }

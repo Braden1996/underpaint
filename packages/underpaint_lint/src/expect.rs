@@ -3,6 +3,7 @@
 //! For a shot, the fix is not a guess. Other cameras are tried, and the one that is named makes
 //! everything true that is expected of this shot.
 
+use glam::Vec3;
 use underpaint_facts::{Seen, camera, seen};
 use underpaint_motion::{Moment, Stage, bearing_of, turn_between};
 use underpaint_schema::{Angle, Expect, Scene, Shot, Size, Way};
@@ -59,8 +60,17 @@ fn judge(stage: &Stage<'_>, expect: &Expect) -> Option<Finding> {
         (miss, shot.id.clone(), shot.from, camera_that_works(stage, shot))
     } else {
         let (who, time) = match expect {
-            Expect::Near { who, time, .. } | Expect::Faces { who, time, .. } | Expect::Holds { who, time, .. } => (who, *time),
-            _ => return None,
+            Expect::Near { who, time, .. } | Expect::Faces { who, time, .. } | Expect::Holds { who, time, .. } => {
+                (who, *time)
+            }
+            Expect::Sees { .. }
+            | Expect::Hides { .. }
+            | Expect::ShowsFace { .. }
+            | Expect::Reads { .. }
+            | Expect::LeftOf { .. }
+            | Expect::Fills { .. }
+            | Expect::Goes { .. }
+            | Expect::CameraHeight { .. } => return None,
         };
         let (miss, fix) = on_stage(stage, &stage.at(time), expect)?;
         (miss, who.clone(), time, fix)
@@ -77,7 +87,8 @@ struct Film {
 }
 
 fn film(stage: &Stage<'_>, shot: &Shot) -> Option<Film> {
-    let times = (0..LOOKS).map(|look| shot.from + shot.seconds * (f32::from(look) + 0.02) / f32::from(LOOKS - 1) * 0.99);
+    let times =
+        (0..LOOKS).map(|look| shot.from + shot.seconds * (f32::from(look) + 0.02) / f32::from(LOOKS - 1) * 0.99);
     let times: Vec<f32> = times.collect();
     let heights = times.iter().map(|time| camera(stage, shot, *time).map(|view| view.eye.z)).collect::<Option<_>>()?;
     Some(Film { looks: times.iter().map(|time| seen(stage, shot, *time)).collect(), heights })
@@ -99,9 +110,8 @@ impl Film {
 
 /// What is wrong in the picture, or nothing.
 fn in_shot(expect: &Expect, film: &Film) -> Option<Miss> {
-    let miss = |good: bool, measured: f32, limit: f32, message: String| {
-        (!good).then_some(Miss { measured, limit, message })
-    };
+    let miss =
+        |good: bool, measured: f32, limit: f32, message: String| (!good).then_some(Miss { measured, limit, message });
     match expect {
         Expect::Sees { what, least, .. } => {
             let share = film.share(what, |_| true);
@@ -123,7 +133,8 @@ fn in_shot(expect: &Expect, film: &Film) -> Option<Miss> {
             };
             let share = film.share(what, |seen| seen.turned.is_some_and(|turned| turned.abs() < READ));
             if best.tall < SMALL {
-                let message = format!("{what} is {:.0}% of the height of the picture, too small to read", best.tall * 100.0);
+                let message =
+                    format!("{what} is {:.0}% of the height of the picture, too small to read", best.tall * 100.0);
                 return miss(false, best.tall, SMALL, message);
             }
             let message = format!("the front of {what} is turned to the camera for {:.0}% of the shot", share * 100.0);
@@ -173,7 +184,7 @@ fn in_shot(expect: &Expect, film: &Film) -> Option<Miss> {
 fn on_stage(stage: &Stage<'_>, moment: &Moment, expect: &Expect) -> Option<(Miss, String)> {
     let place = |name: &str| {
         let person = moment.people.iter().find(|person| person.id == name).map(|person| person.place);
-        person.or_else(|| moment.props.iter().find(|prop| prop.id == name).map(|prop| prop.centre)).map(|at| at.truncate())
+        person.or_else(|| moment.props.iter().find(|prop| prop.id == name).map(|prop| prop.centre)).map(Vec3::truncate)
     };
     match expect {
         Expect::Near { who, to, within, .. } => {
@@ -204,7 +215,14 @@ fn on_stage(stage: &Stage<'_>, moment: &Moment, expect: &Expect) -> Option<(Miss
             );
             Some((Miss { measured: 0.0, limit: 1.0, message }, fix))
         }
-        _ => None,
+        Expect::Sees { .. }
+        | Expect::Hides { .. }
+        | Expect::ShowsFace { .. }
+        | Expect::Reads { .. }
+        | Expect::LeftOf { .. }
+        | Expect::Fills { .. }
+        | Expect::Goes { .. }
+        | Expect::CameraHeight { .. } => None,
     }
 }
 
@@ -222,13 +240,13 @@ fn camera_that_works(stage: &Stage<'_>, shot: &Shot) -> String {
         return "the other finding of this shot, about the wall in the way, settles this too".to_owned();
     }
     let sides = || SIDES.iter().filter(|(side, _)| *side != shot.side);
-    let sizes = || SIZES.iter().filter(|(size, _)| *size != shot.size);
+    let spans = || SIZES.iter().filter(|(size, _)| *size != shot.size);
     let angles = || ANGLES.iter().filter(|(angle, _)| *angle != shot.angle);
     let mut tried: Vec<(Shot, String)> = Vec::new();
     tried.extend(sides().map(|(side, name)| (Shot { side: *side, ..shot.clone() }, format!("side \"{name}\""))));
     tried.extend(angles().map(|(angle, name)| (Shot { angle: *angle, ..shot.clone() }, format!("angle \"{name}\""))));
-    tried.extend(sizes().map(|(size, name)| (Shot { size: *size, ..shot.clone() }, format!("size \"{name}\""))));
-    for (size, name) in sizes() {
+    tried.extend(spans().map(|(size, name)| (Shot { size: *size, ..shot.clone() }, format!("size \"{name}\""))));
+    for (size, name) in spans() {
         for (side, from) in sides() {
             let other = Shot { size: *size, side: *side, ..shot.clone() };
             tried.push((other, format!("size \"{name}\" and side \"{from}\"")));

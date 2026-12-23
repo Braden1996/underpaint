@@ -78,4 +78,3 @@ impl Shadow {
         open
     }
 }
-

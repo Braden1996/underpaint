@@ -26,8 +26,14 @@ pub enum Detail {
 }
 
 /// The tops that people wear when the scene names none, so that they can be told apart.
-const TOPS: [[u8; 3]; 6] =
-    [[0x8c, 0x3b, 0x33], [0x35, 0x55, 0x86], [0xb0, 0x8a, 0x3a], [0x4d, 0x74, 0x4b], [0x6d, 0x4b, 0x80], [0x9d, 0x62, 0x3a]];
+const TOPS: [[u8; 3]; 6] = [
+    [0x8c, 0x3b, 0x33],
+    [0x35, 0x55, 0x86],
+    [0xb0, 0x8a, 0x3a],
+    [0x4d, 0x74, 0x4b],
+    [0x6d, 0x4b, 0x80],
+    [0x9d, 0x62, 0x3a],
+];
 
 /// Everything that is the same for each pixel of a frame.
 struct Set<'a> {
@@ -64,7 +70,9 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height: 
     });
     let light = if detail == Detail::Fine { halve(&light, width, height) } else { light };
     let mut light = bloom(light, width, height);
-    light.iter_mut().for_each(|value| *value = develop(*value));
+    for value in &mut light {
+        *value = develop(*value);
+    }
     let light = if detail == Detail::Quick { soften(&light, width, height) } else { light };
     let curve = curve();
     let rgb = light.iter().flat_map(|value| value.to_array().map(|part| curve[whole(part * 4095.0 + 0.5).min(4095)]));
@@ -80,7 +88,8 @@ fn develop(light: Vec3) -> Vec3 {
 
 /// From light to the byte that a file stores for it.
 fn curve() -> Vec<u8> {
-    let store = |share: f32| if share <= 0.003_130_8 { share * 12.92 } else { 1.055 * libm::powf(share, 1.0 / 2.4) - 0.055 };
+    let store =
+        |share: f32| if share <= 0.003_130_8 { share * 12.92 } else { 1.055 * libm::powf(share, 1.0 / 2.4) - 0.055 };
     (0..4096).map(|step| byte(store(real(step) / 4095.0))).collect()
 }
 
@@ -135,7 +144,8 @@ impl<'a> Set<'a> {
         }
         let (paint, own) = self.surface(hit, normal, far);
         let sun = normal.dot(self.air.sun).max(0.0);
-        let sun = if sun > 0.0 && self.air.sun_light != Vec3::ZERO { sun * self.shadow.lit(hit.place, normal) } else { 0.0 };
+        let sun =
+            if sun > 0.0 && self.air.sun_light != Vec3::ZERO { sun * self.shadow.lit(hit.place, normal) } else { 0.0 };
         let open = normal.z * 0.5 + 0.5;
         let mut light = (self.air.below.lerp(self.air.above, open)) * self.room(hit) + self.air.sun_light * sun;
         for lamp in &self.lamps {
@@ -230,7 +240,7 @@ fn look(scene: &Scene, owner: Owner, skin: Skin) -> (Material, Vec3, Vec3) {
         Skin::Shoes => Colour([0x2a, 0x22, 0x1c]),
         Skin::Hair => wears.hair.unwrap_or(usual_hair),
         Skin::Eyes => Colour([0x14, 0x10, 0x0e]),
-        Skin::Skin | Skin::Thing => wears.skin.unwrap_or(Colour([0xc2, 0x92, 0x74])),
+        Skin::Bare | Skin::Thing => wears.skin.unwrap_or(Colour([0xc2, 0x92, 0x74])),
     };
     let metal = skin == Skin::Hair && wears.head == Head::Helmet;
     (if metal { Material::Metal } else { Material::Cloth }, linear(colour), Vec3::ZERO)

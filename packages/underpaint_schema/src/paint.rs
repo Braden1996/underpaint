@@ -16,8 +16,9 @@ impl TryFrom<String> for Colour {
 
     fn try_from(text: String) -> Result<Self, Self::Error> {
         let wrong = || format!("\"{text}\" is not a colour. Write it as \"#8a6f4e\"");
-        let digits = text.strip_prefix('#').filter(|digits| digits.len() == 6 && digits.is_ascii()).ok_or_else(wrong)?;
-        let part = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).map_err(|_| wrong());
+        let digits =
+            text.strip_prefix('#').filter(|digits| digits.len() == 6 && digits.is_ascii()).ok_or_else(wrong)?;
+        let part = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok().ok_or_else(wrong);
         Ok(Self([part(0)?, part(2)?, part(4)?]))
     }
 }

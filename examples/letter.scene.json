@@ -72,85 +72,43 @@
   "props": [
     {
       "id": "back-wall",
-      "at": [
-        -0.2,
-        3.1
-      ],
-      "size": [
-        7.4,
-        0.2,
-        3
-      ],
+      "at": [-0.2, 3.1],
+      "size": [7.4, 0.2, 3],
       "material": "plaster",
       "colour": "#a08c70",
       "look": "A smoke-stained plaster wall with dark beams"
     },
     {
       "id": "left-wall",
-      "at": [
-        -3.8,
-        0
-      ],
-      "size": [
-        0.2,
-        6.4,
-        3
-      ],
+      "at": [-3.8, 0],
+      "size": [0.2, 6.4, 3],
       "material": "plaster",
       "colour": "#a08c70"
     },
     {
       "id": "beam",
-      "at": [
-        -0.2,
-        2.95
-      ],
-      "size": [
-        7.2,
-        0.14,
-        0.22
-      ],
+      "at": [-0.2, 2.95],
+      "size": [7.2, 0.14, 0.22],
       "lift": 2.3,
       "material": "wood",
       "colour": "#4a3322"
     },
     {
       "id": "right-wall-a",
-      "at": [
-        3.4,
-        2.15
-      ],
-      "size": [
-        0.2,
-        2.1,
-        3
-      ],
+      "at": [3.4, 2.15],
+      "size": [0.2, 2.1, 3],
       "material": "stone"
     },
     {
       "id": "right-wall-b",
-      "at": [
-        3.4,
-        -1.5
-      ],
-      "size": [
-        0.2,
-        3.2,
-        3
-      ],
+      "at": [3.4, -1.5],
+      "size": [0.2, 3.2, 3],
       "material": "stone"
     },
     {
       "id": "door",
-      "at": [
-        3.4,
-        0.6
-      ],
-      "size": [
-        1.0,
-        0.08,
-        2.1
-      ],
+      "at": [3.4, 0.6],
+      "size": [1.0, 0.08, 2.1],
       "facing": 90,
       "material": "wood",
       "colour": "#5f4128",
@@ -158,59 +116,31 @@
     },
     {
       "id": "door-head",
-      "at": [
-        3.4,
-        0.6
-      ],
-      "size": [
-        0.2,
-        1.0,
-        0.9
-      ],
+      "at": [3.4, 0.6],
+      "size": [0.2, 1.0, 0.9],
       "lift": 2.1,
       "material": "stone"
     },
     {
       "id": "table",
-      "at": [
-        -0.35,
-        0
-      ],
-      "size": [
-        1.5,
-        0.85,
-        0.74
-      ],
+      "at": [-0.35, 0],
+      "size": [1.5, 0.85, 0.74],
       "material": "wood",
       "colour": "#6e4b2e",
       "look": "A worn oak table"
     },
     {
       "id": "stool",
-      "at": [
-        -1.85,
-        0
-      ],
-      "size": [
-        0.42,
-        0.42,
-        0.46
-      ],
+      "at": [-1.85, 0],
+      "size": [0.42, 0.42, 0.46],
       "shape": "cylinder",
       "material": "wood",
       "look": "A three-legged stool"
     },
     {
       "id": "candle",
-      "at": [
-        -0.45,
-        0.1
-      ],
-      "size": [
-        0.07,
-        0.07,
-        0.2
-      ],
+      "at": [-0.45, 0.1],
+      "size": [0.07, 0.07, 0.2],
       "lift": 0.74,
       "shape": "cylinder",
       "glow": {
@@ -221,15 +151,8 @@
     },
     {
       "id": "fire",
-      "at": [
-        -2.4,
-        2.8
-      ],
-      "size": [
-        0.7,
-        0.3,
-        0.6
-      ],
+      "at": [-2.4, 2.8],
+      "size": [0.7, 0.3, 0.6],
       "lift": 0.1,
       "shape": "cone",
       "glow": {
@@ -240,44 +163,23 @@
     },
     {
       "id": "front-wall",
-      "at": [
-        -0.2,
-        -3.1
-      ],
-      "size": [
-        7.4,
-        0.2,
-        3
-      ],
+      "at": [-0.2, -3.1],
+      "size": [7.4, 0.2, 3],
       "material": "plaster",
       "colour": "#a08c70"
     },
     {
       "id": "ceiling",
-      "at": [
-        -0.2,
-        0
-      ],
-      "size": [
-        7.4,
-        6.4,
-        0.1
-      ],
+      "at": [-0.2, 0],
+      "size": [7.4, 6.4, 0.1],
       "lift": 3,
       "material": "wood",
       "colour": "#4a3322"
     },
     {
       "id": "letter",
-      "at": [
-        0,
-        0
-      ],
-      "size": [
-        0.17,
-        0.02,
-        0.12
-      ],
+      "at": [0, 0],
+      "size": [0.17, 0.02, 0.12],
       "material": "plaster",
       "colour": "#efe6cf",
       "look": "A folded letter with a red wax seal"
@@ -287,10 +189,7 @@
     {
       "id": "wren",
       "height": 1.66,
-      "at": [
-        2.6,
-        0.75
-      ],
+      "at": [2.6, 0.75],
       "facing": 270,
       "look": "A messenger of about twenty-five, cropped red hair, muddy green coat",
       "wears": {
@@ -310,10 +209,7 @@
         },
         {
           "kind": "walk",
-          "to": [
-            1.12,
-            1.1
-          ],
+          "to": [1.12, 1.1],
           "pace": "walk",
           "start": 0.3,
           "end": 1.7
@@ -345,10 +241,7 @@
         },
         {
           "kind": "walk",
-          "to": [
-            2.8,
-            0.72
-          ],
+          "to": [2.8, 0.72],
           "pace": "walk",
           "start": 12.4,
           "end": 14.2
@@ -367,10 +260,7 @@
     {
       "id": "osric",
       "height": 1.86,
-      "at": [
-        -1.385,
-        0
-      ],
+      "at": [-1.385, 0],
       "facing": 90,
       "look": "A heavy man of about fifty, grey stubble, leather apron over a linen shirt",
       "wears": {
@@ -393,20 +283,14 @@
         },
         {
           "kind": "walk",
-          "to": [
-            -1.385,
-            1.1
-          ],
+          "to": [-1.385, 1.1],
           "pace": "stroll",
           "start": 3.6,
           "end": 5
         },
         {
           "kind": "walk",
-          "to": [
-            0.5,
-            1.1
-          ],
+          "to": [0.5, 1.1],
           "pace": "stroll",
           "start": 5,
           "end": 7
@@ -434,7 +318,8 @@
       "of": "wren",
       "size": "full",
       "side": "left",
-      "lens": 24
+      "lens": 24,
+      "story": "Wren stops just inside the door, soaked, holding the letter out"
     },
     {
       "id": "brother",

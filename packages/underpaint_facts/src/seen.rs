@@ -47,7 +47,8 @@ fn someone(moment: &Moment, camera: &View, person: &Figure) -> Option<Seen> {
     let head = [marks.brow, marks.eyes, marks.chin];
     let mut places = vec![marks.shoulders, marks.chest, marks.waist, marks.thighs, left, right];
     places.extend(head);
-    places.extend(person.bones.iter().filter(|bone| bone.part == Part::Forearm).map(|bone| bone.from.midpoint(bone.to)));
+    places
+        .extend(person.bones.iter().filter(|bone| bone.part == Part::Forearm).map(|bone| bone.from.midpoint(bone.to)));
     let to_camera = bearing_of((camera.eye - person.place).truncate());
     let turned = one(moment, camera, &person.id, &head).map(|_| turn_between(person.gaze, to_camera));
     one(moment, camera, &person.id, &places).map(|seen| {

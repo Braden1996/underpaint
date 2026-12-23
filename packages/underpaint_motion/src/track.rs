@@ -54,7 +54,8 @@ pub(crate) struct Track {
 impl Track {
     pub(crate) fn new(person: &Performer) -> Self {
         let mut from = Vec2::from(person.at);
-        let mut track = Self { at: from, facing: person.facing, walks: Vec::new(), turns: Vec::new(), looks: Vec::new() };
+        let mut track =
+            Self { at: from, facing: person.facing, walks: Vec::new(), turns: Vec::new(), looks: Vec::new() };
         for action in &person.actions {
             match action {
                 Action::Walk { to, pace, start, end } => {
@@ -68,7 +69,9 @@ impl Track {
                 Action::Look { at, start } => track.looks.push((*start, at.clone())),
                 Action::Turn { to, start } => track.turns.push((start + TURN / 2.0, *to)),
                 // People look at what their hands are about to do.
-                Action::Reach { at, start, .. } | Action::Strike { at, start, .. } | Action::Give { to: at, start, .. } => {
+                Action::Reach { at, start, .. }
+                | Action::Strike { at, start, .. }
+                | Action::Give { to: at, start, .. } => {
                     track.looks.push((start - TURN, at.clone()));
                 }
                 Action::Open { prop, start, .. } => track.looks.push((start - TURN, prop.clone())),

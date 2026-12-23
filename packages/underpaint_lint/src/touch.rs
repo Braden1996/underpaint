@@ -34,7 +34,14 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
                     message: format!("{} gives away \"{prop}\" without holding it", person.id),
                     fix: format!("add a hold of \"{prop}\" that goes on after {start:.1} s"),
                 }),
-                _ => {}
+                Action::Walk { .. }
+                | Action::Look { .. }
+                | Action::Turn { .. }
+                | Action::Hold { .. }
+                | Action::Reach { .. }
+                | Action::Give { .. }
+                | Action::Strike { .. }
+                | Action::Pose { .. } => {}
             }
         }
     }
@@ -82,9 +89,9 @@ fn sweeps(scene: &Scene, name: &str, (start, end): (f32, f32)) -> Option<(String
         let hit = moment.people.iter().find(|person| {
             // The arm that opens it touches it, so only the body and the legs count.
             let bones = person.bones.iter().filter(|bone| matches!(bone.part, Part::Trunk | Part::Thigh | Part::Shin));
-            bones.map(|bone| (bone.from.midpoint(bone.to), bone.from_radius.min(bone.to_radius))).any(|(at, thick)| {
-                (door.local(at).abs() - door.size / 2.0).max_element() < thick * 0.5
-            })
+            bones
+                .map(|bone| (bone.from.midpoint(bone.to), bone.from_radius.min(bone.to_radius)))
+                .any(|(at, thick)| (door.local(at).abs() - door.size / 2.0).max_element() < thick * 0.5)
         })?;
         Some((hit.id.clone(), time))
     })

@@ -1,49 +1,14 @@
 //! The scene as something that can be asked where everything is.
 
 use glam::{Vec2, Vec3};
-use underpaint_schema::{Action, Grip, Hand, Pose, Prop, Scene, Shape, Shot, Spot};
+use underpaint_schema::{Action, Grip, Hand, Pose, Prop, Scene, Shot};
 
 use crate::act::{Contact, Goal, Keep, Touch, contacts, jolt, keeps, posture};
 use crate::body::{self, Cue, Figure};
 use crate::joint::{forward, right_of};
+use crate::solid::{Solid, in_hand, on_body, resting};
 use crate::time::smooth;
 use crate::track::Track;
-
-/// A prop at one moment.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Solid {
-    pub id: String,
-    pub centre: Vec3,
-    pub size: Vec3,
-    pub shape: Shape,
-    /// The bearing its depth points along.
-    pub facing: f32,
-    /// The ways that its width, its depth and its height point. Each has a length of one.
-    pub axes: [Vec3; 3],
-    /// Whether it is taken away for the shot. It is not seen, but it throws its shadow.
-    pub away: bool,
-}
-
-impl Solid {
-    /// A place as seen from its middle: across, along and up.
-    pub fn local(&self, place: Vec3) -> Vec3 {
-        let away = place - self.centre;
-        Vec3::from(self.axes.map(|axis| away.dot(axis)))
-    }
-
-    /// The place on its surface that is nearest to another place.
-    fn nearest(&self, place: Vec3) -> Vec3 {
-        let half = self.size / 2.0;
-        let local = self.local(place).clamp(-half, half);
-        self.centre + self.axes[0] * local.x + self.axes[1] * local.y + self.axes[2] * local.z
-    }
-
-    fn turned(mut self, facing: f32) -> Self {
-        self.facing = facing;
-        self.axes = [right_of(facing), forward(facing), Vec3::Z];
-        self
-    }
-}
 
 /// Everything on the stage at one moment.
 #[derive(Debug, Clone, PartialEq)]
@@ -109,13 +74,11 @@ impl<'a> Stage<'a> {
         let reaching = |contact: &Contact<'_>| contact.share(time) != (0.0, 0.0);
         if self.contacts.iter().flatten().any(reaching) {
             let props = self.solids(time, &people);
-            let touches: Vec<[Option<Touch>; 2]> =
-                (0..people.len()).map(|index| self.touches(index, time, &people, &props)).collect();
-            for (index, touches) in touches.into_iter().enumerate() {
-                if touches != [None; 2] {
-                    people[index] = self.figure(index, time, touches);
-                }
-            }
+            let settled = people.iter().enumerate().map(|(index, person)| {
+                let touches = self.touches(index, time, &people, &props);
+                if touches == [None; 2] { person.clone() } else { self.figure(index, time, touches) }
+            });
+            people = settled.collect();
         }
         let props = self.solids(time, &people);
         Moment { people, props }
@@ -154,7 +117,9 @@ impl<'a> Stage<'a> {
             for contact in contacts {
                 let moment = self.at(contact.start);
                 let person = &moment.people[index];
-                let Some(place) = self.goal(contact, index, contact.start, &moment.people, &moment.props) else { continue };
+                let Some(place) = self.goal(contact, index, contact.start, &moment.people, &moment.props) else {
+                    continue;
+                };
                 let what = match contact.goal {
                     Goal::Body(name, _) | Goal::Handle(name, _) | Goal::Between(name) | Goal::Lying(name) => name,
                 };
@@ -180,9 +145,10 @@ impl<'a> Stage<'a> {
         let cue = Cue {
             look: track.gaze(time).and_then(|(name, since)| Some((self.eyes(name, time)?, since))),
             grips: [Hand::Left, Hand::Right].map(|hand| {
-                let kept = self.keeps.iter().find(|keep| {
-                    keep.person == index && keep.hand == hand && (keep.start..keep.end).contains(&time)
-                });
+                let kept = self
+                    .keeps
+                    .iter()
+                    .find(|keep| keep.person == index && keep.hand == hand && (keep.start..keep.end).contains(&time));
                 kept.map(|keep| keep.grip)
             }),
             touches,
@@ -210,11 +176,10 @@ impl<'a> Stage<'a> {
     /// The top of what somebody sits or lies on, under their hips.
     fn seat(&self, index: usize, time: f32) -> Option<Vec3> {
         let person = &self.scene.cast[index];
-        let (on, back) = person.actions.iter().find_map(|action| match action {
-            Action::Pose { pose, on: Some(on), start, end } if (*start..end + 1.0).contains(&time) => {
-                Some((on, if *pose == Pose::Lie { 0.47 } else { 0.25 }))
-            }
-            _ => None,
+        let (on, back) = person.actions.iter().find_map(|action| {
+            let Action::Pose { pose, on: Some(on), start, end } = action else { return None };
+            let back = if *pose == Pose::Lie { 0.47 } else { 0.25 };
+            (*start..end + 1.0).contains(&time).then_some((on, back))
         })?;
         let prop = self.scene.props.iter().find(|prop| prop.id == *on)?;
         let track = &self.tracks[index];
@@ -246,7 +211,8 @@ impl<'a> Stage<'a> {
                 && keep.grip == Grip::Point
                 && (keep.start..keep.end).contains(&contact.start)
         });
-        let prop = held.filter(|_| contact.blow).and_then(|keep| self.scene.props.iter().find(|prop| prop.id == keep.prop));
+        let prop =
+            held.filter(|_| contact.blow).and_then(|keep| self.scene.props.iter().find(|prop| prop.id == keep.prop));
         prop.map_or(place, |prop| {
             let shoulder = person.marks.shoulders - Vec3::Z * (0.03 * person.height);
             place - (place - shoulder).normalize_or(Vec3::Y) * (prop.size[2] * 0.8)
@@ -327,7 +293,7 @@ impl<'a> Stage<'a> {
         let from = in_hand(prop, keep, &holder);
         let since = time - keep.end;
         // It falls on the highest thing below it.
-        let below = self.scene.props.iter().filter(|other| other.id != prop.id).map(|other| resting(other));
+        let below = self.scene.props.iter().filter(|other| other.id != prop.id).map(resting);
         let tops = below.filter(|other| {
             let local = other.local(from.centre).abs();
             local.x < other.size.x / 2.0 && local.y < other.size.y / 2.0 && other.centre.z < from.centre.z
@@ -353,54 +319,5 @@ impl<'a> Stage<'a> {
             }
         }
         solid
-    }
-}
-
-fn resting(prop: &Prop) -> Solid {
-    let size = Vec3::from(prop.size);
-    let centre = Vec2::from(prop.at).extend(size.z.mul_add(0.5, prop.lift));
-    Solid { id: prop.id.clone(), centre, size, shape: prop.shape, facing: 0.0, axes: Vec3::AXES, away: false }.turned(prop.facing)
-}
-
-fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure) -> Solid {
-    let side = usize::from(keep.hand == Hand::Right);
-    let palm = person.hands[side];
-    let mut solid = resting(prop).turned(person.facing + prop.facing);
-    let long = solid.size.z;
-    match keep.grip {
-        Grip::Hang => solid.centre = palm - Vec3::Z * long.mul_add(0.5, 0.03),
-        Grip::Upright => {
-            // A staff stands on the ground. Anything shorter is held near its foot.
-            let high = if long > palm.z * 1.15 { long / 2.0 } else { long.mul_add(0.5, palm.z - 0.07_f32.min(long / 4.0)) };
-            solid.centre = palm.with_z(high);
-        }
-        Grip::Point => {
-            let up = person.points[side];
-            let across = right_of(person.facing).reject_from_normalized(up).normalize_or(Vec3::X);
-            solid.axes = [across, up.cross(across), up];
-            solid.centre = palm + up * (long / 2.0 - 0.09_f32.min(long / 4.0));
-        }
-    }
-    solid
-}
-
-fn on_body(other: &Figure, spot: Spot, from: Vec3) -> Vec3 {
-    let tall = other.height;
-    let marks = &other.marks;
-    let toward = |middle: Vec3, thick: f32| middle + (from - middle).with_z(0.0).normalize_or(Vec3::Y) * (thick * tall);
-    match spot {
-        Spot::Head => toward(marks.eyes - other.face * (0.05 * tall), 0.055),
-        Spot::Chest => toward(marks.chest, 0.085),
-        Spot::Waist => toward(marks.waist, 0.07),
-        Spot::Shoulder => {
-            let across = right_of(other.facing) * (0.1 * tall);
-            let [left, right] = [marks.shoulders - across, marks.shoulders + across];
-            let near = if left.distance_squared(from) < right.distance_squared(from) { left } else { right };
-            near + Vec3::Z * (0.01 * tall)
-        }
-        Spot::Hand => {
-            let [left, right] = other.hands;
-            if left.distance_squared(from) < right.distance_squared(from) { left } else { right }
-        }
     }
 }

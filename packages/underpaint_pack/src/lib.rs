@@ -3,10 +3,13 @@
 //! The clay film says where everybody is and what the camera does. It cannot say who the red
 //! figure is, so the words do. Both come from the same scene and cannot disagree.
 
+mod deeds;
 mod limits;
+mod review;
 mod words;
 
 pub use limits::{Limits, SEEDANCE_2_5};
+pub use review::{Cut, Questions, Review, cuts, review};
 
 use serde::Serialize;
 use underpaint_schema::Scene;

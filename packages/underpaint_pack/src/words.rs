@@ -1,11 +1,11 @@
 //! The prompt. Each reference gets one job, and each second of the film gets a sentence.
 
-use glam::Vec2;
 use underpaint_draw::COLOURS;
-use underpaint_facts::{Seen, metres, seen};
+use underpaint_facts::{Seen, seen};
 use underpaint_motion::Stage;
-use underpaint_schema::{Action, Angle, Hand, Move, Operator, Pace, Pose, Scene, Shot, Side, Size, Spot};
+use underpaint_schema::{Angle, Move, Operator, Scene, Shot, Side, Size};
 
+use crate::deeds::deeds;
 
 pub(crate) fn prompt(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: bool) -> String {
     let mut parts = Vec::new();
@@ -44,10 +44,11 @@ fn references(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: bool) -
         let name = named(&person.id);
         let mut line = format!("The {colour} figure in video 1 is {name}, {:.2} metres tall.", person.height);
         if let Some(look) = &person.look {
-            line += &format!(" {}", sentence(look));
+            line.extend([" ", &sentence(look)]);
         }
         if let Some(number) = picture(Some(&person.id)) {
-            line += &format!(" Image {number} shows the face, body and clothes of {name}, not the distance or the pose.");
+            let of = "shows the face, body and clothes of";
+            line.extend([" Image ", &number.to_string(), " ", of, " ", &name, ", not the distance or the pose."]);
         }
         lines.push(line);
     }
@@ -56,14 +57,16 @@ fn references(scene: &Scene, pictures: &[(Option<&str>, &str)], blurred: bool) -
         let name = plain(&prop.id);
         let mut line = format!("The grey block that stands for \"{name}\" is {} high.", size(prop.size[2]));
         if let Some(look) = &prop.look {
-            line += &format!(" {}", sentence(look));
+            line.extend([" ", &sentence(look)]);
         }
         if let Some(number) = picture(Some(&prop.id)) {
-            line += &format!(" Image {number} shows how it looks.");
+            line.extend([" Image ", &number.to_string(), " shows how it looks."]);
         }
         lines.push(line);
     }
-    lines.push("Every other grey block is a wall, a floor or a piece of furniture that belongs to this place.".to_owned());
+    lines.push(
+        "Every other grey block is a wall, a floor or a piece of furniture that belongs to this place.".to_owned(),
+    );
     if let Some(number) = picture(None) {
         lines.push(format!("Image {number} shows the place, the light and the style of the whole film."));
     }
@@ -83,11 +86,7 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32) -> String
         shot.lens,
         camera(shot),
     )];
-    let at = |share: f32| -> Vec<Seen> {
-        let all = seen(stage, shot, shot.seconds.mul_add(share, shot.from));
-        all.into_iter().filter(|one| one.person).collect()
-    };
-    let (first, last) = (at(0.05), at(0.95));
+    let (first, last) = (visible(stage, shot, 0.05), visible(stage, shot, 0.95));
     lines.push(format!("In the picture, from left to right: {}.", people(&first)));
     let same = first.len() == last.len() && first.iter().zip(&last).all(|(a, b)| a.like(b));
     if !same {
@@ -100,127 +99,17 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32) -> String
     lines.join(" ")
 }
 
-fn people(seen: &[Seen]) -> String {
+/// The people in the picture, after this share of the shot.
+pub(crate) fn visible(stage: &Stage<'_>, shot: &Shot, share: f32) -> Vec<Seen> {
+    let all = seen(stage, shot, shot.seconds.mul_add(share, shot.from));
+    all.into_iter().filter(|one| one.person).collect()
+}
+
+pub(crate) fn people(seen: &[Seen]) -> String {
     if seen.is_empty() {
         return "nobody".to_owned();
     }
     seen.iter().map(|one| format!("{} {}", named(&one.name), one.words())).collect::<Vec<_>>().join("; ")
-}
-
-/// What people do during the shot, on the clock of the film.
-fn deeds(stage: &Stage<'_>, shot: &Shot, start: f32) -> Vec<String> {
-    let end = shot.from + shot.seconds;
-    let clocked = |time: f32| clock(time.clamp(shot.from, end) - shot.from + start);
-    let within = |time: f32| (shot.from..end).contains(&time);
-    let scene = stage.scene();
-    let has = |who: &str, with: Hand, time: f32| {
-        stage.held().find(|held| held.who == who && held.hand == with && (held.start..held.end).contains(&time))
-    };
-    // Each with its second, so that the words come in the order in which things happen.
-    let mut deeds: Vec<(f32, String)> = Vec::new();
-    for held in stage.held().filter(|held| held.start < end && held.end > shot.from + 0.05) {
-        let since = held.start.max(shot.from);
-        let when = if held.start > shot.from { format!("After {} seconds ", clocked(since)) } else { String::new() };
-        deeds.push((since, format!("{when}{} holds the {} in the {} hand.", named(held.who), plain(held.prop), side(held.hand))));
-    }
-    for person in &scene.cast {
-        let name = named(&person.id);
-        let mut from = person.at;
-        for action in &person.actions {
-            match action {
-                Action::Walk { to, pace, start: begins, end: stops } => {
-                    let far = Vec2::from(*to).distance(Vec2::from(from));
-                    from = *to;
-                    if *begins < end && *stops > shot.from {
-                        let share = (stops.min(end) - begins.max(shot.from)) / (stops - begins).max(1e-3);
-                        let way = metres(far * share);
-                        let (first, last) = (clocked(*begins), clocked(*stops));
-                        deeds.push((*begins, format!("From {first} to {last} seconds {name} {} {way}.", goes(*pace))));
-                    }
-                }
-                Action::Look { at, start: begins } if within(*begins) => {
-                    deeds.push((*begins, format!("At {} seconds {name} turns to look at {}.", clocked(*begins), subject(scene, at))));
-                }
-                Action::Reach { at, spot, hand, start: begins, end: stops } if *begins < end && *stops > shot.from => {
-                    let (first, last) = (clocked(*begins), clocked(*stops));
-                    let on = spot_of(scene, at, *spot);
-                    deeds.push((*begins, format!("From {first} to {last} seconds {name}'s {} hand rests on {on}.", side(*hand))));
-                }
-                Action::Strike { at, spot, hand, start: begins } if within(*begins) => {
-                    let on = spot_of(scene, at, *spot);
-                    let with = has(&person.id, *hand, *begins)
-                        .map_or_else(|| format!("the {} hand", side(*hand)), |held| format!("the {}", plain(held.prop)));
-                    deeds.push((*begins, format!("At exactly {} seconds {name} hits {on} with {with}, and the blow lands.", clocked(*begins))));
-                }
-                Action::Give { prop, to, start: begins, .. } if within(*begins) => deeds.push((
-                    *begins,
-                    format!(
-                        "At {} seconds {name} puts the {} into the hand of {}, and lets go.",
-                        clocked(*begins),
-                        plain(prop),
-                        named(to)
-                    ),
-                )),
-                Action::Open { prop, start: begins, end: stops, .. } if *begins < end && *stops > shot.from => {
-                    let (first, last) = (clocked(*begins), clocked(*stops));
-                    deeds.push((*begins, format!("From {first} to {last} seconds {name} swings the {} open by hand.", plain(prop))));
-                }
-                Action::Pose { pose, on, start: begins, .. } if within(*begins) => {
-                    let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", plain(prop)));
-                    deeds.push((*begins, format!("At {} seconds {name} {}{on}.", clocked(*begins), poses(*pose))));
-                }
-                Action::Turn { start: begins, .. } if within(*begins) => {
-                    deeds.push((*begins, format!("At {} seconds {name} turns round.", clocked(*begins))));
-                }
-                Action::Say { line, start: begins, end: stops } if *begins < end && *stops > shot.from => {
-                    let (first, last) = (clocked(*begins), clocked(*stops));
-                    deeds.push((*begins, format!("From {first} to {last} seconds {name} says: \"{line}\"")));
-                }
-                _ => {}
-            }
-        }
-    }
-    deeds.sort_by(|a, b| a.0.total_cmp(&b.0));
-    deeds.into_iter().map(|(_, words)| words).collect()
-}
-
-const fn side(hand: Hand) -> &'static str {
-    match hand {
-        Hand::Left => "left",
-        Hand::Right => "right",
-    }
-}
-
-fn spot_of(scene: &Scene, at: &str, spot: Spot) -> String {
-    if !scene.cast.iter().any(|person| person.id == at) {
-        return format!("the {}", plain(at));
-    }
-    let spot = match spot {
-        Spot::Head => "head",
-        Spot::Shoulder => "shoulder",
-        Spot::Chest => "chest",
-        Spot::Waist => "waist",
-        Spot::Hand => "hand",
-    };
-    format!("the {spot} of {}", named(at))
-}
-
-const fn poses(pose: Pose) -> &'static str {
-    match pose {
-        Pose::Bow => "bows",
-        Pose::Crouch => "crouches down",
-        Pose::Kneel => "goes down on both knees",
-        Pose::Sit => "sits down",
-        Pose::Lie => "falls and lies on their back",
-    }
-}
-
-const fn goes(pace: Pace) -> &'static str {
-    match pace {
-        Pace::Stroll => "strolls",
-        Pace::Walk => "walks",
-        Pace::Run => "runs",
-    }
 }
 
 /// The size in words. "From the chest up" means nothing for a letter.
@@ -294,7 +183,7 @@ fn camera(shot: &Shot) -> String {
 }
 
 /// Seconds without zeros that say nothing: 7.5, and 10. One stays 1.0, because "1 seconds" is wrong.
-fn clock(time: f32) -> String {
+pub(crate) fn clock(time: f32) -> String {
     let text = format!("{time:.1}");
     text.strip_suffix(".0").filter(|whole| *whole != "1").map_or_else(|| text.clone(), str::to_owned)
 }
@@ -304,15 +193,15 @@ fn size(metres: f32) -> String {
 }
 
 /// A person by name, and a thing with its article.
-fn subject(scene: &Scene, id: &str) -> String {
+pub(crate) fn subject(scene: &Scene, id: &str) -> String {
     if scene.cast.iter().any(|person| person.id == id) { named(id) } else { format!("the {}", plain(id)) }
 }
 
-fn plain(id: &str) -> String {
+pub(crate) fn plain(id: &str) -> String {
     id.replace('-', " ")
 }
 
-fn named(id: &str) -> String {
+pub(crate) fn named(id: &str) -> String {
     let word = plain(id);
     let mut letters = word.chars();
     letters.next().map_or_else(String::new, |first| first.to_uppercase().chain(letters).collect())

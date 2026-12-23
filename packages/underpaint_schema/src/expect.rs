@@ -70,7 +70,11 @@ impl Expect {
     /// Every person and prop that it names.
     pub fn names(&self) -> Vec<&str> {
         match self {
-            Self::Sees { what, .. } | Self::Hides { what, .. } | Self::Reads { what, .. } | Self::Fills { what, .. } | Self::Goes { what, .. } => {
+            Self::Sees { what, .. }
+            | Self::Hides { what, .. }
+            | Self::Reads { what, .. }
+            | Self::Fills { what, .. }
+            | Self::Goes { what, .. } => {
                 vec![what]
             }
             Self::ShowsFace { who, .. } => vec![who],
