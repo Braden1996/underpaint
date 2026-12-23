@@ -11,6 +11,9 @@ const BODY: f32 = 0.25;
 /// A prop lower than this can be stepped over.
 const STEP: f32 = 0.2;
 
+/// How far a foot may be moved from where the recording has it, as a share of the height.
+const DRAG: f32 = 0.17;
+
 /// The slowest and the fastest a pace may be, in metres each second.
 const fn limits(pace: Pace) -> (f32, f32) {
     match pace {
@@ -20,9 +23,9 @@ const fn limits(pace: Pace) -> (f32, f32) {
     }
 }
 
-pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
-    let stage = Stage::new(scene);
-    scene.cast.iter().flat_map(|person| walks(&stage, person)).collect()
+pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
+    let scene = stage.scene();
+    scene.cast.iter().flat_map(|person| walks(stage, person)).collect()
 }
 
 fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
@@ -31,6 +34,7 @@ fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
     for action in &person.actions {
         let Action::Walk { to, pace, start, end } = action else { continue };
         found.extend(paced(person, from, *to, *pace, (*start, *end)));
+        found.extend(forced(stage, person, (*start, *end)));
         // A door that was opened in time is not in the way.
         let middle = f32::midpoint(*start, *end);
         let held: Vec<&str> =
@@ -73,6 +77,22 @@ fn paced(person: &Performer, from: Ground, to: Ground, pace: Pace, (start, end):
         limit: Some(limit),
         message: format!("{length:.1} m in {:.1} s is {speed:.1} m/s, and the limit here is {limit:.1}", end - start),
         fix: format!("end the walk at {:.1} s, or choose another pace", start + length / usual),
+    })
+}
+
+/// The recordings have no person who goes this way in this time, so a foot is dragged along.
+fn forced(stage: &Stage<'_>, person: &Performer, (start, end): (f32, f32)) -> Option<Finding> {
+    let (far, at) = stage.strain(&person.id, start - 0.3, end + 0.2)?;
+    let limit = DRAG * person.height;
+    (far > limit).then(|| Finding {
+        rule: Rule::ForcedStep,
+        severity: Severity::Warning,
+        who: person.id.clone(),
+        at,
+        measured: Some(far),
+        limit: Some(limit),
+        message: format!("no real person moves like this: a foot is off by {:.0} cm at {at:.1} s", far * 100.0),
+        fix: "give the walk more time, or leave half a second for the turn before it".to_owned(),
     })
 }
 

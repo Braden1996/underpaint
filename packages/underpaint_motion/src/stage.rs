@@ -1,12 +1,16 @@
 //! The scene as something that can be asked where everything is.
 
 use glam::{Vec2, Vec3};
-use underpaint_schema::{Action, Grip, Hand, Pose, Prop, Scene, Shot};
+use underpaint_schema::{Action, Grip, Hand, Pace, Pose, Prop, Scene, Shot};
 
+use crate::attend::{Attention, attend};
 use crate::act::{Contact, Goal, Keep, Touch, contacts, jolt, keeps, posture};
 use crate::body::{self, Cue, Figure};
+use crate::choose::whole;
+use crate::course::{Beat, Course, beats};
 use crate::joint::{forward, right_of};
 use crate::solid::{Solid, in_hand, on_body, resting};
+use crate::take::Take;
 use crate::time::smooth;
 use crate::track::Track;
 
@@ -46,6 +50,8 @@ pub struct Held<'a> {
 pub struct Stage<'a> {
     scene: &'a Scene,
     tracks: Vec<Track>,
+    /// The recorded movement of each person.
+    takes: Vec<Take>,
     keeps: Vec<Keep<'a>>,
     contacts: Vec<Vec<Contact<'a>>>,
 }
@@ -54,7 +60,37 @@ impl<'a> Stage<'a> {
     pub fn new(scene: &'a Scene) -> Self {
         let keeps = keeps(&scene.cast);
         let contacts = (0..scene.cast.len()).map(|index| contacts(&scene.cast, index, &keeps)).collect();
-        Self { scene, tracks: scene.cast.iter().map(Track::new).collect(), keeps, contacts }
+        let tracks = scene.cast.iter().map(Track::new).collect();
+        let mut stage = Self { scene, tracks, takes: Vec::new(), keeps, contacts };
+        stage.takes = (0..scene.cast.len()).map(|index| stage.take(index)).collect();
+        stage
+    }
+
+    /// Finds the recordings that go the way of one person.
+    fn take(&self, index: usize) -> Take {
+        let person = &self.scene.cast[index];
+        let beat = |beat: usize| {
+            let time = whole(beat) / underpaint_bank::RATE;
+            let track = &self.tracks[index];
+            let runs = track.walk(time).is_some_and(|walk| walk.pace == Pace::Run && time < walk.end);
+            Beat { place: track.place(time), facing: self.attention(index, time).facing, runs }
+        };
+        let course = Course { beats: (0..=beats(self.end() + 1.0)).map(beat).collect(), tall: person.height };
+        Take::new(&course, person.manner as u8, index)
+    }
+
+    fn attention(&self, index: usize, time: f32) -> Attention {
+        let person = &self.scene.cast[index];
+        let track = &self.tracks[index];
+        let look = track.gaze(time).and_then(|(name, since)| Some((self.eyes(name, time)?, since)));
+        attend(person, track, time, &posture(person, time), look)
+    }
+
+    /// The farthest that a foot of this person had to be moved from where the recording has it
+    /// between two seconds, in metres, and when. Far means that the way does not fit a body.
+    pub fn strain(&self, name: &str, start: f32, end: f32) -> Option<(f32, f32)> {
+        let index = self.scene.cast.iter().position(|person| person.id == name)?;
+        self.takes.get(index).map(|take| take.pulled(start, end))
     }
 
     pub const fn scene(&self) -> &'a Scene {
@@ -143,7 +179,7 @@ impl<'a> Stage<'a> {
         let track = &self.tracks[index];
         let hit = jolt(&self.scene.cast, &person.id, time);
         let cue = Cue {
-            look: track.gaze(time).and_then(|(name, since)| Some((self.eyes(name, time)?, since))),
+            attention: self.attention(index, time),
             grips: [Hand::Left, Hand::Right].map(|hand| {
                 let kept = self
                     .keeps
@@ -158,7 +194,7 @@ impl<'a> Stage<'a> {
             jolt: if hit > 0.0 { self.blow(index, time) * hit } else { Vec3::ZERO },
             index,
         };
-        body::pose(person, track, time, &cue)
+        body::pose(person, track.place(time), &self.takes[index].at(time), time, &cue)
     }
 
     /// The free metres in front of somebody's chest, when another person stands there.

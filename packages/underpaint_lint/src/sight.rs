@@ -42,9 +42,9 @@ struct Sight {
     gone: f32,
 }
 
-pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
-    let stage = Stage::new(scene);
-    scene.shots.iter().flat_map(|shot| judge(&stage, shot, &moments(&stage, shot))).collect()
+pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
+    let scene = stage.scene();
+    scene.shots.iter().flat_map(|shot| judge(stage, shot, &moments(stage, shot))).collect()
 }
 
 /// Whether the camera has room, and sees its subject for long enough.

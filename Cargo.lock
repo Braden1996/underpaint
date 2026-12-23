@@ -467,6 +467,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "underpaint_bank"
+version = "0.0.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
 name = "underpaint_camera"
 version = "0.0.0"
 dependencies = [
@@ -538,6 +545,7 @@ version = "0.0.0"
 dependencies = [
  "glam",
  "libm",
+ "underpaint_bank",
  "underpaint_schema",
 ]
 

@@ -15,7 +15,7 @@ mod store;
 pub use expect::{Expect, Way};
 pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
 pub use shot::{Angle, Move, Operator, Shot, Side, Size};
-pub use stage::{Action, Grip, Ground, Hand, Pace, Performer, Pose, Prop, Spot};
+pub use stage::{Action, Grip, Ground, Hand, Manner, Pace, Performer, Pose, Prop, Spot};
 pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
 
 use schemars::JsonSchema;

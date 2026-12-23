@@ -51,6 +51,9 @@ pub struct Performer {
     pub at: Ground,
     /// The bearing they face when the scene starts.
     pub facing: f32,
+    /// How they carry themselves when they stand and walk.
+    #[serde(default)]
+    pub manner: Manner,
     #[serde(default)]
     pub wears: Wears,
     /// Face, hair, build and clothes in the finished film. For the video model.
@@ -179,6 +182,29 @@ pub enum Pace {
     Stroll,
     Walk,
     Run,
+}
+
+/// How somebody stands and walks. Each one is a recording of a real person.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Manner {
+    #[default]
+    Plain,
+    /// Broad and slow, with the arms held off a big body.
+    Heavy,
+    /// Bent forward, with quick steps.
+    Hurried,
+    /// Bent, with short and careful steps.
+    Old,
+    /// The chest out and the head high.
+    Proud,
+    /// The head down and the arms loose.
+    Sad,
+    Angry,
+    /// Unsteady, also when standing.
+    Drunk,
+    /// Spares the left leg.
+    Limping,
 }
 
 /// A hand, from the point of view of its owner.

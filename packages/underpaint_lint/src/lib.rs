@@ -13,22 +13,24 @@ mod walk;
 
 pub use finding::{Finding, Rule, Severity};
 
+use underpaint_motion::Stage;
 use underpaint_schema::Scene;
 
 /// Checks the whole scene. The order of the findings depends only on the scene.
 pub fn lint(scene: &Scene) -> Vec<Finding> {
     let mut found = names::check(scene);
-    found.extend(walk::check(scene));
-    found.extend(touch::check(scene));
-    found.extend(sight::check(scene));
+    let stage = Stage::new(scene);
+    found.extend(walk::check(&stage));
+    found.extend(touch::check(&stage));
+    found.extend(sight::check(&stage));
     found.extend(cut::check(scene));
-    found.extend(expect::check(scene));
+    found.extend(expect::check(&stage));
     found
 }
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Action, Operator, Scene, Side, Size, Spot, from_json};
+    use underpaint_schema::{Action, Operator, Pace, Scene, Side, Size, Spot, from_json};
 
     use super::{Finding, Rule, lint};
 
@@ -131,6 +133,17 @@ mod tests {
             shot.operator = Operator::Locked;
         });
         assert_eq!(gone, [Rule::OutOfPicture]);
+    }
+
+    #[test]
+    fn a_way_that_no_body_goes_is_found() {
+        let forced = broken(|scene| {
+            let turns = [([2.9, 0.9], 0.3, 1.3), ([1.12, 1.1], 1.3, 2.3), ([2.9, 0.9], 2.3, 3.3)];
+            let walks = turns.map(|(to, start, end)| Action::Walk { to, pace: Pace::Walk, start, end });
+            scene.cast[0].at = [1.12, 1.1];
+            scene.cast[0].actions.splice(1..2, walks);
+        });
+        assert!(forced.contains(&Rule::ForcedStep), "{forced:?}");
     }
 
     #[test]

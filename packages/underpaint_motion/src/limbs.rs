@@ -11,6 +11,8 @@ use crate::time::{lerp, smooth};
 /// The upper body: where the hips are, and how it leans.
 pub(crate) struct Torso {
     pub hips: Vec3,
+    /// From the left hip to the right hip.
+    pub axis: Vec3,
     pub up: Vec3,
     pub ahead: Vec3,
     /// How far the head goes with a lean, from 0 to 1.
@@ -18,13 +20,25 @@ pub(crate) struct Torso {
     pub turn: Quat,
 }
 
+/// The thigh and the shin, and the upper arm and the forearm, as shares of the height.
+pub(crate) const LEG: [f32; 2] = [0.248, 0.246];
+const ARMS: [f32; 2] = [0.168, 0.158];
 /// From the wrist to the middle of the palm, as a share of the height.
 const PALM: f32 = 0.045;
+/// How far below level the ball of a flat foot is from the ankle, in radians.
+const SLOPE: f32 = 0.48;
 /// The longest that an arm gets, from the shoulder to the wrist.
 const ARM: f32 = 0.322;
 
 /// Bends the body into its pose, and moves the feet of somebody who kneels or lies.
-pub(crate) fn settle(cue: &Cue, frame: &Frame, hips: Vec3, tall: f32, feet: (&mut [Vec3; 2], &mut [Vec3; 2])) -> Torso {
+pub(crate) fn settle(
+    cue: &Cue,
+    frame: &Frame,
+    axis: Vec3,
+    hips: Vec3,
+    tall: f32,
+    feet: (&mut [Vec3; 2], &mut [Vec3; 2]),
+) -> Torso {
     let posture = &cue.posture;
     let mut at = hips;
     let mut go = |to: Vec3, share: f32| at = at.lerp(to, share);
@@ -57,7 +71,7 @@ pub(crate) fn settle(cue: &Cue, frame: &Frame, hips: Vec3, tall: f32, feet: (&mu
     let lean = lerp(lean, -1.53, posture.lie);
     let turn = Quat::from_axis_angle(frame.right, -lean);
     let stiff = smooth((lean.abs() - 0.6) / 0.6).max(posture.bow * 0.6).max(hit.abs() * 0.7);
-    Torso { hips: at, up: turn * Vec3::Z, ahead: turn * frame.ahead, stiff, turn }
+    Torso { hips: at, axis, up: turn * Vec3::Z, ahead: turn * frame.ahead, stiff, turn }
 }
 
 /// How far a body leans, in radians, before its arm is long enough. To a place that stays out of
@@ -81,13 +95,13 @@ fn lean_to(hips: Vec3, place: Vec3, frame: &Frame, tall: f32) -> f32 {
     best.1
 }
 
-/// How a walk goes at this moment.
-pub(crate) struct Gait {
-    /// How far the right foot is ahead of the left, as a share of the height.
-    pub stride: f32,
-    /// 0 for somebody who stands, 1 for somebody who walks.
-    pub moving: f32,
-    pub runs: bool,
+/// One arm as it was recorded, on the stage and with the lean of the body.
+pub(crate) struct Arm {
+    pub shoulder: Vec3,
+    pub elbow: Vec3,
+    pub wrist: Vec3,
+    /// The way that the fingers point.
+    pub fingers: Vec3,
 }
 
 /// One side of a body: 0 and -1 for the left, 1 and 1 for the right.
@@ -104,68 +118,88 @@ pub(crate) struct Body<'a> {
 type Limb<'a> = dyn FnMut(Part, Vec3, Vec3, f32, f32) + 'a;
 
 impl Body<'_> {
-    pub(crate) fn leg(&self, ankle: Vec3, toes: Vec3, low: f32, limb: &mut Limb<'_>) {
+    /// `bent` is the way that the recorded knee points, and how far the body is from standing.
+    pub(crate) fn leg(&self, hip: Vec3, ankle: Vec3, toes: Vec3, bent: (Vec3, f32), limb: &mut Limb<'_>) {
         let (tall, lie) = (self.tall, self.cue.posture.lie);
-        let hip = self.torso.hips + self.frame.right * (self.sign * 0.052 * tall);
-        let ahead = (toes - ankle).lerp(self.frame.ahead + Vec3::Z * lie, low);
-        let knee = bend(hip, ankle, tall * 0.245, tall * 0.245, ahead);
+        let (recorded, low) = bent;
+        // A straight leg says little about where its knee points. The foot says more.
+        let ahead = ((toes - ankle).normalize_or(self.frame.ahead) * 0.05 + recorded)
+            .lerp(self.frame.ahead + Vec3::Z * lie, low);
+        let knee = bend(hip, ankle, tall * LEG[0], tall * LEG[1], ahead);
         limb(Part::Thigh, hip, knee, 0.052, 0.034);
         limb(Part::Shin, knee, ankle, 0.034, 0.022);
-        limb(Part::Foot, ankle - Vec3::Z * tall * 0.01, toes, 0.024, 0.017);
-    }
-
-    /// The joint of the arm. The shoulders turn against the hips in a walk.
-    pub(crate) fn shoulder(&self, neck: Vec3, stride: f32) -> Vec3 {
-        let twist = self.frame.ahead * (stride * self.sign * 0.05);
-        neck + (self.frame.right * (self.sign * 0.106) - self.torso.up * 0.018 - twist) * self.tall
+        // `toes` is the ball of the foot. It bends there, so the toes stay down when the heel rises.
+        let sole = (toes - ankle).normalize_or(self.frame.ahead);
+        let across = sole.cross(Vec3::Z).normalize_or(self.frame.right);
+        let along = Quat::from_axis_angle(across, SLOPE) * sole;
+        let up = across.cross(along);
+        let heel = ankle - (up * 0.04 + along * 0.022) * tall;
+        let ball = toes + up * 0.006 * tall;
+        let flat = along.with_z(along.z.max(0.0)).normalize_or(along);
+        limb(Part::Foot, heel, ball, 0.025, 0.02);
+        limb(Part::Foot, ball, ball + flat.lerp(along, lie) * 0.045 * tall, 0.02, 0.014);
     }
 
     /// Where the hand is when it reaches for nothing, from the shoulder and as a share of the height.
-    fn rest(&self, gait: &Gait, hang: Vec3) -> Vec3 {
+    fn rest(&self, arm: &Arm, hang: Vec3) -> Vec3 {
         let posture = &self.cue.posture;
         let ahead = self.torso.ahead;
         let aside = self.frame.right * self.sign;
         // Somebody who stands close to another holds a thing nearer to their own body.
         let near = |share: f32| self.cue.room.map_or(share, |room| share.min((room / self.tall - PALM).max(0.05)));
+        // The angles are those of the recording, and the lengths are ours.
+        let recorded = (arm.elbow - arm.shoulder).normalize_or(hang) * ARMS[0]
+            + (arm.wrist - arm.elbow).normalize_or(hang) * ARMS[1];
+        // An arm that holds something still goes a little with each step.
+        let beat = (ahead * 0.02 - hang * 0.025) * posture.stress;
+        let moves = (recorded - hang * 0.31 - aside * 0.02).clamp_length_max(0.2) * 0.25 + beat * 0.5;
         match self.cue.grips[self.side].filter(|_| posture.lie < 0.3) {
-            Some(Grip::Hang) => ahead * near(0.21) + aside * 0.035 + hang * 0.17,
-            Some(Grip::Point) => ahead * near(0.17) + aside * 0.05 + hang * 0.2,
-            Some(Grip::Upright) => ahead * near(0.2) + aside * 0.07 + hang * (0.1 + 0.5 * (0.2 - near(0.2))),
+            Some(Grip::Hang) => ahead * near(0.21) + aside * 0.035 + hang * 0.17 + moves,
+            Some(Grip::Point) => ahead * near(0.17) + aside * 0.05 + hang * 0.2 + moves,
+            Some(Grip::Upright) => ahead * near(0.2) + aside * 0.07 + hang * (0.1 + 0.5 * (0.2 - near(0.2))) + moves,
             None => {
-                let swing = (-self.sign * gait.stride * 0.62).clamp(-0.6, 0.6);
-                let bent = if gait.runs { 0.10 } else { 0.012 + 0.03 * gait.moving };
-                let down = hang * (0.322 - bent) * libm::cosf(swing);
                 // The hands of somebody who sits lie on the thighs.
-                let far = 0.322_f32.mul_add(libm::sinf(swing), 0.02 + bent * 0.6) + 0.17 * posture.sit;
-                down * (1.0 - 0.12 * posture.sit) + ahead * far + aside * 0.03
+                let sits = hang * 0.273 + ahead * 0.195 + aside * 0.03;
+                let lies = hang * 0.31 + aside * 0.03 + ahead * 0.02;
+                // Most people speak with one hand, and the other one goes along a little.
+                let hand = if self.side == self.cue.index % 2 { 0.3 } else { 0.75 };
+                let speaks = ahead * 0.19 + aside * 0.045 + hang * 0.16 + beat;
+                let rest = recorded.lerp(speaks, posture.gesture * hand);
+                rest.lerp(sits, posture.sit).lerp(lies, posture.lie.max(posture.kneel))
             }
         }
     }
 
     /// The palm, and the way that something points which this hand holds by its base.
-    pub(crate) fn arm(&self, neck: Vec3, gait: &Gait, limb: &mut Limb<'_>) -> (Vec3, Vec3) {
+    pub(crate) fn arm(&self, neck: Vec3, arm: &Arm, limb: &mut Limb<'_>) -> (Vec3, Vec3) {
         let (tall, torso) = (self.tall, self.torso);
         let aside = self.frame.right * self.sign;
         let touch = self.cue.touches[self.side];
-        let shoulder = self.shoulder(neck, gait.stride);
+        let shoulder = arm.shoulder;
         let hang = (-Vec3::Z).lerp(-torso.up, torso.stiff);
-        let mut grasp = wrist(torso, aside, shoulder, shoulder + self.rest(gait, hang) * tall, touch, tall);
-        let out = -torso.ahead + hang * 0.2 + aside * 0.35;
-        let mut elbow = bend(shoulder, grasp, tall * 0.168, tall * 0.158, out);
+        let mut grasp = wrist(torso, aside, shoulder, shoulder + self.rest(arm, hang) * tall, touch, tall);
+        // A free arm bends as it was recorded. One that does something bends back and out.
+        let free = (1.0 - touch.map_or(0.0, |touch| touch.share.max(touch.back)))
+            * if self.cue.grips[self.side].is_some() { 0.0 } else { 1.0 - self.cue.posture.sit };
+        let recorded = (arm.elbow - arm.shoulder.midpoint(arm.wrist)) / tall;
+        let usual = -torso.ahead + hang * 0.2 + aside * 0.35;
+        let out = (usual * 0.02).lerp(usual * 0.004 + recorded, free);
+        let mut elbow = bend(shoulder, grasp, tall * ARMS[0], tall * ARMS[1], out);
         // The palm follows the forearm, so the wrist moves until the palm is there.
         if let Some(touch) = touch.filter(|touch| touch.share > 0.0) {
             for _ in 0..6 {
                 let palm = grasp + (grasp - elbow).normalize_or(Vec3::NEG_Z) * tall * PALM;
                 let wish = grasp + (touch.place - palm) * touch.share.powi(4);
                 grasp = shoulder + (wish - shoulder).clamp_length(0.07 * tall, ARM * tall);
-                elbow = bend(shoulder, grasp, tall * 0.168, tall * 0.158, out);
+                elbow = bend(shoulder, grasp, tall * ARMS[0], tall * ARMS[1], out);
             }
         }
         limb(Part::Shoulder, neck + torso.up * tall * 0.008, shoulder, 0.033, 0.035);
         limb(Part::UpperArm, shoulder, elbow, 0.034, 0.025);
         limb(Part::Forearm, elbow, grasp, 0.025, 0.018);
         let palm = (grasp - elbow).normalize_or(Vec3::NEG_Z);
-        self.hand(grasp, palm, limb);
+        let loose = palm.lerp(arm.fingers, 0.7 * free).normalize_or(palm);
+        self.hand(grasp, loose, limb);
         // A blade is held up and ahead, goes back over the shoulder, and then follows the arm.
         let (back, share) = touch.map_or((0.0, 0.0), |touch| (touch.back, touch.share));
         let ready = (torso.ahead * 0.8 + torso.up * 0.55).lerp(torso.up - torso.ahead * 0.7, back);

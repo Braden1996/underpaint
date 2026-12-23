@@ -13,16 +13,16 @@ const ARM: f32 = 0.33;
 /// The most words that a person says in a second and is still understood.
 const FAST: f32 = 3.6;
 
-pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
-    let stage = Stage::new(scene);
+pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
+    let scene = stage.scene();
     let mut found: Vec<Finding> = stage.meetings().iter().filter_map(|meeting| missed(scene, meeting)).collect();
     for person in &scene.cast {
         for action in &person.actions {
             match action {
                 Action::Pose { pose: Pose::Sit, on: Some(on), start, .. } => {
-                    found.extend(beside(&stage, person, on, *start));
+                    found.extend(beside(stage, person, on, *start));
                 }
-                Action::Open { prop, start, end, .. } => found.extend(swept(scene, person, prop, (*start, *end))),
+                Action::Open { prop, start, end, .. } => found.extend(swept(stage, person, prop, (*start, *end))),
                 Action::Say { line, start, end } => found.extend(rushed(person, line, (*start, *end))),
                 Action::Give { prop, start, .. } if !holds(person, prop, *start) => found.push(Finding {
                     rule: Rule::NotHeld,
@@ -80,8 +80,7 @@ fn missed(scene: &Scene, meeting: &Meeting) -> Option<Finding> {
 }
 
 /// Whom an opening door goes through first, and when.
-fn sweeps(scene: &Scene, name: &str, (start, end): (f32, f32)) -> Option<(String, f32)> {
-    let stage = Stage::new(scene);
+fn sweeps(stage: &Stage<'_>, name: &str, (start, end): (f32, f32)) -> Option<(String, f32)> {
     (1..=12_u8).find_map(|step| {
         let time = start + (end - start) * f32::from(step) / 12.0;
         let moment = stage.at(time);
@@ -97,9 +96,9 @@ fn sweeps(scene: &Scene, name: &str, (start, end): (f32, f32)) -> Option<(String
     })
 }
 
-fn swept(scene: &Scene, person: &Performer, name: &str, times: (f32, f32)) -> Option<Finding> {
-    let (hit, at) = sweeps(scene, name, times)?;
-    let mut other = scene.clone();
+fn swept(stage: &Stage<'_>, person: &Performer, name: &str, times: (f32, f32)) -> Option<Finding> {
+    let (hit, at) = sweeps(stage, name, times)?;
+    let mut other = stage.scene().clone();
     for action in other.cast.iter_mut().flat_map(|person| &mut person.actions) {
         if let Action::Open { prop, degrees, start, .. } = action
             && prop == name
@@ -108,7 +107,7 @@ fn swept(scene: &Scene, person: &Performer, name: &str, times: (f32, f32)) -> Op
             *degrees = -*degrees;
         }
     }
-    let fix = if sweeps(&other, name, times).is_none() {
+    let fix = if sweeps(&Stage::new(&other), name, times).is_none() {
         "swing it the other way: change the sign of \"degrees\"".to_owned()
     } else {
         format!("have {hit} stand farther from it")

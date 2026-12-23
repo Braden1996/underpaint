@@ -14,6 +14,7 @@ pub enum Rule {
     WalkPace,
     /// A walk goes through a prop.
     WalkThrough,
+    ForcedStep,
     /// A hand does not get to what it goes to.
     OutOfReach,
     /// Somebody gives away a thing that they do not hold.
@@ -48,6 +49,7 @@ impl Rule {
             Self::UnknownName => "unknown-name",
             Self::WalkPace => "walk-pace",
             Self::WalkThrough => "walk-through",
+            Self::ForcedStep => "forced-step",
             Self::OutOfReach => "out-of-reach",
             Self::NotHeld => "not-held",
             Self::SwingsInto => "swings-into",

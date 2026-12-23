@@ -18,6 +18,7 @@
     "noUnitCycles": true,
     "layers": [
       ["@underpaint/schema"],
+      ["@underpaint/bank"],
       ["@underpaint/motion", "@underpaint/script"],
       ["@underpaint/camera"],
       ["@underpaint/facts", "@underpaint/draw"],
