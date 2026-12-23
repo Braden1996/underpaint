@@ -52,6 +52,10 @@ pub enum Rule {
     CrowdedShot,
     /// A line or an act goes on after the last shot that could show it.
     NeverFilmed,
+    /// A thing is turned over, opened or broken where no shot shows it, and looks different after that.
+    ChangesUnseen,
+    /// Nobody says what stands behind the people of a shot, so the model makes up a room of its own.
+    UnknownBackground,
     /// Something that the scene says must be true is not.
     Unmet,
 }
@@ -83,6 +87,8 @@ impl Rule {
             Self::NoActing => "no-acting",
             Self::CrowdedShot => "crowded-shot",
             Self::NeverFilmed => "never-filmed",
+            Self::ChangesUnseen => "changes-unseen",
+            Self::UnknownBackground => "unknown-background",
             Self::Unmet => "unmet",
         }
     }

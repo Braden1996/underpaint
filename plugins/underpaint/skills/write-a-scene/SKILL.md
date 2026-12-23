@@ -33,6 +33,8 @@ scene that is too full comes back with things left out, and you do not choose wh
 - Say **relations and not numbers**: `beside(hearth, "front", 0.5)`, `walk(wren)`, `walk(table)`. They stop where a body would.
 - The most important place is `[0, 0]`. Metres, `[east, north]`.
 - Add only what somebody touches, hides behind, walks round, is lit by or is framed by. Five to ten things. Give each a `look`.
+- Walls have a `look` too, by side: `room("tavern", …, { look: { north: "Ochre plaster", east: "Rough stone" } })`. Every shot is told what is behind it.
+- When there is a finished picture of the place already, build the stage from it: the fire, the table and the door where the picture has them.
 - A fire needs its hearth and a door its wall, or the video model puts them where it likes.
 - Real heights. People talk 1 to 1.5 m apart. A threat is closer and a stranger is farther. To touch or hand over: 0.6 to 0.9 m.
 
@@ -46,6 +48,11 @@ One chain for each person, in the order in which it happens. Use `direct-the-act
 - Somebody who sits from the start: `nora.already("sit", 9, bench)`. A scene does not have to begin with people who walk in.
 - A thing that somebody reads or shows is held up: `hold(letter, { grip: "upright" })`. It stays up when it is given to somebody else. Without it, the
   thing hangs beside the leg, outside every close shot.
+- A thing with two sides has a `front`: `held("letter", { front: "the red wax seal", back: "blank paper" })`. What hands do to it is a `change`, in the
+  picture: `osric.change(letter, "breaks the seal and unfolds it", { look: "open, the seal broken" })`. Otherwise it turns round or opens by itself at a cut.
+- **Show the cause of every line.** Point at what the speaker has seen or heard, in the picture, that makes them say it. In our own demo a man
+  denied a letter that he had not opened, and the first viewer noticed.
+- Do what bodies do at that height. A fire at the knee is warmed at in a crouch, within reach of the hands.
 - Arrive first, then speak. A line is said to somebody: `look` at them before it, or away, and mean it.
 
 ## 5. Film it

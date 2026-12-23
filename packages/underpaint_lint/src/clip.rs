@@ -66,6 +66,7 @@ fn handled(person: &Performer) -> Vec<&str> {
             | Action::Give { .. }
             | Action::Strike { .. }
             | Action::Say { .. }
+            | Action::Change { .. }
             | Action::Act { .. } => None,
         })
         .collect()

@@ -3,9 +3,11 @@
 //! An agent that only looks at its own pictures misses that a camera stands at the wrong height or
 //! that a face is turned away. Here the same things are numbers and plain words.
 
+mod behind;
 mod line;
 mod seen;
 
+pub use behind::{Behind, Lit, behind};
 pub use line::{apart, hides};
 pub use seen::{Seen, metres, seen};
 

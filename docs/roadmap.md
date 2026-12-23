@@ -10,7 +10,7 @@ Each step ends in something an agent can use, and in a test that says whether to
 | **3. Acting**       | Hand over, strike, sit, fall, open doors and speak, with every contact measured | Done. Sitting, falling and blows are still computed                                                                                                                                       |
 | **4. Proof**        | Say what must be true, and get a camera that makes it true                      | Done                                                                                                                                                                                      |
 | **5. Code mode**    | Write scenes in TypeScript that time themselves, with acting and coverage       | Done. Open: does an agent need fewer turns than with JSON?                                                                                                                                |
-| **6. Hand it over** | Get a guide, a prompt and a request, and review the video against its plan      | Works. Fourteen paid takes, below. **Next:** the same scene in a stronger model, and ten takes of one shot, to give a rate and not a hint                                                 |
+| **6. Hand it over** | Get a guide, a prompt and a request, and review the video against its plan      | Works. Sixteen paid takes, below. **Next:** the same scene in a stronger model, and ten takes of one shot, to give a rate and not a hint                                                  |
 | **7. Bodies**       | Use recorded movement that fits the scene                                       | Walking, running, turning and standing are done, in nine manners. **Next:** recorded sitting, falling and blows. Done when people who do not know the source prefer it to a computed walk |
 | **8. See the take** | Have people found in the finished video and compared with the plan              | Done when it finds swapped people and a wrong camera height in takes that people marked                                                                                                   |
 | **9. Coverage**     | Act once, film from many cameras, compare takes                                 | Works by hand: two shots may film the same seconds. Done when three edits need no change to the acting                                                                                    |
@@ -40,6 +40,19 @@ body, one plain solid for each person, or nobody at all. All planned cuts landed
 - **We crossed the line ourselves.** The close-up in which models swapped the two people was planned from the other side of them. The rule only compared
   the names of sides, and missed it. It now measures both pictures of a cut. We do not know how many of the swaps that explains.
 - The review tool found the jumping body, as a cut that nobody planned. Nobody has listened to the sound of these takes.
+
+## What the next two takes showed
+
+The same day, the scene as `act` and `how` write it went to Muse Video 2 twice, 10 seconds for 10 credits each. Movement, faces, sides and cuts held, and the person who asked for it
+was impressed. That person then found what our review had missed:
+
+- **The letter turned round at the cut**, and its seal was on the other side. Our own stage did the same at every hand-over. Now a thing has a `front`, a gift does not turn it, and the prompt says
+  what the camera sees.
+- **The wall changed.** The second shot was never told what was behind it. Now every shot is, and it can have a picture of its own.
+- **He denied a letter that he had not opened.** `change` opens it, and `changes-unseen` finds a change that no shot shows. That a line needs a cause is in the skill: no rule can know it.
+- **He warmed his hands far from a fire at his knees.** The room of the picture and the room of the plan were not the same.
+
+None of the four repairs has been tried on a paid take yet.
 
 ## What the first paid drafts showed
 

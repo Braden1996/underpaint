@@ -45,6 +45,9 @@ A scene has two halves, and they reach the video model by two ways. The **stage*
 to the centimetre and goes into the guide. The **acting** is words: `act`, and the `how` of every action. The guide cannot show it, so it goes into the prompt, in the shot
 and the order in which it happens. The two share one clock, so the check knows when a line has no shot, or when a shot holds more than anybody can play.
 
+Two things have to live through a cut: the room and what is in people's hands. `underpaint_facts::behind` sends lines of sight through the picture and names the walls,
+the things and the light behind the people. `Stage::state` knows who has a thing, where its front points and what was done to it. The prompt says both in every shot.
+
 The prompt is short on purpose. It says each thing once, also when it goes on over a cut, and leaves out what the guide already fixes.
 
 ## One source of truth

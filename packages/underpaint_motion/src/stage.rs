@@ -52,7 +52,7 @@ pub struct Stage<'a> {
     tracks: Vec<Track>,
     /// The recorded movement of each person.
     takes: Vec<Take>,
-    keeps: Vec<Keep<'a>>,
+    pub(crate) keeps: Vec<Keep<'a>>,
     contacts: Vec<Vec<Contact<'a>>>,
 }
 
@@ -336,7 +336,7 @@ impl<'a> Stage<'a> {
     fn solid(&self, prop: &Prop, time: f32, people: &[Figure]) -> Solid {
         let kept = self.keeps.iter().find(|keep| keep.prop == prop.id && (keep.start..keep.end).contains(&time));
         let Some(keep) = kept else { return self.lying(prop, time) };
-        in_hand(prop, keep, &people[keep.person])
+        in_hand(prop, keep, &people[keep.person], keep.turn(&self.scene.cast, time))
     }
 
     /// A prop that nobody holds: where it was put, where it fell, or how far it has swung open.
@@ -345,7 +345,8 @@ impl<'a> Stage<'a> {
         let last = self.keeps.iter().filter(|keep| keep.prop == prop.id && keep.end <= time);
         let Some(keep) = last.max_by(|a, b| a.end.total_cmp(&b.end)) else { return solid };
         let holder = self.figure(keep.person, keep.end - 0.001, [None; 2]);
-        let from = in_hand(prop, keep, &holder);
+        let turn = keep.turn(&self.scene.cast, keep.end);
+        let from = in_hand(prop, keep, &holder, turn);
         let since = time - keep.end;
         // It falls on the highest thing below it.
         let below = self.scene.props.iter().filter(|other| other.id != prop.id).map(resting);
@@ -355,7 +356,7 @@ impl<'a> Stage<'a> {
         });
         let floor = tops.map(|other| other.size.z.mul_add(0.5, other.centre.z)).fold(0.0, f32::max);
         let high = 4.9_f32.mul_add(-since * since, from.centre.z).max(floor + prop.size[2] / 2.0);
-        Solid { centre: from.centre.with_z(high), ..solid.turned(from.facing) }
+        Solid { centre: from.centre.with_z(high), ..solid.turned(from.facing + turn) }
     }
 
     fn swung(&self, prop: &Prop, time: f32) -> Solid {

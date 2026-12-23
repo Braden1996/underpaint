@@ -5,6 +5,7 @@
 
 mod acting;
 mod clip;
+mod continuity;
 mod cut;
 mod expect;
 mod finding;
@@ -28,6 +29,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(touch::check(&stage));
     found.extend(sight::check(&stage));
     found.extend(cut::check(&stage));
+    found.extend(continuity::check(&stage));
     found.extend(acting::check(scene));
     found.extend(expect::check(&stage));
     found

@@ -12,12 +12,14 @@
     {
       "id": "left-wall",
       "at": [-5.5, 12],
-      "size": [8, 0.6, 3]
+      "size": [8, 0.6, 3],
+      "look": "A town wall of rough grey stone"
     },
     {
       "id": "right-wall",
       "at": [5.5, 12],
-      "size": [8, 0.6, 3]
+      "size": [8, 0.6, 3],
+      "look": "A town wall of rough grey stone"
     },
     {
       "id": "cart",

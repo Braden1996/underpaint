@@ -37,6 +37,7 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
                 | Action::Strike { at, start, .. }
                 | Action::Hold { prop: at, start, .. }
                 | Action::Open { prop: at, start, .. }
+                | Action::Change { prop: at, start, .. }
                 | Action::Pose { on: Some(at), start, .. } => point(&person.id, *start, at),
                 Action::Give { prop, to, start, .. } => {
                     point(&person.id, *start, prop);

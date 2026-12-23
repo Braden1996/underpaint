@@ -81,7 +81,9 @@ pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
             let after = after.filter(|one| end > one.from);
             let more = |one: &Shot| covers(one) > covers(shot);
             let does = match action {
-                Action::Act { .. } if carried.is_some_and(more) || after.is_some_and(more) => None,
+                Action::Act { .. } | Action::Change { .. } if carried.is_some_and(more) || after.is_some_and(more) => {
+                    None
+                }
                 Action::Say { .. } if carried.is_some() => Some("is still speaking".to_owned()),
                 Action::Pose { pose, on, .. } if start < shot.from - 0.5 && shown.contains(&person.id) => {
                     let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", plain(prop)));
@@ -116,6 +118,7 @@ pub(crate) fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
                 | Action::Open { .. }
                 | Action::Pose { .. }
                 | Action::Say { .. }
+                | Action::Change { .. }
                 | Action::Act { .. } => done(stage, person, action),
             };
             let end = (end > start).then_some(end);
@@ -145,7 +148,7 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
     let scene = stage.scene();
     let how = action.told().map(|how| how.trim().trim_end_matches('.'));
     let does = match action {
-        Action::Act { .. } => return how.map(str::to_owned),
+        Action::Act { .. } | Action::Change { .. } => return how.map(str::to_owned),
         Action::Say { line, .. } => {
             let how = how.map_or_else(String::new, |how| format!(", {how}"));
             return Some(format!("says{how}: \"{line}\""));

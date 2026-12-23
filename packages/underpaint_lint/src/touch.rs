@@ -42,6 +42,7 @@ pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
                 | Action::Give { .. }
                 | Action::Strike { .. }
                 | Action::Pose { .. }
+                | Action::Change { .. }
                 | Action::Act { .. } => {}
             }
         }

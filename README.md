@@ -223,7 +223,7 @@ denies, 8.5 to 10.3 s of the film
 ### Hand it over, and check what comes back
 
 `underpaint pack` writes the guide, a prompt and a request that the video model accepts. The prompt says which colour stands for whom, and
-then, shot by shot, the camera, who is on which side, what they do and how they play it. It counts its own words, because a model drops
+then, shot by shot, the camera, who is on which side, what is behind them, which side of the letter we see, what they do and how they play it. It counts its own words, because a model drops
 things from a long one. `--guide` chooses `plain`, `empty` or `jointed`: one scene, three films.
 
 `underpaint review` takes the finished video. It measures its length and finds its cuts, puts plan and take
@@ -236,7 +236,7 @@ side by side on one page, and prints a short list for each shot that is answered
 | **Code mode**    | Scenes in TypeScript that time themselves: people who walk to each other, relations in place of numbers, coverage that cannot cross the line | Works                                                                   |
 | **Acting**       | What people do beyond the stage, and how they play everything, in words that are timed and checked                                           | Works                                                                   |
 | **Actions**      | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall and speak. Hands land where they go, and it is proved        | Works. Sitting, falls and blows are computed                            |
-| **Checks**       | 24 rules for people, hands, doors, acting, lines, cameras and cuts                                                                           | Works                                                                   |
+| **Checks**       | 26 rules for people, hands, doors, acting, lines, cameras, rooms and cuts                                                                    | Works                                                                   |
 | **Expectations** | 11 kinds of things that must be true, proved on every check                                                                                  | Works                                                                   |
 | **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away              | Works                                                                   |
 | **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                | Works                                                                   |

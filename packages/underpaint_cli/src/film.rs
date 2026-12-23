@@ -43,6 +43,21 @@ pub(crate) fn still(scene: &Scene, seconds: f32, to: &str) -> Result<(), Fault> 
     Err(format!("the film ends before {seconds} s").into())
 }
 
+/// The place as each shot sees it in its middle, without people and what they hold: `<shot>.png`.
+pub(crate) fn plates(scene: &Scene, to: &str) -> Result<(), Fault> {
+    let stage = Stage::new(scene);
+    let [width, height] = scene.picture.map(usize::from);
+    fs::create_dir_all(to)?;
+    scene.shots.par_iter().try_for_each(|shot| {
+        let time = shot.seconds.mul_add(0.5, shot.from);
+        let mut moment = stage.filmed(shot, time);
+        moment.people.clear();
+        moment.props.retain(|prop| stage.state(&prop.id, time).held.is_none());
+        let picture = frame(scene, &moment, &camera(&stage, shot, time)?, width, height, Detail::Fine);
+        Ok(fs::write(Path::new(to).join(format!("{}.png", shot.id)), picture.png()?)?)
+    })
+}
+
 /// Who the film is for.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum For {

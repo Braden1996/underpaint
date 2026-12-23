@@ -66,7 +66,7 @@ export class Actor {
   how(words: string): this {
     const last = this.#actions.at(-1);
     if (!last) throw new Error(`${this.id} has done nothing yet, so "${words}" has nothing to say how`);
-    if (last.kind === "act") throw new Error(`put "${words}" into the act itself`);
+    if (last.kind === "act" || last.kind === "change") throw new Error(`put "${words}" into the act itself`);
     last.how = words;
     return this;
   }
@@ -104,6 +104,20 @@ export class Actor {
   /** Holds a prop from now on, until `end`. It takes no time. */
   hold(prop: Named, how: Partial<Of<"hold", "prop" | "start">> = {}): this {
     return this.#add({ kind: "hold", prop: nameOf(prop), hand: "right", start: this.now, end: 9999, ...how }, 0);
+  }
+
+  /**
+   * Does something to a prop in the hand, so that it is different from then on. `look` is how it looks after that, and
+   * every later shot says so: `osric.change(letter, "breaks the seal and unfolds it", { look: "open, the seal broken" })`.
+   */
+  change(
+    prop: Named,
+    does: string,
+    how: Partial<Of<"change", "prop" | "does" | "start" | "end">> = {},
+    seconds: number = played(does),
+  ): this {
+    const end = round(this.now + seconds);
+    return this.#add({ kind: "change", prop: nameOf(prop), does, start: this.now, end, ...how }, seconds);
   }
 
   /** Lets go of a prop, which falls. */
