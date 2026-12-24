@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { lasting, named, pictureOf, type Shot } from "../desk.ts";
 import { keysOf } from "../find.ts";
 import type { Scene } from "../movie.ts";
+import { SoundsCard } from "../sounds.tsx";
 import { Stage } from "../stage.tsx";
 import { useNarrow } from "../width.ts";
 import { Deeds, ShotFacts, TakesCard } from "./facts.tsx";
@@ -70,6 +71,7 @@ export const ShotRail = ({ scene, shot }: Props): ReactElement => {
         <ShotFacts scene={scene} shot={shot} />
       </Card.Root>
       <SeenCard title="In this shot" of={[shot]} />
+      <SoundsCard scene={scene} of={[shot]} />
       <ShotsCard scene={scene} />
       {room === undefined ? undefined : (
         <Card.Root title="The empty room">

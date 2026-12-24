@@ -15,15 +15,18 @@ import {
 } from "three";
 
 import { Weather } from "./air.ts";
-import { css, type Frame, type Prop, type Shot, type Track } from "./desk.ts";
+import { css, type Frame, type Prop, type Shot, type Track, type Triple } from "./desk.ts";
 import { usual } from "./forms.ts";
+import type { Point, Subject } from "./framing.ts";
 import type { Scene } from "./movie.ts";
 import { Body } from "./people.ts";
 import type { Dress } from "./studio.ts";
 import { type Thing, things } from "./things.ts";
 
-/** Whoever stands farther than this from the first camera is not in its scene yet, in metres. */
-const NEAR = 14;
+/** The most people that a view of the stage is fitted round. */
+const MANY = 9;
+/** Whoever fills less of the picture than this is not what a shot is about. */
+const LARGE = 0.45;
 /** What stands behind somebody or something that is shown alone. */
 const STUDIO = "#3a3c42";
 /** A block this large is part of the building. A wall between the viewer and the room is not drawn. */
@@ -34,8 +37,14 @@ const isRoof = (prop: Prop, base: number): boolean => base > 1.8 && Math.max(pro
 
 const three = (values: number[], at: number): Vector3 => new Vector3(values[at], values[at + 1], values[at + 2]);
 
-/** The place of the eye, and what it looks at. */
-export type Stand = readonly [Vector3, Vector3];
+/** How much a shot is about somebody: how large they are in the picture of the film, and how near its middle. */
+const filmed = (lens: PerspectiveCamera, place: Vector3, crown: Vector3): number => {
+  const [low, high] = [place.clone().project(lens), crown.clone().project(lens)];
+  const isOut = [low, high].every(({ x, y, z }) => z > 1 || Math.abs(x) > 1 || Math.abs(y) > 1);
+  if (isOut) return 0;
+  const middle = Math.min(Math.abs(low.x), Math.abs(high.x));
+  return Math.min(1, Math.abs(high.y - low.y) + 0.1) * (1.2 - Math.min(1, middle) * 0.7);
+};
 
 /** One scene in three dimensions, in the light of the film. It works nothing out itself: the tracks say it all. */
 export class Set3D {
@@ -68,16 +77,12 @@ export class Set3D {
     for (const thing of this.#props) thing.addTo(this.#graph);
     for (const body of this.#people) body.addTo(this.#graph);
     this.#frame = first?.frames[0];
-    this.#home = this.overlook();
   }
 
+  /** The shot that shows now. */
+  shot = "";
   /** What shows now. */
   #frame: Frame | undefined;
-  readonly #home: Stand;
-
-  get home(): Stand {
-    return this.#home;
-  }
 
   #cast(track: Track | undefined): Body[] {
     const frame = track?.frames[0];
@@ -100,39 +105,56 @@ export class Set3D {
     return floor;
   }
 
-  /** A view of the stage, over the shoulder of the camera and round the people near it. */
-  overlook(): Stand {
-    const frame = this.#frame;
-    if (!frame) return [new Vector3(0, -6, 3), new Vector3()];
-    const eye = three(frame.camera, 0);
-    const near = frame.people.map((bones) => three(bones, 0)).filter((place) => place.distanceTo(eye) < NEAR);
-    if (near.length === 0) near.push(eye.clone().addScaledVector(three(frame.camera, 3), 4));
+  /** What a viewer of the stage has to see now: whom the film camera films, and that camera. */
+  subject(): Subject | undefined {
+    const [frame, lens] = [this.#frame, this.lens()];
+    if (!frame) return undefined;
+    this.#graph.updateMatrixWorld();
+    const [eye, ahead] = [three(frame.camera, 0), three(frame.camera, 3)];
+    const reach = (from: Vector3, way: Vector3, far: number): number | undefined => {
+      const ray = new Raycaster(from, way, 0.02, far);
+      const solid = this.#props.filter((thing) => thing.prop.on === undefined && !thing.gone);
+      const seen = solid.filter((thing) => this.#isSeen(thing, from, true)).map(({ mesh }) => mesh);
+      return ray.intersectObjects(seen, false).at(0)?.distance;
+    };
+    let all = this.#people.map(({ place, crown }, index) => ({
+      at: place.toArray() as Triple,
+      tall: this.scene.scene.cast[index]?.height ?? 1.7,
+      weight: filmed(lens, place, crown),
+    }));
+    // Somebody small in the distance is not what the shot is about: then it is whatever the camera points at.
+    if (Math.max(...all.map(({ weight }) => weight)) < LARGE) {
+      const far = Math.min(reach(eye, ahead, 12) ?? 5, 12);
+      const at = eye.clone().addScaledVector(ahead, far).toArray() as Triple;
+      // A squirrel at one metre and people at forty do not fit into one picture.
+      all = all.filter((one) => eye.distanceTo(new Vector3(...one.at)) < Math.max(4, far * 4));
+      all.push({ at, tall: Math.max(0.6, far * 0.3), weight: LARGE });
+    }
+    const most = Math.max(...all.map(({ weight }) => weight));
+    // A face in the crowd far behind would make everybody small.
+    const points: Point[] = all
+      .filter(({ weight }) => weight > most * 0.25)
+      .toSorted((one, other) => other.weight - one.weight)
+      .slice(0, MANY);
+    const weight = points.reduce((sum, point) => sum + point.weight, 0);
     this.#middle.set(0, 0, 0);
-    for (const place of near) this.#middle.addScaledVector(place, 1 / near.length);
-    const spread = Math.max(...near.map((place) => place.distanceTo(this.#middle)));
-    const away = eye.clone().sub(this.#middle).setZ(0).normalize();
-    const far = Math.max(5, spread * 1.8);
-    const stand = this.#middle.clone().addScaledVector(away, far);
-    stand.z += far * 0.48;
-    return [stand, this.#middle.clone()];
-  }
-
-  /** Whether the film has gone on to a place that this viewer does not see: neither what it looks at nor who is there. */
-  isLost(viewer: PerspectiveCamera): boolean {
-    if (!this.#frame || !this.#posed) return false;
-    const { camera, people } = this.#frame;
-    const eye = three(camera, 0);
-    const near = people.map((bones) => three(bones, 0)).filter((place) => place.distanceTo(eye) < NEAR);
-    viewer.updateMatrixWorld();
-    return [...near, eye.addScaledVector(three(camera, 3), 3)].every((place) => {
-      const { x, y, z } = place.project(viewer);
-      return z > 1 || Math.abs(x) > 0.95 || Math.abs(y) > 0.95;
-    });
+    for (const point of points) this.#middle.addScaledVector(new Vector3(...point.at), point.weight / weight);
+    return {
+      camera: eye.toArray() as Triple,
+      ahead: ahead.toArray() as Triple,
+      points,
+      isBlocked: (from, to) => {
+        const start = new Vector3(...from);
+        const way = new Vector3(...to).sub(start);
+        const far = way.length() - 0.35;
+        return reach(start, way.normalize(), far) !== undefined;
+      },
+    };
   }
 
   /** People as they are, or as the solids of the guide film on a grey set. */
   wear(dress: Dress): void {
-    for (const one of [...this.#people, ...this.#props]) one.plain = dress === "blobs";
+    for (const one of [...this.#people, ...this.#props]) one.plain = dress === "guide";
   }
 
   /** Takes everything away but one person or thing, with all that belongs to it. */
@@ -158,6 +180,7 @@ export class Set3D {
   pose(frame: Frame, shot: Shot, chosen: string | undefined): void {
     this.#posed = true;
     this.#frame = frame;
+    this.shot = shot.id;
     const without = this.scene.scene.shots.find((one) => one.id === shot.id)?.without ?? [];
     for (const [index, thing] of this.#props.entries()) {
       thing.pose(frame.props[index] ?? []);

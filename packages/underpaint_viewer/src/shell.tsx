@@ -11,6 +11,7 @@ import { describe } from "./marks.tsx";
 import { Sheet } from "./pages/sheet.tsx";
 import { closeTab, frontOf, goAhead, goBack, moveTab, standing } from "./places.ts";
 import { isPicture, usePresent, useStretch, useStudio } from "./studio.ts";
+import { Speakers } from "./speakers.tsx";
 import { Timeline } from "./timeline.tsx";
 import { Transport } from "./transport.tsx";
 import { useNarrow } from "./width.ts";
@@ -56,6 +57,7 @@ export const Shell = (): ReactElement => {
       ) : undefined}
       <Commands />
       <Cinema />
+      <Speakers />
     </Frame.Root>
   );
 };

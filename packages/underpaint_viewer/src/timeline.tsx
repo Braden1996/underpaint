@@ -5,6 +5,7 @@ import { type PointerEvent, type ReactElement, useRef } from "react";
 import { GroupTrack } from "./groups.tsx";
 import { names } from "./names.stylex.ts";
 import { Playhead } from "./playhead.tsx";
+import { Sounds } from "./sounds.tsx";
 import { usePresent, useStretch, useStudio } from "./studio.ts";
 import { Keys, Ruler, Scenes, Shots } from "./tracks.tsx";
 import { Transport } from "./transport.tsx";
@@ -72,6 +73,7 @@ export const Timeline = (): ReactElement => {
           ) : undefined}
           {hidden.has("shots") ? undefined : <Shots of={stretch} zoom={zoom} />}
           {hidden.has("keys") ? undefined : <Keys of={stretch} />}
+          {hidden.has("sounds") ? undefined : <Sounds of={stretch} />}
           {groups
             .filter(({ role }) => !hidden.has(role))
             .map(({ role, all }) => (

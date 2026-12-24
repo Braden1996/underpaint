@@ -30,6 +30,22 @@ export interface Deed {
   end?: number;
 }
 
+/** Something that is heard besides the lines. */
+export interface Heard {
+  caption?: string;
+  /** The place itself, what the story needs, or what the film stops for. */
+  level: "bed" | "main" | "peak";
+  /** Who or what it comes from. */
+  of?: string;
+  like: string[];
+  file?: string;
+  how?: string;
+  start: number;
+  end: number;
+  /** The second at which its caption goes. The sound itself may go on. */
+  read: number;
+}
+
 /** A stretch of a shot in which somebody or something is in the picture. */
 export interface Sight {
   of: string;
@@ -144,6 +160,11 @@ export interface Desk {
   };
   shots: Shot[];
   keys: Key[];
+  sounds: Heard[];
+  /** The sounds and the voices of the whole scene in one file. */
+  sound?: string;
+  /** Why some lines have no voice. */
+  mute?: string;
   /** Their colour in the guide film, and that of their top when the scene names none. */
   people: { id: string; guide: Triple; top: string }[];
   /** The props that somebody uses or wears, or that move. The others dress the set. */
@@ -159,6 +180,9 @@ export interface Desk {
   /** Everybody and everything drawn alone: a small square for beside a name, and the file with all their sides. */
   portraits: { of: string; face: string; sheet: string }[];
 }
+
+/** What a sound is called: its caption, or what it is made of. */
+export const heardAs = ({ caption, like, file }: Heard): string => caption ?? (like.join(", ") || file) ?? "sound";
 
 /** "stone-cross" as a reader would write it. */
 export const named = (id: string): string => {

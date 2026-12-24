@@ -201,6 +201,20 @@ export const styles = stylex.create({
     lineHeight: "20px",
     outlineColor: color.accent,
   },
+  /** The place itself is quiet, and what the film stops for is loud. */
+  bed: { backgroundColor: color.fill, color: { default: color.faint, ":hover": color.quiet } },
+  main: { backgroundColor: color.fillOver, color: { default: color.quiet, ":hover": color.ink } },
+  peak: { backgroundColor: color.chosen, color: color.ink, boxShadow: `inset 0 0 0 1px ${color.edge}` },
+  bar: {
+    position: "absolute",
+    bottom: "5px",
+    borderRadius: "2px",
+    backgroundColor: { default: color.faint, ":hover": color.quiet },
+    opacity: 0.6,
+    outlineColor: color.accent,
+  },
+  barNow: { backgroundColor: color.ink, opacity: 1 },
+  heard: { color: color.ink, boxShadow: `inset 0 0 0 1px ${color.quiet}` },
   moment: { backgroundColor: "transparent", boxShadow: "inset 2px 0 0 currentColor" },
 });
 

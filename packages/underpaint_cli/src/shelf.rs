@@ -11,7 +11,7 @@ use crate::script::is_script;
 /// The folder beside a scene that holds its finished films.
 const TAKES: &str = "takes";
 /// What the page may read, and how a browser has to take it.
-const KINDS: [(&str, &str); 10] = [
+const KINDS: [(&str, &str); 12] = [
     ("html", "text/html; charset=utf-8"),
     ("js", "text/javascript"),
     ("css", "text/css"),
@@ -22,6 +22,8 @@ const KINDS: [(&str, &str); 10] = [
     ("jpeg", "image/jpeg"),
     ("webp", "image/webp"),
     ("mp4", "video/mp4"),
+    ("m4a", "audio/mp4"),
+    ("wav", "audio/wav"),
 ];
 
 /// One folder. Everything outside it stays unread.

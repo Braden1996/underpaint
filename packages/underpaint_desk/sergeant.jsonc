@@ -8,6 +8,7 @@
     "@underpaint/motion",
     "@underpaint/pack",
     "@underpaint/schema",
+    "@underpaint/sound",
   ],
   // What the tests read from outside this crate.
   "test": { "reads": ["//examples/letter.scene.json"] },

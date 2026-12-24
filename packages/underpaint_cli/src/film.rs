@@ -7,11 +7,12 @@ use std::process::{Command, Stdio};
 
 use rayon::prelude::*;
 use underpaint_camera::{View, view};
-use underpaint_draw::{Detail, Guide, Picture, clay, frame};
+use underpaint_draw::{Detail, Guide, Picture, clay, frame, slate_height};
 use underpaint_motion::Stage;
 use underpaint_schema::{Scene, Shot};
 
 use crate::Fault;
+use crate::animatic::Captions;
 
 /// Frames drawn at once, so that a long film does not fill the memory.
 const BATCH: usize = 96;
@@ -72,47 +73,83 @@ pub(crate) fn plates(scene: &Scene, to: &str) -> Result<(), Fault> {
 /// Who the film is for.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum For {
-    /// In colour, for a person who judges the plan.
+    /// In colour and with captions, for a person who judges the plan.
     Eyes,
     /// One colour for each person, for a video model.
     Model(Guide),
 }
 
-/// Draws the shots of one scene or more in the order they are cut together. The answer is the number of frames.
-pub(crate) fn film(scenes: &[Scene], to: &str, who: For) -> Result<usize, Fault> {
+/// Draws the shots of one scene or more in the order they are cut together, over the sound in a file. The answer is the
+/// number of frames.
+pub(crate) fn film(scenes: &[Scene], to: &str, who: For, sound: Option<&Path>) -> Result<usize, Fault> {
     let first = scenes.first().ok_or("there is no scene to film")?;
     if let Some(other) = scenes.iter().find(|one| (one.fps, one.picture) != (first.fps, first.picture)) {
         return Err(format!("\"{}\" and \"{}\" need the same fps and the same picture", first.id, other.id).into());
     }
     let mut write = if Path::new(to).extension().is_some_and(|extension| extension == "mp4") {
-        Output::video(first, to)?
+        let [width, height] = first.picture.map(usize::from);
+        let strip = if who == For::Eyes { slate_height(width) } else { 0 };
+        Output::video([width, height + strip], first.fps, to, sound)?
     } else {
         fs::create_dir_all(to)?;
         Output::Folder(to.to_owned())
     };
     let mut done = 0;
-    for scene in scenes {
-        done += shoot(scene, &mut write, done, who)?;
+    for (index, scene) in scenes.iter().enumerate() {
+        let number = (scenes.len() > 1).then_some(index + 1);
+        let captions = (who == For::Eyes).then(|| Captions::new(scene, number));
+        done += shoot(scene, &mut write, done, who, captions.as_ref())?;
     }
     write.finish()?;
     Ok(done)
 }
 
+/// The seconds of a shot at which its frames are drawn.
+fn times(scene: &Scene, shot: &Shot) -> impl Iterator<Item = f32> {
+    let (fps, seconds) = (f32::from(scene.fps.max(1)), shot.seconds);
+    (0_u16..).map(move |count| f32::from(count) / fps).take_while(move |time| time + 0.5 / fps < seconds)
+}
+
+pub(crate) fn frames(scene: &Scene, shot: &Shot) -> usize {
+    times(scene, shot).count()
+}
+
+/// One frame that has to be drawn.
+struct Due<'a> {
+    shot: &'a Shot,
+    /// The second of the shot, and of the scene's film at which the shot starts.
+    time: f32,
+    starts: f32,
+}
+
 /// Adds one scene to the film. `done` frames are there already.
-fn shoot(scene: &Scene, write: &mut Output, done: usize, who: For) -> Result<usize, Fault> {
+fn shoot(
+    scene: &Scene,
+    write: &mut Output,
+    done: usize,
+    who: For,
+    captions: Option<&Captions>,
+) -> Result<usize, Fault> {
     let stage = Stage::new(scene);
-    let fps = f32::from(scene.fps.max(1));
-    let mut frames: Vec<(&Shot, f32)> = Vec::new();
+    let mut due: Vec<Due<'_>> = Vec::new();
+    let mut starts = 0.0;
     for shot in &scene.shots {
-        let times = (0_u16..).map(|count| f32::from(count) / fps).take_while(|time| time + 0.5 / fps < shot.seconds);
-        frames.extend(times.map(|time| (shot, shot.from + time)));
+        due.extend(times(scene, shot).map(|time| Due { shot, time, starts }));
+        starts += shot.seconds;
     }
-    for (batch, part) in frames.chunks(BATCH).enumerate() {
-        let drawn: Vec<Picture> =
-            part.par_iter().map(|(shot, time)| film_frame(&stage, shot, *time, who)).collect::<Result<_, _>>()?;
+    let before = f32::from(u16::try_from(done).unwrap_or(u16::MAX)) / f32::from(scene.fps.max(1));
+    let draw = |Due { shot, time, starts }: &Due<'_>| -> Result<Picture, Fault> {
+        let picture = film_frame(&stage, shot, shot.from + time, who)?;
+        let Some(captions) = captions else { return Ok(picture) };
+        let film = starts + time;
+        let strip = captions.at(film, before + film, &shot.id, picture.width)?;
+        Ok(picture.over(&strip))
+    };
+    for (batch, part) in due.chunks(BATCH).enumerate() {
+        let drawn: Vec<Picture> = part.par_iter().map(draw).collect::<Result<_, _>>()?;
         write.add(done + batch * BATCH, &drawn)?;
     }
-    Ok(frames.len())
+    Ok(due.len())
 }
 
 fn film_frame(stage: &Stage<'_>, shot: &Shot, time: f32, who: For) -> Result<Picture, Fault> {
@@ -137,24 +174,22 @@ enum Output {
 
 impl Output {
     /// ffmpeg writes the video, because every system has a trusted build of it.
-    fn video(scene: &Scene, to: &str) -> Result<Self, Fault> {
-        let [width, height] = scene.picture;
-        let child = Command::new("ffmpeg")
-            .args(["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"])
-            .args(["-s", &format!("{width}x{height}"), "-r", &scene.fps.to_string(), "-i", "-"])
-            .args([
-                "-c:v",
-                "libx264",
-                "-preset",
-                "veryfast",
-                "-crf",
-                "14",
-                "-pix_fmt",
-                "yuv420p",
-                "-movflags",
-                "+faststart",
-                to,
-            ])
+    fn video([width, height]: [usize; 2], fps: u16, to: &str, sound: Option<&Path>) -> Result<Self, Fault> {
+        let mut command = Command::new("ffmpeg");
+        command.args(["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"]).args([
+            "-s",
+            &format!("{width}x{height}"),
+            "-r",
+            &fps.to_string(),
+            "-i",
+            "-",
+        ]);
+        if let Some(sound) = sound {
+            command.arg("-i").arg(sound).args(["-c:a", "aac", "-b:a", "192k"]);
+        }
+        let child = command
+            .args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p"])
+            .args(["-movflags", "+faststart", to])
             .stdin(Stdio::piped())
             .spawn()
             .map_err(|error| format!("ffmpeg did not start ({error}). Install it, or give a folder to get frames"))?;

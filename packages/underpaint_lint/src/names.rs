@@ -52,6 +52,11 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
             }
         }
     }
+    for sound in &scene.sounds {
+        if let Some(of) = &sound.of {
+            point(sound.caption.as_deref().unwrap_or("sound"), sound.start, of);
+        }
+    }
     for shot in &scene.shots {
         point(&shot.id, shot.from, &shot.of);
         for name in shot.over.iter().chain(&shot.toward) {

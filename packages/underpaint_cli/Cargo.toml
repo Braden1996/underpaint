@@ -26,6 +26,7 @@ underpaint_motion.workspace = true
 underpaint_pack.workspace = true
 underpaint_schema.workspace = true
 underpaint_script.workspace = true
+underpaint_sound.workspace = true
 
 [lints]
 workspace = true

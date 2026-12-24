@@ -84,19 +84,33 @@ const VIEWS: readonly Segment<"orbit" | "camera">[] = [
 ];
 
 const DRESSES: readonly Segment<Dress>[] = [
-  { value: "detailed", name: "Detailed", icon: "person", tip: "People as they are, in the light of the film" },
-  { value: "blobs", name: "Blobs", icon: "blob", tip: "What the video model is shown: a solid for each person" },
+  {
+    value: "animatic",
+    name: "Animatic",
+    icon: "person",
+    tip: "The film for people: everybody as they are, with sound",
+  },
+  { value: "guide", name: "Guide", icon: "blob", tip: "The film for the video model: a solid for each person" },
 ];
 
 export const StageTools = (): ReactElement => {
-  const { through, dress, second, captions, show } = useStudio();
+  const { through, dress, second, captions, follows, show } = useStudio();
   return (
     <Page.Tools
       end={
         <>
           <IconButton
+            icon="follow"
+            label={follows ? "Hold the view still" : "Let the view follow the film"}
+            hotkey="F"
+            pressed={follows}
+            onClick={() => {
+              show({ follows: !follows });
+            }}
+          />
+          <IconButton
             icon="caption"
-            label={captions ? "Hide the spoken lines" : "Show the spoken lines"}
+            label={captions ? "Hide the captions" : "Show the captions"}
             pressed={captions}
             onClick={() => {
               show({ captions: !captions });
@@ -124,7 +138,7 @@ export const StageTools = (): ReactElement => {
         }}
       />
       <Segments
-        label="How people are drawn"
+        label="Which film"
         of={DRESSES}
         value={dress}
         hotkey="B"

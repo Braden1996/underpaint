@@ -1,5 +1,6 @@
 //! The `underpaint` command. Reports go to standard output, as text or as JSON.
 
+mod animatic;
 mod desk;
 mod facts;
 mod film;
@@ -9,6 +10,7 @@ mod pack;
 mod review;
 mod script;
 mod shelf;
+mod voice;
 
 use std::io::{self, Write as _};
 use std::process::ExitCode;
@@ -25,7 +27,8 @@ underpaint facts <scene> [--json]             what every shot shows, in words an
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
-underpaint film <scene>... <out>              the grey film: an .mp4, or a folder of frames. Joins several scenes
+underpaint animatic <scene or folder>... <out>
+                                              the film for people, with voices, sounds and captions: an .mp4, or frames
 underpaint prompt <scene> [--guide <kind>]    the words for the video model, to read and to improve
 underpaint plates <scene> <folder>            the empty place from every camera, to paint pictures from
 underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
@@ -90,10 +93,8 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             fs::write(to, film::still(&read(path)?, seconds.parse()?)?)?;
             Ok(ExitCode::SUCCESS)
         }
-        ["film", paths @ .., to] if !paths.is_empty() => {
-            let scenes = paths.iter().map(|path| read(path)).collect::<Result<Vec<_>, _>>()?;
-            let frames = film::film(&scenes, to, film::For::Eyes)?;
-            writeln!(out, "{frames} frames in {to}")?;
+        ["animatic", paths @ .., to] if !paths.is_empty() => {
+            animatic::animatic(paths, to, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["plates", path, to] => {
@@ -137,6 +138,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["schema"] => {
             writeln!(out, "{}", serde_json::to_string_pretty(&schemars::schema_for!(Scene))?)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        [] if env::var_os("PORT").is_some() => {
+            open::develop(&env::var("PORT")?, out)?;
             Ok(ExitCode::SUCCESS)
         }
         [] | ["help" | "--help" | "-h"] => {

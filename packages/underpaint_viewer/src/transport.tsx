@@ -84,7 +84,27 @@ export const Plays = (): ReactElement => {
           player.repeat(!loop);
         }}
       />
+      <Volume />
     </div>
+  );
+};
+
+/** Turns the sound off and on. It is not there in a movie that is silent. */
+const Volume = (): ReactElement | undefined => {
+  const { movie, loud, show } = useStudio();
+  if (movie.scenes.every(({ sound }) => sound === undefined)) return undefined;
+  const mute = movie.scenes.find((scene) => scene.mute !== undefined)?.mute;
+  const turn = loud ? "Turn the sound off" : "Turn the sound on";
+  return (
+    <IconButton
+      icon={loud ? "sound" : "mute"}
+      label={mute === undefined ? turn : `${turn}. Some lines have no voice yet: ${mute}`}
+      hotkey="M"
+      pressed={!loud}
+      onClick={() => {
+        show({ loud: !loud });
+      }}
+    />
   );
 };
 

@@ -18,6 +18,7 @@ mod raster;
 mod shadow;
 mod sheet;
 mod sky;
+mod slate;
 mod soft;
 mod surface;
 
@@ -30,6 +31,7 @@ pub use picture::{DrawError, Picture};
 pub use plan::plan;
 pub use sheet::{FRAME, TIMES, compare, sheet};
 pub use sky::Air;
+pub use slate::{Slate, slate, slate_height};
 
 #[cfg(test)]
 mod tests {

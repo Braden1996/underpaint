@@ -9,8 +9,10 @@ import type { Reels } from "./reels.ts";
 
 /** How much of the movie plays, and how much of it the tracks show. */
 export type Scope = "movie" | "scene" | "shot";
-/** People as they are, or as the solids that the guide film shows instead. */
-export type Dress = "detailed" | "blobs";
+/** The film for people, who need to see everything, or the one for a video model, with a solid for each person. */
+export type Dress = "animatic" | "guide";
+/** A group of tracks that can be folded into one line. */
+export type Group = Role | "sounds";
 
 /** A shot or a scene in the window over the desk. */
 export interface Showing {
@@ -32,8 +34,12 @@ export interface Open {
   dress: Dress;
   /** The other view over the stage, and where it sticks. */
   second: Seat & { on: boolean };
-  /** Whether spoken lines stand under the picture. */
+  /** Whether spoken lines and sounds stand in words under the picture. */
   captions: boolean;
+  /** Whether the orbit view goes along with the film. It stops as soon as somebody turns the view. */
+  follows: boolean;
+  /** Whether sounds and voices are heard. */
+  loud: boolean;
   /** Whether a take stands beside the stage. */
   beside: boolean;
   /** Whether the search is open, and where it goes. */
@@ -51,7 +57,7 @@ export interface Open {
   /** In what order people and things stand. */
   order: Order;
   /** The groups of tracks that are folded into one line. */
-  folded: ReadonlySet<Role>;
+  folded: ReadonlySet<Group>;
   /** How the storyboard, the cards of shots, and the cards of people and things are laid out. */
   layouts: { board: Layout; shots: Layout; seen: Layout };
   /** The least width of a picture of the storyboard, in pixels. */

@@ -18,7 +18,7 @@ export const TrackOptions = (): ReactElement => {
   const { movie, hidden, show, scope, order } = useStudio();
   const groups = usePresent(useStretch());
   const isLong = scope === "movie" && movie.scenes.length > 1;
-  const all = [...(isLong ? ["scenes"] : []), "shots", "keys", ...groups.map(({ role }) => role)];
+  const all = [...(isLong ? ["scenes"] : []), "shots", "keys", "sounds", ...groups.map(({ role }) => role)];
   const seen = all.filter((id) => !hidden.has(id)).length;
   const one = (id: string): { on: boolean; onChange: (on: boolean) => void } => ({
     on: !hidden.has(id),
@@ -49,6 +49,9 @@ export const TrackOptions = (): ReactElement => {
         </Options.Switch>
         <Options.Switch icon="diamond" {...one("keys")}>
           Key frames
+        </Options.Switch>
+        <Options.Switch icon="sound" {...one("sounds")}>
+          Sounds
         </Options.Switch>
         <Options.Separator />
         <Options.Line name="Order">

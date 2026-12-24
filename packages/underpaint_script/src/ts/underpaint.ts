@@ -1,5 +1,5 @@
 import { Actor } from "./actor.ts";
-import type { Expect, Performer, Prop, Scene, Shot, Side } from "./schema.ts";
+import type { Expect, Performer, Prop, Scene, Shot, Side, Sound } from "./schema.ts";
 import { nameOf, round } from "./stage.ts";
 import type { Named } from "./stage.ts";
 
@@ -74,6 +74,15 @@ export function between(one: Named, other: Named, side: "left" | "right" = "righ
     /** One of them, from the front. */
     single: (who: Named, take: Rest): Take => ({ ...take, of: who, toward: partner(who), side: facing(who) }),
   };
+}
+
+/**
+ * One sound. Take its times from the script, so that it moves along with it:
+ * `sound("coins land on the table", { start: osric.now, of: oak, like: ["coins"] })`.
+ */
+export function sound(caption: string, how: Omit<Sound, "caption" | "of"> & { of?: Named }): Sound {
+  const { of, ...rest } = how;
+  return { caption, ...rest, ...(of && { of: nameOf(of) }) };
 }
 
 /** Everything that a scene can hold. Lists may hold lists, so that `...wall(…)` needs no dots. */

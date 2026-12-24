@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::moved::{Build, Key};
 use crate::paint::{Colour, Glow, Material, Shape, Wears};
+use crate::sound::Voice;
 
 /// A place on the ground, `[east, north]`, in metres.
 pub type Ground = [f32; 2];
@@ -95,6 +96,9 @@ pub struct Performer {
     /// A finished picture of them, as a path from the scene file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
+    /// How they speak in the animatic. Without it they get a voice that no other person of the scene has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<Voice>,
     /// What they do, in order of `start`.
     #[serde(default)]
     pub actions: Vec<Action>,

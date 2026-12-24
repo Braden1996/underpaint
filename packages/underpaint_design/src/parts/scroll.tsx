@@ -44,11 +44,21 @@ interface Props {
   bar?: boolean;
   /** Told how high everything in it is, whenever that changes. */
   onHeight?: ((height: number) => void) | undefined;
+  /**
+   * The ends at which a line divides it from what comes next. What scrolls goes straight into that line: it says where the
+   * page is cut, so there is no fade, and no room may be left between the two.
+   */
+  lines?: Ends;
   children: ReactNode;
 }
 
-/** Scrolls what is in it. Whatever goes out at the top or at the bottom fades and blurs away, and nothing is cut. */
-export const Scroll = ({ over = "sheet", bar = false, onHeight, children }: Props): ReactElement => {
+type End = "top" | "bottom";
+export type Ends = readonly End[];
+
+const NONE: Ends = [];
+
+/** Scrolls what is in it. Where no line cuts it, whatever goes out at the top or at the bottom fades and blurs away. */
+export const Scroll = ({ over = "sheet", bar = false, onHeight, lines = NONE, children }: Props): ReactElement => {
   const box = useRef<HTMLDivElement>(null);
   const inside = useRef<HTMLDivElement>(null);
   const [above, rise] = useState(false);
@@ -74,13 +84,13 @@ export const Scroll = ({ over = "sheet", bar = false, onHeight, children }: Prop
       <div ref={box} onScroll={look} {...stylex.props(styles.box, bar && styles.bar)}>
         <div ref={inside}>{children}</div>
       </div>
-      <Veil side="top" over={over} seen={above} />
-      <Veil side="bottom" over={over} seen={below} />
+      {lines.includes("top") ? undefined : <Veil side="top" over={over} seen={above} />}
+      {lines.includes("bottom") ? undefined : <Veil side="bottom" over={over} seen={below} />}
     </div>
   );
 };
 
-const Veil = (props: { side: "top" | "bottom"; over: NonNullable<Props["over"]>; seen: boolean }): ReactElement => {
+const Veil = (props: { side: End; over: NonNullable<Props["over"]>; seen: boolean }): ReactElement => {
   const all = [styles.veil, styles[props.side], props.seen && styles.seen];
   return (
     <>

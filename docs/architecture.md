@@ -15,7 +15,8 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 3     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                                      |
 | 4     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                                                |
 | 5     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden                              |
-| 5     | `underpaint_draw`   | The rich film, the three guides, contact sheets and overhead plans                                              |
+| 5     | `underpaint_draw`   | The animatic, the three guides, contact sheets and overhead plans                                               |
+| 5     | `underpaint_sound`  | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                          |
 | 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                                             |
 | 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back                           |
 | 8     | `underpaint_desk`   | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief |
@@ -51,6 +52,17 @@ What the desk says about the movie is worked out and never stored. `underpaint_d
 What people do has the name that a film crew uses. The whole of it is the **action**. **Blocking** is where people go and stand, **business** is what they do with things,
 **performance** is how they look and feel, and **dialogue** is what they say. `underpaint_pack::Craft` decides which one a deed is.
 
+### Where the free view stands
+
+`framing.ts` is arithmetic and knows nothing of three.js. It is given the film camera, the people that this camera films and how much the shot is about each. It tries views round and above the
+camera, each as near as it can be with everything in the picture, and keeps the one with large people, nobody hidden, and the camera in sight. `theatre.ts` asks it at each cut, and stays where it is
+when that is nearly as good, so the view does not jump about in a conversation.
+
+### How it runs
+
+The desk is one program and one page. `underpaint open` serves both, at an address that only this computer can reach. While somebody works on it, `sgt dev underpaint_viewer` lets Vite serve the page and starts the
+command beside it: `needs` in the page's `sergeant.jsonc` says so, and `source.ts` is the only file that knows where the answers come from.
+
 ### Every kind of thing has one look
 
 | Thing       | Where it is decided     | How it shows                                                                                                  |
@@ -72,6 +84,9 @@ A press on a scene, a shot or a key frame plays it in a window over the desk (`r
 Ochre means a key frame, and in a badge the cast. Indigo means finished, chosen or switched on. The rest is grey, so that the pictures have the colour. Icons are
 Iconic's, and ours on the same grid where it has none.
 
+What scrolls ends in one of two ways. Where a divider line cuts it, it runs straight into the line, with no fade and no gap: the line says that there is more. Only where there is
+no line does it fade and blur away. `Scroll` is told at which ends a line stands, and `Page.Body` works that out for every page.
+
 ## One set of facts
 
 The check, the prompt and the review all ask `underpaint_facts` where somebody is in the picture. So the prompt cannot say "Osric on the left"
@@ -81,17 +96,31 @@ when the check proved that he is on the right, and the list for the finished vid
 
 `underpaint_motion` gives one moment. `underpaint_draw` paints it in two ways.
 
-- **Rich**, for people. Triangles, one sun or moon with a shadow picture, six shadow pictures for each lamp, materials worked out from the
+- **The animatic**, for people. Triangles, one sun or moon with a shadow picture, six shadow pictures for each lamp, materials worked out from the
   place on the surface in metres. A pattern finer than a pixel is left out, so that nothing flickers.
-- **A guide**, for the model. One flat colour for each person, and no limbs: a model copies the limbs that it sees. `plain` draws a solid for each
+- **The guide**, for the model. One flat colour for each person, and no limbs: a model copies the limbs that it sees. `plain` draws a solid for each
   person, `empty` draws nobody, and `jointed` draws the whole body. Walls are dark, furniture lighter, small things pale, so that a room can be read without
   any texture. Eyes and a mouth appear only when a head fills more than 16% of the picture, because only then does the way somebody
   looks matter.
 
-The desk shows the rich film with a graphics card. `underpaint_desk` gives it the numbers that the film is made of: every bone, every piece of the face and the
+The desk shows the animatic with a graphics card. `underpaint_desk` gives it the numbers that the film is made of: every bone, every piece of the face and the
 clothes from `underpaint_draw`, the rings of a skirt, and the light of the sky. So the desk keeps no copy of how a person is dressed or how bright a
 sky is. `air.ts` changes four lines of three.js, so that haze, glow and exposure follow the formulas of the film. If a new three.js moves one of these lines, the
 stage says so and does not start.
+
+## What is heard
+
+Only the animatic has sound and captions. The guide stays silent: a model that is shown words paints words.
+
+- **`underpaint_sound` makes 42 sounds from numbers**, with filters, rings and grains of noise, and one seed for each sound. So there is no library to load or to license, and
+  the same scene sounds the same each time. A `file` of the scene takes the place of a made one.
+- **A sound has a level and no volume.** `bed`, `main` and `peak` are measured loudnesses, so that forty sounds of thirty scenes need nobody at a mixing desk. The camera of the shot
+  says from which side a sound comes and how far off it is. Everything goes down while somebody speaks, and a limiter stands at the end.
+- **The voices come from `voice.rs` in `underpaint_cli`**: Kokoro, in Node or Bun, on this computer. It is installed once into the user's cache, and each line is kept there under a hash of its words, its reader and its
+  length. A line fits the seconds that the script gives it, because the mouth and the cut follow the script.
+- **Nothing waits for a voice.** `underpaint open` shows the desk at once, reads the lines one scene after the other, and tells the page when they are there. When it cannot, everything else works and the
+  desk says why.
+- **On the desk the pictures follow the sound.** `speakers.tsx` plays one file for each scene, and `player.ts` takes its time from it. On a slow computer pictures are left out, and the sound has no gaps.
 
 ## The stage and the acting
 

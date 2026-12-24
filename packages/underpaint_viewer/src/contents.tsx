@@ -1,18 +1,18 @@
-import { Avatar, BadgeIcon, Icon, IconButton, Row, Sidebar, Text, Tree } from "@underpaint/design";
+import { Avatar, BadgeIcon, type Found, Icon, IconButton, Row, Sidebar, Text, Tree } from "@underpaint/design";
 import { color, corner } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, type RefObject, useEffect, useRef } from "react";
 
 import { lasting, named, type Shot } from "./desk.ts";
 import { badges, roles, things } from "./kinds.ts";
-import { KeyPeek, KindMark, SceneMark, ShotMark } from "./marks.tsx";
+import { describe, KeyPeek, KindMark, SceneMark, ShotMark } from "./marks.tsx";
 import { About, MovieMenu } from "./menus.tsx";
 import { keysOf, sceneAt, shotAt } from "./find.ts";
 import { faceOf } from "./faces.ts";
 import { isPerson, ordered, type Role, type Scene, type Subject } from "./movie.ts";
 import { isSame, type Place } from "./places.ts";
 import { useMoment } from "./player.ts";
-import { howOf, useStudio } from "./studio.ts";
+import { howOf, type Studio, useStudio } from "./studio.ts";
 
 const styles = stylex.create({
   gap: { flex: "1" },
@@ -26,9 +26,32 @@ const styles = stylex.create({
 
 const VIEWS = ["stage", "board", "brief"] as const;
 
+/** A page, as the window that finds things shows it. */
+const foundOf = (studio: Studio, place: Place, group: string, trail?: string): Found => {
+  const { name, icon, trail: own } = describe(studio, place);
+  return {
+    id: JSON.stringify(place),
+    group,
+    label: name,
+    lead: icon,
+    trail: <Text look="time">{trail ?? own}</Text>,
+    run: () => {
+      studio.open(place);
+    },
+  };
+};
+
+/** Every scene with its shots. */
+const scenesOf = (studio: Studio): Found[] =>
+  studio.movie.scenes.flatMap(({ script, number, name, shots }) => [
+    foundOf(studio, { kind: "scene", scene: script }, `${number}. ${name}`),
+    ...shots.map(({ id }) => foundOf(studio, { kind: "shot", scene: script, id }, `${number}. ${name}`)),
+  ]);
+
 /** The whole movie: its scenes with their shots and key frames, its cast and its props. A press opens a page. */
 export const Contents = (): ReactElement => {
-  const { movie, show, live, faults, order } = useStudio();
+  const studio = useStudio();
+  const { movie, show, live, faults, order } = studio;
   const problems = movie.scenes.reduce((sum, { findings }) => sum + findings.length, faults.size);
   const all = ordered([...movie.cast, ...movie.props, ...movie.dressing], order);
   return (
@@ -46,7 +69,7 @@ export const Contents = (): ReactElement => {
         />
       </Sidebar.Head>
       <Sidebar.Lists>
-        <Sidebar.Links>
+        <Sidebar.Links apart>
           {VIEWS.map((kind) => (
             <Line key={kind} place={{ kind }} icon={<Icon name={things[kind].icon} />}>
               {things[kind].name}
@@ -58,7 +81,7 @@ export const Contents = (): ReactElement => {
             </Line>
           ) : undefined}
         </Sidebar.Links>
-        <Sidebar.Group title="Scenes" icon="scene" count={movie.scenes.length}>
+        <Sidebar.Group title="Scenes" icon="scene" count={movie.scenes.length} weight={2} all={() => scenesOf(studio)}>
           <Tree.Root label="Scenes">
             {movie.scenes.map((scene) => (
               <SceneItem key={scene.script} scene={scene} />
@@ -84,6 +107,7 @@ export const Contents = (): ReactElement => {
 };
 
 const Subjects = ({ role, of }: { role: Role; of: readonly Subject[] }): ReactElement | undefined => {
+  const studio = useStudio();
   if (of.length === 0) return undefined;
   const { icon, tone } = badges[role];
   return (
@@ -92,6 +116,11 @@ const Subjects = ({ role, of }: { role: Role; of: readonly Subject[] }): ReactEl
       icon={<BadgeIcon icon={icon} tone={tone} />}
       count={of.length}
       open={role === "cast" || role === "prop"}
+      all={() =>
+        of.map((one) =>
+          foundOf(studio, { kind: isPerson(one) ? "person" : "prop", id: one.id }, roles[role].all, lasting(one.seen)),
+        )
+      }
     >
       <Sidebar.Links>
         {of.map((one) => (

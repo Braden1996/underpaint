@@ -2,10 +2,6 @@
   "name": "@underpaint/viewer",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build"
-  },
   "dependencies": {
     "@stylexjs/stylex": "catalog:",
     "@underpaint/design": "workspace:*",

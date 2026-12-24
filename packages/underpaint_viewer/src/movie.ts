@@ -127,6 +127,7 @@ const placed = (desk: Desk, number: number, start: number, { common, usual }: Sh
     setting: sentence(parts(desk.scene.look).filter((part) => !usual.includes(part))),
     shots,
     keys: desk.keys.map(keyLater),
+    sounds: desk.sounds.map((sound) => ({ ...later(sound), read: sound.read + start })),
   };
 };
 

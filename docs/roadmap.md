@@ -6,7 +6,7 @@ Each step ends in something an agent can use, and in a test that says whether to
 | ------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **0. First slice**  | Write a scene and have it checked                                               | Done                                                                                                                                                                                                                                                              |
 | **1. See it**       | Draw a film, a contact sheet and an overhead plan                               | Done                                                                                                                                                                                                                                                              |
-| **2. Two films**    | Show people a rich film, and give the model a plain one                         | Done                                                                                                                                                                                                                                                              |
+| **2. Two films**    | Show people an animatic, and give the model a plain one                         | Done                                                                                                                                                                                                                                                              |
 | **3. Acting**       | Hand over, strike, sit, fall, open doors and speak, with every contact measured | Done. Sitting, falling and blows are still computed                                                                                                                                                                                                               |
 | **4. Proof**        | Say what must be true, and get a camera that makes it true                      | Done                                                                                                                                                                                                                                                              |
 | **5. Code mode**    | Write scenes in TypeScript that time themselves, with acting and coverage       | Done. Open: does an agent need fewer turns than with JSON?                                                                                                                                                                                                        |
@@ -22,7 +22,7 @@ copies how the clay moves, so a walk like a robot stays a walk like a robot. We 
 show it. Movement is now measured against a real person, in `packages/underpaint_motion/src/alive.rs`, and looked at in moving film.
 
 That was true of jointed guides. A guide without limbs has nothing to copy, and the next section shows what that changed. Recorded movement still matters,
-because people judge the rich film.
+because people judge the animatic.
 
 ## What nine takes showed
 
@@ -95,11 +95,11 @@ tried on a paid draft yet.
 - Somebody who stops may stay with one foot far behind the other.
 - A leg can come through a long coat for a moment.
 - Hands may be cut by the edge of the picture without a finding.
-- What people do in `act` is not drawn in the rich film. It stands in the prompt only.
+- What people do in `act` is not drawn in the animatic. It stands in the prompt only.
 - The rules for acting know English words. They cannot tell good acting from bad: a person can.
 - A prop that falls lands as it was held, and does not tip over.
 - Faces have eyes and a mouth, and no expressions. What people feel goes into `story`.
-- The rich film takes a little more than three seconds for each second with two lamps. The shadows of the lamps cost the most.
+- The animatic takes a little more than three seconds for each second with two lamps. The shadows of the lamps cost the most.
 
 - Animals from `beast` are solids that swing their legs by a formula. They read well when they run, and poorly when they stand near the camera.
 - The desk draws no patterns on materials, no shine on metal and no soft light round lamps. The films do. Only the four strongest lamps of a scene throw

@@ -36,7 +36,7 @@ jobs:
         run: |
           npm install --global bun@1.4.5
           bun install --frozen-lockfile
-          cd packages/underpaint_viewer && bun run build
+          cd packages/underpaint_viewer && bunx vite build
       - name: Pack
         run: |
           mkdir -p out/pack

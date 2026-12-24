@@ -36,6 +36,7 @@ const desk = (script: string, look: string): Desk => ({
     cast: [{ id: "wren", height: 1.7, look: "A tall woman" }],
     shots: [],
   },
+  sounds: [{ caption: "a knock", level: "main", like: ["knock"], start: 1, end: 1.5, read: 2.6 }],
   shots: [shot("wide", 0, 3), shot("close", 3, 6)],
   keys: [key("wide", 0.5), key("close", 4)],
   people: [{ id: "wren", guide: [1, 0, 0], top: "#ffffff" }],
@@ -71,6 +72,10 @@ describe("a movie", () => {
       ["Cellar", 6, 12],
     ]);
     expect(movie.frames.map(({ key: { film } }) => film)).toEqual([0.5, 4, 6.5, 10]);
+    expect(movie.scenes.flatMap(({ sounds }) => sounds.map(({ start, end, read }) => [start, end, read]))).toEqual([
+      [1, 1.5, 2.6],
+      [7, 7.5, 8.6],
+    ]);
   });
 
   test("says once what all scenes share", () => {

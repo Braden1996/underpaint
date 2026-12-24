@@ -13,9 +13,10 @@ use underpaint_draw::Guide;
 use underpaint_lint::{Finding, lint};
 use underpaint_schema::Scene;
 
-use crate::Fault;
+use crate::animatic::{save, track};
 use crate::film::still_of;
 use crate::movie::Movie;
+use crate::{Fault, voice};
 
 /// Pixels across a still that is written to a file. A page on the internet has to load all of them.
 const WIDE: usize = 832;
@@ -40,6 +41,12 @@ pub(crate) struct Sheet {
     pub pictures: Vec<Picture>,
     /// Everybody and everything alone, as the script describes them.
     pub portraits: Vec<Drawn>,
+    /// The sounds and the voices of the whole scene in one file. Nothing stands here when the scene is silent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
+    /// Why some lines have no voice.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mute: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -78,7 +85,14 @@ pub(crate) fn sheet(scene: &Scene, name: &str) -> Sheet {
         takes: Vec::new(),
         pictures: Vec::new(),
         portraits: Vec::new(),
+        sound: None,
+        mute: None,
     }
+}
+
+/// Whether anything is heard in a scene.
+pub(crate) fn sounds(scene: &Scene) -> bool {
+    !scene.sounds.is_empty() || !voice::spoken(scene).is_empty()
 }
 
 /// Whose picture stands where, by its path in the scene.
@@ -113,6 +127,9 @@ pub(crate) fn write(path: &str, to: &str, takes: &[&str], out: &mut impl io::Wri
     let page = Path::new(to);
     fs::create_dir_all(page)?;
     let scenes = movie.read()?;
+    if let Err(error) = voice::read(&scenes.iter().collect::<Vec<_>>()) {
+        writeln!(out, "the desk has no new voices: {error}")?;
+    }
     let mut drawn = BTreeSet::new();
     for (scene, name) in scenes.iter().zip(&movie.scenes) {
         let found: Vec<PathBuf> = if takes.is_empty() {
@@ -153,6 +170,9 @@ fn put(
         sheet.pictures.push(Picture { of, file });
     }
     portray(scene, &mut sheet, to, drawn)?;
+    if sounds(scene) {
+        sheet.sound = Some(save(&track(scene, beside), to)?);
+    }
     // Last, because it takes the longest: a wrong file name is found before it.
     sheet.stills = (1..=sheet.desk.keys.len()).map(|key| format!("key-{key}.png")).collect();
     sheet.thumbs.clone_from(&sheet.stills);

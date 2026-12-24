@@ -21,7 +21,7 @@
       ["@underpaint/bank"],
       ["@underpaint/motion", "@underpaint/script"],
       ["@underpaint/camera"],
-      ["@underpaint/facts", "@underpaint/draw"],
+      ["@underpaint/facts", "@underpaint/draw", "@underpaint/sound"],
       ["@underpaint/lint"],
       ["@underpaint/pack"],
       ["@underpaint/desk"],

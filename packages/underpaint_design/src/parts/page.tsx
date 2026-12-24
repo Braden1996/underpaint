@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
-import type { ReactElement, ReactNode } from "react";
+import { createContext, type ReactElement, type ReactNode, use } from "react";
 
 import { Icon } from "../icons/icon.tsx";
 import type { IconName } from "../icons/shapes.ts";
-import { Scroll } from "./scroll.tsx";
+import { type Ends, Scroll } from "./scroll.tsx";
 import { color, control, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -99,6 +99,11 @@ const styles = stylex.create({
   },
 });
 
+/** Under every page is the line of the clock. */
+const UNDER: Ends = ["bottom"];
+const ROUND: Ends = ["top", "bottom"];
+const Lines = createContext<Ends>(UNDER);
+
 /** Where this page is, at the top of it. */
 export const Bar = ({ end, children }: { end?: ReactNode; children: ReactNode }): ReactElement => (
   <header {...stylex.props(styles.bar)}>
@@ -152,35 +157,39 @@ export const Tools = ({ end, children }: { end?: ReactNode; children?: ReactNode
 
 interface BodyProps {
   rail?: ReactNode;
-  /** Right under the tools, which leave room enough. */
-  flush?: boolean;
+  /** Under the line of tools, which leave room enough. Without them the page begins at the line under its name. */
+  tooled?: boolean;
   children: ReactNode;
 }
 
 /** The page itself, with a rail beside it. */
-export const Body = ({ rail, flush = false, children }: BodyProps): ReactElement => (
-  <div {...stylex.props(styles.body)}>
-    {children}
-    {rail ? (
-      <aside {...stylex.props(styles.rail)}>
-        <Scroll>
-          <div {...stylex.props(styles.cards, flush && styles.flush)}>{rail}</div>
-        </Scroll>
-      </aside>
-    ) : undefined}
-  </div>
+export const Body = ({ rail, tooled = false, children }: BodyProps): ReactElement => (
+  <Lines value={tooled ? UNDER : ROUND}>
+    <div {...stylex.props(styles.body)}>
+      {children}
+      {rail ? (
+        <aside {...stylex.props(styles.rail)}>
+          <Scroll lines={tooled ? UNDER : ROUND}>
+            <div {...stylex.props(styles.cards, tooled && styles.flush)}>{rail}</div>
+          </Scroll>
+        </aside>
+      ) : undefined}
+    </div>
+  </Lines>
 );
 
 interface ColumnProps {
   wide?: boolean;
   /** Right under the tools, which leave room enough. */
   flush?: boolean;
+  /** It holds groups whose names stay at the top. The rows go under them as under a line. */
+  heads?: boolean;
   children: ReactNode;
 }
 
 /** What scrolls: a column to read, or a list as wide as the page. */
-export const Column = ({ wide = false, flush = false, children }: ColumnProps): ReactElement => (
-  <Scroll bar>
+export const Column = ({ wide = false, flush = false, heads = false, children }: ColumnProps): ReactElement => (
+  <Scroll bar lines={heads ? ROUND : use(Lines)}>
     <div {...stylex.props(styles.column, wide && styles.wide, flush && styles.flush)}>{children}</div>
   </Scroll>
 );

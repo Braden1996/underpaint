@@ -1,4 +1,5 @@
 import type { Desk, Track } from "./desk.ts";
+import { underpaintCli } from "./needs.ts";
 
 /** The movie that this page can show, and where its files are. */
 export interface Source {
@@ -32,6 +33,7 @@ const read = async <What>(path: string): Promise<What> => (await (await asked(pa
 /** The path of every file in a scene, as this page finds it. */
 const under = (desk: Desk, folder: string): Desk => ({
   ...desk,
+  ...(desk.sound === undefined ? {} : { sound: folder + desk.sound }),
   stills: desk.stills.map((file) => folder + file),
   thumbs: desk.thumbs.map((file) => folder + file),
   takes: desk.takes.map((take) => ({ ...take, file: folder + take.file })),
@@ -44,14 +46,17 @@ const under = (desk: Desk, folder: string): Desk => ({
   })),
 });
 
+/** Where the scenes come from. While somebody works on the page, `sgt dev` runs their server at a place of its own. */
+const from = (): string => (import.meta.env.DEV ? underpaintCli() : ".");
+
 /** The scenes of a folder on this computer, straight from their scripts. */
 const served: Source = {
-  contents: () => read("./api/scenes"),
-  desk: async (scene) => under(await read(`./api/desk?scene=${encodeURIComponent(scene)}`), "./"),
-  tracks: (scene) => read(`./api/tracks?scene=${encodeURIComponent(scene)}`),
-  brief: async () => (await asked("./api/brief")).text(),
+  contents: () => read(`${from()}/api/scenes`),
+  desk: async (scene) => under(await read(`${from()}/api/desk?scene=${encodeURIComponent(scene)}`), `${from()}/`),
+  tracks: (scene) => read(`${from()}/api/tracks?scene=${encodeURIComponent(scene)}`),
+  brief: async () => (await asked(`${from()}/api/brief`)).text(),
   sheet: ({ sheet }) => Promise.resolve(sheet),
-  revision: async () => (await asked("./api/revision")).text(),
+  revision: async () => (await asked(`${from()}/api/revision`)).text(),
 };
 
 /** Scenes that `underpaint desk` wrote beside this page. */

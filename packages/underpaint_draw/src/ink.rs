@@ -1,5 +1,7 @@
 //! Lines, shapes and words on paper, for the sheet and the plan.
 
+use std::sync::LazyLock;
+
 use fontdue::{Font, FontSettings};
 use glam::Vec2;
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, Stroke, StrokeDash, Transform};
@@ -14,9 +16,12 @@ pub(crate) const MARK: [u8; 3] = [228, 80, 43];
 
 static LETTERS: &[u8] = include_bytes!("font/InstrumentSans-Medium.ttf");
 
+/// Read once. A film writes on every one of its frames.
+static FONT: LazyLock<Result<Font, &str>> = LazyLock::new(|| Font::from_bytes(LETTERS, FontSettings::default()));
+
 pub(crate) struct Page {
     map: Pixmap,
-    font: Font,
+    font: &'static Font,
 }
 
 fn paint(colour: [u8; 3], strength: f32) -> Paint<'static> {
@@ -28,11 +33,16 @@ fn paint(colour: [u8; 3], strength: f32) -> Paint<'static> {
 
 impl Page {
     pub(crate) fn new(width: usize, height: usize) -> Result<Self, DrawError> {
+        Self::on(PAPER, width, height)
+    }
+
+    /// A page of another colour.
+    pub(crate) fn on(colour: [u8; 3], width: usize, height: usize) -> Result<Self, DrawError> {
         let no = |why: &str| DrawError(why.to_owned());
         let mut map = Pixmap::new(side(width), side(height)).ok_or_else(|| no("the picture is too large"))?;
-        let [r, g, b] = PAPER;
+        let [r, g, b] = colour;
         map.fill(Color::from_rgba8(r, g, b, 255));
-        let font = Font::from_bytes(LETTERS, FontSettings::default()).map_err(no)?;
+        let font = FONT.as_ref().map_err(|why| no(why))?;
         Ok(Self { map, font })
     }
 
@@ -73,9 +83,14 @@ impl Page {
         x
     }
 
+    /// The pixels that one line takes.
+    pub(crate) fn wide(&self, words: &str, size: f32) -> f32 {
+        words.chars().map(|letter| self.font.metrics(letter, size).advance_width).sum()
+    }
+
     /// Writes in the middle of a place.
     pub(crate) fn label(&mut self, words: &str, at: Vec2, size: f32, colour: [u8; 3]) {
-        let wide: f32 = words.chars().map(|letter| self.font.metrics(letter, size).advance_width).sum();
+        let wide = self.wide(words, size);
         self.write(words, at + Vec2::new(-wide / 2.0, size * 0.35), size, colour);
     }
 
