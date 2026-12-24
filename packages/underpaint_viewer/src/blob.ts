@@ -1,7 +1,8 @@
-import { type BufferGeometry, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from "three";
+import { type BufferGeometry, Group, Mesh, Quaternion, Vector3 } from "three";
 
 import type { Performer } from "./desk.ts";
 import { limb } from "./forms.ts";
+import type { Surface } from "./surface.ts";
 
 const UP = new Vector3(0, 0, 1);
 /** Numbers for each part of a body. */
@@ -10,14 +11,14 @@ const PART = 8;
 const three = (values: number[], at: number): Vector3 => new Vector3(values[at], values[at + 1], values[at + 2]);
 
 interface Solid {
-  mesh: Mesh<BufferGeometry, MeshStandardMaterial>;
+  mesh: Mesh<BufferGeometry>;
   long: number;
 }
 
 /** One solid for each person, with a head that shows which way they look: what the guide film shows of them. */
 export class Blob {
   readonly group: Group = new Group();
-  readonly #material: MeshStandardMaterial;
+  readonly #material: Surface;
   readonly #feet: number[];
   readonly #neck: number;
   /** The place of the bones of the head, each with its solid. */
@@ -26,9 +27,9 @@ export class Blob {
   readonly #trunk: Solid;
   readonly #tall: number;
 
-  constructor(person: Performer, names: string[], first: number[], colour: string) {
+  constructor(person: Performer, names: string[], first: number[], material: Surface) {
     const places = (name: string): number[] => names.flatMap((one, at) => (one === name ? [at * PART] : []));
-    this.#material = new MeshStandardMaterial({ color: colour, roughness: 0.85 });
+    this.#material = material;
     this.#feet = places("foot");
     this.#neck = places("neck").at(0) ?? 0;
     // A big head takes from the body, as in the film.

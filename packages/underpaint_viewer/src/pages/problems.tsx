@@ -26,7 +26,7 @@ const styles = stylex.create({
 
 /** What stopped a script, and what the checks found in the scenes. */
 export const Problems = (): ReactElement => {
-  const { movie, faults, watch } = useStudio();
+  const { movie, faults, seek, send } = useStudio();
   return (
     <Page.Column wide>
       {[...faults].map(([script, fault]) => (
@@ -51,7 +51,8 @@ export const Problems = (): ReactElement => {
               <Row.Title
                 strong
                 onClick={() => {
-                  watch(filmed(scene, finding.at));
+                  seek(filmed(scene, finding.at));
+                  send({ type: "watch" });
                 }}
               >
                 {finding.message}

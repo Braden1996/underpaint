@@ -1,4 +1,4 @@
-import type { Key, Material, Prop, Stand } from "./schema.ts";
+import type { Form, Key, Material, Prop, Stand } from "./schema.ts";
 import { nameOf, round } from "./stage.ts";
 import type { Named, Place } from "./stage.ts";
 
@@ -77,11 +77,52 @@ export interface Beast {
   /** The colour of the wings. */
   skin?: string;
   look?: string;
+  /** How it moves, in words for the video model. Without it, from its steps and its wings. */
+  does?: string;
+}
+
+/** What an animal does at its fastest, in words. */
+function gait({ from, to, steps = 2, wings, does }: Beast): string {
+  if (does !== undefined) return does;
+  const most = typeof steps === "number" ? steps : Math.max(...clock(from, to, 0.25).map(steps));
+  if (most === 0)
+    return wings ? "beats its wings with slow, heavy strokes, and its body sinks and rises" : "stands and breathes";
+  if (most < 1.4) return "walks with loose, heavy steps";
+  return most < 1.8 ? "trots" : "gallops with its whole weight, all four feet off the ground at each bound";
+}
+
+/** What stands for an animal in the plain guide: a body without legs, a head that shows its front, and one flat still form for the wings. */
+function solids({ tall, neck = 0.1, wings, steps }: Beast, [wide, long, deep]: Prop["size"]): Form[] {
+  const flies = wings !== undefined && steps === 0;
+  // An animal that flies ends at its belly. One that walks stands on the ground, as people do in the guide.
+  const [low, high] = flies ? [0, deep] : [deep - tall, tall];
+  const body: Form = {
+    at: [0, 0],
+    lift: round(low),
+    size: [wide * 1.15, long * 1.25, high].map(round) as Form["size"],
+    shape: "ball",
+  };
+  const front: Form = {
+    at: [0, round(long * 0.52)],
+    lift: round(deep * 0.12 + tall * neck),
+    size: [wide * 0.62, tall * 0.42, wide * 0.7].map(round) as Form["size"],
+    shape: "ball",
+  };
+  const flat: Form[] = wings
+    ? [
+        {
+          at: [0, round(long * 0.05)],
+          lift: round(deep * 0.75),
+          size: [wings * 2, long * 0.55, 0.06].map(round) as Form["size"],
+        },
+      ]
+    : [];
+  return [body, front, ...flat];
 }
 
 /**
  * An animal on four legs, with or without wings, as one thing with many parts. The first prop is its trunk and has the
- * name, so shots and looks use that name. A rider has `on: <name>` and rides `saddle`.
+ * name, so shots and looks use that name. The plain guide shows one solid in its place. A rider has `on: <name>` and rides `saddle`.
  */
 export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; trunk: Prop } {
   const { tall, colour, from, to } = how;
@@ -106,6 +147,8 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
     shape: "ball",
     ...cloth,
     ...(how.look && { look: how.look }),
+    does: gait(how),
+    guide: solids(how, [wide, long, deep]),
     moves: keys(from, to, (time) => {
       const { at, facing = 0, lift = 0, tilt = [0, 0] } = how.way(time);
       const rock = Math.min(1, steps(time) / 2) * 6 * wave(made(time) + 0.25);

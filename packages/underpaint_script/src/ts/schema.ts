@@ -240,6 +240,20 @@ export interface Floor {
   colour?: Colour;
 }
 
+/** One form of the plain guide. It goes along with its prop, and is measured from the middle of the base of that prop. */
+export interface Form {
+  /** Width, depth and height. */
+  size: [number, number, number];
+  /** The middle of its base: right and ahead. Without it: `[0.0,0.0]`. */
+  at?: [number, number];
+  /** Without it: `0`. */
+  lift?: number;
+  /** Without it: `"block"`. */
+  shape?: Shape;
+  /** How far its top leans, in degrees: forward, and then to its right. */
+  tilt?: [number, number];
+}
+
 /** Where the front of a held prop points. */
 export type Front =
   /** Away from whoever holds it, so that others see it. */
@@ -505,11 +519,15 @@ export interface Prop {
   back?: string;
   /** In place of the usual colour of the material. */
   colour?: Colour;
+  /** How it moves in the finished film: "gallops, with its mane in the wind". For the video model, which does not see it in the plain guide. */
+  does?: string;
   /** The bearing that its front points along. Without it: `0`. */
   facing?: number;
   /** What only its front has, for a thing with two sides: "the red wax seal". The prompt then says in every shot which side the camera sees. */
   front?: string;
   glow?: Glow;
+  /** What stands in the plain guide for it and for every prop on it: one solid with a clear front. A model copies the legs and the wings that it sees. An empty list leaves it out of the guide. */
+  guide?: Form[];
   /** A finished picture of it, as a path from the scene file. */
   image?: string;
   /** The height of its base above the ground. Without it: `0`. */

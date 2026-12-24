@@ -1,4 +1,4 @@
-import { Card, Icon, Row } from "@underpaint/design";
+import { Card, Icon, Row, Shelf } from "@underpaint/design";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useMemo } from "react";
 
@@ -12,7 +12,7 @@ import { isIn, LANE, shareIn, styles, Track, type TrackProps, wideIn } from "./t
 
 /** What is heard besides the lines. Folded it is one line of low and high bars, and unfolded every sound has its words. */
 export const Sounds = ({ of }: TrackProps): ReactElement | undefined => {
-  const { movie, folded } = useStudio();
+  const { movie, folded, loud, show } = useStudio();
   const [from, to] = of;
   const isFolded = folded.has("sounds");
   const all = useMemo(
@@ -23,7 +23,18 @@ export const Sounds = ({ of }: TrackProps): ReactElement | undefined => {
   if (all.length === 0) return undefined;
   const lanes = Math.max(1, ...laid.map(({ lane }) => lane + 1));
   return (
-    <Track height={isFolded ? 30 : lanes * LANE + 6} name={<GroupName of="sounds" name="Sounds" count={all.length} />}>
+    <Track
+      height={isFolded ? 30 : lanes * LANE + 6}
+      name={<GroupName of="sounds" name="Sounds" count={all.length} />}
+      eye={{
+        of: "sounds",
+        icon: "sound",
+        off: !loud,
+        onChange: () => {
+          show({ loud: !loud });
+        },
+      }}
+    >
       {isFolded
         ? all.map((sound) => <Bar key={`${sound.start} ${heardAs(sound)}`} sound={sound} of={of} />)
         : laid.map(({ what, lane }) => (
@@ -89,7 +100,7 @@ export const SoundsCard = ({ scene, of }: { scene: Scene; of: readonly Shot[] })
   const sounds = scene.sounds.filter(({ start, end }) => start < to - 0.01 && end > from + 0.01);
   if (sounds.length === 0) return undefined;
   return (
-    <Card.Root title="Sound">
+    <Card.Root title="Sound" span={Shelf.across(sounds.length)}>
       <Card.Rows>
         {sounds.map((sound) => (
           <SoundLine key={`${sound.start} ${heardAs(sound)}`} sound={sound} from={from} />

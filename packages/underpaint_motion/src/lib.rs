@@ -30,6 +30,6 @@ mod track;
 pub use body::{Bone, Figure, Marks, Part};
 pub use handle::State;
 pub use joint::{bearing_of, forward, right_of, turn_between};
-pub use solid::Solid;
+pub use solid::{Guise, Solid};
 pub use stage::{Held, Meeting, Moment, Stage};
 pub use time::{glide, lerp, smooth};

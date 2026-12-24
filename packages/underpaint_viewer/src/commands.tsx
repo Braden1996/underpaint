@@ -3,14 +3,12 @@ import type { ReactElement } from "react";
 
 import { named } from "./desk.ts";
 import { describe } from "./marks.tsx";
-import type { Place } from "./places.ts";
+import { type Place, VIEWS } from "./places.ts";
 import { reach, type Studio, useStudio } from "./studio.ts";
 import { wear } from "./theme.ts";
 
-const VIEWS = ["stage", "board", "brief"] as const;
-
 const itemsOf = (studio: Studio): Found[] => {
-  const { movie, open, show, through, dress, finding } = studio;
+  const { movie, show, dress } = studio;
   const pages = (group: string, places: readonly Place[]): Found[] =>
     places.map((place, at) => {
       const { name, icon, trail } = describe(studio, place);
@@ -21,10 +19,7 @@ const itemsOf = (studio: Studio): Found[] => {
         lead: icon,
         trail: trail === undefined ? undefined : <Text look="time">{trail}</Text>,
         run: () => {
-          // A shot plays at once. Whoever wants its page asks for a tab.
-          if (finding === "here" && (place.kind === "shot" || place.kind === "scene" || place.kind === "key")) {
-            reach(studio, place);
-          } else open(place, finding);
+          reach(studio, place);
         },
       };
     });
@@ -36,8 +31,8 @@ const itemsOf = (studio: Studio): Found[] => {
   );
   return [
     ...pages(
-      "Pages",
-      VIEWS.map((kind) => ({ kind })),
+      "Views",
+      VIEWS.filter((kind) => kind !== "problems").map((kind) => ({ kind })),
     ),
     ...pages(
       "Scenes",
@@ -58,20 +53,35 @@ const itemsOf = (studio: Studio): Found[] => {
     ),
     ...pages("Takes", takes),
     {
-      id: "camera",
+      id: "cinema",
       group: "Desk",
-      label: through ? "Look round the stage" : "Look through the camera",
-      lead: <Icon name="camera" />,
-      trail: <Hotkey>C</Hotkey>,
+      label: "Watch the whole movie",
+      lead: <Icon name="play" />,
+      trail: <Hotkey>W</Hotkey>,
       run: () => {
-        show({ through: !through });
-        open({ kind: "stage" });
+        studio.send({ type: "cinema" });
       },
     },
+    ...(
+      [
+        ["orbit", "Walk round the stage", "stage"],
+        ["ride", "Go along behind the camera", "ride"],
+        ["camera", "Look through the camera", "camera"],
+      ] as const
+    ).map(([look, label, icon]) => ({
+      id: look,
+      group: "Desk",
+      label,
+      lead: <Icon name={icon} />,
+      run: () => {
+        show({ look });
+        if (studio.windows.length === 0) studio.send({ type: "view", view: "stage" });
+      },
+    })),
     {
       id: "dress",
       group: "Desk",
-      label: dress === "guide" ? "Show the animatic" : "Show the guide for the video model",
+      label: dress === "guide" ? "Show the animatic" : "Show the blobs for the video model",
       lead: <Icon name="blob" />,
       trail: <Hotkey>B</Hotkey>,
       run: () => {
@@ -93,14 +103,14 @@ const itemsOf = (studio: Studio): Found[] => {
 /** Everything on the desk, by its name. */
 export const Commands = (): ReactElement => {
   const studio = useStudio();
-  const isOpen = studio.finding !== undefined;
+  const isOpen = studio.finding;
   return (
     <Finder
       open={isOpen}
       onOpenChange={(next) => {
-        studio.show({ finding: next ? "here" : undefined });
+        studio.send({ type: next ? "find" : "found" });
       }}
-      hint={studio.finding === "tab" ? "Open in a new tab" : "Go to a scene, a shot, a person, a prop"}
+      hint="Go to a scene, a shot, a person, a prop"
       items={isOpen ? itemsOf(studio) : []}
     />
   );

@@ -1,9 +1,7 @@
 import {
   Box3,
   CameraHelper,
-  Color,
   Mesh,
-  MeshStandardMaterial,
   type Object3D,
   PerspectiveCamera,
   PlaneGeometry,
@@ -11,22 +9,28 @@ import {
   Scene as Graph,
   Vector2,
   Vector3,
-  type WebGLRenderer,
 } from "three";
 
 import { Weather } from "./air.ts";
+import { Around } from "./around.ts";
 import { css, type Frame, type Prop, type Shot, type Track, type Triple } from "./desk.ts";
 import { usual } from "./forms.ts";
 import type { Point, Subject } from "./framing.ts";
+import type { Rig } from "./ride.ts";
 import type { Scene } from "./movie.ts";
+import { undeveloped } from "./lens.ts";
 import { Body } from "./people.ts";
-import type { Dress } from "./studio.ts";
-import { type Thing, things } from "./things.ts";
+import type { Dress } from "./machine.ts";
+import { StandIn } from "./standin.ts";
+import { Surface } from "./surface.ts";
+import { shadowed, type Thing, things } from "./things.ts";
 
 /** The most people that a view of the stage is fitted round. */
 const MANY = 9;
 /** Whoever fills less of the picture than this is not what a shot is about. */
 const LARGE = 0.45;
+/** Metres in front of the film camera in which the shadows of lamps matter most. */
+const FAR = 6;
 /** What stands behind somebody or something that is shown alone. */
 const STUDIO = "#3a3c42";
 /** A block this large is part of the building. A wall between the viewer and the room is not drawn. */
@@ -50,32 +54,43 @@ const filmed = (lens: PerspectiveCamera, place: Vector3, crown: Vector3): number
 export class Set3D {
   readonly scene: Scene;
   readonly #graph = new Graph();
+  readonly #around: Around;
   readonly #film: PerspectiveCamera;
   readonly #rig: CameraHelper;
-  readonly #floor: Mesh;
+  readonly #floor: Mesh<PlaneGeometry, Surface>;
   readonly #props: Thing[];
   readonly #people: Body[];
+  readonly #standIns: readonly StandIn[];
+  /** The parts that a stand-in covers in the guide film. */
+  readonly #covered: ReadonlySet<string>;
+  #dress: Dress = "animatic";
   readonly #weather: Weather;
   readonly #middle = new Vector3();
   #posed = false;
   /** What is shown alone, or nothing when everything is. */
   #only: ReadonlySet<string> | undefined;
+  /** What somebody took off the stage. */
+  #hidden: ReadonlySet<string> = new Set();
 
   constructor(scene: Scene, tracks: Track[]) {
     this.scene = scene;
     const [first] = tracks;
     const [wide, high] = scene.scene.picture;
-    this.#props = things(scene.scene.props);
+    this.#around = new Around(scene.air);
+    this.#props = things(scene.scene.props, this.#around);
     this.#people = this.#cast(first);
-    this.#weather = new Weather(this.#graph, scene.air);
+    const whole = scene.scene.props.flatMap((prop) => (prop.guide ? [{ prop, forms: prop.guide }] : []));
+    this.#standIns = whole.map(({ prop, forms }) => new StandIn(prop, forms, this.#around));
+    this.#covered = this.#belonging(...whole.map(({ prop }) => prop.id));
+    this.#weather = new Weather(this.#graph, scene.air, this.#around);
     this.#film = new PerspectiveCamera(40, wide / high, 0.1, 0.62);
     this.#rig = new CameraHelper(this.#film);
-    const [frame, rest] = [new Color("#e9b957"), new Color("#7a6431")];
+    const [frame, rest] = [undeveloped("#e9b957"), undeveloped("#7a6431")];
     this.#rig.setColors(frame, rest, rest, rest, rest);
     this.#graph.add(this.#rig);
     this.#floor = this.#ground();
     for (const thing of this.#props) thing.addTo(this.#graph);
-    for (const body of this.#people) body.addTo(this.#graph);
+    for (const body of [...this.#people, ...this.#standIns]) body.addTo(this.#graph);
     this.#frame = first?.frames[0];
   }
 
@@ -88,16 +103,17 @@ export class Set3D {
     const frame = track?.frames[0];
     return this.scene.scene.cast.map((person, index) => {
       const { top, guide } = this.scene.people[index] ?? { top: "#999999", guide: [0.6, 0.6, 0.6] as const };
-      const paint = { top, guide: css([...guide]) };
+      const paint = { top, guide: css([...guide]), around: this.#around };
       return new Body(person, track?.parts[index] ?? [], frame?.people[index] ?? [], frame?.skirts[index] ?? [], paint);
     });
   }
 
-  #ground(): Mesh {
+  #ground(): Mesh<PlaneGeometry, Surface> {
     const { ground } = this.scene.scene;
-    const material = new MeshStandardMaterial({
+    const material = new Surface(this.#around, {
+      material: ground?.material ?? "earth",
+      shape: "ground",
       color: usual(ground?.material ?? "earth", ground?.colour),
-      roughness: 0.95,
     });
     const floor = new Mesh(new PlaneGeometry(400, 400), material);
     floor.receiveShadow = true;
@@ -105,8 +121,11 @@ export class Set3D {
     return floor;
   }
 
-  /** What a viewer of the stage has to see now: whom the film camera films, and that camera. */
-  subject(): Subject | undefined {
+  /**
+   * What a viewer of the stage has to see now: whom the film camera films, and that camera. With an id it is only this
+   * person or thing.
+   */
+  subject(only?: string): Subject | undefined {
     const [frame, lens] = [this.#frame, this.lens()];
     if (!frame) return undefined;
     this.#graph.updateMatrixWorld();
@@ -122,12 +141,14 @@ export class Set3D {
       tall: this.scene.scene.cast[index]?.height ?? 1.7,
       weight: filmed(lens, place, crown),
     }));
+    const sought = only === undefined ? undefined : this.whereIs(only);
+    if (sought) all = [{ at: sought.place.toArray() as Triple, tall: sought.size, weight: 1 }];
     // Somebody small in the distance is not what the shot is about: then it is whatever the camera points at.
     if (Math.max(...all.map(({ weight }) => weight)) < LARGE) {
       const far = Math.min(reach(eye, ahead, 12) ?? 5, 12);
       const at = eye.clone().addScaledVector(ahead, far).toArray() as Triple;
       // A squirrel at one metre and people at forty do not fit into one picture.
-      all = all.filter((one) => eye.distanceTo(new Vector3(...one.at)) < Math.max(4, far * 4));
+      all = all.filter((other) => eye.distanceTo(new Vector3(...other.at)) < Math.max(4, far * 4));
       all.push({ at, tall: Math.max(0.6, far * 0.3), weight: LARGE });
     }
     const most = Math.max(...all.map(({ weight }) => weight));
@@ -154,7 +175,9 @@ export class Set3D {
 
   /** People as they are, or as the solids of the guide film on a grey set. */
   wear(dress: Dress): void {
-    for (const one of [...this.#people, ...this.#props]) one.plain = dress === "guide";
+    this.#dress = dress;
+    const all = [...this.#people, ...this.#props, this.#floor.material];
+    for (const one of all) one.plain = dress === "guide";
   }
 
   /** Takes everything away but one person or thing, with all that belongs to it. */
@@ -162,12 +185,12 @@ export class Set3D {
     this.#only = id === undefined ? undefined : this.#belonging(id);
     this.#floor.visible = id === undefined;
     this.#weather.shown = id === undefined;
-    this.#graph.background = id === undefined ? null : new Color(STUDIO);
-    for (const { group } of this.#people) group.visible = this.#only?.has(group.name) ?? true;
+    this.#graph.background = id === undefined ? null : undeveloped(STUDIO);
+    this.#see();
   }
 
-  #belonging(id: string): ReadonlySet<string> {
-    const all = new Set([id]);
+  #belonging(...ids: readonly string[]): ReadonlySet<string> {
+    const all = new Set(ids);
     let size = 0;
     while (all.size > size) {
       ({ size } = all);
@@ -185,12 +208,20 @@ export class Set3D {
     for (const [index, thing] of this.#props.entries()) {
       thing.pose(frame.props[index] ?? []);
       thing.away = without.includes(thing.prop.id);
+      this.#standIns.find(({ id }) => id === thing.prop.id)?.pose(frame.props[index] ?? [], thing.prop.size[2]);
     }
     for (const [index, body] of this.#people.entries()) {
       body.pose(frame.people[index] ?? [], frame.skirts[index] ?? [], body.group.name === chosen);
     }
+    this.#around.lit(this.#props.flatMap(({ lamp }) => (lamp ? [lamp] : [])));
+    const stands = this.#props.map((thing, index) => ({ at: frame.props[index] ?? [], size: thing.prop.size }));
+    this.#around.stand(
+      this.#people.map(({ place }) => place),
+      stands.map(({ at, size }) => ({ at, size: [at[12] ?? size[0], at[13] ?? size[1], at[14] ?? size[2]] })),
+    );
     const { camera } = frame;
     const [eye, ahead] = [three(camera, 0), three(camera, 3)];
+    shadowed(this.#props, eye, ahead.clone().multiplyScalar(FAR));
     this.#film.up.copy(three(camera, 6));
     this.#film.position.copy(eye);
     this.#film.lookAt(eye.clone().add(ahead));
@@ -219,6 +250,33 @@ export class Set3D {
     return { place: room.getCenter(new Vector3()), size: Math.max(0.05, ...room.getSize(new Vector3()).toArray()) };
   }
 
+  /** Where the film camera is now, and which way it looks. */
+  rig(): Rig | undefined {
+    if (!this.#frame) return undefined;
+    const { camera } = this.#frame;
+    return { eye: three(camera, 0).toArray(), ahead: three(camera, 3).toArray() };
+  }
+
+  /** How far whatever the shot is about stands from its camera. */
+  far(): number {
+    const subject = this.subject();
+    if (!subject) return 4;
+    return this.#middle.distanceTo(new Vector3(...subject.camera));
+  }
+
+  /** Takes people, things or whole groups off the stage. */
+  hide(ids: ReadonlySet<string>): void {
+    const all = new Set<string>();
+    for (const id of ids) for (const one of this.#belonging(id)) all.add(one);
+    this.#hidden = all;
+    this.#see();
+  }
+
+  #see(): void {
+    for (const { group } of this.#people)
+      group.visible = (this.#only?.has(group.name) ?? true) && !this.#hidden.has(group.name);
+  }
+
   /** The camera of the film, which sees as far as there is anything. */
   lens(): PerspectiveCamera {
     const view = this.#film.clone();
@@ -231,21 +289,26 @@ export class Set3D {
   whoAt(across: number, up: number, camera: PerspectiveCamera): string | undefined {
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2(across, up), camera);
-    const [hit] = ray.intersectObjects(this.#people.map((person) => person.group));
+    const [hit] = ray.intersectObjects(this.#people.filter(({ group }) => group.visible).map(({ group }) => group));
     let at: Object3D | null = hit?.object ?? null;
     while (at && !at.name) at = at.parent;
     return at?.name;
   }
 
-  /** Draws it as the film camera sees it, or from another place that looks at `target`. */
-  draw(renderer: WebGLRenderer, camera: PerspectiveCamera, target: Vector3 | undefined): void {
+  /** Makes it ready for a picture `wide` pixels wide, by the film camera or from another place that looks at `target`. */
+  ready(camera: PerspectiveCamera, target: Vector3 | undefined, wide: number): Graph {
     const eye = camera.getWorldPosition(new Vector3());
     this.#rig.visible = target !== undefined && this.#only === undefined;
     for (const thing of this.#props) thing.show(this.#isSeen(thing, eye, target !== undefined));
     if (this.#only) for (const { prop, mesh } of this.#props) mesh.visible &&= this.#only.has(prop.id);
+    for (const { prop, mesh } of this.#props) mesh.visible &&= !this.#hidden.has(prop.id);
+    const isPlain = this.#dress === "guide";
+    if (isPlain) for (const { prop, mesh } of this.#props) mesh.visible &&= !this.#covered.has(prop.id);
+    for (const one of this.#standIns)
+      one.visible = isPlain && (this.#only?.has(one.id) ?? true) && !this.#hidden.has(one.id);
     this.#weather.follow(camera, target ?? camera.getWorldDirection(new Vector3()).multiplyScalar(8).add(eye));
-    renderer.toneMappingExposure = this.scene.air.exposure;
-    renderer.render(this.#graph, camera);
+    this.#around.grain.value = (2 * camera.aspect * Math.tan((camera.fov * Math.PI) / 360)) / wide;
+    return this.#graph;
   }
 
   #isSeen({ prop, mesh, away }: Thing, eye: Vector3, orbits: boolean): boolean {
@@ -261,7 +324,8 @@ export class Set3D {
   /** Where the space above each head is in the picture, from 0 to 1. */
   heads(camera: PerspectiveCamera): (readonly [number, number] | undefined)[] {
     if (!this.#posed) return [];
-    return this.#people.map(({ crown }) => {
+    return this.#people.map(({ crown, group }) => {
+      if (!group.visible) return undefined;
       const { x, y, z } = crown
         .clone()
         .setZ(crown.z + 0.12)

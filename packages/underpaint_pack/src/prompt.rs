@@ -87,6 +87,7 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
         _ => format!(" {who}. They are placeholders {limbs}{copy}."),
     };
     let stands = stands.replace(" .", ".").replace(" :", ":");
+    let stands = stands + &solids(scene, guide);
     let real = if scene.cast.is_empty() {
         ""
     } else {
@@ -95,6 +96,24 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
     format!(
         "Video 1 is a rough grey rehearsal. Take from it only the camera{cuts}, and where people stand and walk.{stands}{real}"
     )
+}
+
+/// The animals and the machines that are only solids in the plain guide.
+fn solids(scene: &Scene, guide: Guide) -> String {
+    let is_solid = |prop: &&Prop| prop.look.is_some() && prop.guide.as_ref().is_some_and(|forms| !forms.is_empty());
+    let all: Vec<String> = scene.props.iter().filter(is_solid).map(|prop| format!("the {}", plain(&prop.id))).collect();
+    match (guide, all.as_slice()) {
+        (Guide::Jointed | Guide::Empty, _) | (_, []) => String::new(),
+        (_, [one]) => {
+            format!(" A plain solid shows where {one} is and which way it faces, and nothing of how it moves.")
+        }
+        (_, many) => {
+            format!(
+                " Plain solids show where {} are and which way they face, and nothing of how they move.",
+                list(many)
+            )
+        }
+    }
 }
 
 fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String {
@@ -119,6 +138,8 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String
         .map(|prop| {
             let look = prop.look.as_deref().map(|look| look.trim().trim_end_matches('.'));
             let look = look.map_or_else(|| format!("the {}", plain(&prop.id)), article);
+            let does = prop.does.as_deref().map(|does| does.trim().trim_end_matches('.'));
+            let look = does.map_or_else(|| look.clone(), |does| format!("{look}, which {does}"));
             picture(Of::One(&prop.id)).map_or_else(|| look.clone(), |number| format!("{look} (image {number})"))
         })
         .collect();

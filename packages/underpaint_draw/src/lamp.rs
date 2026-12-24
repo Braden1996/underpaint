@@ -3,7 +3,7 @@
 use glam::{Vec2, Vec3};
 
 use crate::mesh::{Mesh, Owner};
-use crate::num::{real, whole};
+use crate::num::{real, short, whole};
 use crate::raster::fill;
 
 /// Pixels along the side of each of the six pictures round a lamp, and round one that lights only what is near.
@@ -157,7 +157,7 @@ fn cast(near: &mut [f32], side: usize, seen: [Vec3; 3]) {
 }
 
 fn put(near: &mut [f32], side: usize, corners: [Vec3; 3]) {
-    let flat = corners.map(|at| (at.truncate() / at.z * 0.5 + Vec2::splat(0.5)) * real(side));
-    let nears = Vec3::from(corners.map(|at| 1.0 / at.z));
-    fill(side, side, flat, |pixel, share| near[pixel] = near[pixel].max(nears.dot(share)));
+    let flat = corners.map(|at| ((at.truncate() / at.z * 0.5 + Vec2::splat(0.5)) * real(side)).as_dvec2());
+    let nears = Vec3::from(corners.map(|at| 1.0 / at.z)).as_dvec3();
+    fill(side, side, flat, |pixel, share| near[pixel] = near[pixel].max(short(nears.dot(share))));
 }

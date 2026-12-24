@@ -10,8 +10,9 @@ import { Speaking } from "./marks.tsx";
 import { faceOf } from "./faces.ts";
 import { type Character, isPerson, linesOf, type Role, type Subject } from "./movie.ts";
 import { useMoment } from "./player.ts";
-import { type Group, howOf, useStudio } from "./studio.ts";
-import { isIn, LANE, shareIn, styles, Track, type TrackProps, wideIn } from "./track.tsx";
+import type { Group } from "./machine.ts";
+import { useStudio } from "./studio.ts";
+import { type Eye, isIn, LANE, shareIn, styles, Track, type TrackProps, wideIn } from "./track.tsx";
 
 /** Seconds across the window from which on single deeds are too thin to read. */
 const LONG = 45;
@@ -29,13 +30,15 @@ interface GroupProps extends TrackProps {
  * colours, and whoever speaks is bright. Unfolded, everybody has a line of their own under it.
  */
 export const GroupTrack = ({ role, all, of, zoom }: GroupProps): ReactElement => {
-  const { folded, hidden } = useStudio();
+  const { folded } = useStudio();
+  const eye = useEye(role, roles[role].all.toLowerCase());
   const isFolded = folded.has(role);
   const flags = useMemo(() => flagsOf(all, of), [all, of]);
   return (
     <>
       <Track
         height={30}
+        eye={eye}
         name={
           <GroupName of={role} name={roles[role].all} count={all.length}>
             <Present of={all} />
@@ -57,17 +60,30 @@ export const GroupTrack = ({ role, all, of, zoom }: GroupProps): ReactElement =>
       </Track>
       {isFolded
         ? undefined
-        : all
-            .filter(({ id }) => !hidden.has(id))
-            .map((one) =>
-              isPerson(one) ? (
-                <PersonTrack key={one.id} person={one} of={of} zoom={zoom} />
-              ) : (
-                <ThingTrack key={one.id} thing={one} of={of} />
-              ),
-            )}
+        : all.map((one) =>
+            isPerson(one) ? (
+              <PersonTrack key={one.id} person={one} of={of} zoom={zoom} />
+            ) : (
+              <ThingTrack key={one.id} thing={one} of={of} />
+            ),
+          )}
     </>
   );
+};
+
+/** The eye of a person, a thing or a group. Whoever is in a group that is off the stage is off it too. */
+const useEye = (id: string, name: string, group?: Role): Eye => {
+  const { hidden, show } = useStudio();
+  return {
+    of: name,
+    icon: "eye",
+    off: hidden.has(id) || (group !== undefined && hidden.has(group)),
+    onChange: () => {
+      const next = new Set(hidden);
+      if (!next.delete(id) && (group === undefined || !next.delete(group))) next.add(id);
+      show({ hidden: next });
+    },
+  };
 };
 
 interface GroupNameProps {
@@ -123,7 +139,7 @@ const Present = ({ of }: { of: readonly Subject[] }): ReactElement | undefined =
 
 /** When a thing is in the picture. */
 const ThingTrack = ({ thing, of }: TrackProps & { thing: Subject }): ReactElement => (
-  <Track height={26} name={<SubjectName of={thing} />}>
+  <Track height={26} name={<SubjectName of={thing} />} eye={useEye(thing.id, thing.name, thing.role)}>
     {thing.sights
       .filter(({ start, end }) => isIn(of, start, end))
       .map(({ start, end }) => (
@@ -142,13 +158,13 @@ const ThingTrack = ({ thing, of }: TrackProps & { thing: Subject }): ReactElemen
 );
 
 const SubjectName = ({ of }: { of: Subject }): ReactElement => {
-  const { chosen: picked, open } = useStudio();
+  const { chosen: picked, send } = useStudio();
   const chosen = picked === of.id;
   return (
     <button
       type="button"
-      onClick={(event) => {
-        open({ kind: isPerson(of) ? "person" : "prop", id: of.id }, howOf(event));
+      onClick={() => {
+        send({ type: "open", place: { kind: isPerson(of) ? "person" : "prop", id: of.id } });
       }}
       {...stylex.props(styles.name, styles.within, chosen && styles.chosen)}
     >
@@ -169,6 +185,7 @@ interface PersonProps extends TrackProps {
 /** When somebody is in the picture, and what they do. Over a long stretch only what they say. */
 const PersonTrack = ({ person, of, zoom }: PersonProps): ReactElement => {
   const { movie } = useStudio();
+  const eye = useEye(person.id, person.name, person.role);
   const [from, to] = of;
   const isLong = (to - from) / zoom > LONG;
   const laid = useMemo(() => {
@@ -181,7 +198,7 @@ const PersonTrack = ({ person, of, zoom }: PersonProps): ReactElement => {
   }, [movie, person.name, from, to, isLong]);
   const lanes = Math.max(1, ...laid.map(({ lane }) => lane + 1));
   return (
-    <Track height={lanes * LANE + 10} name={<SubjectName of={person} />}>
+    <Track height={lanes * LANE + 10} name={<SubjectName of={person} />} eye={eye}>
       {person.sights
         .filter(({ start, end }) => isIn(of, start, end))
         .map(({ start, end }) => (

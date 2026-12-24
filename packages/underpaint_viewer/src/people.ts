@@ -1,19 +1,10 @@
-import {
-  BackSide,
-  BufferGeometry,
-  DoubleSide,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  Quaternion,
-  type Scene,
-  Vector3,
-} from "three";
+import { BackSide, BufferGeometry, Float32BufferAttribute, Group, Mesh, Quaternion, type Scene, Vector3 } from "three";
 
 import type { Performer } from "./desk.ts";
 import { Blob } from "./blob.ts";
+import type { Around } from "./around.ts";
 import { cap, cloth, limb } from "./forms.ts";
+import { Surface } from "./surface.ts";
 
 const UP = new Vector3(0, 0, 1);
 /** Numbers for each part of a body, and for each ring of a skirt. */
@@ -23,7 +14,7 @@ const ROUND = 48;
 const three = (values: number[], at: number): Vector3 => new Vector3(values[at], values[at + 1], values[at + 2]);
 
 interface Part {
-  mesh: Mesh<BufferGeometry, MeshStandardMaterial>;
+  mesh: Mesh<BufferGeometry, Surface>;
   /** Its length and its radius when it was made. */
   long: number;
   thick: number;
@@ -35,8 +26,9 @@ export class Body {
   /** The body as it is, and the solid that stands in for it in the guide film. */
   readonly #detailed: Group = new Group();
   readonly #blob: Blob;
+  readonly #around: Around;
   readonly #parts: Part[];
-  readonly #skirt: Mesh<BufferGeometry, MeshStandardMaterial> | undefined;
+  readonly #skirt: Mesh<BufferGeometry, Surface> | undefined;
   readonly #head: number;
   /** Where they stand, and the top of their head. */
   readonly place: Vector3 = new Vector3();
@@ -47,11 +39,12 @@ export class Body {
     names: string[],
     first: number[],
     skirt: number[],
-    paint: { top: string; guide: string },
+    paint: { top: string; guide: string; around: Around },
   ) {
-    const { top, guide } = paint;
+    const { top, guide, around } = paint;
+    this.#around = around;
     this.group.name = person.id;
-    this.#blob = new Blob(person, names, first, guide);
+    this.#blob = new Blob(person, names, first, new Surface(around, { color: guide }));
     this.group.add(this.#detailed, this.#blob.group);
     this.#head = names.indexOf("head") * PART;
     this.#parts = names.map((name, index) => {
@@ -69,12 +62,8 @@ export class Body {
   }
 
   #add(shape: BufferGeometry, color: string, metal: boolean): Part["mesh"] {
-    const material = new MeshStandardMaterial({
-      color,
-      roughness: metal ? 0.45 : 0.85,
-      side: DoubleSide,
-      shadowSide: BackSide,
-    });
+    const material = new Surface(this.#around, { color, shine: metal ? 0.5 : 0 });
+    material.shadowSide = BackSide;
     const mesh = new Mesh(shape, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;

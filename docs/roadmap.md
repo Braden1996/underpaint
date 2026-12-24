@@ -102,8 +102,7 @@ tried on a paid draft yet.
 - The animatic takes a little more than three seconds for each second with two lamps. The shadows of the lamps cost the most.
 
 - Animals from `beast` are solids that swing their legs by a formula. They read well when they run, and poorly when they stand near the camera.
-- The desk draws no patterns on materials, no shine on metal and no soft light round lamps. The films do. Only the four strongest lamps of a scene throw
-  shadows there.
+- On the desk only four lamps throw shadows: those that light most of what the film camera sees. In the films every lamp does.
 - The check can repair a camera in words and not a `path`.
 
 ## Ideas we want to try

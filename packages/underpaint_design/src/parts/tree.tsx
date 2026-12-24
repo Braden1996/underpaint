@@ -109,7 +109,7 @@ interface ItemProps {
   row: ReactNode;
   /** Whether what hangs under it is in sight at first. */
   open?: boolean;
-  /** Something under it is the page in front. It unfolds when that begins, and can be folded all the same. */
+  /** Something under it is happening. It unfolds when that begins, and folds again after it, unless somebody unfolded it. */
   holds?: boolean;
   /** `Children`, when it has any. */
   children?: ReactNode;
@@ -121,9 +121,16 @@ export const Item = ({ row, open: first = true, holds = false, children }: ItemP
   const indent = use(Indent);
   const [open, fold] = useState(first || holds);
   const [held, keep] = useState(holds);
+  // Whether nobody but the film unfolded it.
+  const [lent, lend] = useState(holds && !first);
   if (held !== holds) {
     keep(holds);
+    if (holds && !open) lend(true);
     if (holds) fold(true);
+    else if (lent) {
+      lend(false);
+      fold(false);
+    }
   }
   const folding = useMemo(() => ({ open }), [open]);
   const line = hanging ? (
@@ -150,7 +157,14 @@ export const Item = ({ row, open: first = true, holds = false, children }: ItemP
   if (children === undefined) return <li {...stylex.props(styles.item)}>{line}</li>;
   return (
     <Folding value={folding}>
-      <Collapsible.Root open={open} onOpenChange={fold} render={<li {...stylex.props(styles.item)} />}>
+      <Collapsible.Root
+        open={open}
+        onOpenChange={(next) => {
+          lend(false);
+          fold(next);
+        }}
+        render={<li {...stylex.props(styles.item)} />}
+      >
         {line}
         {children}
       </Collapsible.Root>

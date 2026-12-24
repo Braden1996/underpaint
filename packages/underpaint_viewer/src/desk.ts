@@ -106,6 +106,18 @@ export interface Prop {
   on?: string;
   /** With a reach of 0 it shines and lights nothing. */
   glow?: { colour: string; reach: number };
+  /** What stands for it, and for all that is on it, in the guide film. */
+  guide?: Form[];
+}
+
+/** A plain form of the guide film, measured from the middle of the base of its prop. */
+export interface Form {
+  at: [number, number];
+  lift: number;
+  size: Triple;
+  shape: NonNullable<Prop["shape"]>;
+  /** Degrees that its top leans: forward, and to its right. */
+  tilt?: [number, number];
 }
 
 export interface Performer {

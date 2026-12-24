@@ -1,6 +1,5 @@
 import {
   Avatar,
-  Button,
   Card,
   Chip,
   Page,
@@ -12,6 +11,7 @@ import {
   Text,
   Tile,
   type View,
+  Window,
 } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
@@ -25,25 +25,29 @@ import { faceOf } from "../faces.ts";
 import { isPerson, type Scene, type Seen, type Subject } from "../movie.ts";
 import { Stage } from "../stage.tsx";
 import { useStudio } from "../studio.ts";
+import { Clock, Plays } from "../transport.tsx";
+import { press } from "../twice.ts";
 import { useNarrow } from "../width.ts";
-import { chip, Deeds, type Look } from "./facts.tsx";
+import { Deeds } from "./facts.tsx";
 import { inScenes, References, referencesOf } from "./references.tsx";
 import { KeyTile, ShotTile } from "./tiles.tsx";
+import { DressTool } from "./tools.tsx";
 
 const styles = stylex.create({
-  head: { display: "flex", alignItems: "center", gap: space.s16, paddingBottom: space.s16 },
-  names: { display: "flex", flexDirection: "column", gap: space.s2, minWidth: 0 },
+  who: { display: "flex", gap: space.s12, paddingInline: space.s12, paddingBottom: space.s12 },
+  names: { display: "flex", flexDirection: "column", justifyContent: "center", gap: space.s2, minWidth: 0 },
   name: { display: "flex", alignItems: "center", gap: space.s8 },
-  panel: { paddingTop: space.s16 },
-  facts: { paddingTop: space.s16 },
+  panel: { display: "flex", flexDirection: "column", gap: space.s8 },
   view: {
-    height: "360px",
+    height: "max(260px, calc(100dvh - 222px))",
     borderRadius: corner.row,
     overflow: "hidden",
     backgroundColor: color.well,
     boxShadow: color.lift,
   },
-  tools: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: space.s8 },
+  tools: { display: "flex", alignItems: "center" },
+  side: { display: "flex", alignItems: "center", flex: "1 1 0" },
+  end: { justifyContent: "flex-end" },
   look: { display: "flex", flexDirection: "column", gap: space.s12, paddingBottom: space.s16 },
   shot: { paddingBottom: space.s12 },
   shotName: { display: "flex", alignItems: "center", gap: space.s8, minHeight: "28px", paddingInline: space.s8 },
@@ -62,9 +66,10 @@ const shotsOf = (sights: readonly Seen[]): { scene: Scene; shot: Shot }[] =>
 
 type Tab = "overview" | "shots" | "action" | "keys" | "references";
 
-/** Somebody in the cast, or a thing. Both have the same page, in the same parts. */
-export const SubjectPage = ({ of }: { of: Subject }): ReactElement => {
+/** Somebody in the cast, or a thing. Both have the same window, in the same parts. */
+export const SubjectWindow = ({ of }: { of: Subject }): ReactElement => {
   const { movie } = useStudio();
+  const narrow = useNarrow();
   const [tab, turn] = useState<Tab>("overview");
   const person = isPerson(of) ? of : undefined;
   const shots = shotsOf(of.sights);
@@ -109,69 +114,49 @@ export const SubjectPage = ({ of }: { of: Subject }): ReactElement => {
     { value: "references", name: "References", count: referencesOf(of), shown: <References of={of} /> },
   ];
   const there = parts.filter(({ count }) => count !== 0);
+  const front = there.find(({ value }) => value === tab) ?? there.at(0);
   return (
-    <Page.Column>
-      <div {...stylex.props(styles.head)}>
-        <Avatar {...faceOf(of)} width={56} />
-        <div {...stylex.props(styles.names)}>
-          <div {...stylex.props(styles.name)}>
-            <Text as="h2" look="title">
-              {of.name}
-            </Text>
-            {person ? <Speaking of={person} /> : undefined}
+    <>
+      <Window.Tabs end={front?.value === "overview" && of.sights.length > 0 ? <DressTool /> : undefined}>
+        <Switcher label={`About ${of.name}`} of={there} value={front?.value ?? "overview"} onChange={turn} />
+      </Window.Tabs>
+      <Page.Body rail={narrow ? undefined : <SubjectRail of={of} />}>
+        <Page.Column wide>
+          <div role="tabpanel" {...stylex.props(styles.panel)}>
+            {front?.shown}
           </div>
-          <Text look="note">{roles[of.role].one}</Text>
-        </div>
-      </div>
-      <Switcher label="Parts of this page" of={there} value={tab} onChange={turn} />
-      <div role="tabpanel" {...stylex.props(styles.panel)}>
-        {(there.find(({ value }) => value === tab) ?? parts.at(0))?.shown}
-      </div>
-    </Page.Column>
+        </Page.Column>
+      </Page.Body>
+    </>
   );
 };
 
 const Overview = ({ of }: { of: Subject }): ReactElement => {
-  const { player, watch, show } = useStudio();
   const narrow = useNarrow();
   const [round, turn] = useState<Round>(isPerson(of) ? "there" : "alone");
-  const words = of.looks.at(0)?.look.words;
   return (
     <>
       {of.sights.length > 0 ? (
         <>
           <div {...stylex.props(styles.view)}>
-            <Stage through={false} about={of.id} alone={round === "alone"} />
+            <Stage look="orbit" about={of.id} alone={round === "alone"} />
           </div>
           <div {...stylex.props(styles.tools)}>
-            <Segments label="What stands round it" of={ROUND} value={round} onChange={turn} />
-            <Button
-              icon="stage"
-              small
-              onClick={() => {
-                watch(player.time);
-                show({ through: false, chosen: isPerson(of) ? of.id : undefined });
-              }}
-            >
-              See on the stage
-            </Button>
+            <div {...stylex.props(styles.side)}>
+              <Clock />
+            </div>
+            <Plays />
+            <div {...stylex.props(styles.side, styles.end)}>
+              <Segments label="What stands round it" of={ROUND} value={round} onChange={turn} />
+            </div>
           </div>
         </>
       ) : undefined}
-      {narrow ? (
-        <div {...stylex.props(styles.facts)}>
-          <SubjectFacts of={of} look="bar" />
-        </div>
-      ) : undefined}
-      {words === undefined || of.looks.length > 1 ? undefined : (
-        <Page.Part title="In words">
-          <Text look="read">{words}</Text>
-        </Page.Part>
-      )}
-      {of.looks.length > 1 || narrow ? (
-        <Page.Part title="Appearance">
+      {narrow ? <SubjectRail of={of} /> : undefined}
+      {of.looks.length > 1 ? (
+        <Page.Part title="Appearance, scene by scene">
           {of.looks.map(({ look, scenes }) => (
-            <Looks key={scenes.at(0)?.script} of={look} scenes={of.looks.length > 1 ? scenes : []} />
+            <Looks key={scenes.at(0)?.script} of={look} scenes={scenes} />
           ))}
         </Page.Part>
       ) : undefined}
@@ -226,26 +211,27 @@ const TraitItem = ({ of: { name, value, colour, shines = false } }: { of: Trait 
   </Properties.Item>
 );
 
-const SubjectFacts = ({ of, look = "list" }: { of: Subject; look?: Look }): ReactElement => {
-  const { movie, open } = useStudio();
+const SubjectFacts = ({ of }: { of: Subject }): ReactElement => {
+  const studio = useStudio();
+  const { movie } = studio;
   const person = isPerson(of) ? of : undefined;
   const share = Math.round((of.seen / movie.seconds) * 100);
   return (
-    <Properties.Root look={look}>
+    <Properties.Root>
       <Properties.Item name="Part">
-        <Chip look={chip(look)} icon={badges[of.role].icon}>
+        <Chip look="bare" icon={badges[of.role].icon}>
           {roles[of.role].one}
         </Chip>
       </Properties.Item>
       <Properties.Item name="On screen">
-        <Chip look={chip(look)} icon="eye">
+        <Chip look="bare" icon="eye">
           <strong>{lasting(of.seen)}</strong>
         </Chip>
         <Text as="span" look="time">{`${share} % of the movie`}</Text>
       </Properties.Item>
       {person ? (
         <Properties.Item name="Speaking">
-          <Chip look={chip(look)} icon="line">
+          <Chip look="bare" icon="line">
             {person.speaks > 0 ? lasting(person.speaks) : "Never"}
           </Chip>
         </Properties.Item>
@@ -254,8 +240,8 @@ const SubjectFacts = ({ of, look = "list" }: { of: Subject; look?: Look }): Reac
         {of.scenes.slice(0, 5).map((scene) => (
           <Chip
             key={scene.script}
-            onClick={() => {
-              open({ kind: "scene", scene: scene.script });
+            onClick={(event) => {
+              press(studio, { kind: "scene", scene: scene.script }, event);
             }}
           >
             {String(scene.number)}
@@ -267,11 +253,24 @@ const SubjectFacts = ({ of, look = "list" }: { of: Subject; look?: Look }): Reac
   );
 };
 
-export const SubjectRail = ({ of }: { of: Subject }): ReactElement => {
+/** Who or what it is, and how it looks. */
+const SubjectRail = ({ of }: { of: Subject }): ReactElement => {
   const look = of.looks.at(0)?.look;
   return (
     <>
       <Card.Root title="Properties">
+        <div {...stylex.props(styles.who)}>
+          <Avatar {...faceOf(of)} width={56} />
+          <div {...stylex.props(styles.names)}>
+            <div {...stylex.props(styles.name)}>
+              <Text look="strong">{of.name}</Text>
+              {isPerson(of) ? <Speaking of={of} /> : undefined}
+            </div>
+            <Text look="note" lines={5}>
+              {look?.words ?? roles[of.role].one}
+            </Text>
+          </div>
+        </div>
         <SubjectFacts of={of} />
       </Card.Root>
       {look && of.looks.length === 1 ? (

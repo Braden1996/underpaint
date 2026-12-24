@@ -67,7 +67,7 @@ command beside it: `needs` in the page's `sergeant.jsonc` says so, and `source.t
 
 | Thing       | Where it is decided     | How it shows                                                                                                  |
 | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Page        | `places.ts`, `kinds.ts` | One icon and one name in the sidebar, the tabs, the search and the menus. A tab holds a place and its history |
+| Place       | `places.ts`, `kinds.ts` | One icon and one name in the sidebar, the windows, the search and the menus                                   |
 | Scene, shot | `states.ts`             | A circle that fills: staged, pictures under way, ready to film, filmed, or a problem. Read from what is there |
 | Key frame   | `kinds.ts`, `KeyMark`   | A diamond in ochre: filled when it is worth a picture for a video model, hollow when only a reader needs it   |
 | Person      | `Avatar`, `Speaking`    | A face in a circle, in one hue for the whole movie, and small bars that move while the person speaks          |
@@ -79,7 +79,24 @@ command beside it: `needs` in the page's `sergeant.jsonc` says so, and `source.t
 Every face is drawn by `underpaint_desk::portrait` from the script, with the renderer that draws the film, on a clear ground. So somebody who changes their clothes in a
 script has a new face at once. A finished picture that the script names comes first.
 
-A press on a scene, a shot or a key frame plays it in a window over the desk (`reach` in `studio.ts`), because most people only want to see it. The sidebar opens pages.
+### What is open
+
+`machine.ts` is a state machine, and the only thing that decides what is open: which of the views (stage, storyboard, brief, problems), which windows over it and in what order, whether the film is on the whole screen, how much
+plays, how the stage is seen, and whether the search is there. Components send it events such as `go`, `open` and `out`, and never set any of this themselves. It says what the player has to do
+as a cue. It knows nothing of React or three.js, so `machine.test.ts` goes through it as a person would.
+
+These rules keep people from getting lost:
+
+- **One press goes there, and never opens a page.** A scene or a shot is shown on the stage, and it is what plays (`twice.ts`).
+- **A double click opens a window**, and so do people and props. `Window.Pile` stacks them: the last one is on top, the edges of those below show behind it, and each step back closes one.
+- **Tabs are at the top**, in the head of the window. The face and the name of somebody stand in the first card at the right. `Window.Root`, `Window.Head` and `Window.Tabs` leave no other place for them.
+- **The same tools are wherever a film is**, on the stage and in a window (`pages/tools.tsx`): orbit, ride, camera, and animatic or blobs.
+- **Facts under a film lie on a `Shelf`.** It keeps its height and scrolls sideways. Its cards are as wide as leaves a part of the next one in sight.
+- **Watch shows the film and nothing else** (`cinema.tsx`): the film camera and detailed people, whatever is hidden or chosen on the desk. It closes every window, plays the movie from its first second, and
+  leaves the clock where somebody stopped.
+- **The eye of a row** hides it on the stage and greys its track. It says nothing about the film. Scenes, shots and key frames have none, because without them there is no film.
+
+The free view can ride along behind the film camera. `ride.ts` works out that seat, and like `framing.ts` it is only arithmetic.
 
 Ochre means a key frame, and in a badge the cast. Indigo means finished, chosen or switched on. The rest is grey, so that the pictures have the colour. Icons are
 Iconic's, and ours on the same grid where it has none.
@@ -97,16 +114,22 @@ when the check proved that he is on the right, and the list for the finished vid
 `underpaint_motion` gives one moment. `underpaint_draw` paints it in two ways.
 
 - **The animatic**, for people. Triangles, one sun or moon with a shadow picture, six shadow pictures for each lamp, materials worked out from the
-  place on the surface in metres. A pattern finer than a pixel is left out, so that nothing flickers.
+  place on the surface in metres. A pattern finer than a pixel is left out, so that nothing flickers. Where two surfaces lie closer than numbers of 32 bits can tell apart, a long
+  lane shows stripes of the grass under it. So `raster.rs` and `surface.rs` use 64 bits, and of two things in exactly one plane the first in the scene shows everywhere.
 - **The guide**, for the model. One flat colour for each person, and no limbs: a model copies the limbs that it sees. `plain` draws a solid for each
-  person, `empty` draws nobody, and `jointed` draws the whole body. Walls are dark, furniture lighter, small things pale, so that a room can be read without
+  person and for each animal, `empty` draws nobody, and `jointed` draws the whole body. Walls are dark, furniture lighter, small things pale, so that a room can be read without
   any texture. Eyes and a mouth appear only when a head fills more than 16% of the picture, because only then does the way somebody
-  looks matter.
+  looks matter. A prop with a `guide` is drawn as those forms, and everything on it is left out: `beast` gives a mount one body without legs, and wings as one still form. What it does
+  is said in words (`does`).
 
 The desk shows the animatic with a graphics card. `underpaint_desk` gives it the numbers that the film is made of: every bone, every piece of the face and the
 clothes from `underpaint_draw`, the rings of a skirt, and the light of the sky. So the desk keeps no copy of how a person is dressed or how bright a
-sky is. `air.ts` changes four lines of three.js, so that haze, glow and exposure follow the formulas of the film. If a new three.js moves one of these lines, the
-stage says so and does not start.
+sky is.
+
+It draws them by the same formulas, a second time, for the graphics card. `surface.ts` is `material.rs` and `frame.rs`: the patterns, the shine, and the ground that is darker beside a wall.
+`around.ts` is `sky.rs` and `lamp.rs`: the sky, the haze and the glow round lamps. `lens.ts` is what happens to the light after that: bright things glow, the corners get
+darker, and the curve of the film. **Whoever changes one of them changes the other**, and compares a frame of the desk with `underpaint still` at the same second. Only the four lamps that light most of what the
+film camera sees throw shadows here, because each of them draws the stage six times more. If a new three.js moves a line that `surface.ts` puts something in, the stage says so and does not start.
 
 ## What is heard
 

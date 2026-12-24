@@ -5,6 +5,23 @@ pub(crate) const fn real(count: usize) -> f32 {
     count as f32
 }
 
+#[expect(clippy::cast_precision_loss, reason = "f64 counts far more exactly than a picture has pixels")]
+pub(crate) const fn fine(count: usize) -> f64 {
+    count as f64
+}
+
+/// A pixel, from a place in a picture. Anything below zero is zero.
+#[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "the cast keeps to the range of usize")]
+pub(crate) const fn place(value: f64) -> usize {
+    value.max(0.0) as usize
+}
+
+/// The same number in fewer bits, when nothing more is worked out from it.
+#[expect(clippy::cast_possible_truncation, reason = "the last bits are the ones that are not needed")]
+pub(crate) const fn short(value: f64) -> f32 {
+    value as f32
+}
+
 /// A place in a picture. Anything below zero is zero.
 #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "the cast keeps to the range of usize")]
 pub(crate) const fn whole(value: f32) -> usize {

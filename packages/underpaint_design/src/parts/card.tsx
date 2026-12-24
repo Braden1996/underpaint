@@ -4,6 +4,7 @@ import { type MouseEvent, type ReactElement, type ReactNode, useState } from "re
 
 import { color, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
 import { Adornment } from "./adornment.tsx";
+import { Card as ShelfCard, useShelf } from "./shelf.tsx";
 import { Arrow } from "./tree.tsx";
 
 const styles = stylex.create({
@@ -44,6 +45,14 @@ const styles = stylex.create({
   arrow: { color: color.faint },
   body: { paddingInline: space.s12, paddingBottom: space.s12 },
   rows: { display: "flex", flexDirection: "column", gap: "1px", paddingInline: space.s4, paddingBottom: space.s4 },
+  /** On a shelf the rows go on in the next column, after as many as `ROWS` says there. */
+  flow: {
+    display: "grid",
+    gridAutoFlow: "column",
+    gridTemplateRows: "repeat(6, 28px)",
+    gridAutoColumns: "minmax(0, 1fr)",
+    columnGap: space.s8,
+  },
   panel: {
     overflow: "hidden",
     height: { default: "var(--collapsible-panel-height)", ":is([data-starting-style], [data-ending-style])": 0 },
@@ -60,9 +69,21 @@ interface Props {
   children: ReactNode;
 }
 
-/** A card at the side of a page. Its name folds it. */
-export const Root = ({ title, end, children }: Props): ReactElement => {
+interface RootProps extends Props {
+  /** The columns that it takes on a shelf. */
+  span?: number;
+}
+
+/** A card at the side of a page, where its name folds it, or on a shelf, where it is as high as all the others. */
+export const Root = ({ title, end, span = 1, children }: RootProps): ReactElement => {
   const [open, fold] = useState(true);
+  if (useShelf()) {
+    return (
+      <ShelfCard title={title} end={end} span={span}>
+        {children}
+      </ShelfCard>
+    );
+  }
   return (
     <Collapsible.Root open={open} onOpenChange={fold} {...stylex.props(styles.card)}>
       <h2 {...stylex.props(styles.head)}>
@@ -112,5 +133,5 @@ export const Body = ({ children }: { children: ReactNode }): ReactElement => (
 
 /** Rows in a card. Their icons stand under the name of the card. */
 export const Rows = ({ children }: { children: ReactNode }): ReactElement => (
-  <div {...stylex.props(styles.rows)}>{children}</div>
+  <div {...stylex.props(styles.rows, useShelf() && styles.flow)}>{children}</div>
 );

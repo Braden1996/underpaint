@@ -1,19 +1,21 @@
-import { Frame, IconButton, Split, Tabs } from "@underpaint/design";
+import { Button, Frame, IconButton, Split, Switcher, Tip } from "@underpaint/design";
 import { color, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, type ReactNode, useState } from "react";
 
+import { Watch } from "./cinema.tsx";
 import { Commands } from "./commands.tsx";
-import { Cinema } from "./pages/cinema.tsx";
 import { Contents } from "./contents.tsx";
 import { useHotkeys } from "./hotkeys.ts";
-import { describe } from "./marks.tsx";
+import { things } from "./kinds.ts";
 import { Sheet } from "./pages/sheet.tsx";
-import { closeTab, frontOf, goAhead, goBack, moveTab, standing } from "./places.ts";
-import { isPicture, usePresent, useStretch, useStudio } from "./studio.ts";
+import { Windows } from "./pages/windows.tsx";
+import { VIEWS } from "./places.ts";
+import { usePresent, useStretch, useStudio } from "./studio.ts";
 import { Speakers } from "./speakers.tsx";
 import { Timeline } from "./timeline.tsx";
 import { Transport } from "./transport.tsx";
+import { useTwice } from "./twice.ts";
 import { useNarrow } from "./width.ts";
 
 const styles = stylex.create({
@@ -27,7 +29,7 @@ const styles = stylex.create({
   back: { flex: "1", backgroundColor: "rgb(0 0 0 / 0.4)" },
 });
 
-/** The window: the contents, the tabs, one page, and the clock under it. Nothing of it scrolls away. */
+/** The desk: the contents, the ways to see the movie, one of them, and the clock under it. Nothing of it scrolls away. */
 export const Shell = (): ReactElement => {
   const { sidebar, show } = useStudio();
   const [width, widen] = useState(244);
@@ -36,6 +38,7 @@ export const Shell = (): ReactElement => {
     show({ sidebar: false });
   };
   useHotkeys();
+  useTwice();
   return (
     <Frame.Root
       side={sidebar && !narrow ? <Contents /> : undefined}
@@ -56,17 +59,18 @@ export const Shell = (): ReactElement => {
         </div>
       ) : undefined}
       <Commands />
-      <Cinema />
+      <Windows />
+      <Watch />
       <Speakers />
     </Frame.Root>
   );
 };
 
-/** Back, forward, and the pages that are open. */
+/** The ways to see the movie. They are always here, and nothing else opens beside them. */
 const Strip = (): ReactElement => {
-  const studio = useStudio();
-  const { tabs, sidebar, show } = studio;
-  const front = frontOf(tabs);
+  const { movie, faults, view, sidebar, show, send } = useStudio();
+  const problems = movie.scenes.reduce((sum, { findings }) => sum + findings.length, faults.size);
+  const views = VIEWS.filter((one) => one !== "problems" || problems > 0 || view === "problems");
   return (
     <>
       <IconButton
@@ -77,78 +81,52 @@ const Strip = (): ReactElement => {
           show({ sidebar: !sidebar });
         }}
       />
-      <IconButton
-        icon="back"
-        label="Back"
-        disabled={front.back.length === 0}
-        onClick={() => {
-          show({ tabs: goBack(tabs) });
-        }}
-      />
-      <IconButton
-        icon="forward"
-        label="Forward"
-        disabled={front.ahead.length === 0}
-        onClick={() => {
-          show({ tabs: goAhead(tabs) });
-        }}
-      />
       <div {...stylex.props(styles.tabs)}>
-        <Tabs.Root
-          label="Open pages"
-          onMove={(from, to) => {
-            show({ tabs: moveTab(tabs, from, to) });
+        <Switcher
+          label="Ways to see the movie"
+          of={views.map((one) => ({
+            value: one,
+            name: one === "problems" ? `${problems} ${problems === 1 ? "problem" : "problems"}` : things[one].name,
+            icon: things[one].icon,
+          }))}
+          value={view}
+          onChange={(next) => {
+            send({ type: "view", view: next });
           }}
-          end={
-            <IconButton
-              icon="plus"
-              label="Open something in a new tab"
-              onClick={() => {
-                show({ finding: "tab" });
-              }}
-            />
-          }
-        >
-          {tabs.list.map((tab) => {
-            const { name, icon } = describe(studio, standing(studio.movie, tab.place));
-            return (
-              <Tabs.Tab
-                key={tab.id}
-                icon={icon}
-                current={tab === front}
-                onClick={() => {
-                  show({ tabs: { ...tabs, front: tab.id } });
-                }}
-                onClose={
-                  tabs.list.length === 1
-                    ? undefined
-                    : () => {
-                        show({ tabs: closeTab(tabs, tab.id) });
-                      }
-                }
-              >
-                {name}
-              </Tabs.Tab>
-            );
-          })}
-        </Tabs.Root>
+        />
       </div>
+      <Tip label="The whole movie on the whole screen, with voices and sounds" hotkey="W">
+        <Button
+          icon="play"
+          small
+          onClick={() => {
+            send({ type: "cinema" });
+          }}
+        >
+          Watch
+        </Button>
+      </Tip>
     </>
   );
 };
 
-/** A page with the clock under it, and the tracks when they are wanted. */
+/** A view with the clock under it, and the tracks when they are wanted. What has no picture has no clock. */
 const Docked = ({ children }: { children: ReactNode }): ReactElement => {
-  const { place, dock } = useStudio();
+  const { view, dock } = useStudio();
   const groups = usePresent(useStretch());
-  const open = isPicture(place) ? dock.picture : dock.read;
-  if (open) {
+  if (view !== "stage" && view !== "board") return <div {...stylex.props(styles.sheet)}>{children}</div>;
+  if (dock[view]) {
     return (
       <Split
         upright
         parts={[
           { id: "page", least: 160, content: children },
-          { id: "time", size: 250 + groups.length * 31, least: 120, content: <Timeline /> },
+          {
+            id: "time",
+            size: Math.min(250 + groups.length * 31, innerHeight * 0.42),
+            least: 120,
+            content: <Timeline />,
+          },
         ]}
       />
     );

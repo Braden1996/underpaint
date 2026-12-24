@@ -245,7 +245,7 @@ denies, 8.5 to 10.3 s of the film
 
 `underpaint pack` writes the guide, a prompt and a request that the video model accepts. The prompt says which colour stands for whom, and
 then, shot by shot, the camera, who is on which side, what is behind them, which side of the letter we see, what they do and how they play it. It counts its own words, because a model drops
-things from a long one. `--guide` chooses `plain`, `empty` or `jointed`: one scene, three films.
+things from a long one. `--guide` chooses `plain`, `empty` or `jointed`: one scene, three films. `--blur 6` takes the guide out of focus by six pixels.
 
 `underpaint review` takes the finished video. It measures its length and finds its cuts, puts plan and take
 side by side on one page, and prints a short list for each shot that is answered with yes or no.
@@ -262,22 +262,23 @@ A folder is one movie, and every script in it is a scene, in the order of the fi
 a title and another order. Change a script, and the desk changes with it, at the same second. If a script breaks, the last good scene stays. Films in `takes/`
 play beside the stage on one clock.
 
-- **The sidebar holds the whole movie:** scenes, their shots and key frames, the cast and the props. Each has a page of its own, and <kbd>⌘</kbd> click
-  opens it in a new tab. The groups share the height, so all of them stay in sight. A long one ends with "15 more", which opens the whole list
-  with a search.
-- **The storyboard shows it over time:** one strip as long as the movie, and under it every scene with its shots, as pictures or as a list. Two
+**Watch** (<kbd>W</kbd>) plays the whole movie on the whole screen, with its voices, sounds and captions. It looks like the film that `underpaint animatic` writes, but
+nothing has to be rendered first, so it always shows the scripts as they are now. The controls go when the pointer rests, and <kbd>Esc</kbd> goes back to the desk at that second.
+
+Almost everything happens in one place, and three views show it: the stage, the storyboard and the brief (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>).
+
+- **The stage** shows the animatic, or the solids that the video model gets (<kbd>B</kbd>), with captions and sound (<kbd>M</kbd>). <kbd>C</kbd> goes from the free view to a
+  seat behind the film camera, and to what that camera films. The free view finds a clear place at each cut. Turn it by hand and it stays there. <kbd>F</kbd> lets it follow again.
+- **The storyboard** has one strip as long as the movie, and under it every scene with its shots, as pictures or as a list. The film goes on in a corner. Two
   fingers on a trackpad make the strip longer and the pictures larger.
-- **A press on a scene or a shot plays it** in a window over the desk, with everything about it underneath: who and what is seen, the action, the key frames and the finished
-  takes. <kbd>J</kbd> and <kbd>K</kbd> go to the next one and the one before.
-- **The stage** shows the animatic or the guide that the video model gets (<kbd>B</kbd>), with captions and with sound (<kbd>M</kbd> turns it off). The film camera floats over the free view, or the other way round
-  (<kbd>C</kbd> swaps them, <kbd>V</kbd> hides it). The free view follows the film: at each cut it finds the place that shows the people of the shot, the film camera
-  and what that camera looks at, clear of walls and of the floating window. Turn it by hand and it stays there. <kbd>F</kbd> lets it follow again.
-- **The timeline** shows the movie, one scene or one shot, and plays just that, once or in a loop (<kbd>L</kbd>). It marks who is seen, who speaks and what is heard. The cast,
-  the extras and the props are groups that fold into one line of colours. A press on a key frame moves the
-  clock there, and a second press says more about it.
-- **People and props** have the same page: how they look, when they are seen, and their references. Their faces are drawn from the script, and so is a sheet that shows them from four
-  sides. A finished picture that a script names comes before the drawn face. A small badge tells cast (star), extras (group), props (box) and set dressing (house) apart.
 - **The brief** is the whole movie in words, for a person or a video model. Nobody writes it. `underpaint brief scenes/` works it out from the scripts, so it cannot go stale.
+- **A press on a scene or a shot takes you there** and plays just that part. **A double click opens it in a window**, with everything about it underneath: who and what is seen, the action,
+  the key frames and the finished takes. People and props open in windows too: how they look, when they are seen, and their references. A window that opens from another one
+  lies on top of it, and <kbd>Esc</kbd> goes back one.
+- **The timeline** plays the movie, one scene or one shot, once or in a loop (<kbd>L</kbd>). It marks who is seen, who speaks and what is heard. The line under the pointer
+  sticks to key frames, so one press lands exactly there. <kbd>J</kbd> and <kbd>K</kbd> go by shot, <kbd>↓</kbd> and <kbd>↑</kbd> by key frame. The eye on a row takes this person or thing
+  off the stage, until you press it again.
+- **The sidebar** follows the film: the scene that plays unfolds. Cast, extras, props and set dressing are folded under the scenes.
 
 The circle beside a shot fills as the work goes on: staged, pictures under way, ready to film, filmed. A filled diamond is a frame that is worth a picture for the video model,
 and a hollow one only helps a reader. `underpaint keys` prints both, and [Which frames are worth a picture](docs/key-frames.md) says how they are chosen. <kbd>⌘K</kbd> finds anything.
@@ -296,7 +297,7 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away              | Works                                                                   |
 | **Animatic**     | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                | Works                                                                   |
 | **Sound**        | 42 sound effects made in code, 28 English voices from a model on your own computer, captions of both, all in place and in balance            | Works, as a stand-in. Not a finished mix                                |
-| **Guides**       | One plain solid for each person, nobody at all, or jointed bodies. Each with its own prompt and request                                      | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
+| **Guides**       | One plain solid for each person and each animal, nobody at all, or jointed bodies. Each with its own prompt and request                      | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
 | **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                              | Works. People are not yet found in a video                              |
 | **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                     | Works, for looking. Scenes are changed in their script                  |
 | **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                            | Works. Not yet tried against other choices in paid takes                |
@@ -366,6 +367,7 @@ The desk is a React app that Vite builds, with a small Rust server behind it. Se
 
 ```console
 bun install
+sgt providers install --frozen
 
 # While you work on it: the page changes as you edit it, and the server starts again.
 UNDERPAINT_MOVIE=~/films/my-movie sgt dev underpaint_viewer

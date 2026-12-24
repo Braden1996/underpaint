@@ -3,7 +3,7 @@
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::Vec3;
-use underpaint_motion::{Figure, Moment, Part as Limb, Solid};
+use underpaint_motion::{Figure, Guise, Moment, Part as Limb, Solid};
 use underpaint_schema::{Scene, Shape};
 
 use crate::num::real;
@@ -109,22 +109,29 @@ impl Mesh {
     fn unheld(&mut self, moment: &Moment) {
         let hands = moment.people.iter().flat_map(|person| &person.bones).filter(|bone| bone.part == Limb::Hand);
         let hands: Vec<Vec3> = hands.map(|bone| bone.to).collect();
-        self.these(moment, |prop| {
-            prop.size.max_element() > 0.6 || hands.iter().all(|hand| hand.distance(prop.centre) > 0.3)
-        });
+        let shown =
+            |prop: &Solid| prop.size.max_element() > 0.6 || hands.iter().all(|hand| hand.distance(prop.centre) > 0.3);
+        for (index, prop) in moment.props.iter().enumerate() {
+            match &prop.guise {
+                Guise::Covered => {}
+                Guise::Itself if !shown(prop) => {}
+                Guise::Itself => self.thing(index, prop),
+                Guise::Forms(forms) => forms.iter().for_each(|form| self.thing(index, form)),
+            }
+        }
     }
 
     fn things(&mut self, moment: &Moment) {
-        self.these(moment, |_| true);
+        for (index, prop) in moment.props.iter().enumerate() {
+            self.thing(index, prop);
+        }
     }
 
-    fn these(&mut self, moment: &Moment, keep: impl Fn(&Solid) -> bool) {
-        for (index, prop) in moment.props.iter().enumerate().filter(|(_, prop)| keep(prop)) {
-            self.part(Owner::Prop(index), Skin::Thing);
-            self.solid(prop);
-            if let Some(part) = self.parts.last_mut() {
-                part.away = prop.away;
-            }
+    fn thing(&mut self, index: usize, prop: &Solid) {
+        self.part(Owner::Prop(index), Skin::Thing);
+        self.solid(prop);
+        if let Some(part) = self.parts.last_mut() {
+            part.away = prop.away;
         }
     }
 

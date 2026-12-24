@@ -5,9 +5,11 @@
   "dependencies": {
     "@stylexjs/stylex": "catalog:",
     "@underpaint/design": "workspace:*",
+    "@xstate/react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "three": "catalog:"
+    "three": "catalog:",
+    "xstate": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

@@ -1,4 +1,4 @@
-import { Avatar, Button, Card, Faces, Icon, Row, type Segment, Segments } from "@underpaint/design";
+import { Avatar, Button, Card, Faces as CardFaces, Icon, Row, type Segment, Segments, Shelf } from "@underpaint/design";
 import { space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useState } from "react";
@@ -9,9 +9,11 @@ import { Speaking, SubjectMark } from "../marks.tsx";
 import { About } from "../menus.tsx";
 import { faceOf } from "../faces.ts";
 import { everything, isPerson, linesOf, type Scene, type Subject, total } from "../movie.ts";
-import type { Place } from "../places.ts";
+import type { Being } from "../places.ts";
 import { useMoment } from "../player.ts";
-import { howOf, type Layout, reach, useStudio } from "../studio.ts";
+import type { Layout } from "../machine.ts";
+import { reach, useStudio } from "../studio.ts";
+import { press } from "../twice.ts";
 import { ShotTile } from "./tiles.tsx";
 
 const styles = stylex.create({
@@ -81,16 +83,19 @@ export const SeenCard = ({ title, of }: { title: string; of: readonly Shot[] }):
   const { movie, layouts } = useStudio();
   const [isAll, showAll] = useState(false);
   const all = presentIn(everything(movie), of);
+  const isShelf = Shelf.useShelf();
   if (all.length === 0) return undefined;
-  const there = isAll || all.length <= FEW + 1 ? all : all.slice(0, FEW);
+  const isCut = !isShelf && all.length > FEW + 1;
+  const there = isAll || !isCut ? all : all.slice(0, FEW);
+  const span = Shelf.across(all.length, layouts.seen === "gallery" ? CardFaces.EACH : undefined);
   return (
-    <Card.Root title={title} end={<LayoutSwitch of="seen" />}>
+    <Card.Root title={title} end={<LayoutSwitch of="seen" />} span={span}>
       {layouts.seen === "gallery" ? (
-        <Faces.Grid>
+        <CardFaces.Grid>
           {there.map((one) => (
             <SeenFace key={one.one.id} {...one} />
           ))}
-        </Faces.Grid>
+        </CardFaces.Grid>
       ) : (
         <Card.Rows>
           {there.map((one) => (
@@ -98,7 +103,7 @@ export const SeenCard = ({ title, of }: { title: string; of: readonly Shot[] }):
           ))}
         </Card.Rows>
       )}
-      {all.length > FEW + 1 ? (
+      {isCut ? (
         <div {...stylex.props(styles.more)}>
           <Button
             small
@@ -115,14 +120,14 @@ export const SeenCard = ({ title, of }: { title: string; of: readonly Shot[] }):
   );
 };
 
-const pageOf = (one: Subject): Place => ({ kind: isPerson(one) ? "person" : "prop", id: one.id });
+const placeOf = (one: Subject): Being => ({ kind: isPerson(one) ? "person" : "prop", id: one.id });
 
 const SeenFace = ({ one, seen }: Present): ReactElement => {
-  const { open } = useStudio();
+  const studio = useStudio();
   return (
-    <About place={pageOf(one)}>
+    <About place={placeOf(one)}>
       <div>
-        <Faces.One
+        <CardFaces.One
           icon={<Avatar {...faceOf(one)} />}
           end={
             <>
@@ -131,27 +136,27 @@ const SeenFace = ({ one, seen }: Present): ReactElement => {
             </>
           }
           onClick={(event) => {
-            open(pageOf(one), howOf(event));
+            reach(studio, placeOf(one), event);
           }}
         >
           {one.name}
-        </Faces.One>
+        </CardFaces.One>
       </div>
     </About>
   );
 };
 
 const SeenLine = ({ one, seen, speaks }: Present): ReactElement => {
-  const { open } = useStudio();
+  const studio = useStudio();
   return (
-    <About place={pageOf(one)}>
+    <About place={placeOf(one)}>
       <Row.Root>
         <Row.Lead>
           <SubjectMark of={one} />
         </Row.Lead>
         <Row.Title
           onClick={(event) => {
-            open(pageOf(one), howOf(event));
+            reach(studio, placeOf(one), event);
           }}
         >
           {one.name}
@@ -176,9 +181,14 @@ const Measure = (props: { icon: "eye" | "line"; of: number; label: string }): Re
 /** The shots of a scene. A press plays one of them. */
 export const ShotsCard = ({ scene }: { scene: Scene }): ReactElement => {
   const { layouts } = useStudio();
+  const isShelf = Shelf.useShelf();
   return (
-    <Card.Root title={`Shots in ${scene.name}`} end={<LayoutSwitch of="shots" />}>
-      {layouts.shots === "gallery" ? (
+    <Card.Root
+      title={`Shots in ${scene.name}`}
+      end={isShelf ? undefined : <LayoutSwitch of="shots" />}
+      span={Shelf.across(scene.shots.length)}
+    >
+      {layouts.shots === "gallery" && !isShelf ? (
         <div {...stylex.props(styles.tiles)}>
           {scene.shots.map((shot) => (
             <ShotTile key={shot.id} scene={scene} shot={shot} />
@@ -198,14 +208,14 @@ export const ShotsCard = ({ scene }: { scene: Scene }): ReactElement => {
 const ShotLine = ({ scene, shot }: { scene: Scene; shot: Shot }): ReactElement => {
   const studio = useStudio();
   const now = useMoment(studio.player, (time) => time >= shot.start && time < shot.end);
-  const page = { kind: "shot", scene: scene.script, id: shot.id } as const;
+  const place = { kind: "shot", scene: scene.script, id: shot.id } as const;
   return (
-    <About place={page}>
+    <About place={place}>
       <Row.Root current={now}>
         <Row.Thumb src={scene.thumbs.at(keysOf(scene, shot.id).at(0) ?? 0)} />
         <Row.Title
           onClick={(event) => {
-            reach(studio, page, event);
+            press(studio, place, event);
           }}
         >
           {named(shot.id)}
