@@ -1,129 +1,112 @@
 import { Dialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactElement, type ReactNode, useRef } from "react";
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 
-import { color, corner, media, motion, space } from "../tokens.stylex.ts";
-import { Scroll } from "./scroll.tsx";
+import { onFilm } from "../film.ts";
+import { media, motion, space } from "../tokens.stylex.ts";
 
-/** What stands round the picture: the head, the clock, and enough of the facts to see that they are there. */
-const REST = 330;
+/** Milliseconds after which the controls go, when nobody moves the pointer. */
+const IDLE = 2200;
 
 const styles = stylex.create({
-  back: {
+  whole: {
     position: "fixed",
     inset: 0,
-    zIndex: 32,
-    backgroundColor: color.curtain,
-    backdropFilter: "blur(10px)",
+    zIndex: 36,
+    display: "flex",
+    outline: "none",
+    backgroundColor: "#000",
+    colorScheme: "dark",
     opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
     transitionProperty: "opacity",
     transitionDuration: { default: motion.calm, [media.still]: "0ms" },
   },
-  window: {
-    position: "fixed",
-    zIndex: 33,
-    inset: { default: "24px", [media.phone]: 0 },
-    maxWidth: "1360px",
-    marginInline: "auto",
-    display: "flex",
-    flexDirection: "column",
-    overflow: "hidden",
-    borderRadius: { default: "16px", [media.phone]: 0 },
-    backgroundColor: color.sheet,
-    boxShadow: color.shadow,
-    outline: "none",
-    transformOrigin: "50% 60%",
-    opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
-    scale: { default: "1", ":is([data-starting-style], [data-ending-style])": "0.97" },
-    transitionProperty: "opacity, scale",
+  idle: { cursor: "none" },
+  controls: {
+    position: "absolute",
+    zIndex: 2,
+    insetInline: 0,
+    bottom: 0,
+    paddingInline: space.s24,
+    paddingTop: "56px",
+    paddingBottom: space.s16,
+    backgroundImage: "linear-gradient(transparent, rgb(0 0 0 / 0.78))",
+    transitionProperty: "opacity",
     transitionDuration: { default: motion.calm, [media.still]: "0ms" },
-    transitionTimingFunction: motion.out,
   },
-  head: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s8,
-    flex: "none",
-    height: "48px",
-    paddingLeft: space.s16,
-    paddingRight: space.s8,
-  },
-  name: { display: "flex", alignItems: "center", gap: space.s8, flex: "1", minWidth: 0, overflow: "hidden" },
-  side: { display: "flex", alignItems: "center", gap: space.s4, flex: "none" },
-  screen: (shape: number) => ({
-    flex: "none",
-    width: "100%",
-    height: `min(calc(100dvh - 48px - ${REST}px), calc(min(100vw - 48px, 1360px) / ${shape}))`,
-    minHeight: "180px",
-    backgroundColor: "#000",
-  }),
-  bar: { flex: "none", paddingInline: space.s16 },
-  facts: {
-    display: "grid",
-    gridTemplateColumns: { default: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))" },
-    alignItems: "start",
-    gap: space.s8,
-    padding: space.s16,
-    paddingTop: space.s8,
-  },
-  wide: { gridColumn: "1 / -1", borderRadius: corner.row },
+  gone: { opacity: { default: 0, ":focus-within": 1 }, pointerEvents: "none" },
 });
 
 interface Props {
   open: boolean;
-  onClose: () => void;
-  /** Read aloud when it opens. */
   label: string;
+  /** Whether the film runs. While it stands still the controls stay. */
+  running: boolean;
+  onClose: () => void;
+  controls: ReactNode;
   children: ReactNode;
 }
 
-/** A window over the whole desk with one picture in it. A press beside it closes it. */
-export const Root = ({ open, onClose, label, children }: Props): ReactElement => {
-  // The keys belong to the film, so no button is chosen when it opens.
+/** The film and nothing else, on the whole screen. The controls come with the pointer and go without it. */
+export const Cinema = ({ open, ...rest }: Props): ReactElement => (
+  <Dialog.Root
+    open={open}
+    onOpenChange={(next) => {
+      if (!next) rest.onClose();
+    }}
+  >
+    <Dialog.Portal>
+      <Screen {...rest} />
+    </Dialog.Portal>
+  </Dialog.Root>
+);
+
+const Screen = ({ label, running, onClose, controls, children }: Omit<Props, "open">): ReactElement => {
   const popup = useRef<HTMLDivElement>(null);
+  const [moved, move] = useState(0);
+  const [idle, rest] = useState(false);
+  useEffect(() => {
+    rest(false);
+    const timer = setTimeout(() => {
+      rest(true);
+    }, IDLE);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [moved]);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const page = document.documentElement;
+    // Where a browser says no, the film still fills the window.
+    page.requestFullscreen().catch(() => undefined);
+    // The browser takes Escape for itself, and then only this says so.
+    const left = (): void => {
+      if (!document.fullscreenElement) close.current();
+    };
+    document.addEventListener("fullscreenchange", left);
+    return () => {
+      document.removeEventListener("fullscreenchange", left);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    };
+  }, []);
+  const isGone = idle && running;
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
+    <Dialog.Popup
+      ref={popup}
+      initialFocus={popup}
+      aria-label={label}
+      data-window
+      onPointerMove={() => {
+        // Many of these come in a second, and one of them is enough.
+        move(Math.floor(performance.now() / 250));
       }}
+      {...stylex.props(onFilm, styles.whole, isGone && styles.idle)}
     >
-      <Dialog.Portal>
-        <Dialog.Backdrop {...stylex.props(styles.back)} />
-        <Dialog.Popup ref={popup} initialFocus={popup} aria-label={label} data-cinema {...stylex.props(styles.window)}>
-          {children}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+      {children}
+      <div {...stylex.props(styles.controls, isGone && styles.gone)}>{controls}</div>
+    </Dialog.Popup>
   );
 };
-
-/** What is showing, and at the right what can be done with it. */
-export const Head = ({ end, children }: { end: ReactNode; children: ReactNode }): ReactElement => (
-  <header {...stylex.props(styles.head)}>
-    <div {...stylex.props(styles.name)}>{children}</div>
-    <div {...stylex.props(styles.side)}>{end}</div>
-  </header>
-);
-
-/** The picture, as large as the window allows with the facts still in sight. */
-export const Screen = ({ shape, children }: { shape: number; children: ReactNode }): ReactElement => (
-  <div {...stylex.props(styles.screen(shape))}>{children}</div>
-);
-
-/** The line of the film and its buttons. */
-export const Bar = ({ children }: { children: ReactNode }): ReactElement => (
-  <div {...stylex.props(styles.bar)}>{children}</div>
-);
-
-/** Cards under the picture, beside each other. */
-export const Facts = ({ children }: { children: ReactNode }): ReactElement => (
-  <Scroll>
-    <div {...stylex.props(styles.facts)}>{children}</div>
-  </Scroll>
-);
-
-/** A card as wide as the window. */
-export const Wide = ({ children }: { children: ReactNode }): ReactElement => (
-  <div {...stylex.props(styles.wide)}>{children}</div>
-);

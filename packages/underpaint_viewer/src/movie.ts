@@ -253,16 +253,8 @@ export const everything = ({ cast, props, dressing }: Movie): Subject[] => [
   ...dressing,
 ];
 
-/** The orders that a cast can stand in. */
-export type Order = "time" | "name" | "first";
-
-const firstOf = ({ sights }: Subject): number => sights.at(0)?.start ?? Infinity;
-
-export const ordered = <One extends Subject>(all: readonly One[], order: Order): One[] => {
-  if (order === "time") return all.toSorted(most);
-  if (order === "first") return all.toSorted((one, other) => firstOf(one) - firstOf(other));
-  return all.toSorted((one, other) => one.name.localeCompare(other.name, "en", { numeric: true }));
-};
+/** Whoever is seen longest comes first. */
+export const ordered = <One extends Subject>(all: readonly One[]): One[] => all.toSorted(most);
 
 /** Who and what is in the picture during a shot, with the seconds, longest first. */
 export const seenIn = (shot: Shot, all: readonly Subject[]): { id: string; seen: number }[] =>

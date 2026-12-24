@@ -111,7 +111,7 @@ fn unsaid(scene: &Scene) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Scene, Side, Size, from_json};
+    use underpaint_schema::{Form, Scene, Shape, Side, Size, from_json};
 
     use underpaint_draw::Guide;
 
@@ -136,6 +136,22 @@ mod tests {
         assert!(pack(&scene, Guide::Plain).unwrap().request.prompt.contains("no slow motion"));
         scene.shots[0].story = Some("In slow motion, the rain stands in the air".to_owned());
         assert!(!pack(&scene, Guide::Plain).unwrap().request.prompt.contains("no slow motion"));
+    }
+
+    #[test]
+    fn an_animal_is_a_solid_in_the_guide_and_moves_in_words() {
+        let mut scene = gate();
+        let mut wolf = scene.props[0].clone();
+        (wolf.id, wolf.look, wolf.does) =
+            ("wolf".to_owned(), Some("A grey wolf".to_owned()), Some("gallops".to_owned()));
+        (wolf.on, wolf.moves, wolf.at, wolf.size) = (None, Vec::new(), scene.cast[0].at, [0.6, 1.4, 1.2]);
+        wolf.guide = Some(vec![Form { at: [0.0; 2], lift: 0.0, size: wolf.size, shape: Shape::Ball, tilt: [0.0; 2] }]);
+        scene.props.push(wolf);
+        let prompt = |guide| super::prompt(&scene, guide);
+        let plain = prompt(Guide::Plain);
+        assert!(plain.contains("a grey wolf, which gallops"), "{plain}");
+        assert!(plain.contains("A plain solid shows where the wolf is"), "{plain}");
+        assert!(!prompt(Guide::Jointed).contains("A plain solid shows"));
     }
 
     #[test]

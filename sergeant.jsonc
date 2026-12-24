@@ -9,6 +9,10 @@
       "full": { "steps": [{ "verb": "check" }, { "verb": "test" }, { "verb": "build" }] },
     },
   },
+  // A sealed test cannot follow what these load: a package with entry points of its own, or the clock of a page. They run every time.
+  "cache": {
+    "uncached": ["packages/underpaint_viewer/src/machine.test.ts", "packages/underpaint_viewer/src/steps.test.ts"],
+  },
   "rust": {
     "cache": "local",
     "preset": "strict",

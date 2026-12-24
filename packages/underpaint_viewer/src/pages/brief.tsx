@@ -8,7 +8,8 @@ import { lasting, short } from "../desk.ts";
 import { type Line, linesIn } from "../markdown.ts";
 import { type Scene, total } from "../movie.ts";
 import type { Place } from "../places.ts";
-import { howOf, useStudio } from "../studio.ts";
+import { useStudio } from "../studio.ts";
+import { press } from "../twice.ts";
 
 const styles = stylex.create({
   intro: { display: "flex", alignItems: "center", gap: space.s16, paddingBottom: space.s16 },
@@ -119,12 +120,12 @@ const Said = ({ line }: { line: Line }): ReactElement => {
 const sceneOf = ({ script }: Scene): Place => ({ kind: "scene", scene: script });
 
 const Link = ({ to, children }: { to: Place; children: string }): ReactElement => {
-  const { open } = useStudio();
+  const studio = useStudio();
   return (
     <button
       type="button"
       onClick={(event) => {
-        open(to, howOf(event));
+        press(studio, to, event);
       }}
       {...stylex.props(styles.link)}
     >
@@ -150,7 +151,7 @@ const Stills = ({ of }: { of: Scene }): ReactElement => (
 );
 
 export const BriefRail = (): ReactElement => {
-  const { movie, open } = useStudio();
+  const { movie, send } = useStudio();
   const shots = movie.scenes.flatMap((scene) => scene.shots);
   const paint = movie.frames.filter(({ key }) => key.paint).length;
   const billed = movie.cast.filter((person) => person.role === "cast").length;
@@ -176,7 +177,7 @@ export const BriefRail = (): ReactElement => {
                 onClick={
                   name === "Shots" || name === "Scenes"
                     ? () => {
-                        open({ kind: "board" });
+                        send({ type: "view", view: "board" });
                       }
                     : undefined
                 }

@@ -1,4 +1,4 @@
-import { IconButton, Span, Status, Text, Tile } from "@underpaint/design";
+import { IconButton, Shelf, Span, Status, Text, Tile } from "@underpaint/design";
 import { space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useState } from "react";
@@ -10,7 +10,8 @@ import { About } from "../menus.tsx";
 import type { Scene } from "../movie.ts";
 import { useMoment } from "../player.ts";
 import { facesIn, stateOf } from "../states.ts";
-import { howOf, isAt, reach, useStudio } from "../studio.ts";
+import { isAt, reach, useStudio } from "../studio.ts";
+import { press } from "../twice.ts";
 
 const styles = stylex.create({
   bar: { paddingInline: space.s8, paddingBlock: space.s6 },
@@ -88,12 +89,12 @@ export const ShotTile = ({ scene, shot, about, least = 0 }: Props): ReactElement
       <Tile.Root now={now} onPoint={point}>
         <Tile.Over>
           <IconButton
-            icon="arrow-right"
-            label="Open its page"
+            icon="fit"
+            label="Open it in a window"
             small
             look="floating"
-            onClick={(event) => {
-              studio.open(place, howOf(event));
+            onClick={() => {
+              studio.send({ type: "open", place });
             }}
           />
         </Tile.Over>
@@ -102,7 +103,7 @@ export const ShotTile = ({ scene, shot, about, least = 0 }: Props): ReactElement
           {...(state.progress === "waiting" ? {} : { icon: <Status of={state.progress} share={state.share} /> })}
           end={lasting(shot.end - shot.start)}
           onClick={(event) => {
-            reach(studio, place, event);
+            press(studio, place, event);
           }}
         >
           {named(shot.id)}
@@ -129,6 +130,7 @@ export const ShotTile = ({ scene, shot, about, least = 0 }: Props): ReactElement
 /** A key frame as its picture, with the reason on it. The rest of it is in a card that comes with the pointer. */
 export const KeyTile = ({ scene, at }: { scene: Scene; at: number }): ReactElement | undefined => {
   const studio = useStudio();
+  const isShelf = Shelf.useShelf();
   const key = scene.keys.at(at);
   const now = useMoment(studio.player, (time) => key !== undefined && isAt(time, key.film));
   if (!key) return undefined;
@@ -145,7 +147,7 @@ export const KeyTile = ({ scene, at }: { scene: Scene; at: number }): ReactEleme
               end={clock(key.film)}
               onClick={(event) => {
                 // In the window over the desk the film is already here.
-                if (studio.cinema && howOf(event) === "here") studio.seek(key.film);
+                if (studio.level > 0 && isShelf) studio.seek(key.film);
                 else reach(studio, place, event);
               }}
             >
@@ -157,11 +159,3 @@ export const KeyTile = ({ scene, at }: { scene: Scene; at: number }): ReactEleme
     </About>
   );
 };
-
-export const KeyTiles = ({ scene, of }: { scene: Scene; of: readonly number[] }): ReactElement => (
-  <Tile.Grid least={150}>
-    {of.map((at) => (
-      <KeyTile key={at} scene={scene} at={at} />
-    ))}
-  </Tile.Grid>
-);

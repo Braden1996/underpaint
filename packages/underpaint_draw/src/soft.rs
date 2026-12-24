@@ -4,7 +4,7 @@ use std::ops::{Add, Mul, Sub};
 
 use glam::Vec3;
 
-use crate::num::real;
+use crate::num::{byte, real};
 
 /// A grey or a colour.
 pub(crate) trait Tone: Copy + Add<Output = Self> + Sub<Output = Self> + Mul<f32, Output = Self> {
@@ -83,6 +83,31 @@ pub(crate) fn bloom(mut light: Vec<Vec3>, width: usize, height: usize) -> Vec<Ve
         *value += row(top).lerp(row(foot), down) * 0.5;
     }
     light
+}
+
+/// The whole picture out of focus. Three averages in a row come near to what a lens does. `reach` is in pixels.
+pub(crate) fn blur(rgb: &[u8], width: usize, height: usize, reach: usize) -> Vec<u8> {
+    let mut light: Vec<Vec3> = rgb.as_chunks::<3>().0.iter().map(|one| Vec3::from(one.map(f32::from))).collect();
+    for _ in 0..3 {
+        light = across(&across(&light, width, reach), height, reach);
+    }
+    light.iter().flat_map(|one| one.to_array().map(|value| byte(value / 255.0))).collect()
+}
+
+/// Averages each row of `width` pixels, and turns the picture on its side. A row goes on past its end with its last pixel.
+fn across(light: &[Vec3], width: usize, reach: usize) -> Vec<Vec3> {
+    let height = light.len() / width.max(1);
+    let mut turned = vec![Vec3::ZERO; light.len()];
+    let count = real(2 * reach + 1);
+    for (row, line) in light.chunks_exact(width).enumerate() {
+        let at = |column: usize| line[column.saturating_sub(reach).min(width - 1)];
+        let mut sum: Vec3 = (0..=2 * reach).map(at).sum();
+        for column in 0..width {
+            turned[column * height + row] = sum / count;
+            sum += at(column + 2 * reach + 1) - at(column);
+        }
+    }
+    turned
 }
 
 /// Averages each row, and turns the picture on its side.

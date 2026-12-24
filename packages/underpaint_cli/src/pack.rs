@@ -23,13 +23,45 @@ pub(crate) fn count(prompt: &str) -> String {
     }
 }
 
+/// How the guide film is drawn.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Options {
+    pub guide: Guide,
+    /// Pixels. 0 is sharp.
+    pub blur: usize,
+}
+
+impl Options {
+    /// From the words after the folder: `--guide empty --blur 6`.
+    pub(crate) fn read(words: &[&str]) -> Result<Self, Fault> {
+        let mut options = Self::default();
+        for pair in words.chunks(2) {
+            match pair {
+                ["--guide", name] => options.guide = crate::guide(name)?,
+                ["--blur", pixels] => {
+                    let blur = pixels.parse().ok().filter(|pixels| *pixels <= 40);
+                    options.blur = blur.ok_or_else(|| format!("--blur is 0 to 40 pixels, not \"{pixels}\""))?;
+                }
+                _ => return Err(format!("I do not know \"{}\": --guide or --blur", pair.join(" ")).into()),
+            }
+        }
+        Ok(options)
+    }
+}
+
 /// Writes the pack of the scene at `path` to the folder `to`.
-pub(crate) fn pack(scene: &Scene, path: &str, to: &str, guide: Guide, out: &mut impl io::Write) -> Result<(), Fault> {
+pub(crate) fn pack(
+    scene: &Scene,
+    path: &str,
+    to: &str,
+    options: Options,
+    out: &mut impl io::Write,
+) -> Result<(), Fault> {
     let errors = lint(scene).iter().filter(|finding| finding.severity == Severity::Error).count();
     if errors > 0 {
         return Err(format!("{path}: {errors} errors. Run `underpaint check` first").into());
     }
-    let mut pack = underpaint_pack::pack(scene, guide).map_err(|refused| refused.join("\n"))?;
+    let mut pack = underpaint_pack::pack(scene, options.guide).map_err(|refused| refused.join("\n"))?;
     let to = Path::new(to);
     fs::create_dir_all(to)?;
     let beside = Path::new(path).parent().unwrap_or_else(|| Path::new(""));
@@ -45,7 +77,7 @@ pub(crate) fn pack(scene: &Scene, path: &str, to: &str, guide: Guide, out: &mut 
     let frames = film(
         std::slice::from_ref(scene),
         video.to_str().ok_or("the name of the folder is not Unicode")?,
-        For::Model(guide),
+        For::Model(options.guide, options.blur),
         None,
     )?;
     fs::write(to.join("prompt.txt"), &pack.request.prompt)?;
@@ -57,4 +89,24 @@ pub(crate) fn pack(scene: &Scene, path: &str, to: &str, guide: Guide, out: &mut 
         writeln!(out, "the model will make up: {line}")?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use underpaint_draw::Guide;
+
+    use super::Options;
+
+    #[test]
+    fn the_guide_is_plain_and_sharp_unless_the_words_say_otherwise() {
+        assert_eq!(Options::read(&[]).unwrap(), Options { guide: Guide::Plain, blur: 0 });
+        let asked = Options::read(&["--blur", "6", "--guide", "empty"]).unwrap();
+        assert_eq!(asked, Options { guide: Guide::Empty, blur: 6 });
+        let refused = |words: &[&str]| Options::read(words).unwrap_err().to_string();
+        for wrong in [["--blur", "much"], ["--blur", "400"]] {
+            assert!(refused(&wrong).contains("0 to 40"), "{wrong:?}");
+        }
+        assert!(refused(&["--soft", "6"]).contains("--soft 6"));
+        assert!(refused(&["--blur"]).contains("--blur"));
+    }
 }

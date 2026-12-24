@@ -1,4 +1,4 @@
-import { Avatar, Floating, IconButton, Ring, Text } from "@underpaint/design";
+import { Avatar, Button, Floating, IconButton, Ring, Text } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type PointerEvent, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -12,6 +12,7 @@ import { useTime } from "./player.ts";
 import { poseAt } from "./pose.ts";
 import { markOf, useTracks } from "./reels.ts";
 import { Set3D } from "./set.ts";
+import type { Look } from "./machine.ts";
 import { useScene, useStudio } from "./studio.ts";
 import { Theatre } from "./theatre.ts";
 
@@ -20,6 +21,8 @@ const styles = stylex.create({
   canvas: { position: "absolute", inset: 0, width: "100%", height: "100%", touchAction: "none", cursor: "grab" },
   still: { cursor: "default" },
   second: { width: "100%", height: "100%" },
+  /** The picture of the scene before. */
+  gone: { visibility: "hidden" },
   /** Until the movement of a scene is here. */
   wait: {
     position: "absolute",
@@ -47,23 +50,40 @@ const styles = stylex.create({
   },
   /** Somebody of the crowd has a face and no name. */
   small: { paddingRight: "3px", opacity: { default: 0.75, ":hover": 1 } },
+  /** It is there only while the viewer holds the view. */
+  again: {
+    position: "absolute",
+    zIndex: 2,
+    left: space.s12,
+    bottom: space.s12,
+    borderRadius: corner.row,
+    backgroundColor: color.float,
+    boxShadow: color.shadow,
+  },
   fault: { display: "grid", placeItems: "center", height: "100%", padding: space.s24 },
 });
 
+const NONE: ReadonlySet<string> = new Set();
+
 interface Props {
-  through: boolean;
+  look: Look;
   /** Whether the other view may float over it. */
   double?: boolean;
   /** Looks at one person or thing, and goes along with it. */
   about?: string;
   /** Shows nothing but that. */
   alone?: boolean;
+  /** The film on the whole screen: exactly what it is, whatever somebody took off the stage. */
+  cinema?: boolean;
 }
 
 /** The scene in three dimensions, at the second of the clock. */
-export const Stage = ({ through, double = false, about, alone = false }: Props): ReactElement => {
+export const Stage = ({ look, double = false, about, alone = false, cinema = false }: Props): ReactElement => {
   const studio = useStudio();
-  const { movie, player, reels, chosen, dress, second, follows, show } = studio;
+  const { movie, player, reels, chosen, second, follows, windows, isCinema, level, show, send } = studio;
+  const dress = cinema ? "animatic" : studio.dress;
+  const hidden = cinema ? NONE : studio.hidden;
+  const through = look === "camera";
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = useRef<HTMLCanvasElement>(null);
   const names = useRef(new Map<string, HTMLButtonElement>());
@@ -76,8 +96,13 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
   const tracks = useTracks(reels, scene);
   const mark = markOf(scene);
   const isDouble = double && second.on;
-  // Under the window with a film nobody sees the stage, and two of them would take twice the time.
-  const isCovered = studio.cinema !== undefined && !studio.isAbove;
+  // Under a window nobody sees the stage, and two of them would take twice the time.
+  const isCovered = (isCinema ? 1 : windows.length) > level;
+
+  const cast = useMemo(
+    () => scene.people.flatMap(({ id }) => movie.cast.find((person) => person.id === id) ?? []),
+    [scene, movie],
+  );
 
   // Everything below needs it, so it is made before the first of them runs.
   useLayoutEffect(() => {
@@ -119,7 +144,14 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
     set.current?.wear(dress);
     theatre.current?.draw();
   }, [dress, mark, tracks]);
-  useEffect(() => theatre.current?.look(through), [through, mark, tracks]);
+  useEffect(() => theatre.current?.look(look), [look, mark, tracks]);
+  useEffect(() => {
+    const roles = cast.filter(({ role }) => hidden.has(role)).map(({ id }) => id);
+    const props = movie.props.filter(({ role }) => hidden.has(role)).map(({ id }) => id);
+    // Whoever has a window of their own is seen there.
+    set.current?.hide(new Set([...hidden, ...roles, ...props].filter((id) => id !== about)));
+    theatre.current?.draw();
+  }, [hidden, cast, movie, about, mark, tracks]);
   useEffect(() => {
     if (about === undefined) show({ follows: true });
   }, [scene.script, about]);
@@ -146,10 +178,6 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
   useEffect(() => {
     if (chosen !== undefined && about === undefined && !through) theatre.current?.goTo(chosen);
   }, [chosen, about, through]);
-  const cast = useMemo(
-    () => scene.people.flatMap(({ id }) => movie.cast.find((person) => person.id === id) ?? []),
-    [scene, movie],
-  );
   useLayoutEffect(() => {
     const [made, frame] = [theatre.current, canvas.current?.parentElement];
     if (!made || !frame) return;
@@ -175,20 +203,21 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
     if (about !== undefined || Math.hypot(event.clientX - x, event.clientY - y) > 5) return;
     const box = event.currentTarget.getBoundingClientRect();
     const across = ((event.clientX - box.left) / box.width) * 2 - 1;
-    show({ chosen: theatre.current?.whoAt(across, 1 - ((event.clientY - box.top) / box.height) * 2) });
+    const id = theatre.current?.whoAt(across, 1 - ((event.clientY - box.top) / box.height) * 2);
+    send({ type: "choose", id });
   };
 
   const [wide, high] = scene.scene.picture;
   if (fault) {
     return (
       <div {...stylex.props(styles.fault)}>
-        <Text>This browser cannot draw in 3D. The storyboard, the pages and the takes still work.</Text>
+        <Text>This browser cannot draw in 3D. The storyboard, the brief and the takes still work.</Text>
       </div>
     );
   }
   return (
     <div {...stylex.props(styles.whole)}>
-      <Fit shape={through ? wide / high : undefined}>
+      <Fit shape={through ? wide / high : undefined} bare={cinema}>
         <canvas
           ref={canvas}
           aria-label="The stage in three dimensions"
@@ -211,10 +240,12 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
                 aria-label={person.name}
                 aria-pressed={person.id === chosen}
                 onClick={() => {
-                  show({ chosen: person.id === chosen ? undefined : person.id });
+                  // In a window there is no room beside the stage for what is said of somebody. They get a window of their own.
+                  if (level > 0) send({ type: "open", place: { kind: "person", id: person.id } });
+                  else send({ type: "choose", id: person.id === chosen ? undefined : person.id });
                 }}
                 onDoubleClick={() => {
-                  studio.open({ kind: "person", id: person.id });
+                  send({ type: "open", place: { kind: "person", id: person.id } });
                 }}
                 {...stylex.props(styles.name, person.role === "extra" && styles.small)}
               >
@@ -235,7 +266,20 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
             </span>
           </>
         )}
-        {about === undefined ? <Captions /> : undefined}
+        {about === undefined ? <Captions large={cinema} /> : undefined}
+        {follows || through || about !== undefined ? undefined : (
+          <span {...stylex.props(styles.again)}>
+            <Button
+              icon="follow"
+              small
+              onClick={() => {
+                show({ follows: true });
+              }}
+            >
+              {look === "ride" ? "Back behind the camera" : "Follow the film again"}
+            </Button>
+          </span>
+        )}
       </Fit>
       {isDouble ? (
         <Floating
@@ -254,7 +298,7 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
                 small
                 look="floating"
                 onClick={() => {
-                  show({ through: !through });
+                  show({ look: through ? "orbit" : "camera" });
                 }}
               />
               <IconButton
@@ -270,7 +314,7 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
             </>
           }
         >
-          <canvas ref={small} aria-label="The other view" {...stylex.props(styles.second)} />
+          <canvas ref={small} aria-label="The other view" {...stylex.props(styles.second, !tracks && styles.gone)} />
         </Floating>
       ) : undefined}
     </div>

@@ -4,7 +4,7 @@ use glam::{Vec2, Vec3};
 use underpaint_camera::View;
 
 use crate::mesh::Mesh;
-use crate::num::{real, whole};
+use crate::num::{real, short, whole};
 use crate::raster::fill;
 
 const SHADOW: usize = 1536;
@@ -34,8 +34,9 @@ impl Shadow {
         let seen: Vec<Vec3> = mesh.corners.iter().map(|corner| shadow.sees(corner.place)).collect();
         for face in &mesh.faces {
             let [a, b, c] = face.corners.map(|index| seen[index]);
-            fill(SHADOW, SHADOW, [a, b, c].map(Vec3::truncate), |pixel, share| {
-                let depth = Vec3::new(a.z, b.z, c.z).dot(share);
+            let depths = Vec3::new(a.z, b.z, c.z).as_dvec3();
+            fill(SHADOW, SHADOW, [a, b, c].map(|at| at.truncate().as_dvec2()), |pixel, share| {
+                let depth = short(depths.dot(share));
                 shadow.near[pixel] = shadow.near[pixel].max(depth);
             });
         }

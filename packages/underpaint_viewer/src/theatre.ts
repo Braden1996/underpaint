@@ -1,10 +1,12 @@
-import { CustomToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer } from "three";
+import { PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-import { developAsFilm } from "./air.ts";
 import { type Free, frame, type Lens, type Subject, worth } from "./framing.ts";
 import { Glide, type Stand } from "./glide.ts";
+import { type Seat, seated, seatFor, seatOf } from "./ride.ts";
+import { Lens as Glass } from "./lens.ts";
 import type { Set3D } from "./set.ts";
+import type { Look } from "./machine.ts";
 
 /** A view stays over a cut when it is nearly as good as the best one. */
 const GOOD = 0.9;
@@ -18,6 +20,8 @@ const AGAIN = 700;
 export class Theatre {
   readonly #canvas: HTMLCanvasElement;
   readonly #renderer: WebGLRenderer;
+  /** One for each view, because they are not of one size. */
+  readonly #glass = { first: new Glass(), second: new Glass() };
   readonly #eye = new PerspectiveCamera(40, 1, 0.02, 200);
   readonly #controls: OrbitControls;
   /** Whether the view goes along with the film, or stays where the viewer put it. */
@@ -30,7 +34,9 @@ export class Theatre {
   /** How good the view was when it was chosen, and when somebody last looked. */
   #chosen = { worth: 0, at: 0 };
   #set: Set3D | undefined;
-  #through = false;
+  #look: Look = "orbit";
+  /** Where the viewer sits behind the film camera, once they have chosen it, and of which shot. */
+  #seat: { shot: string; seat: Seat; isOwn: boolean } | undefined;
   #wide = 1;
   #high = 1;
   #second: HTMLCanvasElement | undefined;
@@ -48,10 +54,8 @@ export class Theatre {
   onDraw: (heads: (readonly [number, number] | undefined)[]) => void = () => undefined;
 
   constructor(canvas: HTMLCanvasElement) {
-    developAsFilm();
     this.#canvas = canvas;
-    this.#renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-    this.#renderer.toneMapping = CustomToneMapping;
+    this.#renderer = new WebGLRenderer({ canvas, preserveDrawingBuffer: true });
     this.#renderer.shadowMap.enabled = true;
     this.#renderer.shadowMap.type = PCFShadowMap;
     this.#eye.up.set(0, 0, 1);
@@ -78,12 +82,18 @@ export class Theatre {
     this.#wanted = undefined;
     if (set.scene.script === this.#script) return;
     // Nobody can stay where they stood in another place.
-    [this.#script, this.#shot, this.#follows] = [set.scene.script, "", true];
+    [this.#script, this.#shot, this.#follows, this.#seat] = [set.scene.script, "", true, undefined];
   }
 
   /** The viewer takes the view over. */
   #let(): void {
     this.#glide = undefined;
+    const rig = this.#set?.rig();
+    if (this.#look === "ride" && rig && this.#set) {
+      const [eye, target] = [this.#eye.position, this.#controls.target];
+      const seat = seatOf(rig, { eye: [eye.x, eye.y, eye.z], target: [target.x, target.y, target.z] });
+      this.#seat = { shot: this.#set.shot, seat, isOwn: true };
+    }
     if (!this.#follows) return;
     this.#follows = false;
     this.onTurn();
@@ -93,7 +103,12 @@ export class Theatre {
   follow(does: boolean): void {
     if (this.#follows === does) return;
     this.#follows = does;
-    if (does) this.#frame();
+    if (!does) return;
+    this.#seat = undefined;
+    if (this.#look === "ride") {
+      this.#ride();
+      this.draw();
+    } else this.#frame();
   }
 
   #stand([eye, target]: Stand): void {
@@ -176,11 +191,33 @@ export class Theatre {
     this.#set = undefined;
   }
 
-  /** Looks through the film camera, or from anywhere. */
-  look(through: boolean): void {
-    this.#through = through;
-    this.#controls.enabled = !through;
+  /** Looks through the film camera, comes along behind it, or looks from anywhere. */
+  look(look: Look): void {
+    if (this.#look === "ride" && look === "orbit") {
+      // From behind the camera the view goes back to the best place for the film.
+      this.#glide = undefined;
+      if (this.#follows) this.#frame();
+    }
+    this.#look = look;
+    this.#controls.enabled = look !== "camera";
+    if (look === "ride") this.#ride();
     this.draw();
+  }
+
+  get #isThrough(): boolean {
+    return this.#look === "camera";
+  }
+
+  /** Takes the viewer along behind the film camera. At every cut they get a new seat, unless they chose their own. */
+  #ride(): void {
+    const set = this.#set;
+    const rig = set?.rig();
+    if (!set || !rig || set.shot === "") return;
+    this.#glide = undefined;
+    if (!this.#seat || (this.#seat.shot !== set.shot && !this.#seat.isOwn))
+      this.#seat = { shot: set.shot, seat: seatFor(set.far()), isOwn: false };
+    const { eye, target } = seated(rig, this.#seat.seat);
+    this.#stand([new Vector3(...eye), new Vector3(...target)]);
   }
 
   /** Draws the other view on this canvas as well. */
@@ -193,8 +230,15 @@ export class Theatre {
     [this.#wide, this.#high] = [Math.max(1, wide), Math.max(1, high)];
     this.#renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     this.#renderer.setSize(this.#wide, this.#high, false);
-    if (this.#follows && !this.#subject && this.#shot !== "") this.#frame(GOOD);
+    if (this.#follows && !this.#subject && this.#shot !== "" && this.#look !== "ride") this.#frame(GOOD);
     this.draw();
+  }
+
+  /** From where somebody can be seen well: with nothing in the way, and rather from the side of the film camera. */
+  #clearOf(id: string): Vector3 | undefined {
+    const subject = this.#set?.subject(id);
+    if (!subject) return undefined;
+    return new Vector3(...frame(subject, this.#lens()).eye);
   }
 
   /** Turns the view to somebody or something, comes near, and goes along with it. */
@@ -205,9 +249,12 @@ export class Theatre {
     if (!found) return;
     this.#let();
     const { place, size } = found;
-    const away = this.#eye.position.clone().sub(this.#controls.target);
+    const clear = follow ? this.#clearOf(id)?.sub(place) : undefined;
+    const away = clear ?? this.#eye.position.clone().sub(this.#controls.target);
+    // Farther away than the clear place there may be a wall in between.
+    const far = Math.min(size * 2.1, clear?.length() ?? Infinity);
     this.#controls.target.copy(place);
-    this.#eye.position.copy(place).add(away.setLength(size * 2.1));
+    this.#eye.position.copy(place).add(away.setLength(far));
     this.#subject = follow ? { id, place } : undefined;
     this.#controls.update();
     this.draw();
@@ -215,6 +262,11 @@ export class Theatre {
 
   /** The scene has moved on. */
   moved(): void {
+    if (this.#look === "ride" && !this.#subject && !this.#wanted) {
+      this.#ride();
+      this.draw();
+      return;
+    }
     if (this.#wanted) this.goTo(this.#wanted.id, this.#wanted.follow);
     const now = this.#subject && this.#set?.whereIs(this.#subject.id)?.place;
     if (this.#subject && now) {
@@ -231,7 +283,7 @@ export class Theatre {
 
   whoAt(across: number, up: number): string | undefined {
     const set = this.#set;
-    return set?.whoAt(across, up, this.#through ? set.lens() : this.#eye);
+    return set?.whoAt(across, up, this.#isThrough ? set.lens() : this.#eye);
   }
 
   draw(): void {
@@ -244,7 +296,7 @@ export class Theatre {
     if (this.#second) this.#copy(set, this.#second);
     this.#renderer.setViewport(0, 0, this.#wide, this.#high);
     this.#renderer.setScissorTest(false);
-    const camera = this.#view(set, this.#through, this.#wide / this.#high);
+    const camera = this.#view(set, this.#isThrough, this.#glass.first, [this.#wide, this.#high]);
     this.onDraw(set.heads(camera));
   }
 
@@ -257,26 +309,31 @@ export class Theatre {
     this.#renderer.setScissor(0, 0, wide, high);
     this.#renderer.setScissorTest(true);
     this.#renderer.shadowMap.autoUpdate = !this.hurries;
-    this.#view(set, !this.#through, wide / high);
+    this.#view(set, !this.#isThrough, this.#glass.second, [wide, high]);
     this.#renderer.shadowMap.autoUpdate = true;
     const [w, h] = [Math.floor(wide * dots), Math.floor(high * dots)];
     if (to.width !== w || to.height !== h) [to.width, to.height] = [w, h];
     to.getContext("2d")?.drawImage(this.#canvas, 0, this.#canvas.height - h, w, h, 0, 0, w, h);
   }
 
-  #view(set: Set3D, through: boolean, shape: number): PerspectiveCamera {
+  #view(set: Set3D, through: boolean, glass: Glass, [across, up]: readonly [number, number]): PerspectiveCamera {
     if (!through) {
-      this.#eye.aspect = shape;
+      this.#eye.aspect = across / up;
       this.#eye.updateProjectionMatrix();
     }
     const camera = through ? set.lens() : this.#eye;
-    set.draw(this.#renderer, camera, through ? undefined : this.#controls.target);
+    const dots = this.#renderer.getPixelRatio();
+    const [wide, high] = [across * dots, up * dots];
+    const graph = set.ready(camera, through ? undefined : this.#controls.target, wide);
+    glass.take(this.#renderer, graph, camera, { wide, high, corners: through ? 0.13 : 0 });
     return camera;
   }
 
   end(): void {
     this.#leave();
     this.#controls.dispose();
+    this.#glass.first.end();
+    this.#glass.second.end();
     this.#renderer.dispose();
   }
 }

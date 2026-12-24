@@ -19,7 +19,7 @@ pub use moved::{Build, Key, Stand};
 pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
 pub use shot::{Angle, Move, Operator, Shot, Side, Size};
 pub use sound::{Level, Noise, Reader, Sound, Voice};
-pub use stage::{Action, Front, Grip, Ground, Hand, Manner, Pace, Performer, Pose, Prop, Spot};
+pub use stage::{Action, Form, Front, Grip, Ground, Hand, Manner, Pace, Performer, Pose, Prop, Spot};
 pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
 
 use schemars::JsonSchema;

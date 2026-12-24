@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { ReactElement, ReactNode } from "react";
+import type { MouseEvent, ReactElement, ReactNode } from "react";
 
 import { color, control, corner, leading, motion, size, space } from "../tokens.stylex.ts";
 import { type Adorned, Adornment } from "./adornment.tsx";
@@ -42,7 +42,7 @@ interface Props {
   look?: "fill" | "outline" | "bare";
   /** For a value that nobody gave. */
   none?: boolean;
-  onClick?: (() => void) | undefined;
+  onClick?: ((event: MouseEvent) => void) | undefined;
   children?: ReactNode;
 }
 

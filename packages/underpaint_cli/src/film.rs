@@ -75,8 +75,8 @@ pub(crate) fn plates(scene: &Scene, to: &str) -> Result<(), Fault> {
 pub(crate) enum For {
     /// In colour and with captions, for a person who judges the plan.
     Eyes,
-    /// One colour for each person, for a video model.
-    Model(Guide),
+    /// One colour for each person, for a video model, and out of focus by so many pixels.
+    Model(Guide, usize),
 }
 
 /// Draws the shots of one scene or more in the order they are cut together, over the sound in a file. The answer is the
@@ -157,7 +157,7 @@ fn film_frame(stage: &Stage<'_>, shot: &Shot, time: f32, who: For) -> Result<Pic
     let (moment, view) = (stage.filmed(shot, time), camera(stage, shot, time)?);
     Ok(match who {
         For::Eyes => frame(stage.scene(), &moment, &view, width, height, Detail::Quick),
-        For::Model(guide) => clay(&moment, &view, width, height, guide),
+        For::Model(guide, blur) => clay(&moment, &view, width, height, guide).blurred(blur),
     })
 }
 

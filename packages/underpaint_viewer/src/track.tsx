@@ -1,4 +1,5 @@
 import { color, corner, leading, media, motion, size, space } from "@underpaint/design/tokens.stylex.ts";
+import { IconButton } from "@underpaint/design";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement, ReactNode } from "react";
 
@@ -24,26 +25,45 @@ export const styles = stylex.create({
     borderBottomStyle: "solid",
     borderBottomColor: color.line,
   },
-  name: {
+  /** The names stay while the film scrolls under them. */
+  side: {
     position: "sticky",
     left: 0,
     zIndex: 5,
     display: "flex",
-    alignItems: "center",
-    gap: space.s8,
     flex: "none",
     width: names.width,
-    paddingInline: space.s12,
     backgroundColor: color.sheet,
     borderRightWidth: "1px",
     borderRightStyle: "solid",
     borderRightColor: color.line,
+  },
+  label: { display: "flex", flex: "1", minWidth: 0 },
+  name: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    flex: "1",
+    minWidth: 0,
+    paddingInline: space.s12,
     fontSize: size.text,
     lineHeight: leading.text,
     color: { default: color.body, ":is(button):hover": color.ink },
     outlineOffset: "-2px",
     outlineColor: color.accent,
   },
+  eye: {
+    position: "absolute",
+    right: space.s6,
+    top: "50%",
+    translate: "0 -50%",
+    borderRadius: "6px",
+    backgroundColor: color.sheet,
+    opacity: { default: 0, ":is(div:hover > *, :focus-within)": 1, [media.finger]: 1 },
+  },
+  shut: { opacity: 1 },
+  /** Off the stage: still there, in grey, and out of the way. */
+  off: { opacity: 0.32, filter: "grayscale(1)" },
   chosen: { color: color.ink },
   /** Whoever stands in a group stands a little further in. */
   within: { paddingLeft: "22px" },
@@ -218,18 +238,44 @@ export const styles = stylex.create({
   moment: { backgroundColor: "transparent", boxShadow: "inset 2px 0 0 currentColor" },
 });
 
-/** One line of the timeline, with its name at the left. */
-export const Track = ({
-  name,
-  height,
-  children,
-}: {
+/** The switch at the end of the name of a track. */
+export interface Eye {
+  /** What it takes off the stage, or silences. */
+  of: string;
+  icon: "eye" | "sound";
+  off: boolean;
+  onChange: () => void;
+}
+
+interface Props {
   name: ReactNode;
   height: number;
+  eye?: Eye;
   children: ReactNode;
-}): ReactElement => (
+}
+
+/** One line of the timeline, with its name at the left. Its eye comes with the pointer, and stays while it is shut. */
+export const Track = ({ name, height, eye, children }: Props): ReactElement => (
   <div {...stylex.props(styles.track)}>
-    {name}
-    <div {...stylex.props(styles.lane, styles.high(height))}>{children}</div>
+    <div {...stylex.props(styles.side)}>
+      <div {...stylex.props(styles.label, eye?.off === true && styles.off)}>{name}</div>
+      {eye ? (
+        <span {...stylex.props(styles.eye, eye.off && styles.shut)}>
+          <IconButton
+            icon={eye.icon === "eye" ? (eye.off ? "hidden" : "eye") : eye.off ? "mute" : "sound"}
+            label={wordsOf(eye)}
+            small
+            pressed={eye.off}
+            onClick={eye.onChange}
+          />
+        </span>
+      ) : undefined}
+    </div>
+    <div {...stylex.props(styles.lane, styles.high(height), eye?.off === true && styles.off)}>{children}</div>
   </div>
 );
+
+const wordsOf = ({ of, icon, off }: Eye): string => {
+  if (icon === "sound") return off ? "Turn the sound on" : "Turn the sound off";
+  return off ? `Put ${of} back on the stage` : `Take ${of} off the stage`;
+};

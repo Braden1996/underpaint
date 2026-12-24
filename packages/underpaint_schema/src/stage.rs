@@ -61,6 +61,32 @@ pub struct Prop {
     /// What its other side looks like: "blank paper".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub back: Option<String>,
+    /// How it moves in the finished film: "gallops, with its mane in the wind". For the video model, which does not see it in
+    /// the plain guide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub does: Option<String>,
+    /// What stands in the plain guide for it and for every prop on it: one solid with a clear front. A model copies the legs
+    /// and the wings that it sees. An empty list leaves it out of the guide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guide: Option<Vec<Form>>,
+}
+
+/// One form of the plain guide. It goes along with its prop, and is measured from the middle of the base of that prop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Form {
+    /// The middle of its base: right and ahead.
+    #[serde(default)]
+    pub at: Ground,
+    #[serde(default)]
+    pub lift: f32,
+    /// Width, depth and height.
+    pub size: [f32; 3],
+    #[serde(default)]
+    pub shape: Shape,
+    /// How far its top leans, in degrees: forward, and then to its right.
+    #[serde(default, skip_serializing_if = "level")]
+    pub tilt: [f32; 2],
 }
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "serde passes every field by reference")]

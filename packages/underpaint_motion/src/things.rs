@@ -3,14 +3,32 @@
 use underpaint_schema::{Action, Hand, Prop};
 
 use crate::body::Figure;
-use crate::ride::{Base, stood};
-use crate::solid::{Solid, in_hand};
+use crate::ride::{Base, formed, stood};
+use crate::solid::{Guise, Solid, in_hand};
 use crate::stage::Stage;
 use crate::time::smooth;
 
 impl Stage<'_> {
     pub(crate) fn solids(&self, time: f32, people: &[Figure]) -> Vec<Solid> {
-        self.scene.props.iter().map(|prop| self.solid(prop, time, people)).collect()
+        let props = self.scene.props.iter();
+        props
+            .map(|prop| {
+                let solid = self.solid(prop, time, people);
+                Solid { guise: self.guise(prop, &solid), ..solid }
+            })
+            .collect()
+    }
+
+    /// What the plain guide shows in the place of a prop.
+    fn guise(&self, prop: &Prop, solid: &Solid) -> Guise {
+        let on = |prop: &Prop| self.scene.props.iter().find(|one| Some(&one.id) == prop.on.as_ref());
+        // The lint finds props that carry each other. Here the walk only has to end.
+        let mut below = std::iter::successors(on(prop), |one| on(one)).take(self.scene.props.len());
+        if below.any(|one| one.guide.is_some()) {
+            return Guise::Covered;
+        }
+        let Some(forms) = &prop.guide else { return Guise::Itself };
+        Guise::Forms(forms.iter().map(|form| formed(form, solid)).collect())
     }
 
     pub(crate) fn solid(&self, prop: &Prop, time: f32, people: &[Figure]) -> Solid {

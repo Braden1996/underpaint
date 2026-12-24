@@ -21,7 +21,10 @@ const styles = stylex.create({
     textShadow: "0 0 3px rgb(0 0 0 / 0.95), 0 1px 8px rgb(0 0 0 / 0.8)",
     pointerEvents: "none",
   },
+  /** On the whole screen they grow with the picture. */
+  large: { bottom: "5%", fontSize: "clamp(16px, 2cqw, 36px)", lineHeight: 1.35 },
   who: { opacity: 0.75 },
+  small: { fontSize: "0.8em", lineHeight: 1.4 },
   heard: { fontSize: size.text, lineHeight: "20px", opacity: 0.85 },
 });
 
@@ -29,7 +32,7 @@ const styles = stylex.create({
 const MOST = 2;
 
 /** The line that is spoken now and the sounds that begin, under the picture. */
-export const Captions = (): ReactElement | undefined => {
+export const Captions = ({ large = false }: { large?: boolean }): ReactElement | undefined => {
   const { movie, player, captions } = useStudio();
   const now = useMoment(player, (time) =>
     shotAt(sceneAt(movie, time), time).deeds.findLast(
@@ -46,8 +49,8 @@ export const Captions = (): ReactElement | undefined => {
   );
   if (!captions || (!now && heard === "")) return undefined;
   return (
-    <div {...stylex.props(styles.place)}>
-      {heard === "" ? undefined : <p {...stylex.props(styles.heard)}>{`[${heard}]`}</p>}
+    <div {...stylex.props(styles.place, large && styles.large)}>
+      {heard === "" ? undefined : <p {...stylex.props(styles.heard, large && styles.small)}>{`[${heard}]`}</p>}
       {now ? (
         <p>
           <span {...stylex.props(styles.who)}>{`${now.who}: `}</span>

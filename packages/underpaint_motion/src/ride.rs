@@ -1,12 +1,12 @@
 //! Things that move by themselves, and what is carried by something else.
 
 use glam::{Quat, Vec2, Vec3};
-use underpaint_schema::{Key, Prop, Spot};
+use underpaint_schema::{Form, Key, Prop, Spot};
 
 use crate::Stage;
 use crate::body::Figure;
 use crate::joint::bearing_of;
-use crate::solid::{Solid, resting};
+use crate::solid::{Guise, Solid, resting};
 use crate::time::glide;
 
 /// Where something is and how it is turned. Seen from it, x is to the right, y is ahead and z is up.
@@ -120,6 +120,18 @@ pub(crate) fn stood(prop: &Prop, time: f32, carrier: Option<(&str, Base)>) -> So
     solid
 }
 
+/// A form of the plain guide, where its prop is now.
+pub(crate) fn formed(form: &Form, on: &Solid) -> Solid {
+    let base = Base::of(on);
+    let [pitch, roll] = form.tilt.map(f32::to_radians);
+    let turn = base.turn * Quat::from_rotation_x(-pitch) * Quat::from_rotation_y(roll);
+    let axes = [turn * Vec3::X, turn * Vec3::Y, turn * Vec3::Z];
+    let size = Vec3::from(form.size);
+    let foot = base.out(Vec2::from(form.at).extend(form.lift));
+    let centre = foot + axes[2] * (size.z / 2.0);
+    Solid { centre, size, shape: form.shape, axes, guise: Guise::Itself, ..on.clone() }
+}
+
 impl Stage<'_> {
     /// Where a person stands on the ground, without working out the body.
     pub fn place(&self, name: &str, time: f32) -> Option<Vec2> {
@@ -146,7 +158,7 @@ mod tests {
     use glam::Vec3;
     use underpaint_schema::from_json;
 
-    use crate::Stage;
+    use crate::{Guise, Stage};
 
     const SCENE: &str = r#"{ "version": 1, "id": "ride", "fps": 24, "props": [
         { "id": "ship", "at": [0, 0], "size": [4, 10, 1], "moves": [
@@ -184,5 +196,17 @@ mod tests {
         assert!(north(0.1) < 0.1 && north(3.9) > 19.9);
         assert!((0_u8..40).all(|step| north(f32::from(step) / 10.0) <= 20.0 + 1e-3));
         assert!((north(2.0) - 10.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_stand_in_goes_along_with_its_prop_and_covers_what_is_on_it() {
+        let forms = r#""guide": [ { "at": [0, 5], "size": [1, 1, 2] } ], "moves""#;
+        let scene = from_json(SCENE.replacen(r#""moves""#, forms, 1).as_bytes()).unwrap();
+        let end = Stage::new(&scene).at(4.0);
+        let [ship, mast, flag, hat] = [0, 1, 2, 3].map(|index| &end.props[index].guise);
+        let Guise::Forms(forms) = ship else { panic!("the ship has forms: {ship:?}") };
+        // The ship faces east now, so ahead of its middle is east of it.
+        assert!(near(forms[0].centre, Vec3::new(5.0, 20.0, 1.0)), "{:?}", forms[0].centre);
+        assert_eq!((mast, flag, hat), (&Guise::Covered, &Guise::Covered, &Guise::Itself));
     }
 }

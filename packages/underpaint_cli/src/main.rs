@@ -32,7 +32,7 @@ underpaint animatic <scene or folder>... <out>
 underpaint prompt <scene> [--guide <kind>]    the words for the video model, to read and to improve
 underpaint plates <scene> <folder>            the empty place from every camera, to paint pictures from
 underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
-                 [--guide plain | empty | jointed]
+                 [--guide plain | empty | jointed] [--blur <pixels>]
 underpaint keys <scene> [--json]              the frames that are worth a picture for the video model, and why
 underpaint brief <scene or folder>            the whole movie in words, worked out from its scenes: people, props, every shot
 underpaint open <scene or folder>             the desk: play the movie, look round, compare takes. Follows every change
@@ -103,12 +103,8 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["prompt", path] => tell(path, Guide::default(), out),
         ["prompt", path, "--guide", name] => tell(path, guide(name)?, out),
-        ["pack", path, to] => {
-            pack::pack(&read(path)?, path, to, Guide::default(), out)?;
-            Ok(ExitCode::SUCCESS)
-        }
-        ["pack", path, to, "--guide", name] => {
-            pack::pack(&read(path)?, path, to, guide(name)?, out)?;
+        ["pack", path, to, how @ ..] => {
+            pack::pack(&read(path)?, path, to, pack::Options::read(how)?, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["brief", path] => {

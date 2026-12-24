@@ -1,13 +1,16 @@
-import { Button, IconButton, type IconName, Menu, Text } from "@underpaint/design";
+import { IconButton, type Segment, Segments, Text } from "@underpaint/design";
 import { color, media, size, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
 import { clock, named } from "./desk.ts";
 import { sceneAt, shotAt } from "./find.ts";
-import { TrackOptions } from "./options.tsx";
+import { turnDock } from "./hotkeys.ts";
+import { things } from "./kinds.ts";
 import { useLoop, useMoment, usePlaying } from "./player.ts";
-import { isPicture, type Scope, step, turnDock, useStretch, useStudio } from "./studio.ts";
+import { stepShot } from "./steps.ts";
+import type { Scope } from "./machine.ts";
+import { useStretch, useStudio } from "./studio.ts";
 import { useNarrow } from "./width.ts";
 
 const styles = stylex.create({
@@ -41,20 +44,23 @@ const styles = stylex.create({
   end: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.s6, flex: "1 0 auto" },
 });
 
-/** Goes from key frame to key frame, plays and stops. */
+/** Goes from shot to shot, plays and stops. */
 export const Plays = (): ReactElement => {
   const studio = useStudio();
   const { player } = studio;
   const playing = usePlaying(player);
   const loop = useLoop(player);
+  // In the window of a person the next one is a person. Everywhere else it is a shot.
+  const front = studio.windows.at(-1)?.kind;
+  const what = front === "person" || front === "prop" ? things[front].name : "Shot";
   return (
     <div {...stylex.props(styles.play)}>
       <IconButton
         icon="previous"
-        label="Key frame before"
-        hotkey="↑"
+        label={`${what} before`}
+        hotkey="K"
         onClick={() => {
-          step(studio, -1);
+          stepShot(studio, -1);
         }}
       />
       <IconButton
@@ -69,10 +75,10 @@ export const Plays = (): ReactElement => {
       />
       <IconButton
         icon="next"
-        label="Next key frame"
-        hotkey="↓"
+        label={`Next ${what.toLowerCase()}`}
+        hotkey="J"
         onClick={() => {
-          step(studio, 1);
+          stepShot(studio, 1);
         }}
       />
       <IconButton
@@ -121,39 +127,24 @@ export const Clock = (): ReactElement => {
   );
 };
 
-const SCOPES: Record<Scope, { icon: IconName; name: string; means: string }> = {
-  movie: { icon: "take", name: "Movie", means: "The whole movie" },
-  scene: { icon: "scene", name: "Scene", means: "Only this scene" },
-  shot: { icon: "camera", name: "Shot", means: "Only this shot" },
-};
+const SCOPES: readonly Segment<Scope>[] = [
+  { value: "movie", name: "Movie", icon: "take", tip: "Play the whole movie" },
+  { value: "scene", name: "Scene", icon: "scene", tip: "Play only this scene" },
+  { value: "shot", name: "Shot", icon: "camera", tip: "Play only this shot" },
+];
 
 /** How much of the movie plays, and how much of it the tracks show. */
-const ScopeMenu = (): ReactElement => {
-  const { scope, show } = useStudio();
+const ScopeTool = (): ReactElement => {
+  const { scope, send } = useStudio();
   return (
-    <Menu.Root>
-      <Menu.Trigger
-        render={
-          <Button icon={SCOPES[scope].icon} detail={SCOPES[scope].name} opens>
-            Play
-          </Button>
-        }
-      />
-      <Menu.Content align="end">
-        <Menu.Choices
-          value={scope}
-          onChange={(next) => {
-            show({ scope: next === "scene" || next === "shot" ? next : "movie" });
-          }}
-        >
-          {(["movie", "scene", "shot"] as const).map((one) => (
-            <Menu.Choice key={one} value={one} icon={SCOPES[one].icon}>
-              {SCOPES[one].means}
-            </Menu.Choice>
-          ))}
-        </Menu.Choices>
-      </Menu.Content>
-    </Menu.Root>
+    <Segments
+      label="What plays"
+      of={SCOPES}
+      value={scope}
+      onChange={(next) => {
+        send({ type: "scope", scope: next });
+      }}
+    />
   );
 };
 
@@ -164,14 +155,14 @@ interface TransportProps {
   fit?: () => void;
 }
 
-/** Plays, stops, and goes from key to key. It is there on every page. */
+/** Plays, stops, and goes from key to key. It is there under the stage and the storyboard. */
 export const Transport = ({ zoomed = false, fit }: TransportProps): ReactElement => {
   const studio = useStudio();
-  const { movie, player, place, dock } = studio;
+  const { movie, player, view, dock } = studio;
   const narrow = useNarrow();
   const scene = useMoment(player, (time) => sceneAt(movie, time));
   const shot = useMoment(player, (time) => shotAt(scene, time).id);
-  const isOpen = isPicture(place) ? dock.picture : dock.read;
+  const isOpen = view === "board" ? dock.board : dock.stage;
   return (
     <div {...stylex.props(styles.bar)}>
       <div {...stylex.props(styles.mark)}>
@@ -190,8 +181,7 @@ export const Transport = ({ zoomed = false, fit }: TransportProps): ReactElement
       <Plays />
       <div {...stylex.props(styles.end)}>
         {zoomed && fit ? <IconButton icon="fit" label="Show all of it" onClick={fit} /> : undefined}
-        {narrow ? undefined : <ScopeMenu />}
-        {isOpen && !narrow ? <TrackOptions /> : undefined}
+        {narrow ? undefined : <ScopeTool />}
         <IconButton
           icon="dock"
           label={isOpen ? "Put the tracks away" : "Show the tracks"}

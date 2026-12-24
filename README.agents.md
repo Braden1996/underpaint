@@ -42,7 +42,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 | `underpaint animatic <scene or folder>... <out.mp4>` | Several scenes, or a whole movie, as one film, joined without a gap. They need the same `picture` and `fps`                                                                                 |
 | `underpaint prompt <scene>`                          | The words for the video model, and how many. `--guide` as below                                                                                                                             |
 | `underpaint plates <scene> <folder>`                 | The empty place from the camera of every shot, to make its `image` from                                                                                                                     |
-| `underpaint pack <scene> <folder>`                   | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`                                                                          |
+| `underpaint pack <scene> <folder>`                   | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`. `--blur <pixels>` for a soft guide                                      |
 | `underpaint review <scene> <video> <folder>`         | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick                                                                                                      |
 | `underpaint keys <scene>`                            | The key frames: the second, what happens, and what a picture settles there if it is worth one. `--json`. [Why these](docs/key-frames.md)                                                    |
 | `underpaint brief <scene or folder>`                 | The whole movie in words: look, cast, props, and every shot with its seconds. Worked out every time, so never keep a copy                                                                   |
@@ -123,13 +123,17 @@ them, and a walk to a prop stops clear of it.
 | `whole(second)`                              | The next whole second, which is where a clip for a video model must end             |
 | `bearing`, `toward`, `reachable`             | A bearing, a place some metres on the way, a place in front of something            |
 
-| Helper for what moves                 | Gives                                                                                                  |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `soft(time, from, to)`                | 0 to 1 between two seconds, with a soft start and stop. Add and multiply them to make any move         |
-| `keys(from, to, (time) => …)`         | `moves` for a prop from a function of the time, twelve keys a second                                   |
-| `way(from, to, (time) => …)`          | `path` for a camera from a function of the time                                                        |
-| `part(on, id, { spot, at, lift, … })` | Something that sticks to a prop or a person: an ear, a sail, a lamp on a cart. Its name is `<on>-<id>` |
-| `beast(id, { way, from, to, tall })`  | A wolf, a horse or a wyvern (`wings`) that runs: `props`, its `saddle` to ride, its `trunk` to film    |
+| Helper for what moves                 | Gives                                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `soft(time, from, to)`                | 0 to 1 between two seconds, with a soft start and stop. Add and multiply them to make any move                                                    |
+| `keys(from, to, (time) => …)`         | `moves` for a prop from a function of the time, twelve keys a second                                                                              |
+| `way(from, to, (time) => …)`          | `path` for a camera from a function of the time                                                                                                   |
+| `part(on, id, { spot, at, lift, … })` | Something that sticks to a prop or a person: an ear, a sail, a lamp on a cart. Its name is `<on>-<id>`                                            |
+| `beast(id, { way, from, to, tall })`  | A wolf, a horse or a wyvern (`wings`) that runs: `props`, its `saddle` to ride, its `trunk` to film. The plain guide shows one solid without legs |
+
+Anything with many parts needs a solid of its own in the plain guide, or the model copies its joints. `beast` has one. For what you build yourself, say on its first prop
+what stands for all of it, and how it moves: `guide: [{ size: [0.1, 0.1, 0.2], shape: "ball" }], does: "runs in long low bounds"`. `guide: []` leaves it out of the guide, which is right for smoke,
+sparks and light at the edge of the picture.
 
 `between` counts sides from the way that leads from one person to the other, wherever they happen to look. So its shots cannot cross the line.
 
@@ -362,6 +366,7 @@ They do not judge the story. Open the sheet and check:
 
 - **Keep the guide plain.** It is the default: one solid for each person, without arms or legs. In nine takes it gave the best acting and kept everybody in
   place. `jointed` made one model copy stiff arms. `empty` is for one person alone: two people lost their places. Never add detail to a guide.
+  `--blur 6` hides the edges of the solids as well. It is not the default: once it kept people apart better, and once two people swapped. Compare two takes of each before you rely on it.
 - **At most 400 words**, better 350. `prompt` counts them. Past that, things are left out, and you do not choose which. Two to four shots in one clip.
 - Write `look` for the scene and for each person. Without them the model invents. In a shot without faces, the prompt repeats who wears what.
 - **Show a face whenever two people touch.** In a close-up of hands alone, people swapped in two of five drafts.

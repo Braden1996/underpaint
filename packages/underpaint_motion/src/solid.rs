@@ -24,6 +24,18 @@ pub struct Solid {
     pub shine: f32,
     /// What carries it in the end, over everything between them: the prop or the person.
     pub root: Option<String>,
+    /// What the plain guide shows of it.
+    pub guise: Guise,
+}
+
+/// What stands for a prop in the plain guide.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub enum Guise {
+    #[default]
+    Itself,
+    /// It is on something that has forms of its own, and they stand for both.
+    Covered,
+    Forms(Vec<Solid>),
 }
 
 impl Solid {
@@ -71,6 +83,7 @@ pub(crate) fn resting(prop: &Prop) -> Solid {
         away: false,
         shine: 1.0,
         root: None,
+        guise: Guise::Itself,
     }
     .turned(prop.facing)
 }

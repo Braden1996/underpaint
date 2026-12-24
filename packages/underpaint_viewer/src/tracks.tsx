@@ -7,8 +7,9 @@ import { KeyCard, KeyMark, KeyPeek } from "./marks.tsx";
 import { stillsOf } from "./find.ts";
 import type { Frame, Scene } from "./movie.ts";
 import { useMoment } from "./player.ts";
-import { isAt, reach, useStudio } from "./studio.ts";
+import { isAt, useStudio } from "./studio.ts";
 import { isIn, shareIn, styles, Track, type TrackProps, wideIn } from "./track.tsx";
+import { press } from "./twice.ts";
 import { useNarrow } from "./width.ts";
 
 const gap = (one?: Frame, other?: Frame): number =>
@@ -26,7 +27,7 @@ export const Ruler = ({ of, zoom }: TrackProps & { zoom: number }): ReactElement
     <>
       <span {...stylex.props(styles.corner)} />
       <div {...stylex.props(styles.track, styles.ruler)}>
-        <span {...stylex.props(styles.name)} />
+        <span {...stylex.props(styles.side)} />
         <div {...stylex.props(styles.lane)}>
           {ticks.map((tick) => {
             const time = (tick * step) / 5;
@@ -71,7 +72,7 @@ const SceneBlock = ({ scene, of, zoom }: TrackProps & { scene: Scene; zoom: numb
       type="button"
       title={`${scene.number}. ${scene.name}`}
       onClick={(event) => {
-        reach(studio, { kind: "scene", scene: scene.script }, event);
+        press(studio, { kind: "scene", scene: scene.script }, event);
       }}
       {...stylex.props(
         styles.block,
@@ -114,7 +115,7 @@ const Clip = ({ scene, shot, of, zoom }: TrackProps & { scene: Scene; shot: Shot
       type="button"
       title={named(shot.id)}
       onClick={(event) => {
-        reach(studio, { kind: "shot", scene: scene.script, id: shot.id }, event);
+        press(studio, { kind: "shot", scene: scene.script, id: shot.id }, event);
       }}
       {...stylex.props(styles.clip, styles.at(shareIn(of, shot.start)), styles.wide(wide), now && styles.playing)}
     >
@@ -157,7 +158,7 @@ const KeyPoint = ({ frame, of, room }: TrackProps & { frame: Frame; room: number
   const [told, tell] = useState(false);
   const { scene, at, key } = frame;
   const now = useMoment(player, (time) => isAt(time, key.film));
-  const press = (
+  const point = (
     <button
       type="button"
       aria-label={`Key frame at ${clock(key.film)}: ${key.why}`}
@@ -180,7 +181,7 @@ const KeyPoint = ({ frame, of, room }: TrackProps & { frame: Frame; room: number
   return (
     <Popover.Root open={told} onOpenChange={tell}>
       <KeyPeek scene={scene} at={at} off={told}>
-        <Popover.Trigger>{press}</Popover.Trigger>
+        <Popover.Trigger>{point}</Popover.Trigger>
       </KeyPeek>
       <Popover.Content>
         <KeyCard scene={scene} at={at} />
@@ -190,13 +191,13 @@ const KeyPoint = ({ frame, of, room }: TrackProps & { frame: Frame; room: number
           </Text>
           <Button
             small
-            icon="play"
-            onClick={(event) => {
+            icon="camera"
+            onClick={() => {
               tell(false);
-              reach(studio, { kind: "key", scene: scene.script, at }, event);
+              studio.send({ type: "open", place: { kind: "shot", scene: scene.script, id: key.shot } });
             }}
           >
-            See the shot
+            Open the shot
           </Button>
         </div>
       </Popover.Content>
