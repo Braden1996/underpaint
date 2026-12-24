@@ -82,7 +82,7 @@ export const Board = (): ReactElement => {
         }}
       />
       <div ref={rest} {...stylex.props(styles.rest)}>
-        <Page.Column wide flush>
+        <Page.Column wide flush heads={!isGallery}>
           {isGallery ? (
             <Flow least={least}>
               {movie.scenes.map((scene) => (

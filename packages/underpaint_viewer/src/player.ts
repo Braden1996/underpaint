@@ -14,6 +14,10 @@ export class Player {
   stages = 0;
   /** Whether the pictures of a second are not here yet. The clock waits for them. */
   waits: (time: number) => boolean = () => false;
+  /** Whether it does so now. */
+  waiting = false;
+  /** The second that is heard now. While there is sound the pictures keep to it: a lost picture is seen less than a gap is heard. */
+  heard: () => number | undefined = () => undefined;
   #end = 1;
   readonly #listeners = new Set<() => void>();
   #last = 0;
@@ -59,13 +63,20 @@ export class Player {
     if (!this.playing) return;
     const [from, to] = this.span(this.time);
     // The frame may have begun before the press that started the clock, and time never runs back out of a shot.
-    const next = this.time + Math.min(0.1, Math.max(0, (now - this.#last) / 1000));
+    const heard = this.heard();
+    const next =
+      heard !== undefined && Math.abs(heard - this.time) < 1
+        ? Math.max(this.time, heard)
+        : this.time + Math.min(0.1, Math.max(0, (now - this.#last) / 1000));
     this.#last = now;
+    this.waiting = false;
     if (next >= to) {
       this.time = this.loop ? from : to - 0.001;
       this.playing = this.loop;
     } else if (this.stages === 0 || !this.waits(next)) {
       this.time = next;
+    } else {
+      this.waiting = true;
     }
     if (this.playing) this.#frame = requestAnimationFrame(this.#step);
     this.#tell();

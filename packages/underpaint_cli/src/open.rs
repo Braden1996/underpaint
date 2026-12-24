@@ -1,10 +1,11 @@
 //! `underpaint open`: a page on this computer that shows the scenes of a folder, and follows every change to them.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::io::{self, Read as _, Seek as _, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::{env, thread};
 
@@ -14,11 +15,12 @@ use tiny_http::{HTTPVersion, Header, Request, Response, Server, StatusCode};
 use underpaint_desk::{Portrait, portrait, portrayed, tracks};
 use underpaint_schema::Scene;
 
-use crate::Fault;
-use crate::desk::{Contents, Drawn, Film, Picture, Sheet, images, sheet};
+use crate::animatic::track;
+use crate::desk::{Contents, Drawn, Film, Picture, Sheet, images, sheet, sounds};
 use crate::film::still_of;
 use crate::movie::Movie;
 use crate::shelf::Shelf;
+use crate::{Fault, voice};
 
 /// Requests at once. A film is one long request, and the pictures come while it runs.
 const HANDS: usize = 6;
@@ -53,10 +55,39 @@ struct Desk {
     stills: Mutex<HashMap<String, Arc<Vec<u8>>>>,
     /// The brief, and the title and the scenes that it was worked out from.
     brief: Mutex<(String, Vec<u64>, String)>,
+    voices: Voices,
 }
 
-/// Serves `path`, a scene or a folder, until somebody stops it.
+/// How far the reading of the lines is. It goes on beside the desk, which shows everything else at once.
+#[derive(Default)]
+struct Voices {
+    /// Counts what was read, so that the page asks again.
+    read: AtomicU64,
+    /// The scenes that were given to the reader, by their marks.
+    asked: Mutex<BTreeSet<u64>>,
+    /// Why the last try failed.
+    fault: Mutex<Option<String>>,
+    /// One scene is read after the other: each reader holds the whole voice model.
+    reader: Mutex<()>,
+}
+
+/// Serves `path`, a scene or a folder, with the built page, until somebody stops it.
 pub(crate) fn open(path: &str, app: Option<&str>, out: &mut impl io::Write) -> Result<(), Fault> {
+    // The next free door, when another desk is open.
+    let server = (PORT..PORT + 20).find_map(|port| Server::http(("127.0.0.1", port)).ok());
+    serve(path, page(app)?, server.ok_or("no free port between 4400 and 4419")?, out)
+}
+
+/// What Sergeant starts beside the page while somebody works on Underpaint. Vite serves the page, and this its movie:
+/// the folder in `UNDERPAINT_MOVIE`, or the examples.
+pub(crate) fn develop(port: &str, out: &mut impl io::Write) -> Result<(), Fault> {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let movie = env::var("UNDERPAINT_MOVIE").unwrap_or_else(|_| here.join("../../examples").display().to_string());
+    let server = Server::http(("127.0.0.1", port.parse()?)).map_err(|error| format!("port {port}: {error}"))?;
+    serve(&movie, here.join("../../.sergeant/out/underpaint/viewer"), server, out)
+}
+
+fn serve(path: &str, app: PathBuf, server: Server, out: &mut impl io::Write) -> Result<(), Fault> {
     let path = Path::new(path);
     let asked = Movie::open(path)?;
     // One scene is opened in the movie that it belongs to.
@@ -67,16 +98,15 @@ pub(crate) fn open(path: &str, app: Option<&str>, out: &mut impl io::Write) -> R
     let desk = Desk {
         shelf: movie.shelf,
         first,
-        app: page(app)?,
+        app,
         read: Mutex::default(),
         sheets: Mutex::default(),
         stills: Mutex::default(),
         brief: Mutex::default(),
+        voices: Voices::default(),
     };
     let desk = Arc::new(desk);
-    // Only this computer can reach it. The next free door, when another desk is open.
-    let server = (PORT..PORT + 20).find_map(|port| Server::http(("127.0.0.1", port)).ok());
-    let server = Arc::new(server.ok_or("no free port between 4400 and 4419")?);
+    let server = Arc::new(server);
     writeln!(out, "http://{}", server.server_addr())?;
     out.flush()?;
     let hands: Vec<_> = (0..HANDS)
@@ -107,18 +137,20 @@ fn send(request: Request, answer: Answer) -> io::Result<()> {
     to.flush()
 }
 
-/// The built page: as asked, beside this command, or in a copy of the repository.
+/// The built page: as asked, beside this command, or where `sgt build` puts it in a copy of the repository.
 fn page(asked: Option<&str>) -> Result<PathBuf, Fault> {
-    let beside = env::current_exe()?.parent().map(|folder| folder.join("app"));
+    let program = env::current_exe()?;
+    // In a release the page is in `app`. `sgt build` puts the command and the page in folders of their own.
+    let beside = program.parent().into_iter().flat_map(|folder| [folder.join("app"), folder.join("../viewer")]);
     let here = env::current_dir()?;
-    let copies = here.ancestors().map(|folder| folder.join("packages/underpaint_viewer/dist"));
+    let copies = here.ancestors().map(|folder| folder.join(".sergeant/out/underpaint/viewer"));
     let mut places = asked.map(PathBuf::from).into_iter().chain(beside).chain(copies);
     let found = places.find(|place| place.join("index.html").is_file());
-    found.ok_or_else(|| "the page is not built: run `bun run build` in packages/underpaint_viewer".into())
+    found.ok_or_else(|| "the page is not built: run `sgt build` in the repository of Underpaint".into())
 }
 
 impl Desk {
-    fn answer(&self, request: &Request) -> Answer {
+    fn answer(self: &Arc<Self>, request: &Request) -> Answer {
         // A page on the internet can point its own name at this computer. It cannot change the name it asks for.
         let host = header(request, "Host").unwrap_or_default();
         let name = host.rsplit_once(':').map_or(host.as_str(), |(name, _)| name);
@@ -132,16 +164,46 @@ impl Desk {
         };
         let answer = match path {
             "/api/scenes" => self.contents(),
-            "/api/revision" => Ok(words(200, &self.shelf.revision().to_string())),
+            "/api/revision" => Ok(words(200, &self.revision().to_string())),
             "/api/desk" => self.sheet(&asked("scene")),
             "/api/tracks" => self.scene(&asked("scene")).and_then(|known| json(&tracks(&known.scene))),
             "/api/brief" => self.brief(),
+            "/api/sound" => self.sound(&asked("scene")),
             "/api/still" => self.still(&asked("scene"), &asked("at"), &asked("wide")),
             "/api/portrait" => self.portrait(&asked("scene"), &asked("name"), &asked("sheet")),
             "/api/file" => self.file(&asked("name"), request),
             _ => self.part(path),
         };
         answer.unwrap_or_else(|error| words(422, &error.to_string()))
+    }
+
+    /// Another number after a change to a file, and after new lines were read.
+    fn revision(&self) -> u64 {
+        self.shelf.revision() + self.voices.read.load(Ordering::Relaxed)
+    }
+
+    /// Lets the lines of a scene be read, once, while the desk goes on.
+    fn speak(self: &Arc<Self>, mark: u64, scene: &Arc<Scene>) {
+        let new = self.voices.asked.lock().unwrap_or_else(PoisonError::into_inner).insert(mark);
+        if !new || !voice::missing(&[scene]) {
+            return;
+        }
+        *self.voices.fault.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        let (desk, scene) = (Arc::clone(self), Arc::clone(scene));
+        thread::spawn(move || {
+            let _alone = desk.voices.reader.lock().unwrap_or_else(PoisonError::into_inner);
+            // What stopped the scene before stops this one too.
+            if desk.voices.fault.lock().unwrap_or_else(PoisonError::into_inner).is_some() {
+                return;
+            }
+            let fault = voice::read(&[&scene]).err().map(|error| error.to_string());
+            *desk.voices.fault.lock().unwrap_or_else(PoisonError::into_inner) = fault;
+            desk.voices.read.fetch_add(1, Ordering::Relaxed);
+        });
+    }
+
+    fn sound(&self, name: &str) -> Result<Answer, Fault> {
+        Ok(bytes(track(&self.scene(name)?.scene, self.shelf.root()).wav(), "audio/wav"))
     }
 
     fn contents(&self) -> Result<Answer, Fault> {
@@ -184,7 +246,7 @@ impl Desk {
         Ok(known)
     }
 
-    fn sheet(&self, name: &str) -> Result<Answer, Fault> {
+    fn sheet(self: &Arc<Self>, name: &str) -> Result<Answer, Fault> {
         let Known { revision, mark, scene } = self.scene(name)?;
         let known = self.sheets.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned();
         let known = known.filter(|(of, _)| *of == mark).map(|(_, sheet)| sheet);
@@ -208,6 +270,14 @@ impl Desk {
             Drawn { sheet: format!("{face}&sheet=1"), face, of }
         };
         sheet.portraits = portrayed(&scene).into_iter().map(drawn).collect();
+        self.speak(mark, &scene);
+        if sounds(&scene) {
+            let read = self.voices.read.load(Ordering::Relaxed);
+            sheet.sound = Some(format!("api/sound?scene={}&of={mark}-{revision}-{read}", encoded(name)));
+        }
+        if voice::missing(&[&scene]) {
+            sheet.mute.clone_from(&self.voices.fault.lock().unwrap_or_else(PoisonError::into_inner));
+        }
         json(&sheet)
     }
 

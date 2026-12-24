@@ -60,6 +60,10 @@ pub enum Rule {
     ChangesUnseen,
     /// Nobody says what stands behind the people of a shot, so the model makes up a room of its own.
     UnknownBackground,
+    /// A sound has nothing that could be heard, or lies outside every shot.
+    NeverHeard,
+    /// A caption is too long to be read while the sound lasts.
+    LongCaption,
     /// Something that the scene says must be true is not.
     Unmet,
 }
@@ -95,6 +99,8 @@ impl Rule {
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",
             Self::UnknownBackground => "unknown-background",
+            Self::NeverHeard => "never-heard",
+            Self::LongCaption => "long-caption",
             Self::Unmet => "unmet",
         }
     }

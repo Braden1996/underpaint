@@ -23,6 +23,7 @@ use underpaint_draw::{Air, COLOURS, usual_top};
 use underpaint_motion::Stage;
 use underpaint_pack::{Craft, deeds};
 use underpaint_schema::{Colour, Scene};
+use underpaint_sound::{Heard, heard};
 
 use crate::brief::handled;
 use crate::sight::sights;
@@ -30,10 +31,12 @@ use crate::sight::sights;
 /// Everything about one scene that does not come from a finished film.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Desk {
-    /// Without what people do and how things move, which `deeds` and `tracks` say.
+    /// Without what people do, how things move and what is heard, which `deeds`, `tracks` and `sounds` say.
     pub scene: Scene,
     pub shots: Vec<Shown>,
     pub keys: Vec<Key>,
+    /// What is heard besides the lines, in the seconds of the film.
+    pub sounds: Vec<Heard>,
     pub people: Vec<Person>,
     /// The props that play a part: somebody uses them or wears them, or they move. The others dress the set.
     pub handled: Vec<String>,
@@ -148,5 +151,7 @@ pub fn desk(scene: &Scene) -> Desk {
     let mut still = scene.clone();
     still.cast.iter_mut().for_each(|person| person.actions.clear());
     still.props.iter_mut().for_each(|prop| prop.moves.clear());
-    Desk { scene: still, shots, keys: keys(&stage), people, handled, air: Air::new(&scene.light).into() }
+    still.sounds.clear();
+    let sounds = heard(scene);
+    Desk { scene: still, shots, keys: keys(&stage), sounds, people, handled, air: Air::new(&scene.light).into() }
 }

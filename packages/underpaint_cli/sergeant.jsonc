@@ -11,6 +11,7 @@
     "@underpaint/pack",
     "@underpaint/schema",
     "@underpaint/script",
+    "@underpaint/sound",
   ],
   "test": { "reads": ["//examples"] },
 }

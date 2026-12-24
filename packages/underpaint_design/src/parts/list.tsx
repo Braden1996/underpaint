@@ -22,6 +22,10 @@ const styles = stylex.create({
     position: "sticky",
     top: 0,
     zIndex: 2,
+    /** As wide as the rows and with no round corners, so that nothing shows beside it while they go under it. */
+    backgroundColor: color.sheet,
+  },
+  plate: {
     display: "flex",
     alignItems: "center",
     height: "36px",
@@ -72,24 +76,26 @@ interface Props {
   children: ReactNode;
 }
 
-/** Rows that have something in common, under a line that says what. */
+/** Rows that have something in common, under a line that says what. It stays at the top while its rows go under it, so the page that holds it has no fade there. */
 export const Group = ({ title, icon, tone = "waiting", detail, end, children }: Props): ReactElement => {
   const [open, fold] = useState(true);
   return (
     <Collapsible.Root open={open} onOpenChange={fold} {...stylex.props(styles.group)}>
-      <h2 {...stylex.props(styles.head, styles.tint(TINT[tone]))}>
-        <Collapsible.Trigger {...stylex.props(styles.name)}>
-          <span {...stylex.props(styles.arrow)}>
-            <Arrow open={open} />
-          </span>
-          <span {...stylex.props(styles.icon)}>
-            <Adornment room={20}>{icon}</Adornment>
-          </span>
-          {title}
-          <span {...stylex.props(styles.detail)}>{detail}</span>
-        </Collapsible.Trigger>
-        <span {...stylex.props(styles.end)}>{end}</span>
-      </h2>
+      <div {...stylex.props(styles.head)}>
+        <h2 {...stylex.props(styles.plate, styles.tint(TINT[tone]))}>
+          <Collapsible.Trigger {...stylex.props(styles.name)}>
+            <span {...stylex.props(styles.arrow)}>
+              <Arrow open={open} />
+            </span>
+            <span {...stylex.props(styles.icon)}>
+              <Adornment room={20}>{icon}</Adornment>
+            </span>
+            {title}
+            <span {...stylex.props(styles.detail)}>{detail}</span>
+          </Collapsible.Trigger>
+          <span {...stylex.props(styles.end)}>{end}</span>
+        </h2>
+      </div>
       <Collapsible.Panel>{children}</Collapsible.Panel>
     </Collapsible.Root>
   );

@@ -20,6 +20,7 @@ underpaint_lint = { path = "packages/underpaint_lint" }
 underpaint_motion = { path = "packages/underpaint_motion" }
 underpaint_pack = { path = "packages/underpaint_pack" }
 underpaint_schema = { path = "packages/underpaint_schema" }
+underpaint_sound = { path = "packages/underpaint_sound" }
 underpaint_script = { path = "packages/underpaint_script" }
 
 fontdue = "0.9"
@@ -139,6 +140,13 @@ unseparated_literal_suffix = "warn"
 unused_result_ok = "warn"
 unused_trait_names = "warn"
 unwrap_in_result = "warn"
+
+# The desk reads and draws a whole movie, also while somebody works on it. Without this that takes minutes.
+[profile.dev]
+opt-level = 3
+
+[profile.test]
+opt-level = 0
 
 [profile.release]
 lto = "thin"

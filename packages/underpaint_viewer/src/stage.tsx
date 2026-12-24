@@ -63,7 +63,7 @@ interface Props {
 /** The scene in three dimensions, at the second of the clock. */
 export const Stage = ({ through, double = false, about, alone = false }: Props): ReactElement => {
   const studio = useStudio();
-  const { movie, player, reels, chosen, dress, second, show } = studio;
+  const { movie, player, reels, chosen, dress, second, follows, show } = studio;
   const canvas = useRef<HTMLCanvasElement>(null);
   const small = useRef<HTMLCanvasElement>(null);
   const names = useRef(new Map<string, HTMLButtonElement>());
@@ -120,6 +120,12 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
     theatre.current?.draw();
   }, [dress, mark, tracks]);
   useEffect(() => theatre.current?.look(through), [through, mark, tracks]);
+  useEffect(() => {
+    if (about === undefined) show({ follows: true });
+  }, [scene.script, about]);
+  useEffect(() => {
+    if (about === undefined) theatre.current?.follow(follows);
+  }, [follows, about]);
   useLayoutEffect(() => {
     theatre.current?.also(isDouble ? (small.current ?? undefined) : undefined);
   }, [isDouble, second.width, mark, tracks]);
@@ -147,6 +153,9 @@ export const Stage = ({ through, double = false, about, alone = false }: Props):
   useLayoutEffect(() => {
     const [made, frame] = [theatre.current, canvas.current?.parentElement];
     if (!made || !frame) return;
+    made.onTurn = () => {
+      if (about === undefined) show({ follows: false });
+    };
     made.onDraw = (heads) => {
       for (const [index, { id }] of cast.entries()) {
         const [head, tag] = [heads.at(index), names.current.get(id)];

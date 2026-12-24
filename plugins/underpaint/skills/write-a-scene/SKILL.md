@@ -46,7 +46,7 @@ Read `moving.ts`. `keys` moves a thing, `part` puts one thing on another, and `b
 - **Write one clock.** `const PRESS = 9.2;` once, and use it for the hand, the dial, the light and the camera. A cause that moves then takes its effects with it.
 - Light comes after its cause. `shine: soft(time, TURN + 0.6, TURN + 0.9)` lights a gem when the turn has ended, and not before.
 - Give a thing that comes in later a place far below the ground until then, and look at the frame before it comes.
-- A film of several scenes: one file each, what they share (people, a room, a compass) in files beside them, and `underpaint film a.ts b.ts film.mp4`.
+- A film of several scenes: one file each, what they share (people, a room, a compass) in files beside them, and `underpaint animatic a.ts b.ts film.mp4`.
 
 ## 4. Write each script
 
@@ -69,12 +69,21 @@ One chain for each person, in the order in which it happens. Use `direct-the-act
 
 Use `direct-the-shots`. End each shot on a moment of the story, `until: taken`, and the last one on `whole(osric.now)`.
 
-## 6. Say what must be true
+## 6. Say what is heard
+
+The person who judges the animatic hears it, with captions. The video model never does.
+
+- One `bed` for the place, then only what the story needs: three to six sounds, each from its cause. `sound("coins land on the table", { start: osric.now, of: oak, like: ["coins"] })`.
+- One `peak` in a scene at most. Two of them are none.
+- Give a person who speaks a `voice` when the default one is wrong for them: `voice: { like: "george", pitch: 0.9 }`.
+- You cannot hear it. Say so to the person, and ask them about the voices and the loudness.
+
+## 7. Say what must be true
 
 Write `expect` from the change in step 1 and not from what the scene already does: who holds the thing before and after, whose face is seen on
 the line, who stands on the left. Three to six of them.
 
-## 7. Check, read, look
+## 8. Check, read, look
 
 1. `underpaint check scene.ts --json`. Settle every error, read every warning. `fix-findings` helps.
 2. `underpaint prompt scene.ts`. **Read it aloud as an actor who gets it cold.** Do you know what to do with your hands? If not, neither does the model.

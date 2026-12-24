@@ -1,8 +1,12 @@
-import type { Deed } from "./desk.ts";
+/** Something that lasts for a while, or for a moment. */
+interface Timed {
+  start: number;
+  end?: number;
+}
 
-/** Something somebody does, with its line in their track and the seconds that its words may fill. */
-export interface Laid {
-  deed: Deed;
+/** The same with its line in their track and the seconds that its words may fill. */
+export interface Laid<What extends Timed> {
+  what: What;
   lane: number;
   room: number;
 }
@@ -13,19 +17,19 @@ const WORDS = 2.4;
 const LEAST = 0.7;
 
 /** Puts what overlaps on lines below each other, on as few as it takes. */
-export const lay = (deeds: readonly Deed[], total: number): Laid[] => {
+export const lay = <What extends Timed>(all: readonly What[], total: number): Laid<What>[] => {
   const ends: number[] = [];
-  const laid = deeds
+  const laid = all
     .toSorted((a, b) => a.start - b.start)
-    .map((deed) => {
-      const free = ends.findIndex((end) => end <= deed.start + 0.02);
+    .map((what) => {
+      const free = ends.findIndex((end) => end <= what.start + 0.02);
       const lane = free < 0 ? ends.length : free;
-      ends[lane] = Math.max(deed.end ?? 0, deed.start + LEAST);
-      return { deed, lane };
+      ends[lane] = Math.max(what.end ?? 0, what.start + LEAST);
+      return { what, lane };
     });
-  return laid.map(({ deed, lane }, index) => {
-    const next = laid.slice(index + 1).find((one) => one.lane === lane)?.deed.start ?? total;
-    const wanted = deed.end === undefined ? WORDS : deed.end - deed.start;
-    return { deed, lane, room: Math.min(next - deed.start, Math.max(LEAST, wanted)) };
+  return laid.map(({ what, lane }, index) => {
+    const next = laid.slice(index + 1).find((one) => one.lane === lane)?.what.start ?? total;
+    const wanted = what.end === undefined ? WORDS : what.end - what.start;
+    return { what, lane, room: Math.min(next - what.start, Math.max(LEAST, wanted)) };
   });
 };

@@ -22,9 +22,13 @@ const styles = stylex.create({
     pointerEvents: "none",
   },
   who: { opacity: 0.75 },
+  heard: { fontSize: size.text, lineHeight: "20px", opacity: 0.85 },
 });
 
-/** The line that is spoken now, under the picture. */
+/** Sounds that can be read at once. */
+const MOST = 2;
+
+/** The line that is spoken now and the sounds that begin, under the picture. */
 export const Captions = (): ReactElement | undefined => {
   const { movie, player, captions } = useStudio();
   const now = useMoment(player, (time) =>
@@ -32,11 +36,24 @@ export const Captions = (): ReactElement | undefined => {
       ({ line, start, end = start + 1 }) => line !== undefined && time >= start && time < end + 0.25,
     ),
   );
-  if (!captions || !now) return undefined;
+  const heard = useMoment(player, (time) =>
+    sceneAt(movie, time)
+      .sounds.flatMap(({ caption, start, read }) =>
+        caption !== undefined && time >= start && time < read ? [caption] : [],
+      )
+      .slice(-MOST)
+      .join(", "),
+  );
+  if (!captions || (!now && heard === "")) return undefined;
   return (
-    <p {...stylex.props(styles.place)}>
-      <span {...stylex.props(styles.who)}>{`${now.who}: `}</span>
-      {now.line}
-    </p>
+    <div {...stylex.props(styles.place)}>
+      {heard === "" ? undefined : <p {...stylex.props(styles.heard)}>{`[${heard}]`}</p>}
+      {now ? (
+        <p>
+          <span {...stylex.props(styles.who)}>{`${now.who}: `}</span>
+          {now.line}
+        </p>
+      ) : undefined}
+    </div>
   );
 };

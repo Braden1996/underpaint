@@ -1,5 +1,5 @@
 import type { Scene } from "./schema.ts";
-import { actor, beside, between, cut, held, prop, room, scene, table, together, whole } from "./underpaint.ts";
+import { actor, beside, between, cut, held, prop, room, scene, sound, table, together, whole } from "./underpaint.ts";
 
 // The change: a man who said he was nobody's brother is found out, and lies.
 
@@ -48,9 +48,10 @@ osric
   .look(fire)
   .act("warms both hands at the fire", 0.7)
   .look(wren)
-  .how("over one shoulder first, the rest of the body late")
-  .go("stroll", wren)
-  .how("heavy on tired feet, wiping both palms on the apron");
+  .how("over one shoulder first, the rest of the body late");
+const walks = osric.now;
+osric.go("stroll", wren).how("heavy on tired feet, wiping both palms on the apron");
+const arrives = osric.now;
 wren
   .at(osric.now - 0.6)
   .give(letter, osric)
@@ -80,6 +81,12 @@ const story: Scene = scene({
     talk.single(osric, { id: "takes-it", until: taken, size: "medium full", lens: 35, operator: "steadicam" }),
     talk.over(osric, { id: "denies-it", until: whole(wren.now), size: "medium close", lens: 65 }),
   ),
+  sounds: [
+    sound("fire crackles", { start: 0, level: "bed", of: fire, like: ["fire"] }),
+    sound("wind at the shutters", { start: 0, level: "bed", like: ["wind"] }),
+    sound("steps on boards", { start: walks, end: arrives, of: osric, like: ["steps"] }),
+    sound("Osric's breath stops", { start: taken, of: osric, like: ["breath"] }),
+  ],
   expect: [
     { kind: "leftOf", shot: "denies-it", what: osric.id, of: wren.id },
     { kind: "showsFace", shot: "denies-it", who: osric.id },

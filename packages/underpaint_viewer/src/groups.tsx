@@ -1,7 +1,8 @@
 import { Arrow, Avatar, Avatars, Icon, Text } from "@underpaint/design";
 import * as stylex from "@stylexjs/stylex";
-import { type ReactElement, useMemo } from "react";
+import { type ReactElement, type ReactNode, useMemo } from "react";
 
+import type { Deed } from "./desk.ts";
 import { flagsOf } from "./flags.ts";
 import { crafts, roles } from "./kinds.ts";
 import { lay, type Laid } from "./lanes.ts";
@@ -9,7 +10,7 @@ import { Speaking } from "./marks.tsx";
 import { faceOf } from "./faces.ts";
 import { type Character, isPerson, linesOf, type Role, type Subject } from "./movie.ts";
 import { useMoment } from "./player.ts";
-import { howOf, useStudio } from "./studio.ts";
+import { type Group, howOf, useStudio } from "./studio.ts";
 import { isIn, LANE, shareIn, styles, Track, type TrackProps, wideIn } from "./track.tsx";
 
 /** Seconds across the window from which on single deeds are too thin to read. */
@@ -28,7 +29,7 @@ interface GroupProps extends TrackProps {
  * colours, and whoever speaks is bright. Unfolded, everybody has a line of their own under it.
  */
 export const GroupTrack = ({ role, all, of, zoom }: GroupProps): ReactElement => {
-  const { folded, hidden, show } = useStudio();
+  const { folded, hidden } = useStudio();
   const isFolded = folded.has(role);
   const flags = useMemo(() => flagsOf(all, of), [all, of]);
   return (
@@ -36,24 +37,9 @@ export const GroupTrack = ({ role, all, of, zoom }: GroupProps): ReactElement =>
       <Track
         height={30}
         name={
-          <button
-            type="button"
-            aria-expanded={!isFolded}
-            onClick={() => {
-              const next = new Set(folded);
-              if (isFolded) next.delete(role);
-              else next.add(role);
-              show({ folded: next });
-            }}
-            {...stylex.props(styles.name, styles.group)}
-          >
-            <span {...stylex.props(styles.arrow)}>
-              <Arrow open={!isFolded} />
-            </span>
-            {roles[role].all}
-            <span {...stylex.props(styles.count)}>{all.length}</span>
+          <GroupName of={role} name={roles[role].all} count={all.length}>
             <Present of={all} />
-          </button>
+          </GroupName>
         }
       >
         {flags.map(({ start, end, there }) => (
@@ -81,6 +67,39 @@ export const GroupTrack = ({ role, all, of, zoom }: GroupProps): ReactElement =>
               ),
             )}
     </>
+  );
+};
+
+interface GroupNameProps {
+  of: Group;
+  name: string;
+  count: number;
+  children?: ReactNode;
+}
+
+/** The name of a group. A press folds it into one line, or shows what is in it. */
+export const GroupName = ({ of, name, count, children }: GroupNameProps): ReactElement => {
+  const { folded, show } = useStudio();
+  const isFolded = folded.has(of);
+  return (
+    <button
+      type="button"
+      aria-expanded={!isFolded}
+      onClick={() => {
+        const next = new Set(folded);
+        if (isFolded) next.delete(of);
+        else next.add(of);
+        show({ folded: next });
+      }}
+      {...stylex.props(styles.name, styles.group)}
+    >
+      <span {...stylex.props(styles.arrow)}>
+        <Arrow open={!isFolded} />
+      </span>
+      {name}
+      <span {...stylex.props(styles.count)}>{count}</span>
+      {children}
+    </button>
   );
 };
 
@@ -179,7 +198,7 @@ const PersonTrack = ({ person, of, zoom }: PersonProps): ReactElement => {
         ))}
       {isLong ? <Lines person={person} of={of} /> : undefined}
       {laid.map((one) => (
-        <Block key={`${one.deed.start} ${one.deed.does}`} {...one} person={person} of={of} />
+        <Block key={`${one.what.start} ${one.what.does}`} {...one} person={person} of={of} />
       ))}
     </Track>
   );
@@ -211,7 +230,13 @@ const Lines = ({ person, of }: TrackProps & { person: Character }): ReactElement
   );
 };
 
-const Block = ({ deed, lane, room, person, of }: Laid & TrackProps & { person: Character }): ReactElement => {
+const Block = ({
+  what: deed,
+  lane,
+  room,
+  person,
+  of,
+}: Laid<Deed> & TrackProps & { person: Character }): ReactElement => {
   const { player, seek } = useStudio();
   const now = useMoment(player, (time) => time >= deed.start - 0.02 && time < (deed.end ?? deed.start + 0.4));
   const says = deed.line !== undefined;

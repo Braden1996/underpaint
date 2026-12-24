@@ -71,11 +71,11 @@ const itemsOf = (studio: Studio): Found[] => {
     {
       id: "dress",
       group: "Desk",
-      label: dress === "blobs" ? "Show people in detail" : "Show people as blobs",
+      label: dress === "guide" ? "Show the animatic" : "Show the guide for the video model",
       lead: <Icon name="blob" />,
       trail: <Hotkey>B</Hotkey>,
       run: () => {
-        show({ dress: dress === "blobs" ? "detailed" : "blobs" });
+        show({ dress: dress === "guide" ? "animatic" : "guide" });
       },
     },
     ...(["dark", "light"] as const).map((theme) => ({

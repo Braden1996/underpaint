@@ -10,6 +10,7 @@ mod expect;
 mod moved;
 mod paint;
 mod shot;
+mod sound;
 mod stage;
 mod store;
 
@@ -17,6 +18,7 @@ pub use expect::{Expect, Way};
 pub use moved::{Build, Key, Stand};
 pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
 pub use shot::{Angle, Move, Operator, Shot, Side, Size};
+pub use sound::{Level, Noise, Reader, Sound, Voice};
 pub use stage::{Action, Front, Grip, Ground, Hand, Manner, Pace, Performer, Pose, Prop, Spot};
 pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
 
@@ -58,6 +60,9 @@ pub struct Scene {
     /// The shots in the order they are cut together.
     #[serde(default)]
     pub shots: Vec<Shot>,
+    /// What is heard besides the spoken lines.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sounds: Vec<Sound>,
     /// What must be true when the scene is filmed. `check` proves each one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expect: Vec<Expect>,

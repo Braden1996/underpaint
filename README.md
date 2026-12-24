@@ -37,10 +37,11 @@ So Underpaint draws both, from the same scene:
 
 ![The same seconds of one tavern scene, twice. On the left with firelight, wooden planks and dressed people. On the right a red and a blue solid without arms or legs move through the same grey room.](docs/brand/two-films.webp)
 
-|            | The rich film                                             | The guide                                                         |
+|            | The animatic                                              | The guide                                                         |
 | ---------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| For        | People, and agents that look                              | The video model                                                   |
+| For        | People who judge the film, and agents that look           | The video model                                                   |
 | Shows      | Materials, five skies, lamps with shadows, clothes, faces | One plain solid for each person, in one colour, and a grey place  |
+| Sounds     | Voices, sound effects, and captions of both               | Nothing                                                           |
 | Leaves out | Nothing                                                   | Arms, legs and faces. The model copies them, and people get stiff |
 
 The guide holds what has to be exact: the camera, the cuts, and who is where. **The acting travels in words**, and that is half of what
@@ -105,7 +106,7 @@ cameras and names one that makes everything true. Later, the same list is used t
 flowchart LR
     A["Agent writes<br/>the scene"] --> B["Check<br/><i>about 0.1 s</i>"]
     B -- "finding + fix" --> A
-    B --> C["Rich film<br/>and contact sheet"]
+    B --> C["Animatic<br/>and contact sheet"]
     C -- "agent and person look" --> A
     C --> D["Plain guide + acting in words<br/>for the video model"]
     D --> E["Finished video"]
@@ -148,9 +149,26 @@ the acting does. The whole scene is in [`scene.effect.ts`](packages/underpaint_s
 [`last-train.ts`](examples/last-train.ts).
 
 Things can move as well: `moves` turns a dial or sails a ship, `on` lets one thing carry another, `beast` makes a wolf that gallops, and `path` flies a camera
-where no word describes the way. [`the-rider.ts`](examples/the-rider.ts) uses all four, and `underpaint film a.ts b.ts film.mp4` joins scenes into one film.
+where no word describes the way. [`the-rider.ts`](examples/the-rider.ts) uses all four, and `underpaint animatic a.ts b.ts film.mp4` joins scenes into one film.
 
 It needs Node 22.18 or newer, or Bun, and nothing else to install. Scenes can also be plain JSON.
+
+### Hear it
+
+The animatic speaks. Each line is read aloud by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model that runs on your own computer, for
+nothing and with nothing sent anywhere. A scene also says what is heard, and Underpaint makes the sound itself, or plays a recording of yours:
+
+```ts
+sounds: [
+  sound("fire crackles", { start: 0, level: "bed", of: fire, like: ["fire"] }),
+  sound("steps on boards", { start: walks, end: arrives, of: osric, like: ["steps"] }),
+],
+```
+
+It comes from where the thing is in the picture, steps back while somebody speaks, and stands in words under the picture together with the lines. The guide for the video model
+stays silent and has no words on it. These are stand-ins, there to judge the timing and the story: the finished film gets real voices and real sounds.
+
+The first film with a spoken line loads the model and what runs it, once: about 500 MB on disk. Without a network the animatic is made all the same, with captions and sounds and no voices, and says so.
 
 ### Check it
 
@@ -245,14 +263,16 @@ a title and another order. Change a script, and the desk changes with it, at the
 play beside the stage on one clock.
 
 - **The sidebar holds the whole movie:** scenes, their shots and key frames, the cast and the props. Each has a page of its own, and <kbd>⌘</kbd> click
-  opens it in a new tab. The groups share the height, so all of them stay in sight.
+  opens it in a new tab. The groups share the height, so all of them stay in sight. A long one ends with "15 more", which opens the whole list
+  with a search.
 - **The storyboard shows it over time:** one strip as long as the movie, and under it every scene with its shots, as pictures or as a list. Two
   fingers on a trackpad make the strip longer and the pictures larger.
 - **A press on a scene or a shot plays it** in a window over the desk, with everything about it underneath: who and what is seen, the action, the key frames and the finished
   takes. <kbd>J</kbd> and <kbd>K</kbd> go to the next one and the one before.
-- **The stage** shows people as they are or as the blobs that the video model gets (<kbd>B</kbd>). The film camera floats over the free view, or the other way round
-  (<kbd>C</kbd> swaps them, <kbd>V</kbd> hides it).
-- **The timeline** shows the movie, one scene or one shot, and plays just that, once or in a loop (<kbd>L</kbd>). It marks who is seen and who speaks. The cast,
+- **The stage** shows the animatic or the guide that the video model gets (<kbd>B</kbd>), with captions and with sound (<kbd>M</kbd> turns it off). The film camera floats over the free view, or the other way round
+  (<kbd>C</kbd> swaps them, <kbd>V</kbd> hides it). The free view follows the film: at each cut it finds the place that shows the people of the shot, the film camera
+  and what that camera looks at, clear of walls and of the floating window. Turn it by hand and it stays there. <kbd>F</kbd> lets it follow again.
+- **The timeline** shows the movie, one scene or one shot, and plays just that, once or in a loop (<kbd>L</kbd>). It marks who is seen, who speaks and what is heard. The cast,
   the extras and the props are groups that fold into one line of colours. A press on a key frame moves the
   clock there, and a second press says more about it.
 - **People and props** have the same page: how they look, when they are seen, and their references. Their faces are drawn from the script, and so is a sheet that shows them from four
@@ -271,10 +291,11 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Code mode**    | Scenes in TypeScript that time themselves: people who walk to each other, relations in place of numbers, coverage that cannot cross the line | Works                                                                   |
 | **Acting**       | What people do beyond the stage, and how they play everything, in words that are timed and checked                                           | Works                                                                   |
 | **Actions**      | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall and speak. Hands land where they go, and it is proved        | Works. Sitting, falls and blows are computed                            |
-| **Checks**       | 26 rules for people, hands, doors, acting, lines, cameras, rooms and cuts                                                                    | Works                                                                   |
+| **Checks**       | 28 rules for people, hands, doors, acting, lines, sounds, cameras, rooms and cuts                                                            | Works                                                                   |
 | **Expectations** | 11 kinds of things that must be true, proved on every check                                                                                  | Works                                                                   |
 | **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away              | Works                                                                   |
-| **Rich film**    | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                | Works                                                                   |
+| **Animatic**     | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                | Works                                                                   |
+| **Sound**        | 42 sound effects made in code, 28 English voices from a model on your own computer, captions of both, all in place and in balance            | Works, as a stand-in. Not a finished mix                                |
 | **Guides**       | One plain solid for each person, nobody at all, or jointed bodies. Each with its own prompt and request                                      | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
 | **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                              | Works. People are not yet found in a video                              |
 | **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                     | Works, for looking. Scenes are changed in their script                  |
@@ -291,14 +312,14 @@ of them.
 An agent that waits six minutes for a preview will guess instead of look. Speed is a feature of the design, and
 every number here was measured on this repository, on a small cloud machine with four processor cores and no graphics card.
 
-| Step                                                                    | Time  |
-| ----------------------------------------------------------------------- | ----- |
-| `check` on the gate: 4 shots                                            | 40 ms |
-| `check` on the tavern: 7 shots, 10 expectations, every contact          | 97 ms |
-| `check` on a TypeScript scene, with the start of Node                   | 0.2 s |
-| `sheet` of the tavern: 21 frames                                        | 2.7 s |
-| `pack`: 17 seconds of guide at 1280 × 536, with prompt and request      | 13 s  |
-| `film`: the same 17 seconds with materials, two lamps and their shadows | 53 s  |
+| Step                                                                        | Time  |
+| --------------------------------------------------------------------------- | ----- |
+| `check` on the gate: 4 shots                                                | 40 ms |
+| `check` on the tavern: 7 shots, 10 expectations, every contact              | 97 ms |
+| `check` on a TypeScript scene, with the start of Node                       | 0.2 s |
+| `sheet` of the tavern: 21 frames                                            | 2.7 s |
+| `pack`: 17 seconds of guide at 1280 × 536, with prompt and request          | 13 s  |
+| `animatic`: the same 17 seconds with materials, two lamps and their shadows | 53 s  |
 
 ## For agents
 
@@ -318,6 +339,8 @@ The same folder, [`plugins/underpaint`](plugins/underpaint), carries the manifes
 
 | Word              | Meaning                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Animatic**      | The film before the film, for people: everybody in their clothes, with voices, sounds and captions           |
+| **Guide**         | The same film for a video model: a plain solid for each person, silent                                       |
 | **Blocking**      | Where people stand and when they move                                                                        |
 | **Shot**          | One view, from one cut to the next                                                                           |
 | **Take**          | One finished try at a shot or a film. Here: what the video model sends back                                  |
@@ -327,17 +350,32 @@ The same folder, [`plugins/underpaint`](plugins/underpaint), carries the manifes
 
 ## Build it
 
-You need [Rust](https://rustup.rs) and [Sergeant](https://github.com/Braden1996/sergeant-releases), which runs every check.
+You need [Rust](https://rustup.rs) and [Sergeant](https://github.com/Braden1996/sergeant-releases), which runs every check. The desk also needs [Bun](https://bun.sh) and [Node](https://nodejs.org).
 To write an `.mp4` or review a video you also need [ffmpeg](https://ffmpeg.org).
 
 ```console
 git clone https://github.com/Braden1996/underpaint && cd underpaint
 cargo run --release -- check examples/letter.scene.json
-cargo run --release -- film examples/letter.scene.json letter.mp4
+cargo run --release -- animatic examples/letter.scene.json letter.mp4
 
 sgt check    # format, lints, types and crate layers
 sgt test
 ```
+
+The desk is a React app that Vite builds, with a small Rust server behind it. Sergeant builds and runs both. It needs nothing but your own computer:
+
+```console
+bun install
+
+# While you work on it: the page changes as you edit it, and the server starts again.
+UNDERPAINT_MOVIE=~/films/my-movie sgt dev underpaint_viewer
+
+# The finished app: the command and its page, in .sergeant/out/underpaint/
+sgt build
+.sergeant/out/underpaint/cli/underpaint_cli open ~/films/my-movie
+```
+
+Without `UNDERPAINT_MOVIE` it shows the examples.
 
 | Read this                               | To learn                                                    |
 | --------------------------------------- | ----------------------------------------------------------- |

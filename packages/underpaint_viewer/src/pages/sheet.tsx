@@ -6,7 +6,7 @@ import { things } from "../kinds.ts";
 import { describe } from "../marks.tsx";
 import { sceneOf, shotOf } from "../find.ts";
 import { alike, isSame, type Place } from "../places.ts";
-import { isPicture, type Studio, turn, useStudio } from "../studio.ts";
+import { type Studio, turn, useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
 import { Board, BoardTools } from "./board.tsx";
 import { Brief, BriefRail } from "./brief.tsx";
@@ -130,7 +130,7 @@ export const Sheet = (): ReactElement => {
         <Page.Crumb icon={icon}>{name}</Page.Crumb>
       </Page.Bar>
       {parts.tools}
-      <Page.Body flush={isPicture(place)} rail={rail && !narrow ? parts.rail : undefined}>
+      <Page.Body tooled={parts.tools !== undefined} rail={rail && !narrow ? parts.rail : undefined}>
         {parts.page}
       </Page.Body>
     </div>

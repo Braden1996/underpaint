@@ -16,11 +16,13 @@ const styles = stylex.create({
   line: { position: "relative", display: "flex", alignItems: "center" },
   inside: (stem: number) => ({ paddingLeft: `${stem + REACH}px` }),
   gap: { display: "flex", flexDirection: "column", gap: "1px" },
+  /** The same gap under their parent, so that every row of a tree is one step below the row above. */
+  under: { paddingTop: "1px" },
   /** From the row above down to where the twig of this child leaves. The first one keeps clear of the icon above. */
   into: (stem: number, middle: number) => ({
     position: "absolute",
     left: `${stem - 0.5}px`,
-    top: { default: "-1px", ":is(li:first-child > div > *)": "3px" },
+    top: { default: "-1px", ":is(li:first-child > div > *)": "2px" },
     bottom: `${middle + FALL}px`,
     width: "1px",
     backgroundColor: color.twig,
@@ -183,7 +185,7 @@ export const Children = ({ row = 28, children }: ChildrenProps): ReactElement =>
   return (
     <Collapsible.Panel {...stylex.props(styles.panel)}>
       <Hanging value={hanging}>
-        <ul {...stylex.props(styles.gap)}>{children}</ul>
+        <ul {...stylex.props(styles.gap, styles.under)}>{children}</ul>
       </Hanging>
     </Collapsible.Panel>
   );

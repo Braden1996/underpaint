@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { Copy } from "../copy.tsx";
 import { pictureOf } from "../desk.ts";
 import { sceneOf } from "../find.ts";
+import { SoundsCard } from "../sounds.tsx";
 import { Stage } from "../stage.tsx";
 import { useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
@@ -85,6 +86,7 @@ export const SceneRail = ({ script }: { script: string }): ReactElement | undefi
         <SceneFacts scene={scene} />
       </Card.Root>
       <SeenCard title="In this scene" of={scene.shots} />
+      <SoundsCard scene={scene} of={scene.shots} />
       <TakesCard scene={scene} />
       {place === undefined ? undefined : (
         <Card.Root title="The place">

@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use underpaint_motion::Stage;
 use underpaint_pack::{Craft, clock, named, sentence, shots};
 use underpaint_schema::{Action, Prop, Scene};
+use underpaint_sound::heard;
 
 use crate::sight::sights;
 
@@ -73,6 +74,7 @@ pub fn brief(title: &str, scenes: &[Scene]) -> String {
         for shot in shots(scene, film) {
             body.extend([&shot, "\n\n"]);
         }
+        body.extend(sounds(scene, film));
         film = end;
     }
     let count: usize = scenes.iter().map(|scene| scene.shots.len()).sum();
@@ -94,6 +96,17 @@ pub fn brief(title: &str, scenes: &[Scene]) -> String {
     }
     out.truncate(out.trim_end().len());
     out + "\n" + body.trim_end() + "\n"
+}
+
+/// "Sound: 4 to 5.3 seconds, dial turns." for everything that is heard in a scene, in one paragraph.
+fn sounds(scene: &Scene, film: f32) -> Option<String> {
+    let told = heard(scene).into_iter().filter_map(|sound| {
+        let words = sound.how.or(sound.caption)?;
+        let words = words.trim().trim_end_matches('.');
+        Some(format!("{} to {} seconds, {words}", clock(sound.start + film), clock(sound.end + film)))
+    });
+    let told: Vec<String> = told.collect();
+    (!told.is_empty()).then(|| format!("Sound: {}.\n\n", told.join("; ")))
 }
 
 /// Adds what one scene shows of its people and its props.
@@ -189,7 +202,7 @@ fn common(scenes: &[Scene]) -> Vec<&str> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Scene, from_json};
+    use underpaint_schema::{Level, Noise, Scene, Sound, from_json};
 
     use super::{brief, handled, name_of};
 
@@ -204,11 +217,23 @@ mod tests {
         two.look = Some("Grainy 35 mm film; the same inn at dawn".to_owned());
         two.id = "02-the-morning-after".to_owned();
         two.cast[0].look = Some("The same woman, soaked".to_owned());
+        two.sounds = vec![Sound {
+            caption: Some("a door slams".to_owned()),
+            start: two.shots[0].from + 1.0,
+            end: Some(two.shots[0].from + 2.0),
+            level: Level::Main,
+            of: None,
+            like: vec![Noise::Knock],
+            file: None,
+            how: None,
+        }];
         let brief = brief("Two letters", &[one, two]);
         assert!(brief.starts_with("# Two letters\n\n2 scenes, "), "{brief}");
         assert_eq!(brief.matches("Grainy 35 mm film").count(), 1, "{brief}");
         assert!(brief.contains("## Scene 2. The morning after, "), "{brief}");
         assert!(brief.contains("  - In scene 2: The same woman, soaked.\n"), "{brief}");
+        assert_eq!(brief.matches("Sound: ").count(), 1, "{brief}");
+        assert!(brief.contains(" seconds, a door slams.\n"), "{brief}");
         assert!(brief.contains("- **Letter** (scenes 1 and 2, seen for "), "{brief}");
     }
 

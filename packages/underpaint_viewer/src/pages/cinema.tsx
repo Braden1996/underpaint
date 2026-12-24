@@ -13,6 +13,7 @@ import { useMoment } from "../player.ts";
 import { Playhead } from "../playhead.tsx";
 import { Stage } from "../stage.tsx";
 import { howOf, type Showing, StudioContext, turn, useStretch, useStudio } from "../studio.ts";
+import { SoundsCard } from "../sounds.tsx";
 import { Take } from "../take.tsx";
 import { Clock, Plays } from "../transport.tsx";
 import { useNarrow } from "../width.ts";
@@ -236,6 +237,7 @@ const Facts = ({ scene, place }: { scene: Scene; place: Showing["place"] }): Rea
           </Card.Rows>
         </Card.Root>
       )}
+      <SoundsCard scene={scene} of={shots} />
       <ShotsCard scene={scene} />
       <Window.Wide>
         <Card.Root title={`Key frames ${keys.length}`}>

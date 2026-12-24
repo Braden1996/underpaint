@@ -7,7 +7,7 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 
 ## Before you pay
 
-1. `underpaint check <scene>` has no errors, and the person has seen and approved the film.
+1. `underpaint check <scene>` has no errors, and the person has seen and approved the animatic.
 2. **Pick the guide.** It is the grey film that the model sees.
 
    | Guide     | Shows                                      | Use it                                                                                  |

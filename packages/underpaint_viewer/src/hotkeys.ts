@@ -44,8 +44,14 @@ const KEYS: Record<string, (studio: Studio) => void> = {
   v: ({ second, show }) => {
     show({ second: { ...second, on: !second.on } });
   },
+  f: ({ follows, show }) => {
+    show({ follows: !follows });
+  },
   b: ({ dress, show }) => {
-    show({ dress: dress === "blobs" ? "detailed" : "blobs" });
+    show({ dress: dress === "guide" ? "animatic" : "guide" });
+  },
+  m: ({ loud, show }) => {
+    show({ loud: !loud });
   },
   l: ({ player }) => {
     player.repeat(!player.loop);

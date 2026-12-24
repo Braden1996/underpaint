@@ -531,6 +531,7 @@ dependencies = [
  "underpaint_pack",
  "underpaint_schema",
  "underpaint_script",
+ "underpaint_sound",
 ]
 
 [[package]]
@@ -546,6 +547,7 @@ dependencies = [
  "underpaint_motion",
  "underpaint_pack",
  "underpaint_schema",
+ "underpaint_sound",
 ]
 
 [[package]]
@@ -626,6 +628,19 @@ version = "0.0.0"
 dependencies = [
  "schemars",
  "serde_json",
+ "underpaint_schema",
+]
+
+[[package]]
+name = "underpaint_sound"
+version = "0.0.0"
+dependencies = [
+ "glam",
+ "libm",
+ "rayon",
+ "serde",
+ "underpaint_camera",
+ "underpaint_motion",
  "underpaint_schema",
 ]
 
