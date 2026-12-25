@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn a_letter_that_was_given_is_in_the_other_hand() {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let told = |id: &str| {
             let shot = scene.shots.iter().find(|shot| shot.id == id).unwrap();
@@ -344,7 +344,7 @@ mod tests {
 
     #[test]
     fn acting_stands_where_it_happens_and_says_how() {
-        let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let shot = scene.shots.iter().find(|shot| shot.id == "denies").unwrap().clone();
         let osric = &mut scene.cast[1].actions;
         osric.push(Action::Act { does: "swallows".to_owned(), start: shot.from + 0.1, end: shot.from + 0.4 });

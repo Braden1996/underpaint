@@ -32,7 +32,7 @@ const itemsOf = (studio: Studio): Found[] => {
   return [
     ...pages(
       "Views",
-      VIEWS.filter((kind) => kind !== "problems").map((kind) => ({ kind })),
+      VIEWS.flatMap((kind) => (kind === "problems" ? [] : [{ kind }])),
     ),
     ...pages(
       "Scenes",

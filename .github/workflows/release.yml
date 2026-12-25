@@ -36,11 +36,11 @@ jobs:
         run: |
           npm install --global bun@1.4.5
           bun install --frozen-lockfile
-          cd packages/underpaint_viewer && bunx vite build
+          cd packages/apps/underpaint_viewer && bunx vite build
       - name: Pack
         run: |
           mkdir -p out/pack
-          cp -r packages/underpaint_viewer/dist out/pack/app
+          cp -r packages/apps/underpaint_viewer/dist out/pack/app
           cp "target/$TARGET/release/underpaint"* out/pack/
           rm -f out/pack/*.d out/pack/*.pdb
           cp LICENSE README.md README.agents.md out/pack/

@@ -124,8 +124,7 @@ const Present = ({ of }: { of: readonly Subject[] }): ReactElement | undefined =
   const { player } = useStudio();
   const ids = useMoment(player, (time) =>
     of
-      .filter(({ sights }) => sights.some(({ start, end }) => time >= start && time < end))
-      .map(({ id }) => id)
+      .flatMap(({ id, sights }) => (sights.some(({ start, end }) => time >= start && time < end) ? [id] : []))
       .join(" "),
   );
   if (ids === "") return undefined;
@@ -140,20 +139,22 @@ const Present = ({ of }: { of: readonly Subject[] }): ReactElement | undefined =
 /** When a thing is in the picture. */
 const ThingTrack = ({ thing, of }: TrackProps & { thing: Subject }): ReactElement => (
   <Track height={26} name={<SubjectName of={thing} />} eye={useEye(thing.id, thing.name, thing.role)}>
-    {thing.sights
-      .filter(({ start, end }) => isIn(of, start, end))
-      .map(({ start, end }) => (
-        <i
-          key={start}
-          {...stylex.props(
-            styles.sight,
-            styles.mid,
-            styles.at(shareIn(of, start)),
-            styles.exactly(wideIn(of, end - start)),
-            styles.plain,
-          )}
-        />
-      ))}
+    {thing.sights.flatMap(({ start, end }) =>
+      isIn(of, start, end)
+        ? [
+            <i
+              key={start}
+              {...stylex.props(
+                styles.sight,
+                styles.mid,
+                styles.at(shareIn(of, start)),
+                styles.exactly(wideIn(of, end - start)),
+                styles.plain,
+              )}
+            />,
+          ]
+        : [],
+    )}
   </Track>
 );
 
@@ -199,20 +200,22 @@ const PersonTrack = ({ person, of, zoom }: PersonProps): ReactElement => {
   const lanes = Math.max(1, ...laid.map(({ lane }) => lane + 1));
   return (
     <Track height={lanes * LANE + 10} name={<SubjectName of={person} />} eye={eye}>
-      {person.sights
-        .filter(({ start, end }) => isIn(of, start, end))
-        .map(({ start, end }) => (
-          <i
-            key={start}
-            {...stylex.props(
-              styles.sight,
-              isLong && styles.long,
-              styles.at(shareIn(of, start)),
-              styles.exactly(wideIn(of, end - start)),
-              styles.deed(person.hue),
-            )}
-          />
-        ))}
+      {person.sights.flatMap(({ start, end }) =>
+        isIn(of, start, end)
+          ? [
+              <i
+                key={start}
+                {...stylex.props(
+                  styles.sight,
+                  isLong && styles.long,
+                  styles.at(shareIn(of, start)),
+                  styles.exactly(wideIn(of, end - start)),
+                  styles.deed(person.hue),
+                )}
+              />,
+            ]
+          : [],
+      )}
       {isLong ? <Lines person={person} of={of} /> : undefined}
       {laid.map((one) => (
         <Block key={`${one.what.start} ${one.what.does}`} {...one} person={person} of={of} />

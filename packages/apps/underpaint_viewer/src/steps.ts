@@ -1,12 +1,21 @@
-import type { Movie } from "./movie.ts";
 import { beside } from "./places.ts";
 import { type Studio, stretch } from "./studio.ts";
+
+/** What a step by shot has to know of a movie. */
+interface Cuts {
+  scenes: readonly { shots: readonly { start: number }[] }[];
+}
+
+/** What a step by key frame has to know of it. */
+interface Marks {
+  frames: readonly { key: { film: number } }[];
+}
 
 /** Seconds into a shot after which a step back goes to its beginning first, as on every player. */
 const IN = 0.6;
 
 /** The second at which the next shot begins, or the one before. */
-export const shotFrom = ({ scenes }: Movie, time: number, way: 1 | -1): number | undefined => {
+export const shotFrom = ({ scenes }: Cuts, time: number, way: 1 | -1): number | undefined => {
   const starts = scenes.flatMap(({ shots }) => shots.map(({ start }) => start));
   const at = starts.findLastIndex((start) => start <= time + 0.01);
   if (way > 0) return starts.at(at + 1 === starts.length ? starts.length : at + 1);
@@ -15,7 +24,7 @@ export const shotFrom = ({ scenes }: Movie, time: number, way: 1 | -1): number |
 };
 
 /** The second of the next key frame, or of the one before. */
-export const keyFrom = ({ frames }: Movie, time: number, way: 1 | -1): number | undefined => {
+export const keyFrom = ({ frames }: Marks, time: number, way: 1 | -1): number | undefined => {
   const all = frames.map(({ key }) => key.film);
   return way > 0 ? all.find((film) => film > time + 0.01) : all.findLast((film) => film < time - 0.01);
 };

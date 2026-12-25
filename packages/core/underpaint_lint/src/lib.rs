@@ -59,19 +59,19 @@ mod tests {
 
     #[test]
     fn a_good_scene_is_quiet() {
-        assert_eq!(lint(&read(&std::fs::read("../../examples/gate.scene.json").unwrap())), []);
+        assert_eq!(lint(&read(&std::fs::read("../../../examples/gate.scene.json").unwrap())), []);
     }
 
     #[test]
     fn the_example_for_agents_is_quiet() {
-        let page = std::fs::read_to_string("../../README.agents.md").unwrap();
+        let page = std::fs::read_to_string("../../../README.agents.md").unwrap();
         let example = page.split("```json\n").nth(1).and_then(|rest| rest.split("```").next()).unwrap();
         assert_eq!(lint(&read(example.as_bytes())), []);
     }
 
     #[test]
     fn each_fault_is_found_once() {
-        let found = lint(&read(&std::fs::read("../../examples/gate-broken.scene.json").unwrap()));
+        let found = lint(&read(&std::fs::read("../../../examples/gate-broken.scene.json").unwrap()));
         assert_eq!(
             rules(&found),
             [
@@ -88,13 +88,13 @@ mod tests {
 
     #[test]
     fn a_hard_scene_is_quiet() {
-        assert_eq!(lint(&read(&std::fs::read("../../examples/letter.scene.json").unwrap())), []);
-        assert_eq!(lint(&read(&std::fs::read("../../examples/manners.scene.json").unwrap())), []);
+        assert_eq!(lint(&read(&std::fs::read("../../../examples/letter.scene.json").unwrap())), []);
+        assert_eq!(lint(&read(&std::fs::read("../../../examples/manners.scene.json").unwrap())), []);
     }
 
     /// The tavern scene with one change, and the only rule that it breaks.
     fn broken(change: impl Fn(&mut Scene)) -> Vec<Rule> {
-        let mut scene = read(&std::fs::read("../../examples/letter.scene.json").unwrap());
+        let mut scene = read(&std::fs::read("../../../examples/letter.scene.json").unwrap());
         scene.expect.clear();
         change(&mut scene);
         let mut rules = rules(&lint(&scene));
@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn an_unmet_expectation_names_a_camera_that_works() {
-        let mut scene = read(&std::fs::read("../../examples/letter.scene.json").unwrap());
+        let mut scene = read(&std::fs::read("../../../examples/letter.scene.json").unwrap());
         let shot = scene.shots.iter_mut().find(|shot| shot.id == "brother").unwrap();
         shot.side = Side::BackLeft;
         let found = lint(&scene);
@@ -228,7 +228,7 @@ mod tests {
 
     #[test]
     fn a_shot_may_break_a_rule_for_a_reason() {
-        let mut scene = read(&std::fs::read("../../examples/gate-broken.scene.json").unwrap());
+        let mut scene = read(&std::fs::read("../../../examples/gate-broken.scene.json").unwrap());
         for shot in &mut scene.shots {
             shot.allow.insert("crosses-line".to_owned(), "the fight turns round".to_owned());
         }

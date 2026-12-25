@@ -82,9 +82,9 @@ pub(crate) fn open(path: &str, app: Option<&str>, out: &mut impl io::Write) -> R
 /// the folder in `UNDERPAINT_MOVIE`, or the examples.
 pub(crate) fn develop(port: &str, out: &mut impl io::Write) -> Result<(), Fault> {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let movie = env::var("UNDERPAINT_MOVIE").unwrap_or_else(|_| here.join("../../examples").display().to_string());
+    let movie = env::var("UNDERPAINT_MOVIE").unwrap_or_else(|_| here.join("../../../examples").display().to_string());
     let server = Server::http(("127.0.0.1", port.parse()?)).map_err(|error| format!("port {port}: {error}"))?;
-    serve(&movie, here.join("../../.sergeant/out/underpaint/viewer"), server, out)
+    serve(&movie, here.join("../../../.sergeant/out/underpaint/viewer"), server, out)
 }
 
 fn serve(path: &str, app: PathBuf, server: Server, out: &mut impl io::Write) -> Result<(), Fault> {

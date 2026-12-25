@@ -107,7 +107,7 @@ mod tests {
 
     #[test]
     fn everybody_has_a_picture_with_nothing_behind_them() {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let all = portrayed(&scene);
         assert!(all.iter().any(|one| one == "wren"), "{all:?}");
         for of in all {

@@ -108,7 +108,7 @@ mod tests {
     use super::{heard, said};
 
     fn letter(sounds: Vec<Sound>) -> Scene {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         Scene { sounds, ..scene }
     }
 

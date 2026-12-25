@@ -145,7 +145,7 @@ export const things = (props: Prop[], around: Around): Thing[] => {
  * because another number of them would make the page compile every surface again.
  */
 export const shadowed = (all: readonly Thing[], eye: Vector3 = new Vector3(), ahead: Vector3 = new Vector3()): void => {
-  const lamps = all.filter(({ isLamp }) => isLamp).map((lamp) => ({ lamp, gives: lamp.gives(eye, ahead) }));
+  const lamps = all.flatMap((lamp) => (lamp.isLamp ? [{ lamp, gives: lamp.gives(eye, ahead) }] : []));
   lamps.sort((one, other) => other.gives - one.gives);
   for (const [index, { lamp }] of lamps.entries()) lamp.throws = index < SHADOWS;
 };

@@ -3,6 +3,16 @@
 Underpaint is a compiler for shots. A scene goes in, findings and pictures come out, and the same scene always gives
 the same bytes.
 
+## Folders
+
+| Folder           | Holds                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| `packages/core`  | The engine, as Rust libraries. None of them prints, ends the process or knows of a page |
+| `packages/apps`  | What somebody starts: the command, and the desk                                         |
+| `packages/web`   | What pages are made of: palettes, components                                            |
+| `packages/sites` | What is served to the public                                                            |
+| `scripts`        | What `sgt ci run` starts and Sergeant has no plugin for                                 |
+
 ## Layers
 
 A crate may depend only on layers above it. `sgt check` enforces the list in `sergeant.jsonc`.

@@ -93,7 +93,10 @@ export const form = (shape: Prop["shape"]): BufferGeometry => {
       return new SphereGeometry(0.5, 32, 20);
     case "roof":
       return roof();
-    default:
+    // A ring has a form of its own, because its width is not a share of its size.
+    case "ring":
+    case "block":
+    case undefined:
       return new BoxGeometry(1, 1, 1);
   }
 };

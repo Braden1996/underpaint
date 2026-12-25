@@ -36,11 +36,10 @@ export const alike = (movie: Movie, place: Windowed): Windowed[] => {
       return movie.scenes.flatMap(({ script, shots }) => shots.map(({ id }) => ({ kind: "shot", scene: script, id })));
     case "take":
       return [];
-    default: {
+    case "person":
+    case "prop": {
       const role = everything(movie).find(({ id }) => id === place.id)?.role;
-      return everything(movie)
-        .filter((one) => one.role === role)
-        .map(({ id }) => ({ kind: place.kind, id }));
+      return everything(movie).flatMap((one) => (one.role === role ? [{ kind: place.kind, id: one.id }] : []));
     }
   }
 };

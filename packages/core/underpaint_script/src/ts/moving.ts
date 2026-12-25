@@ -19,23 +19,27 @@ const swing = (steps: number): number => Math.min(1, steps / 1.4) * (steps >= 1.
 /** Degrees that a wing beats, `late` for its outer half. */
 const beat = (time: number, late: number): number => 28 * wave(time * 1.3 - late);
 
+/** How wide, how long and how high something is, written as short as a scene needs it. */
+const sized = (wide: number, long: number, high: number): Prop["size"] => [round(wide), round(long), round(high)];
+
 /** The seconds of the keys, with one before and one after, so that nothing rests at the first or the last picture. */
 function clock(from: number, to: number, step: number): number[] {
   const count = Math.ceil((to - from) / step) + 1;
   return Array.from({ length: count + 2 }, (_, index) => from + (index - 1) * step);
 }
 
-/** Every number in it, written as short as a scene needs it. */
+/** Every number in it, written as short as a scene needs it. Nothing else changes, so what comes out has the type of what went in. */
+function even<What>(value: What): What;
 function even(value: unknown): unknown {
   if (typeof value === "number") return round(value);
-  if (Array.isArray(value)) return value.map(even);
+  if (Array.isArray(value)) return value.map((one: unknown) => even(one));
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, even(inner)]));
 }
 
 /** Keys from a function of the time: `moves: keys(0, 8, (t) => ({ lift: 2 + Math.sin(t) }))`. */
 export function keys(from: number, to: number, pose: (time: number) => Omit<Key, "time">, step: number = STEP): Key[] {
-  return clock(from, to, step).map((time: number): Key => even(Object.assign({ time }, pose(time))) as Key);
+  return clock(from, to, step).map((time: number): Key => even({ time, ...pose(time) }));
 }
 
 /** A camera that goes the way of a function: `path: way(0, 6, (t) => ({ eye: [0, 8 * t, 1], at: [0, 8 * t + 5, 1] }))`. */
@@ -45,7 +49,7 @@ export function way(
   stand: (time: number) => Omit<Stand, "time">,
   step: number = STEP,
 ): Stand[] {
-  return clock(from, to, step).map((time: number): Stand => even(Object.assign({ time }, stand(time))) as Stand);
+  return clock(from, to, step).map((time: number): Stand => even({ time, ...stand(time) }));
 }
 
 /** Something that sticks to a prop or a person: `part(goblin, "ear-left", { spot: "head", at: [-0.1, 0], … })`. */
@@ -99,13 +103,13 @@ function solids({ tall, neck = 0.1, wings, steps }: Beast, [wide, long, deep]: P
   const body: Form = {
     at: [0, 0],
     lift: round(low),
-    size: [wide * 1.15, long * 1.25, high].map(round) as Form["size"],
+    size: sized(wide * 1.15, long * 1.25, high),
     shape: "ball",
   };
   const front: Form = {
     at: [0, round(long * 0.52)],
     lift: round(deep * 0.12 + tall * neck),
-    size: [wide * 0.62, tall * 0.42, wide * 0.7].map(round) as Form["size"],
+    size: sized(wide * 0.62, tall * 0.42, wide * 0.7),
     shape: "ball",
   };
   const flat: Form[] = wings
@@ -113,7 +117,7 @@ function solids({ tall, neck = 0.1, wings, steps }: Beast, [wide, long, deep]: P
         {
           at: [0, round(long * 0.05)],
           lift: round(deep * 0.75),
-          size: [wings * 2, long * 0.55, 0.06].map(round) as Form["size"],
+          size: sized(wings * 2, long * 0.55, 0.06),
         },
       ]
     : [];
@@ -169,7 +173,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
       const upper = on(`leg-${name}`, {
         at: [round(side * wide * 0.3), round(end * long * 0.33)],
         lift: round(deep * 0.45),
-        size: [tall * 0.13, tall * 0.17, leg * 0.62].map(round) as Prop["size"],
+        size: sized(tall * 0.13, tall * 0.17, leg * 0.62),
         shape: "cylinder",
         tilt: [180, 0],
         colour,
@@ -179,7 +183,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
         ...cloth,
         at: [0, 0],
         lift: round(leg * 0.58),
-        size: [tall * 0.08, tall * 0.09, leg * 0.66].map(round) as Prop["size"],
+        size: sized(tall * 0.08, tall * 0.09, leg * 0.66),
         shape: "cylinder",
         moves: keys(from, to, (time) => ({
           tilt: [end * -14 - swing(steps(time)) * 0.8 * Math.max(0, wave(phase(time) + 0.2)), 0],
@@ -193,7 +197,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
   const head = on("head", {
     at: [0, round(long * 0.5 + tall * (0.2 - raise * 0.12))],
     lift: round(deep * 0.55 + tall * raise),
-    size: [tall * 0.22, tall * 0.3, tall * 0.26].map(round) as Prop["size"],
+    size: sized(tall * 0.22, tall * 0.3, tall * 0.26),
     shape: "ball",
     colour,
   });
@@ -203,7 +207,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
     on("neck", {
       at: [0, round(long * 0.32)],
       lift: round(deep * 0.45),
-      size: [tall * 0.15, tall * 0.2, reach + tall * 0.12].map(round) as Prop["size"],
+      size: sized(tall * 0.15, tall * 0.2, reach + tall * 0.12),
       shape: "cylinder",
       tilt: [round((Math.atan2(long * 0.18 + tall * 0.2, tall * raise + deep * 0.25) * 180) / Math.PI), 0],
       colour: how.mane ?? colour,
@@ -212,7 +216,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
       ...cloth,
       at: [0, round(tall * 0.1)],
       lift: round(tall * 0.1),
-      size: [tall * 0.11, tall * 0.11, tall * 0.24 * muzzle].map(round) as Prop["size"],
+      size: sized(tall * 0.11, tall * 0.11, tall * 0.24 * muzzle),
       shape: "cylinder",
       tilt: [105, 0],
     }),
@@ -221,7 +225,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
         ...cloth,
         at: [round(side * tall * 0.07), 0],
         lift: round(tall * 0.2),
-        size: [tall * 0.06, tall * 0.04, tall * 0.13].map(round) as Prop["size"],
+        size: sized(tall * 0.06, tall * 0.04, tall * 0.13),
         shape: "cone",
       }),
     ),
@@ -229,7 +233,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
   const tail = on("tail", {
     at: [0, round(-long * 0.46)],
     lift: round(deep * 0.65),
-    size: [tall * 0.1, tall * 0.1, tall * 0.55].map(round) as Prop["size"],
+    size: sized(tall * 0.1, tall * 0.1, tall * 0.55),
     shape: "cone",
     colour: how.mane ?? colour,
     moves: keys(from, to, (time) => ({ tilt: [-115 + 10 * wave(made(time) + 0.1), 0] })),
@@ -247,14 +251,14 @@ function wing(trunk: Prop, side: number, breadth: number, how: Beast): Prop[] {
     ...skin,
     at: [round(side * trunk.size[0] * 0.3), round(long * 0.12)],
     lift: round(deep * 0.75),
-    size: [0.05, long * 0.62, breadth * 0.5].map(round) as Prop["size"],
+    size: sized(0.05, long * 0.62, breadth * 0.5),
     moves: keys(how.from, how.to, (time) => ({ tilt: [0, side * (78 - beat(time, 0))] })),
   });
   const hand = part(arm, "tip", {
     ...skin,
     at: [0, round(-long * 0.08)],
     lift: round(breadth * 0.49),
-    size: [0.04, long * 0.44, breadth * 0.55].map(round) as Prop["size"],
+    size: sized(0.04, long * 0.44, breadth * 0.55),
     moves: keys(how.from, how.to, (time) => ({ tilt: [-14, side * (14 - 1.1 * beat(time, 0.18))] })),
   });
   return [arm, hand];

@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import type { Movie } from "./movie.ts";
 import { keyFrom, shotFrom } from "./steps.ts";
 
 const movie = {
   scenes: [{ shots: [{ start: 0 }, { start: 2 }] }, { shots: [{ start: 5 }] }],
   frames: [{ key: { film: 0.5 } }, { key: { film: 3 } }, { key: { film: 5 } }],
-} as unknown as Movie;
+};
 
 describe("the buttons beside play", () => {
   test("go to the next shot, over the end of a scene too", () => {

@@ -57,7 +57,8 @@ describe("the view of the stage", () => {
 
   test("knows that a view of the empty floor is worth less", () => {
     const good = frame(talk, lens);
-    const floor = { eye: good.eye, target: [6, -9, 0] as Triple };
+    const target: Triple = [6, -9, 0];
+    const floor = { eye: good.eye, target };
     expect(worth(floor, lens, talk)).toBeLessThan(worth(good, lens, talk) * 0.6);
   });
 });

@@ -12,7 +12,7 @@ export interface Trait {
 
 /** How a person or a thing looks. Both are described in the same way: in words, by their form, and by their colours. */
 export interface Look {
-  words?: string;
+  words: string | undefined;
   form: Trait[];
   colours: Trait[];
 }
@@ -27,7 +27,7 @@ const colour = (name: string, paint: string | undefined): Trait[] =>
   paint === undefined ? [] : [{ name, colour: paint }];
 
 export const lookOfPerson = ({ look, height, wears = {} }: Performer, top: string): Look => ({
-  ...(look === undefined ? {} : { words: look }),
+  words: look,
   form: [
     { name: "Height", value: metres(height) },
     ...trait("Clothes", wears.cut && named(wears.cut)),
@@ -42,7 +42,7 @@ export const lookOfPerson = ({ look, height, wears = {} }: Performer, top: strin
 });
 
 export const lookOfProp = ({ look, size, shape = "block", material, colour: paint, glow }: Prop): Look => ({
-  ...(look === undefined ? {} : { words: look }),
+  words: look,
   form: [
     { name: "Size", value: size.map(metres).join(" × ") },
     { name: "Shape", value: named(shape) },

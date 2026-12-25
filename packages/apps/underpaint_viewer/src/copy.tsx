@@ -1,5 +1,6 @@
 import { Button } from "@underpaint/design";
 import { type ReactElement, useState } from "react";
+import { begin } from "./begin.ts";
 
 /** Puts words where they can be pasted. A page inside another page may not have the right to, and says so. */
 export const copy = async (words: string | Promise<string>): Promise<boolean> => {
@@ -28,7 +29,7 @@ export const Copy = ({ text, label = "Copy" }: Props): ReactElement => {
       small
       icon={done === true ? "check" : "copy"}
       onClick={() => {
-        void press();
+        begin(press());
       }}
     >
       {done === undefined ? label : done ? "Copied" : "This page may not copy"}

@@ -1,7 +1,16 @@
 import { Avatar, Button, Floating, IconButton, Ring, Text } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
-import { type PointerEvent, type ReactElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type PointerEvent,
+  type ReactElement,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { Captions } from "./captions.tsx";
 import { Fit } from "./fit.tsx";
@@ -95,6 +104,12 @@ export const Stage = ({ look, double = false, about, alone = false, cinema = fal
   const scene = useScene();
   const tracks = useTracks(reels, scene);
   const mark = markOf(scene);
+  // Another scene object with the same mark says the same, so the set stays as it is.
+  const [built, build] = useState(scene);
+  if (markOf(built) !== mark) build(scene);
+  const follow = useEffectEvent((on: boolean) => {
+    show({ follows: on });
+  });
   const isDouble = double && second.on;
   // Under a window nobody sees the stage, and two of them would take twice the time.
   const isCovered = (isCinema ? 1 : windows.length) > level;
@@ -136,24 +151,23 @@ export const Stage = ({ look, double = false, about, alone = false, cinema = fal
   }, [player]);
   useEffect(() => {
     if (!theatre.current || !tracks) return;
-    set.current = new Set3D(scene, tracks);
+    set.current = new Set3D(built, tracks);
     theatre.current.put(set.current);
-    // Another scene object with the same mark says the same.
-  }, [mark, tracks]);
+  }, [built, tracks]);
   useEffect(() => {
     set.current?.wear(dress);
     theatre.current?.draw();
   }, [dress, mark, tracks]);
   useEffect(() => theatre.current?.look(look), [look, mark, tracks]);
   useEffect(() => {
-    const roles = cast.filter(({ role }) => hidden.has(role)).map(({ id }) => id);
-    const props = movie.props.filter(({ role }) => hidden.has(role)).map(({ id }) => id);
+    const roles = cast.flatMap(({ id, role }) => (hidden.has(role) ? [id] : []));
+    const props = movie.props.flatMap(({ id, role }) => (hidden.has(role) ? [id] : []));
     // Whoever has a window of their own is seen there.
     set.current?.hide(new Set([...hidden, ...roles, ...props].filter((id) => id !== about)));
     theatre.current?.draw();
   }, [hidden, cast, movie, about, mark, tracks]);
   useEffect(() => {
-    if (about === undefined) show({ follows: true });
+    if (about === undefined) follow(true);
   }, [scene.script, about]);
   useEffect(() => {
     if (about === undefined) theatre.current?.follow(follows);
@@ -182,7 +196,7 @@ export const Stage = ({ look, double = false, about, alone = false, cinema = fal
     const [made, frame] = [theatre.current, canvas.current?.parentElement];
     if (!made || !frame) return;
     made.onTurn = () => {
-      if (about === undefined) show({ follows: false });
+      if (about === undefined) follow(false);
     };
     made.onDraw = (heads) => {
       for (const [index, { id }] of cast.entries()) {

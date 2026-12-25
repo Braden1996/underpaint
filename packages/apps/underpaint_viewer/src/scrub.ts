@@ -43,7 +43,7 @@ export const useScrub = (film: RefObject<HTMLElement | null>, [from, to]: Stretc
   return {
     ghost,
     onPointerDown: (event) => {
-      if (event.button !== 0 || (event.target as Element).closest("button")) return;
+      if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button"))) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       player.pause();
       onDown?.();

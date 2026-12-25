@@ -4,7 +4,7 @@ import type { Player, Stretch } from "./player.ts";
 
 const MOST = 12;
 
-export interface Zoom {
+interface Zoom {
   /** How many times as wide as the window the film is. */
   zoom: number;
   /** Shows all of it again. */

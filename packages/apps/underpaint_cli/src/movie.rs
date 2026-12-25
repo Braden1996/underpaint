@@ -81,10 +81,10 @@ mod tests {
 
     #[test]
     fn a_folder_is_a_movie_in_the_order_of_its_names() {
-        let movie = Movie::open(Path::new("../../examples")).unwrap();
+        let movie = Movie::open(Path::new("../../../examples")).unwrap();
         assert_eq!(movie.title, "Examples");
         assert!(movie.scenes.is_sorted() && movie.scenes.contains(&"letter.scene.json".to_owned()));
-        let one = Movie::open(Path::new("../../examples/letter.scene.json")).unwrap();
+        let one = Movie::open(Path::new("../../../examples/letter.scene.json")).unwrap();
         assert_eq!((one.title.as_str(), one.scenes.len()), ("Letter", 1));
     }
 
@@ -93,7 +93,7 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("underpaint-movie-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         for name in ["a.scene.json", "b.scene.json"] {
-            fs::copy("../../examples/letter.scene.json", folder.join(name)).unwrap();
+            fs::copy("../../../examples/letter.scene.json", folder.join(name)).unwrap();
         }
         let told = |text: &str| {
             fs::write(folder.join("movie.json"), text).unwrap();

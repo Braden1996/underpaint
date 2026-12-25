@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn a_shot_over_a_shoulder_shows_both() {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let facts = facts(&scene);
         let denies = facts.iter().find(|shot| shot.id == "denies").unwrap();
         let names: Vec<&str> = denies.first.iter().filter(|one| one.person).map(|one| one.name.as_str()).collect();
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn a_sleeve_at_the_edge_is_somebody() {
-        let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let shot = scene.shots.iter_mut().find(|shot| shot.id == "hand-over").unwrap();
         (shot.from, shot.seconds) = (6.8, 4.0);
         (shot.of, shot.over, shot.size) = ("letter".to_owned(), None, Size::MediumClose);

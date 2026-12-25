@@ -1,6 +1,6 @@
 import type { Progress } from "@underpaint/design";
 
-import { type Key, pictureOf, type Shot } from "./desk.ts";
+import { pictureOf, type Shot } from "./desk.ts";
 import { filmed } from "./find.ts";
 import type { Scene } from "./movie.ts";
 
@@ -61,9 +61,3 @@ export const stateOfScene = (scene: Scene): State =>
   scene.shots
     .map((shot) => stateOf(scene, shot))
     .toSorted((one, other) => ORDER.indexOf(one.name) - ORDER.indexOf(other.name))[0] ?? STAGED;
-
-/** How much a picture of this key frame settles for a video model. */
-export const weightOf = ({ worth }: Key): { of: 1 | 2 | 3; name: string } => {
-  if (worth >= 0.65) return { of: 3, name: "High" };
-  return worth >= 0.45 ? { of: 2, name: "Medium" } : { of: 1, name: "Low" };
-};

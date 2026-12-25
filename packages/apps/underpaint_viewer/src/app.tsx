@@ -15,6 +15,7 @@ import { secondOf } from "./seconds.ts";
 import { Shell } from "./shell.tsx";
 import { scopeIn, stretch, type Studio, StudioContext } from "./studio.ts";
 import { isNarrow } from "./width.ts";
+import { begin } from "./begin.ts";
 
 const styles = stylex.create({
   wait: {
@@ -93,15 +94,15 @@ export const App = (): ReactElement => {
     player.waits = (next) => {
       const coming = sceneAt(movie, next);
       if (reels.of(coming)) return false;
-      void reels.want(coming);
+      begin(reels.want(coming));
       return true;
     };
     // The scene that shows, and the one after it, so that no cut has to wait.
     const fetch = (): void => {
       const scene = sceneAt(movie, player.time);
       const next = movie.scenes.at(scene.number);
-      void reels.want(scene);
-      if (next && player.playing && scene.end - player.time < 6) void reels.want(next);
+      begin(reels.want(scene));
+      if (next && player.playing && scene.end - player.time < 6) begin(reels.want(next));
     };
     fetch();
     return player.watch(fetch);

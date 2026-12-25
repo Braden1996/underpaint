@@ -121,17 +121,17 @@ const Reel = ({ scene, zoom }: { scene: Scene; zoom: number }): ReactElement => 
       <div {...stylex.props(styles.shots)}>
         {scene.shots.map((shot) => (
           <div key={shot.id} {...stylex.props(styles.shot(shot.end - shot.start))}>
-            {stillsOf(scene, shot, Math.round(((shot.end - shot.start) / movie.seconds) * zoom * 14)).map(
-              (at, index) => (
-                <img
-                  key={`${index} ${at}`}
-                  src={scene.thumbs.at(at)}
-                  alt=""
-                  draggable={false}
-                  {...stylex.props(styles.still)}
-                />
-              ),
-            )}
+            {[
+              ...stillsOf(scene, shot, Math.round(((shot.end - shot.start) / movie.seconds) * zoom * 14)).entries(),
+            ].map(([index, at]) => (
+              <img
+                key={`${index} ${at}`}
+                src={scene.thumbs.at(at)}
+                alt=""
+                draggable={false}
+                {...stylex.props(styles.still)}
+              />
+            ))}
           </div>
         ))}
       </div>

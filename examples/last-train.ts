@@ -1,4 +1,4 @@
-import type { Scene } from "../packages/underpaint_script/src/ts/schema.ts";
+import type { Scene } from "../packages/core/underpaint_script/src/ts/schema.ts";
 import {
   actor,
   beside,
@@ -10,7 +10,7 @@ import {
   together,
   wall,
   whole,
-} from "../packages/underpaint_script/src/ts/underpaint.ts";
+} from "../packages/core/underpaint_script/src/ts/underpaint.ts";
 
 // The change: she came to leave, the last train has gone, and she is relieved.
 

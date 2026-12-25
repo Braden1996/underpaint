@@ -10,6 +10,7 @@ import { type Scene, total } from "../movie.ts";
 import type { Place } from "../places.ts";
 import { useStudio } from "../studio.ts";
 import { press } from "../twice.ts";
+import { begin } from "../begin.ts";
 
 const styles = stylex.create({
   intro: { display: "flex", alignItems: "center", gap: space.s16, paddingBottom: space.s16 },
@@ -47,7 +48,7 @@ export const Brief = (): ReactElement => {
       const next = await brief();
       if (!late) put(next);
     };
-    void read();
+    begin(read());
     return () => {
       late = true;
     };
@@ -67,7 +68,7 @@ export const Brief = (): ReactElement => {
       </div>
       <div {...stylex.props(styles.body)}>
         {words === undefined ? <Text look="note">Reading every scene…</Text> : undefined}
-        {linesIn(words ?? "").map((line, at) => (
+        {[...linesIn(words ?? "").entries()].map(([at, line]) => (
           // The lines have no names, and the whole of it is new after every change.
           <Said key={`${at} ${line.kind}`} line={line} />
         ))}

@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn a_track_holds_everybody_from_the_first_to_the_last_second() {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let shot = &scene.shots[0];
         let track = track(&scene, &stage, shot);
@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn a_thing_that_changes_says_its_size_and_its_shine() {
-        let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let from = scene.shots[0].from;
         let end = from + scene.shots[0].seconds;
         let key = |time, wide, shine| Key { time, size: Some([wide; 3]), shine: Some(shine), ..Key::default() };

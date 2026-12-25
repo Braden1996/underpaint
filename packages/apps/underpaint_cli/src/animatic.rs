@@ -168,7 +168,7 @@ mod tests {
     use super::{Captions, clock, lost, seconds};
 
     fn letter() -> Scene {
-        from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap()
+        from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
     }
 
     #[test]

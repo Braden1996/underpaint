@@ -119,7 +119,8 @@ export const Floating = ({ title, seat, onSeat, shape, tools, children }: Props)
       ref={window}
       aria-label={title}
       onPointerDown={(event) => {
-        if (event.button !== 0 || (event.target as Element).closest("button, [data-grip]")) return;
+        if (event.button !== 0 || (event.target instanceof Element && event.target.closest("button, [data-grip]")))
+          return;
         event.currentTarget.setPointerCapture(event.pointerId);
         from.current = { x: event.clientX, y: event.clientY };
         hold(true);

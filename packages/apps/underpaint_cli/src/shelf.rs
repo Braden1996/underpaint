@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn a_shelf_gives_only_what_lies_on_it() {
-        let shelf = Shelf::new(Path::new("../../examples")).unwrap();
+        let shelf = Shelf::new(Path::new("../../../examples")).unwrap();
         assert!(shelf.scenes().unwrap().contains(&"letter.scene.json".to_owned()));
         assert!(shelf.path("letter.scene.json").is_some());
         for name in ["../README.md", "../docs/brand/mark-dark.svg", "/etc/hosts", "letter.scene.json"] {

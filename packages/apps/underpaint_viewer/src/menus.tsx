@@ -8,6 +8,7 @@ import { HOTKEYS } from "./hotkeys.ts";
 import type { Place, Playable, Windowed } from "./places.ts";
 import { type Studio, useStudio } from "./studio.ts";
 import { wear, worn } from "./theme.ts";
+import { begin } from "./begin.ts";
 
 /** What an agent needs to find this in the scripts. */
 const nameOf = ({ movie }: Studio, place: Place): string => {
@@ -65,7 +66,7 @@ export const About = ({ place, children }: { place: Playable | Windowed; childre
           <Menu.Item
             icon="copy"
             onClick={() => {
-              void copy(nameOf(studio, place));
+              begin(copy(nameOf(studio, place)));
             }}
           >
             Copy name for an agent
@@ -111,7 +112,7 @@ export const MovieMenu = (): ReactElement => {
         <Menu.Item
           icon="copy"
           onClick={() => {
-            void copy(studio.brief());
+            begin(copy(studio.brief()));
           }}
         >
           Copy the brief

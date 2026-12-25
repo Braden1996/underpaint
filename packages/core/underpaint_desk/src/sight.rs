@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn nobody_is_seen_before_they_come_in() {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let first = &scene.shots[0];
         let sights = sights(&stage, first, 10.0);

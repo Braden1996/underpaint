@@ -13,7 +13,7 @@ import {
 
 import { Weather } from "./air.ts";
 import { Around } from "./around.ts";
-import { css, type Frame, type Prop, type Shot, type Track, type Triple } from "./desk.ts";
+import { css, type Frame, type Prop, type Shot, type Track } from "./desk.ts";
 import { usual } from "./forms.ts";
 import type { Point, Subject } from "./framing.ts";
 import type { Rig } from "./ride.ts";
@@ -133,20 +133,20 @@ export class Set3D {
     const reach = (from: Vector3, way: Vector3, far: number): number | undefined => {
       const ray = new Raycaster(from, way, 0.02, far);
       const solid = this.#props.filter((thing) => thing.prop.on === undefined && !thing.gone);
-      const seen = solid.filter((thing) => this.#isSeen(thing, from, true)).map(({ mesh }) => mesh);
+      const seen = solid.flatMap((thing) => (this.#isSeen(thing, from, true) ? [thing.mesh] : []));
       return ray.intersectObjects(seen, false).at(0)?.distance;
     };
     let all = this.#people.map(({ place, crown }, index) => ({
-      at: place.toArray() as Triple,
+      at: place.toArray(),
       tall: this.scene.scene.cast[index]?.height ?? 1.7,
       weight: filmed(lens, place, crown),
     }));
     const sought = only === undefined ? undefined : this.whereIs(only);
-    if (sought) all = [{ at: sought.place.toArray() as Triple, tall: sought.size, weight: 1 }];
+    if (sought) all = [{ at: sought.place.toArray(), tall: sought.size, weight: 1 }];
     // Somebody small in the distance is not what the shot is about: then it is whatever the camera points at.
     if (Math.max(...all.map(({ weight }) => weight)) < LARGE) {
       const far = Math.min(reach(eye, ahead, 12) ?? 5, 12);
-      const at = eye.clone().addScaledVector(ahead, far).toArray() as Triple;
+      const at = eye.clone().addScaledVector(ahead, far).toArray();
       // A squirrel at one metre and people at forty do not fit into one picture.
       all = all.filter((other) => eye.distanceTo(new Vector3(...other.at)) < Math.max(4, far * 4));
       all.push({ at, tall: Math.max(0.6, far * 0.3), weight: LARGE });
@@ -161,8 +161,8 @@ export class Set3D {
     this.#middle.set(0, 0, 0);
     for (const point of points) this.#middle.addScaledVector(new Vector3(...point.at), point.weight / weight);
     return {
-      camera: eye.toArray() as Triple,
-      ahead: ahead.toArray() as Triple,
+      camera: eye.toArray(),
+      ahead: ahead.toArray(),
       points,
       isBlocked: (from, to) => {
         const start = new Vector3(...from);
@@ -289,7 +289,7 @@ export class Set3D {
   whoAt(across: number, up: number, camera: PerspectiveCamera): string | undefined {
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2(across, up), camera);
-    const [hit] = ray.intersectObjects(this.#people.filter(({ group }) => group.visible).map(({ group }) => group));
+    const [hit] = ray.intersectObjects(this.#people.flatMap(({ group }) => (group.visible ? [group] : [])));
     let at: Object3D | null = hit?.object ?? null;
     while (at && !at.name) at = at.parent;
     return at?.name;
@@ -335,11 +335,10 @@ export class Set3D {
   }
 
   end(): void {
-    this.#graph.traverse((one) => {
-      if (!(one instanceof Mesh)) return;
-      const { geometry, material } = one as Mesh;
-      geometry.dispose();
-      for (const paint of [material].flat()) paint.dispose();
+    this.#graph.traverse((one: Object3D | Mesh) => {
+      if (!("material" in one)) return;
+      one.geometry.dispose();
+      for (const paint of [one.material].flat()) paint.dispose();
     });
   }
 }

@@ -271,7 +271,7 @@ const Scrub = ({ scene }: { scene: Scene }): ReactElement => {
           {shots.length > 1 && !narrow ? named(shot.id) : undefined}
         </span>
       ))}
-      {scene.keys.map((key, at) =>
+      {[...scene.keys.entries()].map(([at, key]) =>
         key.film < from || key.film >= to ? undefined : (
           <KeyPeek key={`${at} ${key.film}`} scene={scene} at={at}>
             <button

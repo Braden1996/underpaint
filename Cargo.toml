@@ -1,6 +1,6 @@
 [workspace]
-members = ["packages/*"]
-exclude = ["packages/underpaint_design", "packages/underpaint_viewer"]
+# The folders of `packages/apps` and `packages/web` that hold TypeScript have no `Cargo.toml`, so the crates there are named one by one.
+members = ["packages/core/*", "packages/apps/underpaint_cli"]
 resolver = "3"
 
 [workspace.package]
@@ -11,17 +11,17 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-underpaint_bank = { path = "packages/underpaint_bank" }
-underpaint_camera = { path = "packages/underpaint_camera" }
-underpaint_desk = { path = "packages/underpaint_desk" }
-underpaint_draw = { path = "packages/underpaint_draw" }
-underpaint_facts = { path = "packages/underpaint_facts" }
-underpaint_lint = { path = "packages/underpaint_lint" }
-underpaint_motion = { path = "packages/underpaint_motion" }
-underpaint_pack = { path = "packages/underpaint_pack" }
-underpaint_schema = { path = "packages/underpaint_schema" }
-underpaint_sound = { path = "packages/underpaint_sound" }
-underpaint_script = { path = "packages/underpaint_script" }
+underpaint_bank = { path = "packages/core/underpaint_bank" }
+underpaint_camera = { path = "packages/core/underpaint_camera" }
+underpaint_desk = { path = "packages/core/underpaint_desk" }
+underpaint_draw = { path = "packages/core/underpaint_draw" }
+underpaint_facts = { path = "packages/core/underpaint_facts" }
+underpaint_lint = { path = "packages/core/underpaint_lint" }
+underpaint_motion = { path = "packages/core/underpaint_motion" }
+underpaint_pack = { path = "packages/core/underpaint_pack" }
+underpaint_schema = { path = "packages/core/underpaint_schema" }
+underpaint_sound = { path = "packages/core/underpaint_sound" }
+underpaint_script = { path = "packages/core/underpaint_script" }
 
 fontdue = "0.9"
 # Without `std` every sine is computed by the same code on every system.

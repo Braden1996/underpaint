@@ -105,11 +105,11 @@ const sharedBy = (looks: readonly string[][]): Shared => {
 
 /** Puts a scene at its second of the movie. */
 const placed = (desk: Desk, number: number, start: number, { common, usual }: Shared): Scene => {
-  const later = <Timed extends { start: number; end?: number }>(one: Timed): Timed => ({
-    ...one,
-    start: one.start + start,
-    ...(one.end === undefined ? {} : { end: one.end + start }),
-  });
+  const later = <Timed extends { start: number; end?: number }>(one: Timed): Timed => {
+    const moved = { ...one, start: one.start + start };
+    if (moved.end !== undefined) moved.end += start;
+    return moved;
+  };
   const shotLater = (shot: Shot): Shot => ({
     ...later(shot),
     deeds: shot.deeds.map(later),

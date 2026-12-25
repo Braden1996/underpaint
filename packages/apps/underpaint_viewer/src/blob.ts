@@ -1,4 +1,4 @@
-import { type BufferGeometry, Group, Mesh, Quaternion, Vector3 } from "three";
+import { Group, Mesh, Quaternion, Vector3 } from "three";
 
 import type { Performer } from "./desk.ts";
 import { limb } from "./forms.ts";
@@ -11,7 +11,7 @@ const PART = 8;
 const three = (values: number[], at: number): Vector3 => new Vector3(values[at], values[at + 1], values[at + 2]);
 
 interface Solid {
-  mesh: Mesh<BufferGeometry>;
+  mesh: Mesh;
   long: number;
 }
 

@@ -42,7 +42,7 @@ mod tests {
     use super::{Detail, Guide, Picture, clay, frame};
 
     fn sum(draw: impl Fn(&Stage<'_>, &Shot, f32, &View) -> Picture) -> u64 {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let mut sum = 0xcbf2_9ce4_8422_2325_u64;
         for shot in &scene.shots {

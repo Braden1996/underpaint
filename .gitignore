@@ -2,5 +2,5 @@
 /.sergeant/
 *.mp4
 node_modules/
-/packages/underpaint_viewer/dist
-/packages/underpaint_viewer/public
+/packages/apps/underpaint_viewer/dist
+/packages/apps/underpaint_viewer/public

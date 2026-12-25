@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Desk } from "./desk.ts";
 import { type Movie, movieOf } from "./movie.ts";
 import { type Contents, find, type Source } from "./source.ts";
+import { begin } from "./begin.ts";
 
 /** Milliseconds between two looks at the folder. */
 const LOOK = 600;
@@ -52,12 +53,12 @@ export const useMovie = (): Found => {
   const [source, found] = useState<Source>();
   const [state, turn] = useState("");
   const [now, put] = useState<Read>();
-  const [first, begin] = useState<string>();
+  const [first, startAt] = useState<string>();
   const [read, count] = useState({ done: 0, of: 0 });
   const [fault, fail] = useState<string>();
   const last = useRef<Read>(undefined);
   useEffect(() => {
-    void find().then(found);
+    begin(find().then(found));
   }, []);
   useEffect(() => {
     const revision = source?.revision;
@@ -72,8 +73,10 @@ export const useMovie = (): Found => {
         // The command was stopped. What is on the desk stays there.
       }
     };
-    void ask();
-    const look = setInterval(() => void ask(), LOOK);
+    const look = setInterval(() => {
+      begin(ask());
+    }, LOOK);
+    begin(ask());
     return () => {
       clearInterval(look);
     };
@@ -92,14 +95,14 @@ export const useMovie = (): Found => {
         });
         if (late) return;
         last.current = all;
-        begin(contents.first);
+        startAt(contents.first);
         put(all);
         fail(undefined);
       } catch (error) {
         if (!late) fail(words(error));
       }
     };
-    void open();
+    begin(open());
     return () => {
       late = true;
     };

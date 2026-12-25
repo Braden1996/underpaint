@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn a_late_cut_and_an_extra_one_are_found() {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let good = [2.2, 4.5, 7.0, 8.5, 10.3, 12.2];
         assert!(review(&scene, 17.0, &good).good());
         let taken = review(&scene, 17.0, &[2.2, 4.9, 7.0, 8.5, 10.3, 12.2, 15.0]);

@@ -85,7 +85,7 @@ export interface Key {
   people: string[];
 }
 
-export interface Finding {
+interface Finding {
   rule: string;
   severity: string;
   who: string;
@@ -174,7 +174,7 @@ export interface Desk {
   keys: Key[];
   sounds: Heard[];
   /** The sounds and the voices of the whole scene in one file. */
-  sound?: string;
+  sound?: string | undefined;
   /** Why some lines have no voice. */
   mute?: string;
   /** Their colour in the guide film, and that of their top when the scene names none. */

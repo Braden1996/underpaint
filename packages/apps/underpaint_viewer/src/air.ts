@@ -57,7 +57,7 @@ export class Weather {
         fragmentShader: FRAGMENT,
         side: BackSide,
         depthWrite: false,
-        uniforms: { ...around },
+        uniforms: around.uniforms(),
       }),
     );
     this.#sky.renderOrder = -1;

@@ -3,15 +3,17 @@ import type { ReactElement } from "react";
 import { useIconSize } from "./room.ts";
 import { type IconName, lines, solid } from "./shapes.ts";
 
+const isSolid = (name: IconName): name is keyof typeof solid => name in solid;
+
 /** A picture beside words, as large as the place that it stands in asks for. What it means has to be in those words, or in the label of its button. */
 export const Icon = ({ name, size }: { name: IconName; size?: number }): ReactElement => {
   const wide = useIconSize(size);
   return (
     <svg width={wide} height={wide} viewBox="2.5 2.5 19 19" aria-hidden="true" style={{ flex: "none" }}>
-      {name in solid ? (
-        <path d={solid[name as keyof typeof solid]} fill="currentColor" />
+      {isSolid(name) ? (
+        <path d={solid[name]} fill="currentColor" />
       ) : (
-        lines[name as keyof typeof lines].map((shape) => (
+        lines[name].map((shape) => (
           <path
             key={shape}
             d={shape}

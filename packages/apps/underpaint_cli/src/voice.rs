@@ -226,7 +226,7 @@ mod tests {
     use super::{higher, lines, reason, voices};
 
     fn letter() -> Scene {
-        from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap()
+        from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
     }
 
     #[test]

@@ -27,7 +27,7 @@ export const turnDock = ({ view, dock, show }: Studio): void => {
 };
 
 /** A key of the desk: what it is called where somebody looks for it, and what it does. */
-export interface Hotkey {
+interface Hotkey {
   key: string;
   shown: string;
   name: string;

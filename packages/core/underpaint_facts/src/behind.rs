@@ -169,7 +169,7 @@ mod tests {
 
     #[test]
     fn a_wall_is_behind_and_the_fire_gives_the_light() {
-        let scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let shot = scene.shots.iter().find(|shot| shot.id == "denies").unwrap();
         let behind = behind(&stage, shot, shot.from + 0.5);

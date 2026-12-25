@@ -263,7 +263,7 @@ mod tests {
     use crate::tool::count;
 
     fn silent() -> Scene {
-        from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap()
+        from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
     }
 
     fn sound(start: f32, level: Level) -> Sound {

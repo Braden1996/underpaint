@@ -19,7 +19,9 @@ export class Reels {
 
   readonly watch = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
   };
 
   /** The tracks of a scene, once they are here. A change to its script makes the old ones useless. */

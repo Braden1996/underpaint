@@ -1,17 +1,74 @@
 // The build. `sgt check` holds every crate to this file.
 {
   "$schema": "./.sergeant/schema.json",
-  "plugins": ["rust", "typescript", "vite", "bun"],
-  "packages": ["packages/*"],
+  "plugins": [
+    "rust",
+    "ts",
+    "bun",
+    "vite",
+    "astro",
+    "tauri",
+    "oxlint",
+    "syncpack",
+    "actionlint",
+    "zizmor",
+    "shellcheck",
+    "secrets",
+    "lychee",
+  ],
+  "packages": ["packages/core/*", "packages/apps/*", "packages/web/*", "packages/sites/*"],
   "ci": {
     "profiles": {
+      // While you work: only what a change can reach.
       "quick": { "affected": true, "steps": [{ "verb": "check" }, { "verb": "test" }] },
-      "full": { "steps": [{ "verb": "check" }, { "verb": "test" }, { "verb": "build" }] },
+      // Before a push. GitHub runs this same profile, so nothing passes there that fails here.
+      "full": {
+        "steps": [
+          { "verb": "check" },
+          { "verb": "test" },
+          { "verb": "run", "task": "scenes" },
+          { "verb": "run", "task": "docs" },
+          { "verb": "run", "task": "dependencies" },
+          { "verb": "build" },
+        ],
+      },
+    },
+  },
+  "check": {
+    "machete": {
+      "description": "Finds crates that a manifest names and no code uses",
+      "mode": "live",
+      "run": ["cargo-machete", "--skip-target-dir", "packages"],
+    },
+  },
+  "commands": {
+    "scenes": {
+      "description": "Checks every example, and a first scene as somebody who starts gets it",
+      "run": ["scripts/scenes.sh"],
+    },
+    "docs": {
+      "description": "Builds the documentation of the crates. A link that leads nowhere fails",
+      "run": ["scripts/docs.sh"],
+    },
+    "dependencies": {
+      "description": "Looks at licences, sources and known faults of every dependency",
+      "run": ["scripts/dependencies.sh"],
     },
   },
   // A sealed test cannot follow what these load: a package with entry points of its own, or the clock of a page. They run every time.
   "cache": {
-    "uncached": ["packages/underpaint_viewer/src/machine.test.ts", "packages/underpaint_viewer/src/steps.test.ts"],
+    "uncached": [
+      "packages/apps/underpaint_viewer/src/machine.test.ts",
+      "packages/apps/underpaint_viewer/src/steps.test.ts",
+    ],
+  },
+  "lint": { "warnings": "error" },
+  "unused": {
+    "enabled": true,
+    // `underpaint init` writes these files beside a film, and the film imports them. The script that reads lines aloud is started by the command.
+    "entries": ["packages/core/underpaint_script/src/ts/*.ts", "examples/*.ts", "**/*.effect.mjs"],
+    // A function may be exported so that its test can reach it.
+    "rules": { "testOnly": "off" },
   },
   "rust": {
     "cache": "local",

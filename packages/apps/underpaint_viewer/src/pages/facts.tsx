@@ -30,15 +30,15 @@ export const ShotFacts = ({ scene, shot }: { scene: Scene; shot: Shot }): ReactE
         </Chip>
         <Text as="span" look="time">{`from ${clock(shot.start)}`}</Text>
       </Properties.Item>
-      {said
-        .filter(([, value]) => value !== "")
-        .map(([of, value]) => (
+      {said.map(([of, value]) =>
+        value === "" ? undefined : (
           <Properties.Item key={of} name={lenses[of].name}>
             <Chip look="bare" icon={lenses[of].icon}>
               {value}
             </Chip>
           </Properties.Item>
-        ))}
+        ),
+      )}
       <Properties.Item name="Status">
         <Chip look="bare" icon={<Status of={state.progress} share={state.share} />}>
           {state.name}

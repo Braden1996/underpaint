@@ -1,16 +1,4 @@
-import {
-  Avatar,
-  Avatars,
-  FileIcon,
-  Icon,
-  Peek,
-  Shot as Picture,
-  Status,
-  Text,
-  Tip,
-  Voice,
-  Weight,
-} from "@underpaint/design";
+import { Avatar, Avatars, FileIcon, Icon, Peek, Shot as Picture, Status, Text, Tip, Voice } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
@@ -22,7 +10,7 @@ import { faceOf } from "./faces.ts";
 import { type Character, everything, linesOf, type Scene, type Subject } from "./movie.ts";
 import type { Place } from "./places.ts";
 import { useMoment } from "./player.ts";
-import { type State, stateOf, stateOfScene, weightOf } from "./states.ts";
+import { type State, stateOf, stateOfScene } from "./states.ts";
 import { type Studio, useStudio } from "./studio.ts";
 
 const styles = stylex.create({
@@ -96,18 +84,6 @@ export const CraftMark = ({ of }: { of: Craft }): ReactElement => (
   </Tip>
 );
 
-/** How much a picture of it settles. */
-export const WeightMark = ({ of }: { of: Key }): ReactElement => {
-  const weight = weightOf(of);
-  return (
-    <Tip label={`${weight.name} worth to a video model`}>
-      <span {...stylex.props(styles.hold)}>
-        <Weight of={weight.of} label={weight.name} />
-      </span>
-    </Tip>
-  );
-};
-
 /** Moves beside somebody's name while they speak. */
 export const Speaking = ({ of }: { of: Character }): ReactElement | undefined => {
   const { movie, player } = useStudio();
@@ -168,11 +144,11 @@ export const KeyPeek = ({ scene, at, side = "top", off = false, children }: Peek
   </Peek>
 );
 
-export interface Described {
+interface Described {
   name: string;
   icon: ReactElement;
   /** What it is called when something else says what kind of thing it is. */
-  trail?: string;
+  trail: string | undefined;
 }
 
 /** The name and the mark of anything that has a page. Tabs, menus and the search all use it. */
@@ -208,13 +184,16 @@ export const describe = ({ movie }: Pick<Studio, "movie">, place: Place): Descri
       return {
         name: named(place.id),
         icon: subject ? <Avatar {...faceOf(subject)} /> : own,
-        ...(subject ? { trail: roles[subject.role].one } : {}),
+        trail: subject && roles[subject.role].one,
       };
     }
     case "take":
-      return { name: place.id, icon: own, ...(scene ? { trail: scene.name } : {}) };
-    default:
-      return { name: things[place.kind].name, icon: own };
+      return { name: place.id, icon: own, trail: scene?.name };
+    case "stage":
+    case "board":
+    case "brief":
+    case "problems":
+      return { name: things[place.kind].name, icon: own, trail: undefined };
   }
 };
 

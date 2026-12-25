@@ -32,5 +32,5 @@ has to name the authors and the licence.
 To make the file again, download and unpack the dataset, and then:
 
 ```console
-cargo run --release -p underpaint_bank --example cook -- <folder 100STYLE> packages/underpaint_bank/src/people/people.bank
+cargo run --release -p underpaint_bank --example cook -- <folder 100STYLE> packages/core/underpaint_bank/src/people/people.bank
 ```

@@ -40,6 +40,12 @@ export class Around {
     this.exposure = { value: air.exposure };
   }
 
+  /** All of them by the names that a shader knows them by. */
+  uniforms(): Record<string, { value: unknown }> {
+    const { top, low, beam, sun, haze, exposure, grain, lampAt, lampLight, feet, middles, halves } = this;
+    return { top, low, beam, sun, haze, exposure, grain, lampAt, lampLight, feet, middles, halves };
+  }
+
   /** The lamps that shine now, with the light that each gives one metre away. */
   lit(lamps: readonly { at: Vector3; light: Vector3 }[]): void {
     const strong = lamps.toSorted((one, other) => other.light.length() - one.light.length());

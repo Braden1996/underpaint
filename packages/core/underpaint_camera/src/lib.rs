@@ -240,7 +240,7 @@ mod tests {
 
     #[test]
     fn a_medium_shot_is_filled_by_the_upper_body() {
-        let scene = from_json(&std::fs::read("../../examples/gate.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../examples/gate.scene.json").unwrap()).unwrap();
         let stage = Stage::new(&scene);
         let shot = scene.shots.iter().find(|shot| shot.id == "guard-waits").unwrap();
         let camera = view(&stage, shot, 8.0, 2.39).unwrap();
@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn toward_somebody_holds_when_the_subject_looks_away() {
-        let mut scene = from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
         let shot = scene.shots.iter_mut().find(|shot| shot.id == "denies").unwrap();
         (shot.over, shot.toward) = (None, Some("wren".to_owned()));
         let shot = shot.clone();

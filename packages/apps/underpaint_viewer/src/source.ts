@@ -28,12 +28,18 @@ const asked = async (path: string): Promise<Response> => {
   return answer;
 };
 
-const read = async <What>(path: string): Promise<What> => (await (await asked(path)).json()) as What;
+/** What a file of the engine holds. The caller names its type: the engine that wrote it is built from the same commit as this page. */
+async function read<What>(path: string): Promise<What>;
+async function read(path: string): Promise<unknown> {
+  const answer = await asked(path);
+  const said: unknown = await answer.json();
+  return said;
+}
 
 /** The path of every file in a scene, as this page finds it. */
-const under = (desk: Desk, folder: string): Desk => ({
+const under = ({ sound, ...desk }: Desk, folder: string): Desk => ({
   ...desk,
-  ...(desk.sound === undefined ? {} : { sound: folder + desk.sound }),
+  sound: sound === undefined ? undefined : folder + sound,
   stills: desk.stills.map((file) => folder + file),
   thumbs: desk.thumbs.map((file) => folder + file),
   takes: desk.takes.map((take) => ({ ...take, file: folder + take.file })),

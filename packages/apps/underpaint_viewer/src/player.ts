@@ -31,7 +31,9 @@ export class Player {
 
   readonly watch = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
   };
 
   seek(time: number): void {

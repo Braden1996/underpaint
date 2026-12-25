@@ -95,9 +95,11 @@ export const Shots = ({ of, zoom }: TrackProps & { zoom: number }): ReactElement
   return (
     <Track height={52} name={<span {...stylex.props(styles.name)}>Shots</span>}>
       {movie.scenes.flatMap((scene) =>
-        scene.shots
-          .filter(({ start, end }) => isIn(of, start, end - 0.01))
-          .map((shot) => <Clip key={`${scene.script} ${shot.id}`} scene={scene} shot={shot} of={of} zoom={zoom} />),
+        scene.shots.flatMap((shot) =>
+          isIn(of, shot.start, shot.end - 0.01)
+            ? [<Clip key={`${scene.script} ${shot.id}`} scene={scene} shot={shot} of={of} zoom={zoom} />]
+            : [],
+        ),
       )}
     </Track>
   );
@@ -119,7 +121,7 @@ const Clip = ({ scene, shot, of, zoom }: TrackProps & { scene: Scene; shot: Shot
       }}
       {...stylex.props(styles.clip, styles.at(shareIn(of, shot.start)), styles.wide(wide), now && styles.playing)}
     >
-      {stills.map((at, index) => (
+      {[...stills.entries()].map(([index, at]) => (
         <img
           key={`${index} ${at}`}
           src={scene.thumbs.at(at)}

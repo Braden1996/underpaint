@@ -30,7 +30,7 @@ export interface Lens {
   free: Free;
 }
 
-export interface View {
+interface View {
   eye: Triple;
   target: Triple;
 }
@@ -71,7 +71,8 @@ const basisOf = (way: Triple): Basis => {
 
 /** The place from which all the points are just inside the free part of the picture. */
 const fit = ({ right, up, way }: Basis, points: readonly Triple[], lens: Lens): Triple => {
-  const [left, end, low, high] = lens.free.map((edge) => edge * AIR) as [number, number, number, number];
+  const { free } = lens;
+  const [left, end, low, high] = [free[0] * AIR, free[1] * AIR, free[2] * AIR, free[3] * AIR];
   const along = (axis: Triple, from: number, to: number): { depth: number; at: (depth: number) => number } => {
     const [first, last] = [
       Math.max(...points.map((one) => dot(one, axis) - to * dot(one, way))),

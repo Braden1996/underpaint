@@ -36,7 +36,7 @@ export const Windows = (): ReactElement => {
         send({ type: "close" });
       }}
     >
-      {all.map((place, at) =>
+      {[...all.entries()].map(([at, place]) =>
         all.length - at > DEEP ? undefined : <One key={`level ${at}`} place={place} at={at} of={all.length} />,
       )}
     </Window.Pile>

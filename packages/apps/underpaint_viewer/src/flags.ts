@@ -2,22 +2,27 @@ import type { Subject } from "./movie.ts";
 import type { Stretch } from "./player.ts";
 
 /** A stretch in which the same ones are in the picture all the time. */
-export interface Flag {
+interface Flag<One = Subject> {
   start: number;
   end: number;
-  there: Subject[];
+  there: One[];
+}
+
+/** Somebody, or something, with the stretches in which the picture shows them. */
+interface Seen {
+  sights: readonly { start: number; end: number }[];
 }
 
 /** Seconds below which two edges are one. */
 const SAME = 0.05;
 
 /** Cuts a stretch of film wherever somebody of these comes into the picture or leaves it. */
-export const flagsOf = (all: readonly Subject[], [from, to]: Stretch): Flag[] => {
+export const flagsOf = <One extends Seen>(all: readonly One[], [from, to]: Stretch): Flag<One>[] => {
   const sights = all.flatMap(({ sights: own }) => own).filter(({ start, end }) => start < to && end > from);
   const edges = [...new Set(sights.flatMap(({ start, end }) => [Math.max(from, start), Math.min(to, end)]))].toSorted(
     (one, other) => one - other,
   );
-  const flags: Flag[] = [];
+  const flags: Flag<One>[] = [];
   let start = edges.at(0) ?? from;
   for (const end of edges) {
     if (end - start < SAME) continue;

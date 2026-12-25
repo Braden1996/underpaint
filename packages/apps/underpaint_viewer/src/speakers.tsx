@@ -4,6 +4,7 @@ import { sceneAt } from "./find.ts";
 import type { Movie, Scene } from "./movie.ts";
 import type { Player } from "./player.ts";
 import { useStudio } from "./studio.ts";
+import { begin } from "./begin.ts";
 
 /** Seconds that the sound may be away from the clock, after somebody moved it. */
 const OFF = 0.12;
@@ -33,7 +34,7 @@ class Sound {
   follow(movie: Movie, player: Player): void {
     const { time, playing, waiting } = player;
     const scene = sceneAt(movie, time);
-    void this.#want(scene);
+    begin(this.#want(scene));
     if (!playing) {
       this.stop();
       return;
@@ -41,7 +42,7 @@ class Sound {
     this.#context ??= new AudioContext();
     if (this.#context.state === "suspended") this.#context.resume().catch(() => undefined);
     const next = movie.scenes.at(scene.number);
-    if (next && scene.end - time < 6) void this.#want(next);
+    if (next && scene.end - time < 6) begin(this.#want(next));
     if (waiting) this.stop();
     else this.#play(scene, time - scene.start);
   }

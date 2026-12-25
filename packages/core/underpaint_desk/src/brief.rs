@@ -207,7 +207,7 @@ mod tests {
     use super::{brief, handled, name_of};
 
     fn letter() -> Scene {
-        from_json(&std::fs::read("../../examples/letter.scene.json").unwrap()).unwrap()
+        from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
     }
 
     #[test]
