@@ -5,36 +5,38 @@ the same bytes.
 
 ## Folders
 
-| Folder           | Holds                                                                                   |
-| ---------------- | --------------------------------------------------------------------------------------- |
-| `packages/core`  | The engine, as Rust libraries. None of them prints, ends the process or knows of a page |
-| `packages/apps`  | What somebody starts: the command, the desk, and the desktop app                        |
-| `packages/web`   | What pages are made of: palettes, components                                            |
-| `packages/sites` | What is served to the public                                                            |
-| `scripts`        | What `sgt ci run` starts and Sergeant has no plugin for                                 |
+| Folder                              | Holds                                                                                               |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `packages/runtimes`                 | What runs: the command, the desk, the desktop app and the public site. Nothing depends on a runtime |
+| `packages/libraries/rust/pure`      | The engine. None of these crates prints, ends the process or knows of a page                        |
+| `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, and the brand                                |
+| `scripts`                           | What `sgt ci run` starts and Sergeant has no plugin for                                             |
+
+A folder has the short name of its package. A crate keeps `underpaint_` before it, so `packages/libraries/rust/pure/camera` holds `underpaint_camera`.
 
 ## Layers
 
 A crate may depend only on layers above it. `sgt check` enforces the list in `sergeant.jsonc`.
 
-| Layer | Crate               | Owns                                                                                                            |
-| ----- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 1     | `underpaint_schema` | Every type an agent can write, JSON and MessagePack, the JSON Schema                                            |
-| 2     | `underpaint_bank`   | Recordings of a real person who stands, walks, turns and runs, and how they are stored                          |
-| 3     | `underpaint_motion` | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                     |
-| 3     | `underpaint_script` | The TypeScript types, printed from the schema, and the helpers beside them                                      |
-| 4     | `underpaint_camera` | From "medium, over his shoulder" to a camera, and how it follows                                                |
-| 5     | `underpaint_facts`  | What a shot shows, in numbers and words: place, size, distance, how much is hidden                              |
-| 5     | `underpaint_draw`   | The animatic, the three guides, contact sheets and overhead plans                                               |
-| 5     | `underpaint_sound`  | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                          |
-| 6     | `underpaint_lint`   | The rules, the expectations, and the search for a camera that works                                             |
-| 7     | `underpaint_pack`   | Prompt and request for one video model, its limits, and the review of what comes back                           |
-| 8     | `underpaint_desk`   | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief |
-| 9     | `underpaint_cli`    | The command, its reports and its exit codes, and the small server behind `underpaint open`                      |
-| 10    | `underpaint_design` | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films              |
-| 11    | `underpaint_viewer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene |
-| 11    | `underpaint_home`   | The first window of the desktop app, a page in React: the movies that were opened, and how to begin             |
-| 12    | `underpaint_app`    | The desktop app, in Tauri: windows, menus, what was opened, and one running command for each movie              |
+| Layer | Crate                 | Owns                                                                                                                                           |
+| ----- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `underpaint_schema`   | Every type an agent can write, JSON and MessagePack, the JSON Schema                                                                           |
+| 2     | `underpaint_bank`     | Recordings of a real person who stands, walks, turns and runs, and how they are stored                                                         |
+| 3     | `underpaint_motion`   | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                                                    |
+| 3     | `underpaint_script`   | The TypeScript types, printed from the schema, and the helpers beside them                                                                     |
+| 4     | `underpaint_camera`   | From "medium, over his shoulder" to a camera, and how it follows                                                                               |
+| 5     | `underpaint_facts`    | What a shot shows, in numbers and words: place, size, distance, how much is hidden                                                             |
+| 5     | `underpaint_draw`     | The animatic, the three guides, contact sheets and overhead plans                                                                              |
+| 5     | `underpaint_sound`    | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                                                         |
+| 6     | `underpaint_lint`     | The rules, the expectations, and the search for a camera that works                                                                            |
+| 7     | `underpaint_pack`     | Prompt and request for one video model, its limits, and the review of what comes back                                                          |
+| 8     | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                |
+| 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                                                     |
+| 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                             |
+| 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                             |
+| 11    | `underpaint-renderer` | Every window, a page in React and three.js: the desk, and the first window of the app. It draws what the command answers and works nothing out |
+| 11    | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                                                        |
+| 12    | `underpaint-main`     | The native side of the desktop app, in Tauri: windows, menus, what was opened, and one command for each movie                                  |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.
@@ -72,17 +74,20 @@ when that is nearly as good, so the view does not jump about in a conversation.
 
 ### How it runs
 
-The desk is one program and one page. `underpaint open` serves both, at an address that only this computer can reach. While somebody works on it, `sgt dev underpaint_viewer` lets Vite serve the page and starts the
+The desk is one program and one page. `underpaint open` serves both, at an address that only this computer can reach. While somebody works on it, `sgt dev underpaint-renderer` lets Vite serve the page and starts the
 command beside it: `needs` in the page's `sergeant.jsonc` says so, and `source.ts` is the only file that knows where the answers come from.
 
 ### The desktop app
 
 The app is a window round the command, and knows nothing about scenes. For each movie it starts `underpaint open --leashed` and shows the address that the command prints. So a movie looks the same in the app and in a
-browser, and a film that works with the command works in the app. It links neither the command nor the pages. `parts.rs` finds them inside a packed app, or where `sgt build` left them.
+browser, and a film that works with the command works in the app. `underpaint-main` is the native side, and every window shows `underpaint-renderer`. It links neither the command nor the renderer. `parts.rs` finds them inside a packed app, or where `sgt build` left them.
 
 - **A command lives as long as its window.** `--leashed` means that it ends when its standard input closes, which happens too when the app dies. `scripts/app.sh` kills a real app and looks.
+- **No window is ever empty.** A window opens hidden and shows with its first frame, which is the outline in the renderer's `index.html`: the ground, the title, and a small picture of the film out of focus. The page then calls
+  `begin`, and the native side starts the command and sends the window to it. The desk has the same outline, and `curtain.tsx` lifts it when the stage has its first scene. A movie that does not open says so there.
+- **On a Mac the buttons of the window stand in the row of the tabs.** `windows.rs` puts them there and `frame.tsx` leaves the room. The two numbers belong together, and so does the size of the row in `index.html`.
 - **A page can do little.** The first window may call the commands in `commands.rs`. A desk may only move its window and say which theme is worn. Every other address opens in the browser. `tauri.conf.json` lists both.
-- **Scripts are asked about once.** A movie with TypeScript scenes is a program, so `ask.rs` asks before a folder is opened for the first time. A folder of `.json` scenes opens at once.
+- **Scripts are asked about once.** A movie with TypeScript scenes is a program, so its window asks before a folder is opened for the first time. A folder of `.json` scenes opens at once.
 - **It keeps one file**, `desk.json`, with the movies, the theme and the folders that were allowed, and one picture for each movie.
 - **A page knows where it is** from `native()` in the design. In a browser it is `undefined`. The desk leaves room for the buttons of a Mac window and remembers its theme in the app.
 

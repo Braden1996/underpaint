@@ -4592,24 +4592,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "underpaint_app"
-version = "0.0.0"
-dependencies = [
- "base64 0.23.1",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tauri-plugin-window-state",
- "ureq",
-]
-
-[[package]]
 name = "underpaint_bank"
 version = "0.0.0"
 dependencies = [
@@ -4700,6 +4682,24 @@ dependencies = [
  "underpaint_facts",
  "underpaint_motion",
  "underpaint_schema",
+]
+
+[[package]]
+name = "underpaint_main"
+version = "0.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tauri-plugin-window-state",
+ "ureq",
 ]
 
 [[package]]

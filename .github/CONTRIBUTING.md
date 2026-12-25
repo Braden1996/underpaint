@@ -17,25 +17,25 @@ sudo apt-get install libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3
 
 The first Cargo command downloads the right compiler, because `rust-toolchain.toml` names one exact version.
 
-| Command                     | Does                                                                                           |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `sgt fix`                   | Formats everything                                                                             |
-| `sgt check`                 | Format, lints, types and crate layers                                                          |
-| `sgt test`                  | Every test whose inputs changed                                                                |
-| `sgt dev underpaint_viewer` | The desk with its server, both following your edits. `UNDERPAINT_MOVIE` is the folder it shows |
-| `sgt build`                 | The command, the desk and the desktop app, in `.sergeant/out/underpaint/`                      |
-| `sgt run app`               | Opens movies in the real desktop app, after `sgt build`                                        |
-| `sgt run site`              | The public site, with the real desk inside it, in `.sergeant/out/underpaint/www/`              |
-| `sgt run deploy`            | The same, put on underpaint.xyz. It needs `bunx wrangler login` once                           |
-| `sgt ci run --profile full` | All of the above, the examples, the documentation of the crates, licences and known faults     |
+| Command                       | Does                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `sgt fix`                     | Formats everything                                                                             |
+| `sgt check`                   | Format, lints, types and crate layers                                                          |
+| `sgt test`                    | Every test whose inputs changed                                                                |
+| `sgt dev underpaint-renderer` | The desk with its server, both following your edits. `UNDERPAINT_MOVIE` is the folder it shows |
+| `sgt build`                   | The command, the desk and the desktop app, in `.sergeant/out/underpaint/`                      |
+| `sgt run app`                 | Opens movies in the real desktop app, after `sgt build`                                        |
+| `sgt run site`                | The public site, with the real desk inside it, in `.sergeant/out/underpaint/marketing/`        |
+| `sgt run deploy`              | The same, put on underpaint.xyz. It needs `bunx wrangler login` once                           |
+| `sgt ci run --profile full`   | All of the above, the examples, the documentation of the crates, licences and known faults     |
 
 ## The desktop app
 
-`sgt build` makes an app that you can start: `.sergeant/out/underpaint/app/underpaint_app`. To pack it for the computer that you sit at:
+`sgt build` makes an app that you can start: `.sergeant/out/underpaint/main/underpaint-main`. To pack it for the computer that you sit at:
 
 ```console
 sgt build
-sgt run underpaint_app:bundle             # an .app and a .dmg on a Mac, in .sergeant/work/cargo/<target>/release/bundle/
+sgt run underpaint-main:bundle             # an .app and a .dmg on a Mac, in .sergeant/work/cargo/<target>/release/bundle/
 ```
 
 A release for the Mac is made on a Mac with a Developer ID certificate, from a clean copy of the newest `main`. It runs every check, builds for both kinds of Mac, signs, has Apple check the app,
@@ -43,7 +43,7 @@ and leaves a draft on GitHub. A person publishes the draft, and only then do ins
 
 ```console
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
-sgt run underpaint_app:release -- 0.1.0
+sgt run underpaint-main:release -- 0.1.0
 ```
 
 | Variable                             | Holds                                                                                     |
@@ -70,5 +70,5 @@ settles the finding when somebody follows it word for word.
 After a change to the scene format, print its TypeScript types again, and then run `sgt fix`:
 
 ```console
-cargo run -p underpaint_script --example types > packages/core/underpaint_script/src/ts/schema.ts
+cargo run -p underpaint_script --example types > packages/libraries/rust/pure/script/src/ts/schema.ts
 ```

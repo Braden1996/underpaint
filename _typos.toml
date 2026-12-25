@@ -1,6 +1,6 @@
 # Words that are right here, and files that hold no words.
 [files]
-extend-exclude = ["*.svg", "*.bank", "*.lock", "packages/core/underpaint_draw/src/font/OFL.txt"]
+extend-exclude = ["*.svg", "*.bank", "*.lock", "packages/libraries/rust/pure/draw/src/font/OFL.txt"]
 
 [default]
 extend-ignore-re = ['"Zg==".*"Zm9v"']

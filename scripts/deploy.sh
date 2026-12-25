@@ -3,5 +3,5 @@
 set -euo pipefail
 
 scripts/site.sh
-cd packages/sites/www
+cd packages/runtimes/marketing
 bunx wrangler@4.177.0 deploy

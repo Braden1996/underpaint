@@ -1,0 +1,16 @@
+{
+  "name": "@underpaint/marketing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The public site at underpaint.xyz (Astro, static files).",
+  "type": "module",
+  "dependencies": {
+    "@underpaint/brand": "workspace:*",
+    "astro": "catalog:",
+    "shiki": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:"
+  }
+}

@@ -1,5 +1,5 @@
 # Started by hand. It packs the desktop app for Windows and Linux and keeps the installers for a week, to try them. They are not
-# signed and not released. The Mac app is made on a Mac: `sgt run underpaint_app:release`.
+# signed and not released. The Mac app is made on a Mac: `sgt run underpaint-main:release`.
 name: app
 
 on:
@@ -46,7 +46,7 @@ jobs:
       - name: Pack
         env:
           BUNDLES: ${{ matrix.bundles }}
-        run: sgt run underpaint_app:bundle -- --bundles "$BUNDLES"
+        run: sgt run underpaint-main:bundle -- --bundles "$BUNDLES"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: underpaint-app-${{ matrix.os }}

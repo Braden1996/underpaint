@@ -1,5 +1,5 @@
-import type { Scene } from "../../packages/core/underpaint_script/src/ts/schema.ts";
-import { actor, cut, held, prop, scene } from "../../packages/core/underpaint_script/src/ts/underpaint.ts";
+import type { Scene } from "../../packages/libraries/rust/pure/script/src/ts/schema.ts";
+import { actor, cut, held, prop, scene } from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
 import { looks, town } from "./town.ts";
 
 const cart = prop("cart", { at: [0.4, 5], size: [1.2, 2, 1.1], material: "wood" });

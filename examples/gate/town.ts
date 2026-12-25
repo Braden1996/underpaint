@@ -1,4 +1,4 @@
-import { prop } from "../../packages/core/underpaint_script/src/ts/underpaint.ts";
+import { prop } from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
 
 type Prop = ReturnType<typeof prop>;
 
