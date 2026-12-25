@@ -44,7 +44,8 @@ class Sheet:
         f, x, n = font(face, max(4, round(size * K)), weight), x * K, 0
         for ink, text in runs:
             for i, c in enumerate(text):
-                self.letters.append((x + f.getlength(text[:i]), y * K, c, f, INKS[ink], when + n / rate, None if gone is None else gone + n / back))
+                # Two letters can stand closer than they are wide, so a letter is placed from where it ends.
+                self.letters.append((x + f.getlength(text[: i + 1]) - f.getlength(c), y * K, c, f, INKS[ink], when + n / rate, None if gone is None else gone + n / back))
                 n += 1
             x += f.getlength(text)
         return x / K, when + n / rate
