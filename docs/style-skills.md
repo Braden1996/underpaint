@@ -2,9 +2,9 @@
 
 The skills of Underpaint never lead on art style. A **style skill** is for somebody who already knows what they want, and asks for it: "make it look like a game cinematic". It is optional, and nothing else needs it.
 
-| Skill                                                                              | Look                                                                           | Proven by                               |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------- |
-| [`style-photoreal-cgi`](../plugins/underpaint/skills/style-photoreal-cgi/SKILL.md) | Photoreal computer graphics, like the big cinematics of games, with rich light | Six wide test frames. None approved yet |
+| Skill                                                                              | Look                                                                           | Proven by                                          |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [`style-photoreal-cgi`](../plugins/underpaint/skills/style-photoreal-cgi/SKILL.md) | Photoreal computer graphics, like the big cinematics of games, with rich light | 26 test frames, one image model. None approved yet |
 
 ## How it fits
 
