@@ -1,19 +1,21 @@
-"""Clay turns to glass behind a line of light, and the address comes in under it. turn.py <frames folder> <glass frames a second> <out.mp4> [<seconds>]"""
+"""Clay turns to glass behind a line of light, and the address comes in under it. turn.py <frames folder> <glass frames a second> <out.mp4> [<seconds>]
+
+The folder holds clay/ and glass/, and, a quarter taller, clay-tall.png, dark.png and lit.png: the table below the name, without
+and with the light in the address.
+"""
 
 import glob
-import os
 import subprocess
 import sys
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
 FPS, SWEEP, BLUE, RED = 24, (2.95, 4.15), np.array([0.16, 0.36, 1.0], np.float32), np.array([1.0, 0.22, 0.12], np.float32)
 
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-RISE, LINES = (4.15, 5.35), (("www.underpaint.xyz", 46, 560, 0.705, 4.75, (0.957, 0.945, 0.918)), ("Free and open source", 24, 460, 0.795, 5.35, (0.66, 0.67, 0.70)))
+# The camera moves down while the address lights up, from the middle outward.
+DOWN, LIGHT = (4.0, 5.5), (4.7, 5.7)
 
 
 def soft(t: float, a: float, b: float) -> float:
@@ -31,6 +33,11 @@ class Turn:
     def __init__(self, folder: str, rate: float) -> None:
         self.clay, self.glass, self.rate = load(folder + "/clay"), load(folder + "/glass"), rate
         self.h, self.w = self.clay[0].shape[:2]
+        table, dark, self.lit = (cv2.imread(f"{folder}/{n}.png")[:, :, ::-1].copy() for n in ("clay-tall", "dark", "lit"))
+        self.view, self.h = self.h, table.shape[0]
+        self.clay = [np.vstack([a, table[self.view:]]) for a in self.clay]
+        self.glass = [np.vstack([a, dark[self.view:]]) for a in self.glass] or [dark]
+        self.gain = np.clip(self.lit.astype(np.float32) - dark, 0, 255) / 255
         r = np.random.default_rng(3)
         wave = sum(cv2.resize(r.standard_normal((4 * k, 9 * k)).astype(np.float32), (self.w, self.h), interpolation=cv2.INTER_CUBIC) / k for k in (1, 2, 5, 12))
         x, y = np.meshgrid(np.linspace(0, 1, self.w, dtype=np.float32), np.linspace(0, 1, self.h, dtype=np.float32))
@@ -45,6 +52,13 @@ class Turn:
             img = clay
         else:
             glass = self.glass[min(len(self.glass) - 1, max(0, int((t - 3) * self.rate + 1e-3)))].astype(np.float32) / 255
+            u = (t - LIGHT[0]) / (LIGHT[1] - LIGHT[0])
+            if u > 0:
+                far = np.abs(np.linspace(-1, 1, self.w, dtype=np.float32)) / 0.42
+                on = np.clip((u * 1.25 - far) / 0.12, 0, 1)
+                hot = np.exp(-(((u * 1.25 - far) / 0.10) ** 2)) * (u < 1.6)
+                gain = self.gain * (on + 1.6 * hot * on)[None, :, None]
+                glass = glass + gain + self.glow(gain, 0.004) * 0.55 + self.glow(gain, 0.02) * 0.9
             if k >= 1.35:
                 img = glass
             else:
@@ -57,38 +71,10 @@ class Turn:
                 light = edge * (0.25 + 1.5 * body) * (0.55 * self.tint + 0.6)
                 light = light + self.fly(t, k)
                 img = img + light + self.glow(light + self.tint * warm * body * 0.5, 0.012) * 1.1 + self.glow(light, 0.05) * 1.3
-        z = max(1.0, (1.08 + 0.05 * (1 - np.exp(-t / 3.0)) + 0.005 * t) * (1 - 0.13 * soft(t, *RISE)))  # the camera stands back to make room
-        m = np.array([[z, 0, self.w / 2 * (1 - z)], [0, z, self.h * 0.47 * (1 - z)]], np.float32)
-        m[1, 2] -= 0.065 * self.h * soft(t, *RISE)
-        img = cv2.warpAffine(np.clip(img, 0, 1), m, (self.w, self.h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-        return np.clip(self.address(img, t), 0, 1)
-
-    def address(self, img: np.ndarray, t: float) -> np.ndarray:
-        """Two lines on the same middle as the name. Every letter comes into focus just after the one before it."""
-        for n, (text, size, weight, y, when, colour) in enumerate(LINES):
-            if t < when:
-                continue
-            u = self.w / 1920
-            font = ImageFont.truetype(HERE + "/../../fonts/sg.ttf", round(size * u))
-            font.set_variation_by_axes([weight if a["name"] in (b"Weight", "Weight") else a["default"] for a in font.get_variation_axes()])
-            cat, gap = (round(28 * u), round(12 * u)) if n else (0, 0)
-            x = (self.w - font.getlength(text) - cat - gap) / 2
-            top, tall = int(y * self.h - size * u), int(2 * size * u)
-            ink = np.zeros((tall, self.w), np.float32)
-            if cat:
-                sign = cv2.resize(cv2.imread(HERE + "/../marks/github.png", cv2.IMREAD_UNCHANGED)[:, :, 3], (cat, cat), interpolation=cv2.INTER_AREA)
-                ink[(tall - cat) // 2:(tall - cat) // 2 + cat, int(x):int(x) + cat] = sign / 255 * soft(t, when, when + 0.4)
-            for i, c in enumerate(text):
-                k = soft(t, when + i * 0.028, when + i * 0.028 + 0.45)
-                if k <= 0 or c == " ":
-                    continue
-                one = Image.new("L", (self.w, tall))
-                ImageDraw.Draw(one).text((x + cat + gap + font.getlength(text[:i]), tall / 2), c, font=font, fill=255, anchor="lm")
-                a = np.asarray(one, np.float32) / 255 * k
-                ink = np.maximum(ink, cv2.GaussianBlur(a, (0, 0), 9 * u * (1 - k)) if k < 0.97 else a)
-            part = img[top:top + tall]
-            img[top:top + tall] = part * (1 - ink[..., None]) + np.float32(colour) * ink[..., None]
-        return img
+        z = max(1.0, (1.08 + 0.05 * (1 - np.exp(-t / 3.0)) + 0.005 * t) * (1 - 0.13 * soft(t, *DOWN)))  # the camera stands back to make room
+        down = (self.h - self.view) * 0.92 * soft(t, *DOWN)
+        m = np.array([[z, 0, self.w / 2 * (1 - z)], [0, z, self.view * 0.47 * (1 - z) - down * z]], np.float32)
+        return np.clip(cv2.warpAffine(np.clip(img, 0, 1), m, (self.w, self.view), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
 
     def glow(self, a: np.ndarray, size: float) -> np.ndarray:
         s = cv2.resize(a.astype(np.float32), (self.w // 4, self.h // 4), interpolation=cv2.INTER_AREA)
@@ -111,7 +97,7 @@ class Turn:
 
 if __name__ == "__main__":
     turn, end = Turn(sys.argv[1], float(sys.argv[2])), float(sys.argv[4]) if len(sys.argv) > 4 else 7.0
-    pipe = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{turn.w}x{turn.h}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "15", "-pix_fmt", "yuv420p", "-movflags", "+faststart", sys.argv[3]], stdin=subprocess.PIPE)
+    pipe = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{turn.w}x{turn.view}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "15", "-pix_fmt", "yuv420p", "-movflags", "+faststart", sys.argv[3]], stdin=subprocess.PIPE)
     for f in range(int(end * FPS)):
         pipe.stdin.write((turn.at(f / FPS) * 255 + 0.5).astype(np.uint8).tobytes())
     pipe.stdin.close()
