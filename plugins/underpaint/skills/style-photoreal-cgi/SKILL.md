@@ -10,7 +10,7 @@ The result is a `style` in `movie.ts` that asks for this look, scenes that are l
 **This is a choice and not a default.** If the person did not ask for it, stop and use `find-the-look`. How a frame is made, checked and paid for is the same as for every other look: this skill adds nothing to `paint-key-frames` and `pack-and-review`,
 and takes nothing away.
 
-**These words are a third version.** They come from looking at frames of one finished cinematic, and from 26 test frames with Seedream 5.5: a creature, a face, three wide sets and one shot of another story. No person has approved a frame of them yet, no other image model has
+**These words are a third version.** They come from looking at frames of one finished cinematic, and from 26 test frames with Seedream 5.5: a creature, a face, three wide sets and one shot of another story. The person who asked for the look approved the last six. No other image model has
 tried them, and no video has been made from them. Prove them on one frame of your movie before you make ten.
 
 ## What makes the look
