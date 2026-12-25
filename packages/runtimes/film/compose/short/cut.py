@@ -156,7 +156,7 @@ def picture(name, t):
 
 
 STEP = json.loads((KIT / "people/step.json").read_text())
-PANELS = {"check-tower": ("tower", 960, 560), "check-wall": ("wall", 960, 560)}
+PANELS = {"check-tower": ("tower", 960, 560), "check-wall": ("wall", 960, 215)}
 
 
 def panels(folder):

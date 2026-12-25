@@ -104,7 +104,7 @@ def bumped(m, image, more=0.0, scale=60):
 
 def body(name, d, z, depth, bevel, mat, relief=None, grid=None):
     """A thick shape whose front face carries `relief`."""
-    step = (2 * HX) / (grid or (1500 if what == "logo" else 760)); dz = step
+    step = (2 * HX) / (grid or int(os.environ.get("GRID", "1500" if what == "logo" else "760"))); dz = step   # GRID=1000 is enough for a draft
     xs, ys = np.arange(-HX + 0.1, HX - 0.1, step), np.arange(-HY + 0.1, HY - 0.1, step); zs = np.arange(-depth / 2 - 6 * dz, depth / 2 + 10 * dz, dz)
     x, y = np.meshgrid(xs, ys, indexing="ij"); s = d(x, y).astype(np.float32)
     r = 0 if relief is None else cv2.remap(relief, ((x + HX) * PX).astype(np.float32), ((HY - y) * PX).astype(np.float32), cv2.INTER_LINEAR)
