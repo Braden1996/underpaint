@@ -1,8 +1,8 @@
-/** The parts of the page that somebody can go to, by their id. The glass of the opening leads to them in this order, the largest piece first. */
+/** The parts of the page that the header leads to, by their id, in the order in which they come. */
 export const PARTS = [
   ["why", "Why blobs"],
-  ["check", "The check"],
-  ["desk", "The desk"],
-  ["code", "The code"],
-  ["open", "Free forever"],
+  ["camera", "Camera"],
+  ["checks", "Checks"],
+  ["code", "Code"],
+  ["screening", "Screening room"],
 ] as const;

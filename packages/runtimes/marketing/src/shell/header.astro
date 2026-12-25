@@ -1,42 +1,74 @@
 ---
 import logo from "@underpaint/brand/logo/logo-on-dark.svg?url";
 
-import { REPOSITORY } from "../data/site.ts";
+import { REPOSITORY, source } from "../data/site.ts";
 
 interface Props {
-  /** The parts of the page that it leads to, by their id. A page that has them has pictures for the slider too. */
+  /** The parts of the page that it leads to, by their id. */
   parts?: readonly (readonly [string, string])[];
 }
 
+/** The mark, which is the U of the word. Its box is as tight as the letter, so that it stands in the middle of its square. */
+const MARK =
+  "M58 84C84 66 122 58 158 64C168 66 172 74 171 86C167 150 159 214 159 266C159 292 163 312 173 326C185 304 208 292 232 288C241 286 244 279 240 271C223 257 212 234 212 208C212 177 231 156 257 156C283 156 302 177 302 208C302 234 291 257 274 271C270 279 273 286 282 288C306 292 329 304 341 326C351 312 355 292 355 266C355 196 348 120 344 62C343 48 350 41 364 39C396 35 428 37 456 44C452 110 452 176 452 248C452 376 374 456 256 456C138 456 60 376 60 248C60 190 62 138 58 84Z";
 const { parts = [] } = Astro.props;
+const items = [
+  ...parts.map(([id, label]) => ({ href: `#${id}`, label })),
+  { href: source("README.md"), label: "Guide" },
+  { href: REPOSITORY, label: "GitHub" },
+];
 ---
 
-{/* Glass: who we are, what somebody needs here, and the way to the code. In the opening the middle one is the slider. Further down it becomes the list of the parts. */}
+{/* Who we are, the parts of the page, and the way to the code. A narrow screen has the first parts in the bar, and the whole list in a menu of glass that pours out of the three dots. */}
 <header data-header>
-  <a class="logo glassy" href="/"><img src={logo} alt="Underpaint" width="178" height="30" /></a>
+  <a class="logo glassy" href="/" aria-label="Underpaint">
+    <img src={logo} alt="" width="178" height="30" />
+    <svg viewBox="58 37 398 419" aria-hidden="true"><path d={MARK}></path></svg>
+  </a>
   {
     parts.length > 0 && (
-      <div class="middle glassy" data-middle>
-        <div class="look" data-slider>
-          <button type="button" data-to="0">
-            Blobs
-          </button>
-          <input type="range" min="0" max="1" step="0.001" value="0" aria-label="How detailed the pictures of this page are" />
-          <button type="button" data-to="1">
-            Detailed
-          </button>
-        </div>
-        <nav aria-label="On this page" data-parts>
-          <i data-mark />
-          {parts.map(([id, label]) => (
-            <a href={`#${id}`}>{label}</a>
-          ))}
-        </nav>
-      </div>
+      <nav class="glassy" aria-label="On this page" data-parts>
+        <i data-mark />
+        {parts.map(([id, label]) => (
+          <a href={`#${id}`}>{label}</a>
+        ))}
+        <button class="more" type="button" aria-label="More" aria-expanded="false" data-more>
+          <span class="dots" />
+        </button>
+      </nav>
     )
   }
   <a class="button code" href={REPOSITORY}>GitHub</a>
 </header>
+
+{
+  parts.length > 0 && (
+    <nav class="menu" aria-label="Menu" popover="manual" data-menu>
+      <canvas aria-hidden="true" />
+      <button class="more" type="button" aria-label="Close" data-close>
+        <span class="dots" />
+      </button>
+      <div class="sheet" data-sheet>
+        <div class="lens" aria-hidden="true" data-lens>
+          <div class="copy" data-copy-of-list>
+            {items.map(({ label }) => (
+              <span class="item">{label}</span>
+            ))}
+          </div>
+        </div>
+        <ul>
+          {items.map(({ href, label }) => (
+            <li>
+              <a class="item" href={href} draggable="false" data-item>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  )
+}
 
 <script>
   import { startHeader } from "./header.ts";
@@ -48,7 +80,7 @@ const { parts = [] } = Astro.props;
   header {
     position: fixed;
     z-index: 5;
-    inset: 14px var(--gutter) auto;
+    inset: max(14px, env(safe-area-inset-top)) var(--gutter) auto;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     gap: 10px;
@@ -57,6 +89,7 @@ const { parts = [] } = Astro.props;
   }
 
   .glassy {
+    position: relative;
     display: flex;
     align-items: center;
     height: 52px;
@@ -75,108 +108,19 @@ const { parts = [] } = Astro.props;
     translate: 0 2px;
   }
 
-  .middle {
-    position: relative;
-    overflow: hidden;
-    border-radius: 99px;
-    transition: width 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
+  /* Only the mark, where the parts of the page need the room. */
+  .logo svg {
+    display: none;
+    width: 27px;
+    fill: var(--text);
   }
 
-  .look,
-  nav {
-    display: flex;
-    flex: none;
-    align-items: center;
-    height: 100%;
+  header nav {
     padding: 0 6px;
-    transition:
-      opacity 0.3s,
-      filter 0.4s,
-      translate 0.5s cubic-bezier(0.3, 0, 0.1, 1),
-      visibility 0.4s;
-  }
-
-  .look {
-    gap: 4px;
-  }
-
-  nav {
-    position: absolute;
-    left: 0;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  /* One of the two is there. The other has melted away, and nobody can reach it. */
-  [data-middle]:not([data-inside]) nav,
-  [data-inside] .look {
-    visibility: hidden;
-    opacity: 0;
-    filter: blur(8px);
-  }
-
-  [data-middle]:not([data-inside]) nav {
-    translate: 0 26px;
-  }
-
-  [data-inside] .look {
-    translate: 0 -26px;
-  }
-
-  .look button {
-    height: 44px;
-    padding: 0 12px;
-    border: 0;
-    background: none;
-    color: var(--soft);
-    font-size: 15px;
-    cursor: pointer;
-    transition: color 0.3s;
-  }
-
-  .look button[data-on] {
-    color: var(--text);
-  }
-
-  input {
-    width: clamp(84px, 13vw, 210px);
-    height: 44px;
-    margin: 0;
-    background: linear-gradient(90deg, var(--red), #ffb98a) center / 100% 3px no-repeat;
-    cursor: grab;
-    appearance: none;
-  }
-
-  input:active {
-    cursor: grabbing;
-  }
-
-  input::-webkit-slider-thumb {
-    width: 42px;
-    height: 28px;
     border-radius: 99px;
-    background: linear-gradient(rgb(255 255 255 / 0.98), rgb(226 228 234 / 0.94));
-    box-shadow:
-      0 4px 18px rgb(0 0 0 / 0.5),
-      inset 0 -2px 5px rgb(90 110 170 / 0.35);
-    transition: scale 0.25s;
-    appearance: none;
   }
 
-  input:active::-webkit-slider-thumb {
-    scale: 1.18 0.92;
-  }
-
-  input::-moz-range-thumb {
-    width: 42px;
-    height: 28px;
-    border: 0;
-    border-radius: 99px;
-    background: var(--text);
-  }
-
-  nav a {
+  header nav a {
     position: relative;
     flex: none;
     padding: 9px 15px;
@@ -188,11 +132,11 @@ const { parts = [] } = Astro.props;
     transition: color 0.3s;
   }
 
-  nav a:hover {
+  header nav a:hover {
     color: #fff;
   }
 
-  nav a[aria-current] {
+  header nav a[aria-current] {
     color: var(--page);
   }
 
@@ -203,9 +147,88 @@ const { parts = [] } = Astro.props;
     height: 40px;
     border-radius: 99px;
     background: var(--text);
+    opacity: 0;
     transition:
+      opacity 0.3s,
       translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
       width 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+
+  .more {
+    position: relative;
+    display: none;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .dots,
+  .dots::before,
+  .dots::after {
+    display: block;
+    width: 4px;
+    height: 4px;
+    border-radius: 9px;
+    background: var(--text);
+    transition:
+      translate 0.45s cubic-bezier(0.3, 1.5, 0.5, 1),
+      rotate 0.45s cubic-bezier(0.3, 1.5, 0.5, 1),
+      width 0.3s,
+      background-color 0.3s;
+  }
+
+  .dots {
+    position: relative;
+  }
+
+  .dots::before,
+  .dots::after {
+    position: absolute;
+    left: 50%;
+    margin-left: -2px;
+    content: "";
+  }
+
+  .dots::before {
+    translate: 0 -7px;
+  }
+
+  .dots::after {
+    translate: 0 7px;
+  }
+
+  [data-on] .dots,
+  [data-on] .dots::before,
+  [data-on] .dots::after {
+    background: var(--page);
+  }
+
+  /* Two of the dots grow into a cross while the menu is open. */
+  [data-shown] .dots {
+    background: transparent;
+  }
+
+  [data-shown] .dots::before,
+  [data-shown] .dots::after {
+    width: 20px;
+    height: 2px;
+    margin-left: -10px;
+    background: var(--text);
+    translate: 0 1px;
+    rotate: 45deg;
+  }
+
+  [data-shown] .dots::after {
+    rotate: -45deg;
   }
 
   .code {
@@ -218,18 +241,126 @@ const { parts = [] } = Astro.props;
     pointer-events: auto;
   }
 
-  /* Only the mark, which is the U of the word, where the list needs the room. */
-  @media (max-width: 1020px) {
-    .logo:has(~ .middle) img {
-      width: 30px;
-      height: 37px;
-      object-fit: cover;
-      object-position: left;
+  .menu {
+    position: fixed;
+    inset: auto;
+    width: min(100vw - 40px, 290px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+    color: var(--text);
+    pointer-events: none;
+  }
+
+  /* Larger than what is drawn on it, so that there is room for a shadow and for a spring that goes too far. */
+  .menu canvas {
+    position: absolute;
+    top: -40px;
+    left: -40px;
+    width: calc(100% + 80px);
+    max-width: none;
+    height: calc(100% + 80px);
+  }
+
+  .menu .more {
+    display: grid;
+    margin-left: auto;
+    pointer-events: auto;
+  }
+
+  .sheet {
+    position: relative;
+    margin-top: 16px;
+    padding: 8px;
+    border-radius: 26px;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  [data-plain] .sheet {
+    background: var(--panel);
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 18px;
+    font-size: 18px;
+    font-weight: 500;
+    text-decoration: none;
+    outline-offset: -3px;
+  }
+
+  ul {
+    position: relative;
+  }
+
+  /* Stands in front of the list, and shows a larger copy of what it covers. */
+  .lens {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    right: 8px;
+    left: 8px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: linear-gradient(rgb(255 255 255 / 0.13), transparent 55%), #34363d;
+    box-shadow:
+      inset 0 1px 0.5px rgb(255 255 255 / 0.45),
+      inset 0 -1px 0.5px rgb(255 255 255 / 0.2),
+      inset 12px 0 14px -12px rgb(76 125 240 / 0.7),
+      inset -12px 0 14px -12px rgb(238 75 66 / 0.7),
+      0 6px 18px rgb(0 0 0 / 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s;
+  }
+
+  .lens[data-on] {
+    opacity: 1;
+  }
+
+  .copy {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  @media (max-width: 1080px) {
+    .logo:has(~ nav) {
+      display: grid;
+      width: 52px;
+      padding: 0;
+      border-radius: 17px;
+      place-items: center;
+    }
+
+    .logo:has(~ nav) img {
+      display: none;
+    }
+
+    .logo:has(~ nav) svg {
+      display: block;
     }
   }
 
-  @media (max-width: 720px) {
-    .middle ~ .code {
+  @media (max-width: 800px) {
+    header nav a:nth-of-type(n + 4) {
+      display: none;
+    }
+
+    .more {
+      display: grid;
+    }
+
+    nav ~ .code {
       display: none;
     }
   }
@@ -241,29 +372,30 @@ const { parts = [] } = Astro.props;
       gap: 6px;
     }
 
-    .logo:has(~ .middle) {
-      padding: 0 12px;
-      border-radius: 18px;
-    }
-
-    header:has(.middle) {
+    header:has(nav) {
       grid-template-columns: auto 1fr;
     }
 
-    .look {
-      flex: 1;
+    header nav {
+      justify-content: space-between;
     }
 
-    input {
-      flex: 1;
+    header nav a {
+      padding: 9px 11px;
+    }
+  }
+
+  @media (max-width: 372px) {
+    header nav a:nth-of-type(3) {
+      display: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .middle,
-    .look,
-    nav,
-    i {
+    i,
+    .dots,
+    .dots::before,
+    .dots::after {
       transition: none;
     }
   }

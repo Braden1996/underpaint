@@ -4,15 +4,19 @@ import text from "@underpaint/brand/fonts/SpecialGothic-Variable.woff2?url";
 import wide from "@underpaint/brand/fonts/SpecialGothicExpandedOne.woff2?url";
 
 import { ORIGIN, SENTENCE } from "../data/site.ts";
-import Footer from "./footer.astro";
+import Footer from "../footer/footer.astro";
 
 interface Props {
   title: string;
   /** Whether search engines should leave this page out. */
   hidden?: boolean;
+  /** Where the page is, when it is not the first one. */
+  path?: string;
+  /** Whether the end of the page has a way to scroll through. */
+  long?: boolean;
 }
 
-const { title, hidden = false } = Astro.props;
+const { title, hidden = false, path = "/", long = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -23,7 +27,7 @@ const { title, hidden = false } = Astro.props;
     <meta name="theme-color" content="#0e0f11" />
     <title>{title}</title>
     <meta name="description" content={SENTENCE} />
-    {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={`${ORIGIN}/`} />}
+    {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={`${ORIGIN}${path}`} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" as="font" type="font/woff2" href={wide} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={text} crossorigin />
@@ -31,7 +35,7 @@ const { title, hidden = false } = Astro.props;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={SENTENCE} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={`${ORIGIN}/`} />
+    <meta property="og:url" content={`${ORIGIN}${path}`} />
     <meta property="og:image" content={`${ORIGIN}/social.jpg`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -41,7 +45,7 @@ const { title, hidden = false } = Astro.props;
   <body>
     <a class="skip" href="#main">Skip to the page</a>
     <slot />
-    <Footer />
+    <Footer long={long} />
   </body>
 </html>
 
