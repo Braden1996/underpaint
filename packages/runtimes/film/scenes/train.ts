@@ -55,8 +55,8 @@ const seat = prop("seat", {
     }
     const u = Math.min(1, Math.max(0, (time - LEAP) / (LAND - LEAP)));
     const slide = 0.9 * (1 - Math.exp(-Math.max(0, time - LAND) * 5));
-    const bob = u === 0 ? (time < 2 ? 0.11 : 0.05) * Math.abs(Math.sin(time * 7.8)) : 0;
-    return { at: [V * time + gain(Math.min(time, LEAP)) + 0.9 * u + slide, -2.75 + 2.35 * u] as [number, number], lift: 1.52 + bob + 0.17 * soft(time, 1.8, 2.2) * (1 - soft(time, 2.8, 3.3)) + (1.25 - 1.52) * u + 0.8 * 4 * u * (1 - u) };
+    const bob = u === 0 ? 0.08 * Math.abs(Math.sin(time * 7.8)) : 0;
+    return { at: [V * time + gain(Math.min(time, LEAP)) + 0.9 * u + slide, -2.75 + 2.35 * u] as [number, number], lift: 1.52 + bob + 0.22 * soft(time, 1.8, 2.2) * (1 - soft(time, 2.8, 3.3)) + (1.25 - 1.52) * u + 0.8 * 4 * u * (1 - u) };
   }),
 });
 const BLUE = 4.6;
