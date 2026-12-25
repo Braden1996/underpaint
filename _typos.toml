@@ -1,0 +1,11 @@
+# Words that are right here, and files that hold no words.
+[files]
+extend-exclude = ["*.svg", "*.bank", "*.lock", "packages/libraries/rust/pure/draw/src/font/OFL.txt"]
+
+[default]
+extend-ignore-re = ['"Zg==".*"Zm9v"']
+
+# An event of a film, and a function of the graphics card.
+[default.extend-identifiers]
+seeked = "seeked"
+textureLod = "textureLod"

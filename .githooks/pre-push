@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Runs before every push, because GitHub does not check for us yet. `git config core.hooksPath .githooks` turns it on.
+set -euo pipefail
+
+sgt doctor
+sgt ci run --profile full

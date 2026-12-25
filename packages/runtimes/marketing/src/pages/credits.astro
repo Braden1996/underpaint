@@ -1,0 +1,88 @@
+---
+import Header from "../shell/header.astro";
+import Page from "../shell/page.astro";
+import { source } from "../data/site.ts";
+
+const CREDITS = [
+  [
+    "Movement",
+    "100STYLE, recorded by Ian Mason, Sebastian Starke and Taku Komura. CC BY 4.0. We changed it to fit our people.",
+    "https://zenodo.org/records/8127870",
+  ],
+  [
+    "Voices",
+    "Kokoro, an open voice model by hexgrad. Apache 2.0.",
+    "https://huggingface.co/hexgrad/Kokoro-82M",
+  ],
+  [
+    "Letters",
+    "Special Gothic by Alistair McCready, Martian Mono by Evil Martians and Instrument Sans by Instrument. SIL Open Font License.",
+    source("LICENSE"),
+  ],
+  [
+    "Painted pictures",
+    "Image and video models made them over guides from Underpaint. All other pictures are its own output.",
+    source("docs/roadmap.md"),
+  ],
+  ["File icons", "Catppuccin Icons. MIT.", "https://github.com/catppuccin/vscode-icons"],
+] as const;
+---
+
+<Page title="Credits. Underpaint" path="/credits/">
+  <Header />
+  <main id="main">
+    <h1>Credits</h1>
+    <dl>
+      {
+        CREDITS.map(([name, text, address]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>
+              {text} <a href={address}>Source</a>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </main>
+</Page>
+
+<style>
+  main {
+    min-height: 70svh;
+    max-width: 880px;
+    padding: max(130px, 18vh) var(--gutter) 10vh;
+  }
+
+  h1 {
+    font: 500 clamp(40px, 6vw, 84px) / 1 var(--sans);
+    letter-spacing: -0.03em;
+  }
+
+  dl {
+    margin: 48px 0 0;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 4px 24px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  dt {
+    font-weight: 500;
+  }
+
+  dd {
+    margin: 0;
+    color: #c3c4c6;
+  }
+
+  @media (max-width: 640px) {
+    dl div {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

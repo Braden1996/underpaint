@@ -1,0 +1,231 @@
+---
+import sheet from "../assets/films/coverage.webp?url";
+import { SETUPS } from "./setups.ts";
+---
+
+<section class="band" id="camera">
+  <div class="inner">
+    <div class="head">
+      <h2>One performance. Every camera you can think of.</h2>
+      <p>
+        Block the scene once, then cover it like a crew with no overtime. Real focal lengths, eight sides, cranes, dollies,
+        handheld and dolly zooms, or a flight path of your own. Below is one scene, filmed eight ways.
+      </p>
+    </div>
+    <div class="unit" data-cameras>
+      <div class="screen">
+        <canvas width="1280" height="536" role="img" aria-label="A woman in a long red coat walks up a western street toward a man in blue"
+        ></canvas>
+        {
+          SETUPS.map(({ lens, frame, rig }, index) => (
+            <dl class="slate" data-report hidden={index !== 0}>
+              <div>
+                <dt>Lens</dt>
+                <dd>{lens}</dd>
+              </div>
+              <div>
+                <dt>Frame</dt>
+                <dd>{frame}</dd>
+              </div>
+              <div>
+                <dt>Rig</dt>
+                <dd>{rig}</dd>
+              </div>
+            </dl>
+          ))
+        }
+      </div>
+      <ul>
+        {
+          SETUPS.map(({ name, does }, index) => (
+            <li>
+              <button type="button" data-setup aria-pressed={index === 0 ? "true" : "false"}>
+                <span class="thumb">
+                  <img src={sheet} alt="" width="1704" height="356" loading="lazy" class={`at-${index}`} />
+                </span>
+                <span class="name">{name}</span>
+                <span class="does">{does}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startCameras } from "./camera.ts";
+
+  startCameras();
+</script>
+
+<style>
+  canvas {
+    width: 100%;
+    height: auto;
+    background: var(--panel);
+  }
+
+  .slate {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    display: flex;
+    margin: 0;
+    border-radius: 12px;
+    background: rgb(14 15 17 / 0.72);
+    backdrop-filter: blur(18px);
+  }
+
+  .slate[hidden] {
+    display: none;
+  }
+
+  .slate div {
+    padding: 8px 14px 9px;
+  }
+
+  .slate div + div {
+    border-left: 1px solid var(--line);
+  }
+
+  dt {
+    color: #c3c4c6;
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  li {
+    display: grid;
+  }
+
+  button {
+    display: grid;
+    align-content: start;
+    padding: 8px 8px 14px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+
+  button:hover {
+    background: var(--panel);
+  }
+
+  [aria-pressed="true"] {
+    background: var(--raised);
+  }
+
+  .thumb {
+    overflow: hidden;
+    aspect-ratio: 426 / 178;
+    border-radius: 10px;
+  }
+
+  /* One picture holds a frame of each, four in a row. */
+  img {
+    width: 400%;
+    max-width: none;
+    height: 200%;
+  }
+
+  .at-1 {
+    translate: -25% 0;
+  }
+
+  .at-2 {
+    translate: -50% 0;
+  }
+
+  .at-3 {
+    translate: -75% 0;
+  }
+
+  .at-4 {
+    translate: 0 -50%;
+  }
+
+  .at-5 {
+    translate: -25% -50%;
+  }
+
+  .at-6 {
+    translate: -50% -50%;
+  }
+
+  .at-7 {
+    translate: -75% -50%;
+  }
+
+  .name {
+    padding: 10px 6px 0;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .does {
+    padding: 2px 6px 0;
+    color: var(--soft);
+    font-size: 15.5px;
+    line-height: 1.35;
+  }
+
+  @media (max-width: 860px) {
+    .slate {
+      position: static;
+      border-radius: 0;
+      background: var(--raised);
+    }
+
+    .slate div {
+      flex: 1;
+      padding: 8px 12px;
+    }
+
+    dd {
+      font-size: 14.5px;
+    }
+
+    ul {
+      gap: 4px;
+    }
+
+    button {
+      padding: 4px 4px 8px;
+      border-radius: 12px;
+    }
+
+    .thumb {
+      border-radius: 8px;
+    }
+
+    .does {
+      display: none;
+    }
+
+    .name {
+      padding: 6px 2px 0;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+  }
+</style>

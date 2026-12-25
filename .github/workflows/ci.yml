@@ -1,6 +1,5 @@
-# Started by hand, and before every release: the checks run on our own computers (AGENTS.md), and only this looks at
-# macOS and Windows. Formatted, lint-clean, in the right layers, tested on three systems,
-# and built from dependencies whose licences and known faults were looked at.
+# Started by hand until the Actions budget allows more: `sgt ci run --profile full` runs the same checks on our own computers before
+# every push (AGENTS.md). What only this can say is that a scene gives the same answer on macOS and Windows, so start it before a release.
 name: ci
 
 on:
@@ -18,50 +17,46 @@ env:
   CARGO_TARGET_DIR: .sergeant/work/cargo
 
 jobs:
-  sergeant:
+  full:
+    name: every check
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
+      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
       - name: Install the pinned toolchain
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: sergeant
+          shared-key: full
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: . -> .sergeant/work/cargo
-      - uses: Braden1996/sergeant-releases/actions/setup@5aaa99ac63a5025814ab3733b13e0f0ae84b8e97 # v0.29.2
+      - uses: Braden1996/sergeant-releases/actions/setup@5c32b41ff51a1c714007957d4c4d39690ce86236 # v0.31.0
         with:
           seal-sysctl: true
           github-cache: true
-      - name: Install the packages of the film desk
-        run: |
-          npm install --global bun@1.4.5
-          bun install --frozen-lockfile
+      - run: sgt install --frozen
       - run: sgt doctor
-      - uses: Braden1996/sergeant-releases/actions/ci@5aaa99ac63a5025814ab3733b13e0f0ae84b8e97 # v0.29.2
-        with:
-          # The step above did it.
-          install: false
-      - name: The documentation builds, and every link in it leads somewhere
-        run: cargo doc --workspace --no-deps --document-private-items --locked
-        env:
-          RUSTDOCFLAGS: -D warnings
+      - run: sgt ci run --profile full
 
   # The same scene must give the same answer everywhere.
   systems:
+    name: scenes on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
+      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+        with:
+          install_args: bun node
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -69,29 +64,18 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: . -> .sergeant/work/cargo
       - run: cargo test --workspace --locked
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - name: The examples have no faults
-        run: |
-          cargo run --locked -- check examples/gate.scene.json
-          cargo run --locked -- check examples/letter.scene.json
-          cargo run --locked -- check examples/last-train.ts
-      - name: A first scene in TypeScript has no faults, and its types agree
-        run: |
-          cargo run --locked -- init first
-          cargo run --locked -- check first/scene.ts
-          npx --yes --package typescript@7.1.2 -- tsc --project first
+      - name: The examples and a first scene have no faults
+        run: scripts/scenes.sh
+        shell: bash
 
-  dependencies:
+  # One name for a branch rule to wait for, whatever jobs are added above.
+  ci-ok:
+    if: always()
+    needs: [full, systems]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
-        with:
-          tool: cargo-machete@0.10.1,cargo-deny@0.21.0
-      - run: cargo machete
-      - run: cargo deny check
+      - name: Every job above passed
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: test "$FAILED" = false

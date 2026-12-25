@@ -6,10 +6,10 @@ Read [docs/architecture.md](docs/architecture.md) before you add a file or a cra
 
 Before you call a change finished:
 
-1. `sgt fix`, then `sgt doctor` and `sgt check`. Fix what they report.
-2. `sgt test --sealed`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo deny check`, and
-   `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked`. GitHub does not run
-   them for you: its checks start only by hand. Start them before a release, for macOS and Windows.
+1. `mise install` once, for every tool at its pinned version. `git config core.hooksPath .githooks` once, so that a push runs the checks.
+2. `sgt fix`, then `sgt doctor` and `sgt ci run --profile full`. Fix what they report. That is every check there is: format, lints, types,
+   layers, unused code, spelling, secrets, links, workflows, tests, the examples, the documentation and the dependencies. GitHub does not
+   run them for you: its checks start only by hand. Start them before a release, for macOS and Windows.
 3. If you changed a command, a field or a rule, change `README.agents.md` and the skills in
    `plugins/underpaint/skills` in the same commit. If you changed what works, change the tables in `README.md`.
 
@@ -21,6 +21,10 @@ Rules:
   hash map.
 - A finding names who, when, and one fix that works. Add a scene to the tests that has the fault, and check that a
   good scene stays quiet.
+- What runs goes into `packages/runtimes`, and nothing depends on it. Everything else is a library: Rust in `packages/libraries/rust/pure`, and what pages are
+  made of in `packages/libraries/typescript/dom`. A new one gets a line in the layers of `sergeant.jsonc`.
+- No `any`, no `!` and no `as` without a `// SAFETY:` line that says why. A rule is turned off in `oxlint.config.ts`, for one file, with a
+  reason. Never in the code, and never with `sgt allow`.
 - No `#[allow]`. Use `#[expect(lint, reason = "...")]` on one item.
 - A file has at most 400 lines.
 - Never copy code from a tool with a copyleft licence. [docs/prior-art.md](docs/prior-art.md) lists them.

@@ -1,21 +1,89 @@
 // The build. `sgt check` holds every crate to this file.
 {
   "$schema": "./.sergeant/schema.json",
-  "plugins": ["rust", "typescript", "vite", "bun"],
-  "packages": ["packages/*"],
+  "plugins": [
+    "rust",
+    "ts",
+    "bun",
+    "vite",
+    "astro",
+    "cloudflare",
+    "tauri",
+    "oxlint",
+    "syncpack",
+    "actionlint",
+    "zizmor",
+    "shellcheck",
+    "secrets",
+    "lychee",
+  ],
+  "packages": ["packages/libraries/rust/pure/*", "packages/libraries/typescript/dom/*", "packages/runtimes/*"],
   "ci": {
     "profiles": {
+      // While you work: only what a change can reach.
       "quick": { "affected": true, "steps": [{ "verb": "check" }, { "verb": "test" }] },
-      "full": { "steps": [{ "verb": "check" }, { "verb": "test" }, { "verb": "build" }] },
+      // Before a push. GitHub runs this same profile, so nothing passes there that fails here.
+      "full": {
+        "steps": [
+          { "verb": "check" },
+          { "verb": "test" },
+          { "verb": "run", "task": "scenes" },
+          { "verb": "run", "task": "docs" },
+          { "verb": "run", "task": "dependencies" },
+          { "verb": "build" },
+        ],
+      },
     },
   },
-  // A sealed test cannot follow what these load: a package with entry points of its own, or the clock of a page. They run every time.
+  "check": {
+    "machete": {
+      "description": "Finds crates that a manifest names and no code uses",
+      "mode": "live",
+      "run": ["cargo-machete", "--skip-target-dir", "packages"],
+    },
+  },
+  "commands": {
+    "site": {
+      "description": "Builds the public site, with the real desk inside it",
+      "run": ["scripts/site.sh"],
+    },
+    "deploy": {
+      "description": "Builds the public site and puts it on underpaint.xyz",
+      "run": ["scripts/deploy.sh"],
+    },
+    "scenes": {
+      "description": "Checks every example, and a first scene as somebody who starts gets it",
+      "run": ["scripts/scenes.sh"],
+    },
+    "docs": {
+      "description": "Builds the documentation of the crates. A link that leads nowhere fails",
+      "run": ["scripts/docs.sh"],
+    },
+    "dependencies": {
+      "description": "Looks at licences, sources and known faults of every dependency",
+      "run": ["scripts/dependencies.sh"],
+    },
+  },
+  // A sealed test cannot follow what these load: a package with entry points of its own, the clock of a page, or a highlighter. They run every time.
   "cache": {
     "uncached": [
-      "packages/underpaint_viewer/src/machine.test.ts",
-      "packages/underpaint_viewer/src/player.test.ts",
-      "packages/underpaint_viewer/src/steps.test.ts",
+      "packages/runtimes/underpaint-renderer/src/machine.test.ts",
+      "packages/runtimes/underpaint-renderer/src/player.test.ts",
+      "packages/runtimes/underpaint-renderer/src/steps.test.ts",
     ],
+  },
+  "lint": { "warnings": "error" },
+  "unused": {
+    "enabled": true,
+    // `underpaint init` writes these files beside a film, and the film imports them. The script that reads lines aloud is started by the command.
+    "entries": [
+      "packages/libraries/rust/pure/script/src/ts/*.ts",
+      "examples/*.ts",
+      "examples/*/*.ts",
+      "**/*.effect.mjs",
+    ],
+    // A function may be exported so that its test can reach it.
+    "rules": { "testOnly": "off" },
   },
   "rust": {
     "cache": "local",
@@ -34,8 +102,8 @@
       ["@underpaint/pack"],
       ["@underpaint/desk"],
       ["@underpaint/cli"],
-      ["@underpaint/design"],
-      ["@underpaint/viewer"],
+      ["@underpaint/design", "@underpaint/brand", "@underpaint/stage"],
+      ["@underpaint/renderer", "@underpaint/marketing"],
     ],
   },
 }

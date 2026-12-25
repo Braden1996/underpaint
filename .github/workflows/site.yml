@@ -1,0 +1,38 @@
+# Puts the public site on https://underpaint.xyz. It starts by hand only, because the Actions budget is used up:
+# `sgt run deploy` does the same from a computer. It needs a repository secret named CLOUDFLARE_API_TOKEN.
+name: site
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_TARGET_DIR: .sergeant/work/cargo
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+        with:
+          install_args: bun node
+      - run: rustup toolchain install
+      - uses: Braden1996/sergeant-releases/actions/setup@5c32b41ff51a1c714007957d4c4d39690ce86236 # v0.31.0
+        with:
+          seal-sysctl: true
+      - run: sgt install --frozen
+      - run: scripts/deploy.sh
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

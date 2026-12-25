@@ -1,0 +1,13 @@
+{
+  "name": "@underpaint/brand",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The look of Underpaint in public: greys, paint, type and logo.",
+  "type": "module",
+  "exports": {
+    "./brand.css": "./src/brand.css",
+    "./fonts/*": "./src/fonts/*",
+    "./logo/*": "./src/logo/*"
+  },
+  "sideEffects": ["*.css"]
+}

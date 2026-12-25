@@ -1,7 +1,7 @@
 # Which frames are worth a picture
 
 A video model that gets the grey film knows the camera, the places and the cuts. It can also get still pictures. This page says which
-moments `underpaint keys` chooses for them, and why. The code is `packages/underpaint_desk/src/keys.rs` and `chance.rs`.
+moments `underpaint keys` chooses for them, and why. The code is `packages/libraries/rust/pure/desk/src/keys.rs` and `chance.rs`.
 
 There are two kinds of reader, and they need different numbers of frames. A video model follows a few pictures better than many, so it gets the fewest that say
 what the guide cannot: these have `paint: true`, and the desk shows them as filled diamonds. A person who reads the storyboard wants every moment that carries the story. So

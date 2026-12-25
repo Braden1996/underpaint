@@ -1,0 +1,389 @@
+---
+import icon from "../assets/icons/typescript.svg?url";
+import { openFiles } from "./files.ts";
+
+const LANE = "const lane = ";
+
+const files = await openFiles();
+---
+
+{/* The code can't be changed by hand. One number of it can, and the scene beside it follows. */}
+<div class="editor" data-editor>
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Files">
+      {
+        files.map(({ name }, index) => (
+          <button type="button" data-tab aria-pressed={index === 0 ? "true" : "false"}>
+            {index === 0 && <i data-pill />}
+            <img src={icon} alt="" width="18" height="18" />
+            {name}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <div class="body">
+    <div class="stage" data-stage>
+      <canvas role="img" aria-label="Ruth, in a long coat and a hat, walks down the street toward us. A box stands in the middle of it."></canvas>
+      <div class="lane">
+        <label for="lane">lane</label>
+        <input id="lane" type="range" min="-2" max="2" step="0.1" value="1.4" disabled data-lane />
+      </div>
+    </div>
+    <div class="codes">
+      {
+        files.map(({ name, lines }, index) => (
+          <pre aria-label={name} data-code data-open={index === 0 ? "" : undefined} hidden={index !== 0}>{lines.map(({ number, pieces }) => {
+            const isLane = pieces.map(({ text }) => text).join("").startsWith(LANE);
+            return <code data-number={number} class={isLane ? "on" : undefined}>{pieces.map(({ text, kind }) => <span class={kind} data-value={isLane && kind === "number" ? "" : undefined}>{text}</span>)}</code>;
+          })}</pre>
+        ))
+      }
+    </div>
+  </div>
+  <div class="foot">
+    <span class="count" data-count>0 errors</span>
+    <p aria-live="polite"><b data-said>Ruth has a clear walk to her mark.</b> <span data-fix>Every shot in the scene is good to film.</span></p>
+    <button type="button" disabled data-swap>Break it</button>
+  </div>
+</div>
+
+<script>
+  import { startEditor } from "./editor.ts";
+
+  startEditor();
+</script>
+
+<style>
+  .editor {
+    --tone: var(--ready);
+
+    overflow: hidden;
+    border-radius: 20px;
+    background: #131417;
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 40px 120px rgb(0 0 0 / 0.5);
+  }
+
+  [data-broken] {
+    --tone: var(--error);
+  }
+
+  .bar {
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tabs {
+    position: relative;
+    display: flex;
+    padding: 2px;
+    border-radius: 13px;
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.22);
+  }
+
+  [data-tab] {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex: 1 0 0;
+    gap: 8px;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 11px;
+    background: none;
+    color: #a3a4a6;
+    font: 400 14px/1 var(--code);
+    font-stretch: 87.5%;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+
+  [data-tab]:hover,
+  [data-tab][aria-pressed="true"] {
+    color: var(--text);
+  }
+
+  [data-pill] {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: 11px;
+    background: rgb(255 255 255 / 0.1);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      inset 0 1px 0 var(--line),
+      0 1px 4px rgb(0 0 0 / 0.25);
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+
+  .codes {
+    display: grid;
+    order: -1;
+    overflow: hidden;
+    padding: 18px 0 0;
+    mask-image: linear-gradient(#000 78%, transparent);
+  }
+
+  pre {
+    grid-area: 1 / 1;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    font-size: clamp(11.5px, 0.92vw, 14px);
+    line-height: 1.8;
+  }
+
+  code {
+    display: block;
+    min-height: 1.8em;
+    padding-right: 20px;
+    font: inherit;
+  }
+
+  code::before {
+    display: inline-block;
+    width: 44px;
+    margin-right: 18px;
+    color: #6d7076;
+    text-align: right;
+    content: attr(data-number);
+  }
+
+  code span {
+    display: inline-block;
+  }
+
+  .on {
+    background: color-mix(in srgb, var(--tone) 13%, transparent);
+    box-shadow: inset 3px 0 var(--tone);
+    transition:
+      background-color 0.4s,
+      box-shadow 0.4s;
+  }
+
+  .text,
+  .name {
+    color: var(--text);
+  }
+
+  .quiet {
+    color: #8b8d91;
+  }
+
+  .property {
+    color: #b9bcc2;
+  }
+
+  .keyword {
+    color: #9db7ff;
+  }
+
+  .string {
+    color: #f0c98a;
+  }
+
+  .number {
+    color: #f3a59d;
+  }
+
+  .comment {
+    color: #85878b;
+  }
+
+  .stage {
+    position: relative;
+    min-height: 470px;
+    border-left: 1px solid var(--line);
+    background: #6a5240;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+
+  [data-ready] canvas {
+    opacity: 1;
+  }
+
+  /* The moment at which she walks into it. */
+  .stage::after {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 90px 6px rgb(242 60 50 / 0.75);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s;
+    content: "";
+  }
+
+  [data-hit]::after {
+    opacity: 1;
+    transition-duration: 0.08s;
+  }
+
+  .lane {
+    position: absolute;
+    z-index: 1;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    max-width: 460px;
+    height: 52px;
+    margin-inline: auto;
+    padding: 0 18px;
+    border-radius: 99px;
+    background: rgb(14 15 17 / 0.72);
+    backdrop-filter: blur(18px);
+  }
+
+  label {
+    font: 400 14px/1 var(--code);
+    font-stretch: 87.5%;
+  }
+
+  input {
+    flex: 1;
+    height: 44px;
+    margin: 0;
+    background: linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.32)) center / 100% 3px no-repeat;
+    cursor: grab;
+    appearance: none;
+    touch-action: pan-y;
+  }
+
+  input::-webkit-slider-thumb {
+    width: 42px;
+    height: 28px;
+    border-radius: 99px;
+    background: var(--text);
+    box-shadow: 0 4px 18px rgb(0 0 0 / 0.5);
+    appearance: none;
+  }
+
+  input::-moz-range-thumb {
+    width: 42px;
+    height: 28px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--text);
+  }
+
+  .foot {
+    display: flex;
+    gap: 10px 20px;
+    align-items: center;
+    padding: 12px 14px 12px 20px;
+    border-top: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+    background: color-mix(in srgb, var(--tone) 8%, transparent);
+    font-size: 16px;
+    line-height: 1.4;
+    transition:
+      background-color 0.4s,
+      border-color 0.4s;
+  }
+
+  .count {
+    display: flex;
+    flex: none;
+    gap: 9px;
+    align-items: center;
+    font: 400 14px/1 var(--code);
+    font-stretch: 87.5%;
+  }
+
+  .count::before {
+    width: 9px;
+    height: 9px;
+    border-radius: 9px;
+    background: var(--tone);
+    box-shadow: 0 0 12px 1px var(--tone);
+    transition: background-color 0.4s;
+    content: "";
+  }
+
+  .foot p {
+    flex: 1;
+    color: #c3c4c6;
+  }
+
+  b {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .foot button {
+    min-width: 104px;
+    min-height: 40px;
+    border: 0;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 0.12);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .foot button:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+
+  @media (max-width: 860px) {
+    [data-tab] {
+      justify-content: center;
+      padding: 0 4px;
+      font-size: 11.5px;
+      gap: 6px;
+    }
+
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stage {
+      min-height: 0;
+      aspect-ratio: 1 / 0.86;
+      border: 0;
+    }
+
+    .codes {
+      order: 0;
+      height: 206px;
+      padding-top: 12px;
+    }
+
+    code::before {
+      width: 28px;
+      margin-right: 12px;
+    }
+
+    .foot {
+      flex-wrap: wrap;
+      padding: 14px;
+    }
+
+    .foot p {
+      flex: 1 0 100%;
+      order: 1;
+      min-height: 4.2em;
+    }
+
+    .foot button {
+      margin-left: auto;
+    }
+  }
+</style>
