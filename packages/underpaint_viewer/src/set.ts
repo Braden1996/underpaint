@@ -11,6 +11,7 @@ import {
   Vector3,
 } from "three";
 
+import { about, type Found } from "./about.ts";
 import { Weather } from "./air.ts";
 import { Around } from "./around.ts";
 import { css, type Frame, type Prop, type Shot, type Track, type Triple } from "./desk.ts";
@@ -27,8 +28,6 @@ import { shadowed, type Thing, things } from "./things.ts";
 
 /** The most people that a view of the stage is fitted round. */
 const MANY = 9;
-/** Whoever fills less of the picture than this is not what a shot is about. */
-const LARGE = 0.45;
 /** Metres in front of the film camera in which the shadows of lamps matter most. */
 const FAR = 6;
 /** What stands behind somebody or something that is shown alone. */
@@ -136,21 +135,29 @@ export class Set3D {
       const seen = solid.filter((thing) => this.#isSeen(thing, from, true)).map(({ mesh }) => mesh);
       return ray.intersectObjects(seen, false).at(0)?.distance;
     };
-    let all = this.#people.map(({ place, crown }, index) => ({
+    const people = this.#people.map(({ place, crown, group }, index): Found => ({
+      id: group.name,
       at: place.toArray() as Triple,
       tall: this.scene.scene.cast[index]?.height ?? 1.7,
       weight: filmed(lens, place, crown),
     }));
-    const sought = only === undefined ? undefined : this.whereIs(only);
-    if (sought) all = [{ at: sought.place.toArray() as Triple, tall: sought.size, weight: 1 }];
-    // Somebody small in the distance is not what the shot is about: then it is whatever the camera points at.
-    if (Math.max(...all.map(({ weight }) => weight)) < LARGE) {
-      const far = Math.min(reach(eye, ahead, 12) ?? 5, 12);
-      const at = eye.clone().addScaledVector(ahead, far).toArray() as Triple;
-      // A squirrel at one metre and people at forty do not fit into one picture.
-      all = all.filter((other) => eye.distanceTo(new Vector3(...other.at)) < Math.max(4, far * 4));
-      all.push({ at, tall: Math.max(0.6, far * 0.3), weight: LARGE });
-    }
+    const find = (id: string): Found | undefined => {
+      const found = this.whereIs(id);
+      if (!found) return undefined;
+      return { id, at: found.place.toArray() as Triple, tall: found.size, weight: 1 };
+    };
+    const sought = only === undefined ? undefined : find(only);
+    const plan = this.scene.scene.shots.find(({ id }) => id === this.shot);
+    const shown = new Set(this.scene.shots.find(({ id }) => id === this.shot)?.sights.map(({ of }) => of));
+    const deep = reach(eye, ahead, 12) ?? 5;
+    const middle = {
+      at: eye.clone().addScaledVector(ahead, deep).toArray() as Triple,
+      tall: Math.max(0.6, deep * 0.3),
+      weight: 1,
+    };
+    const all = sought
+      ? [sought]
+      : about(people, { eye: eye.toArray() as Triple, of: plan && find(plan.of), shown, middle });
     const most = Math.max(...all.map(({ weight }) => weight));
     // A face in the crowd far behind would make everybody small.
     const points: Point[] = all

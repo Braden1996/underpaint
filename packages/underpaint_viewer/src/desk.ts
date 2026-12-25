@@ -130,6 +130,8 @@ export interface Performer {
 
 export interface Plan {
   id: string;
+  /** The person or thing that the shot is about. */
+  of: string;
   from: number;
   size: string;
   lens: number;
