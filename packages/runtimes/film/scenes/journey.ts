@@ -1,5 +1,5 @@
 import type { Action, Key, Pace, Prop, Scene } from "./schema.ts";
-import { actor, beast, cut, keys, part, prop, scene, soft, sound, way } from "./underpaint.ts";
+import { actor, beast, blur, cut, keys, part, prop, scene, soft, sound, way } from "./underpaint.ts";
 
 // The opening: two people run through three worlds in one shot. A space station becomes a hotel, a werewolf chases them
 // out of the hotel into a crypt, and a slab of stone ends it. Three corners, and nobody runs like a machine.
@@ -295,6 +295,15 @@ const story: Scene = scene({
       return { eye: [eye[0] + shake * Math.sin(time * 23), eye[1], eye[2] + shake * Math.sin(time * 31)] as Three, at, lens, roll: 2.2 * Math.sin(time * 1.7) * (1 - soft(time, 13.6, 14.6)) };
     }, 1 / 16),
   }),
+  blurs: [
+    blur([red, blue], 5.1, 6.5, "the corridor has turned on its side, and they run upright along the wall itself, boots striking the panelling", { amount: 0.9 }),
+    blur(["trolley", "chandelier-a-hook", "chandelier-b-hook", "chandelier-c-hook"], 5.0, 6.6, "the trolley and the chandeliers fall to the wall on their right"),
+    blur("all", 5.5, 5.7, "gravity turns from the floor to the wall", { amount: 0.7 }),
+    blur("all", 6.3, 6.5, "gravity swings back to the floor", { amount: 0.7, ease: 0.3 }),
+    blur(debris.map((one) => one.id), 1.5, 2.3, "ceiling panels come loose one after another and crash to the floor behind them", { amount: 0.7 }),
+    blur(["beam"], 2.8, 3.1, "a roof beam breaks loose at one end and swings down across the floor", { amount: 0.7, ease: 0.25 }),
+    blur([...splinters, ...wolf.props].map((one) => one.id), WOLF, 7.6, "the door bursts into pieces and the werewolf leaps through it, over her, into the far wall", { amount: 0.75, ease: 0.3 }),
+  ],
   sounds: [sound("the hull groans", { start: 0, level: "bed", like: ["rumble"] })],
 });
 for (const [who, way] of [["red", redWay], ["blue", blueWay]] as const) story.cast.find((one) => one.id === who)!.actions.push(...run(way));
