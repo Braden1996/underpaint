@@ -48,6 +48,8 @@ class Turn:
         before = max(((at, p) for at, p in self.files[kind] if at <= t + 0.002), default=self.files[kind][0])
         after = min(((at, p) for at, p in self.files[kind] if at > t + 0.002), default=before)
         k = 0.0 if after[0] <= before[0] else min(1.0, max(0.0, (t - before[0]) / (after[0] - before[0])))
+        if after[0] - before[0] < 0.05:  # a picture for every frame: two of them on top of each other would only blur the turn
+            k = float(round(k))
         return self.file(before[1]) if k < 0.03 else self.file(before[1]) * (1 - k) + self.file(after[1]) * k
 
     def at(self, t: float) -> np.ndarray:
