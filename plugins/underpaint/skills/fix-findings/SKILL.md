@@ -14,34 +14,34 @@ description: Settle the errors, warnings and suggestions that underpaint check r
 4. Take the suggestions last: `hard-moment` gives an action score and a `blurs` entry. Write what really happens into its `does`, then look at the seconds with `still --guide plain`.
 5. Check again after each group. Stop when it is quiet, or when only faults that you allowed on purpose are left.
 
-| Finding            | Better than the plain fix                                                                   |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `walk-pace`        | If the shot is already long, start the person closer. Do not make a calm person run         |
-| `changes-in-words` | `wear` for clothes and `scenery` for places. Taking the word out only hides the change      |
-| `changes-at-once`  | Let the clothes change where the camera sees all of them, and the place before or after     |
-| `thin-place`       | Things one could touch, and not adjectives. Ask the person who uses this place              |
-| `forced-step`      | Start the walk earlier. The body needs about a second to get going and one to stop          |
-| `limp-fall`        | Ask why they go down. A door that falls gives a `roll`, a gap a `slide`, a shot a `dive`    |
-| `even-run`         | Bend the way first: a corner gives the camera something too. Then one glance back           |
-| `copied-pose`      | One `blur` for everybody on that ground, one for what falls, and a little of `"all"`        |
-| `hard-moment`    | A suggestion. Write the `blur` where the story is in the move, `allow` it where the shape is |
-| `inside-prop`      | For a fall: turn the person, so that they fall where there is room                          |
-| `walk-through`     | Two walks round a corner need a point at least 0.3 m clear of the prop                      |
-| `out-of-reach`     | Move the end of the walk before it, not the time of the reach                               |
-| `rushed-line`      | Cut words first. A shorter line is nearly always the better line                            |
-| `unmet`            | Ask which is wrong, the camera or the acting. Never change the expectation to fit the scene |
-| `hidden-subject`   | If a person is in the way, moving that person half a metre often gives a better picture     |
-| `out-of-picture`   | If the camera must stay locked, cut the shot in two, one for each place                     |
-| `crosses-line`     | A front view of one person between the two shots lets the camera change sides               |
-| `jump-cut`         | Cut to what the person looks at                                                             |
-| `crosses-line`     | In TypeScript, write both shots with `between`. It cannot cross the line                    |
-| `head-cut-off`     | A tall person beside a seated one: film over the tall one's shoulder, or go one size wider  |
-| `no-acting`        | Use `direct-the-acting`. One true small thing is better than a filled-in sentence           |
-| `only-a-feeling`   | Ask what somebody would see through a window. Write that                                    |
-| `literal-word`     | Rename the thing you want to see. Do not add "not" in front of the word                     |
-| `crowded-shot`     | Cut the thing that the story does not need. A longer shot is the second choice              |
-| `never-filmed`     | End the last shot with `whole(ada.now)`, so that it waits for the script                    |
-| `time-jump`        | If the jump is meant, allow it, and end the shot before it on something that comes to rest  |
+| Finding            | Better than the plain fix                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `walk-pace`        | If the shot is already long, start the person closer. Do not make a calm person run          |
+| `changes-in-words` | `wear` for clothes and `scenery` for places. Taking the word out only hides the change       |
+| `changes-at-once`  | Let the clothes change where the camera sees all of them, and the place before or after      |
+| `thin-place`       | Things one could touch, and not adjectives. Ask the person who uses this place               |
+| `forced-step`      | Start the walk earlier. The body needs about a second to get going and one to stop           |
+| `limp-fall`        | Ask why they go down. A door that falls gives a `roll`, a gap a `slide`, a shot a `dive`     |
+| `even-run`         | Bend the way first: a corner gives the camera something too. Then one glance back            |
+| `copied-pose`      | One `blur` for everybody on that ground, one for what falls, and a little of `"all"`         |
+| `hard-moment`      | A suggestion. Write the `blur` where the story is in the move, `allow` it where the shape is |
+| `inside-prop`      | For a fall: turn the person, so that they fall where there is room                           |
+| `walk-through`     | Two walks round a corner need a point at least 0.3 m clear of the prop                       |
+| `out-of-reach`     | Move the end of the walk before it, not the time of the reach                                |
+| `rushed-line`      | Cut words first. A shorter line is nearly always the better line                             |
+| `unmet`            | Ask which is wrong, the camera or the acting. Never change the expectation to fit the scene  |
+| `hidden-subject`   | If a person is in the way, moving that person half a metre often gives a better picture      |
+| `out-of-picture`   | If the camera must stay locked, cut the shot in two, one for each place                      |
+| `crosses-line`     | A front view of one person between the two shots lets the camera change sides                |
+| `jump-cut`         | Cut to what the person looks at                                                              |
+| `crosses-line`     | In TypeScript, write both shots with `between`. It cannot cross the line                     |
+| `head-cut-off`     | A tall person beside a seated one: film over the tall one's shoulder, or go one size wider   |
+| `no-acting`        | Use `direct-the-acting`. One true small thing is better than a filled-in sentence            |
+| `only-a-feeling`   | Ask what somebody would see through a window. Write that                                     |
+| `literal-word`     | Rename the thing you want to see. Do not add "not" in front of the word                      |
+| `crowded-shot`     | Cut the thing that the story does not need. A longer shot is the second choice               |
+| `never-filmed`     | End the last shot with `whole(ada.now)`, so that it waits for the script                     |
+| `time-jump`        | If the jump is meant, allow it, and end the shot before it on something that comes to rest   |
 
 Never use `allow` only to make the report quiet. Write the reason that you would give the director. Tell the person which
 faults you allowed.

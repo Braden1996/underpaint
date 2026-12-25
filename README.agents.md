@@ -436,7 +436,7 @@ conversation, `cameraHeight` for each low or high angle.
 | `limp-fall`          | warning | Somebody runs and then lies flat on their back, so the model films a doll                                              | `roll`, `slide` or `dive`, then `crouch`                       |
 | `even-run`           | warning | More than 5 s of running in which nothing happens to them                                                              | A glance back, a stumble, a corner or an `act`, with its cause |
 | `copied-pose`        | warning | The ground under somebody leans more than 40 degrees, and the guide is sharp                                           | The entry for `blurs` in `fix`                                 |
-| `hard-moment`        | suggest | More happens than a solid can show: the action score is 0.5 or more | The entry for `blurs` in `fix` |
+| `hard-moment`        | suggest | More happens than a solid can show: the action score is 0.5 or more                                                    | The entry for `blurs` in `fix`                                 |
 | `rushed-line`        | warning | More than 3.6 words a second                                                                                           | Move `end`, or cut words                                       |
 | `camera-blocked`     | error   | The camera is inside a wall, a prop or a person                                                                        | Take the `side` or `without` in `fix`                          |
 | `hidden-subject`     | error   | Something hides the subject for more than a third of the shot                                                          | Take the `side` or `without` in `fix`                          |
