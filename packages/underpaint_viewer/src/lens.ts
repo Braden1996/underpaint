@@ -57,22 +57,16 @@ void main() {
   gl_FragColor = vec4(sum / float(2 * reach + 1), 1.0);
 }`;
 
-/**
- * Corners get a little less light, bright light rolls off to white, and the file stores it as a screen wants it. A screen
- * has few dark colours, so the light of a lamp would end in rings on a smooth wall, each a little too green or too red.
- * Noise smaller than one step of a colour hides them.
- */
+/** Corners get a little less light, bright light rolls off to white, and the file stores it as a screen wants it. */
 const DEVELOP = `
 varying vec2 at;
 uniform sampler2D light, glow;
 uniform float corners;${LET_OUT}
-float speck(vec2 pixel) { return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))) - 0.5; }
 void main() {
   vec2 place = at * 2.0 - 1.0;
   vec3 seen = letOut(texture2D(light, at).rgb) * (1.0 - corners * dot(place, place)) + texture2D(glow, at).rgb * 0.5;
   seen = clamp((seen * (2.51 * seen + 0.03)) / (seen * (2.43 * seen + 0.59) + 0.14), 0.0, 1.0);
-  vec3 stored = mix(1.055 * pow(seen, vec3(1.0 / 2.4)) - 0.055, seen * 12.92, step(seen, vec3(0.0031308)));
-  gl_FragColor = vec4(stored + speck(gl_FragCoord.xy) / 255.0, 1.0);
+  gl_FragColor = vec4(mix(1.055 * pow(seen, vec3(1.0 / 2.4)) - 0.055, seen * 12.92, step(seen, vec3(0.0031308))), 1.0);
 }`;
 
 const pass = (fragmentShader: string, uniforms: ShaderMaterial["uniforms"]): FullScreenQuad =>
