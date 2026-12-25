@@ -52,7 +52,11 @@ const doubt = (rule: CutRule, { after, at }: Join, message: string, fix: string)
 });
 
 /** Whether every file is there, and has what the film takes from it. */
-function filesOf({ clip, name, start }: Placed, { plan: { rate, size } }: Cut, look: Look): readonly CutFinding[] {
+function filesOf(
+  { clip, name, start, first, count }: Placed,
+  { plan: { rate, size } }: Cut,
+  look: Look,
+): readonly CutFinding[] {
   const at = start / rate;
   const wrong = (rule: CutRule, message: string, fix: string): CutFinding => ({
     rule,
@@ -88,14 +92,28 @@ function filesOf({ clip, name, start }: Placed, { plan: { rate, size } }: Cut, l
       });
     }
   }
-  const { from, until } = clip;
-  for (const { at: begins, until: ends, file } of clip.mends) {
-    if (ends <= begins || begins < from || ends > (until ?? Number.POSITIVE_INFINITY)) {
+  if (found.some(({ severity }) => severity === "error")) {
+    return found;
+  }
+  if (count === 0) {
+    const message = `nothing of it is left between ${seconds(clip.from)} and ${seconds(clip.until ?? clip.from)}`;
+    found.push(wrong("past-end", message, "end it after it begins, with `until` in seconds of the take"));
+    return found;
+  }
+  // The seconds of the take that the film shows, also when nobody has said where it ends.
+  const [from, until] = [clip.from, (first + count + 0.5) / rate];
+  let free = from;
+  for (const { at: begins, until: ends, file } of clip.mends.toSorted((one, two) => one.at - two.at)) {
+    if (ends <= begins || begins < from || ends > until) {
       const message = `${file} mends ${seconds(begins)} to ${seconds(ends)}, and the film does not show that piece`;
       found.push(
         wrong("past-end", message, "give the seconds of the take, from the first to the last that it replaces"),
       );
+    } else if (begins < free) {
+      const message = `${file} mends ${seconds(begins)} to ${seconds(ends)}, and another file mends a part of that`;
+      found.push(wrong("past-end", message, `begin it at ${seconds(free)}, or shorten the other one`));
     }
+    free = Math.max(free, ends);
   }
   return found;
 }

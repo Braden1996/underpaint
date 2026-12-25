@@ -84,6 +84,11 @@ test("a file has to be there, and has to be long enough", () => {
   expect(rulesOf(PLAN, clip("gone"))).toEqual(["not-there"]);
   expect(rulesOf(PLAN, clip("a", { until: 2.5 }))).toEqual(["past-end"]);
   expect(rulesOf(PLAN, clip("a", { mends: [mend("short", { at: 0.5, until: 1.5 })] }))).toContain("past-end");
+  // Nothing of a film goes missing in silence.
+  expect(rulesOf(PLAN, clip("a", { from: 1.5, until: 1 }))).toEqual(["past-end"]);
+  expect(rulesOf(PLAN, clip("a", { mends: [mend("a", { at: 3, until: 4 })] }))).toEqual(["past-end"]);
+  const twice = [mend("a", { at: 0.5, until: 1, from: 0.5 }), mend("a", { at: 0.8, until: 1.5, from: 0.8 })];
+  expect(rulesOf(PLAN, clip("a", { mends: twice }))).toEqual(["past-end"]);
   expect(rulesOf({ ...PLAN, size: [3840, 2160] }, clip("a"))).toEqual(["small"]);
 });
 

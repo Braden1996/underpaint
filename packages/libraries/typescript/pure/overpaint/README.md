@@ -100,7 +100,7 @@ an overlay can lie over it. The check prints the `cuts` and the length that the 
 | `other-light` | The colours change in the middle of a movement, or a clip is darker or warmer than those on both sides. It names the `light` for it |
 | `loud-jump`   | The sound is more than 6 dB louder or softer than just before the cut. It names the `louder` for it                                 |
 | `cut-word`    | A cut falls on a word. That is an error when every take brings its own sound                                                        |
-| `past-end`    | The film wants more of a take than there is                                                                                         |
+| `past-end`    | The film wants a piece that a take does not have, or two repairs want the same one                                                  |
 | `small`       | A take grows to more than one and a half times its size                                                                             |
 | `not-there`   | A file that cannot be read                                                                                                          |
 
