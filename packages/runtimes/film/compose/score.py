@@ -10,7 +10,8 @@ import numpy as np
 from tape import SR, fade, high, level, load, low, room
 
 VOICES, FX, OUT = sys.argv[1:4]
-END, TITLE, N = 101.6, 92.4, int(105 * 48000)
+MORE = 1.3  # the train stays this much longer; every time from 32.0 on moves by it
+END, TITLE, N = 101.6 + MORE, 92.4, int(107 * 48000)
 
 # Film second, file, from, to, who.
 LINES = [
@@ -22,12 +23,17 @@ LINES = [
     (82.55, "next", 2.90, 3.92, "b"), (83.45, "next", 4.48, 6.40, "b"), (86.75, "next", 8.70, 10.45, "r"),
 ]
 # Where the music comes from, where it goes, how long, how loud.
-MUSIC = [(8.0, 8.0, 40.6, 0), (48.0, 48.6, 6.55, 6), (56.0, 61.6, 14.4, -2), (70.0, 75.9, 9.0, -4), (83.4, 91.7, 11.6, 8)]
+MUSIC = [(8.0, 8.0, 26.6, 0), (32.0, 32.0, 16.6, 0), (48.0, 48.6, 6.55, 6), (56.0, 61.6, 14.4, -2), (70.0, 75.9, 9.0, -4), (83.4, 91.7, 11.6, 8)]
 
 talk, hits, music = (np.zeros((N, 2)) for _ in range(3))
 
 
+def film(when):
+    return when + MORE if when >= 32.0 else when
+
+
 def put(bus, x, when, pan=0.0):
+    when = film(when)
     i = int(when * SR)
     x = x[: N - i] * np.array([min(1, 1 - pan), min(1, 1 + pan)])
     bus[i:i + len(x)] += x
@@ -66,7 +72,7 @@ fx("whoosh", 19.7, -21); fx("train", 19.9, -25, 4, 3.3, 0.05, 0.3); fx("horse", 
 fx("slow", 22.55, -23, 0, 1.6, 0.05, 0.5); fx("boom", 23.15, -20)
 for n in range(3):
     fx("glass", 24.4 + 0.95 * n, -28, 0, 1.6, pan=-0.4 + 0.4 * n); fx("laser", 24.35 + 0.95 * n, -32, 0, 0.8)
-fx("whoosh", 27.75, -18); fx("whoosh", 28.6, -21, pan=0.3); fx("boom", 29.35, -15); fx("train", 29.4, -23, 6, 2.65, 0.02, 0.3); fx("horse", 29.4, -23, 4, 2.65, 0.02, 0.3)
+fx("whoosh", 27.75, -18); fx("whoosh", 28.6, -21, pan=0.3); fx("boom", 29.35, -15); fx("train", 29.4, -23, 6, 3.9, 0.02, 0.3); fx("horse", 29.4, -23, 4, 1.4, 0.02, 0.6)
 # One run, three films.
 fx("groan", 33.3, -27, 1, 2.5, 0.3, 0.2); fx("steps", 33.4, -22, 0, 2.4, 0.05, 0.1); fx("crash", 34.0, -26, 2, 1.8, 0.05, 0.5, cut=2500); fx("laser", 34.25, -26)
 for n, when in enumerate((38.2, 39.6, 41.1)):
@@ -97,7 +103,7 @@ for start, when, seconds, gain in MUSIC:
 
 tt = np.arange(N) / SR
 drone = sum(np.sin(2 * np.pi * f * tt + p) * g for f, g, p in [(36.7, 0.5, 0), (55.0, 0.28, 1), (73.4, 0.14, 2), (110.0, 0.05, 0.4)]) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.07 * tt))
-much = np.interp(tt, [0, 1.5, 8, 12, 48, 50, 55.1, 55.3, 57.3, 58.5, 61.6, 76, 80.7, 80.9, 84, 89, 92, 101], [0, 1, 1, 0.3, 0.3, 1.1, 1.8, 0, 0, 0.7, 0.3, 0.8, 1.2, 0.2, 0.8, 0.6, 0.8, 0])
+much = np.interp(tt, [film(x) for x in [0, 1.5, 8, 12, 48, 50, 55.1, 55.3, 57.3, 58.5, 61.6, 76, 80.7, 80.9, 84, 89, 92, 101]], [0, 1, 1, 0.3, 0.3, 1.1, 1.8, 0, 0, 0.7, 0.3, 0.8, 1.2, 0.2, 0.8, 0.6, 0.8, 0])
 music += np.stack([drone, np.roll(drone, 900)], 1) * 0.045 * much[:, None]
 
 # Everything steps back a little when somebody speaks, the music most.
@@ -106,7 +112,7 @@ said = np.clip(np.interp(np.arange(N), np.arange(len(said)) * 48, said) * 16, 0,
 mix = talk + hits * (1 - 0.35 * said) + music * (1 - 0.62 * said)
 mix = mix[: int(END * SR)]
 # After the wall there is nothing at all.
-gate = np.interp(tt[: len(mix)], [0, 55.9, 56.4, 57.3, 57.31, 200], [1, 1, 0, 0, 1, 1])
+gate = np.interp(tt[: len(mix)], [film(x) for x in (0, 55.9, 56.4, 57.3, 57.31, 200)], [1, 1, 0, 0, 1, 1])
 mix *= gate[:, None]
 mix[-int(0.6 * SR):] *= np.linspace(1, 0, int(0.6 * SR))[:, None]
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-i", "-", "-af", "loudnorm=I=-15:TP=-1.2:LRA=15", "-ar", "48000", OUT],

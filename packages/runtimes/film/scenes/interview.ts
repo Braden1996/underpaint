@@ -49,10 +49,6 @@ const stand = prop("lamp-stand", { at: [3.5, 0.9], size: [0.05, 0.05, 2.1], shap
 const lamp = prop("lamp", { at: [3.5, 0.85], lift: 2.05, size: [0.62, 0.3, 0.5], facing: 215, material: "metal", look: "A studio lamp" });
 const chairs = [-1, 1].flatMap((s) => [prop(`seat${s}`, { at: [s > 0 ? 2.75 : -2.1, 0.9], lift: 0.62, size: [0.52, 0.42, 0.05], facing: s * 20, material: "cloth", colour: s > 0 ? "#7d1a14" : "#1a3180" }), prop(`rest${s}`, { at: [s > 0 ? 2.82 : -2.17, 1.13], lift: 0.95, size: [0.52, 0.05, 0.22], facing: s * 20, material: "cloth", colour: s > 0 ? "#7d1a14" : "#1a3180" }),
   ...[[-0.22, -0.18], [0.22, -0.18], [-0.22, 0.2], [0.22, 0.2]].map(([x, y], i) => prop(`leg${s}${i}`, { at: [(s > 0 ? 2.75 : -2.1) + x!, 0.9 + y!], size: [0.04, 0.04, i > 1 ? 1.15 : 0.62], material: "wood", colour: "#8a6a48" }))]);
-const stool = prop("stool", { at: [-0.42, 0.12], size: [0.3, 0.3, 0.9], shape: "cylinder", colour: "#c4c4c1", look: "A tall stool" });
-const saucer = prop("saucer", { at: [-0.42, 0.12], lift: 0.9, size: [0.17, 0.17, 0.014], shape: "cylinder", colour: "#f2f2ef" });
-const cup = prop("cup", { at: [-0.42, 0.12], lift: 0.914, size: [0.085, 0.085, 0.075], shape: "cylinder", colour: "#f7f7f4", look: "A cup of tea nobody has touched" });
-const handle = prop("handle", { at: [-0.365, 0.12], lift: 0.93, size: [0.04, 0.014, 0.045], colour: "#f7f7f4" });
 const asks = prop("asks", { guide: [], at: [0.25, -4.2], lift: 1.55, size: [0.05, 0.05, 0.05] });
 const floor = prop("floor", { guide: [], at: [0.95, -0.8], size: [0.04, 0.04, 0.01] });
 const sky = prop("sky", { guide: [], at: [1.4, -2.2], lift: 2.7, size: [0.04, 0.04, 0.04] });
@@ -65,7 +61,7 @@ const blue = actor("blue", { height: 1.84, at: [-1.3, 0], facing: 95, look: "A s
 const red = actor("red", { height: 1.7, at: [0, 0], facing: 265, on: "red-spot", look: "A stand-in, one plain red shape" });
 const up = prop("up", { guide: [], at: [1.2, 2.2], lift: 3.4, size: [0.04, 0.04, 0.04] });
 red.look(blue); blue.look(red);
-blue.at(0.8).look(cup).at(1.9).look(red);
+blue.at(0.8).look(floor).at(1.9).look(red);
 red.at(4.9).look(asks).at(6.6).look(blue);
 red.at(13.4).look(floor).at(14.4).look(up).at(15.9).look(blue);
 red.at(21.0).look(floor).at(22.0).look(blue);
@@ -86,7 +82,7 @@ const story: Scene = scene({
   light: { sky: "night", haze: 0.2 },
   picture: [1920, 804],
   ground: { material: "plaster", colour: "#2a2a2c" },
-  props: [wall, ...sides, ...key, ...back, ...house, ...hoops, hatch, ...egg, ...rig, ...cans, ...chairs, stand, lamp, stool, saucer, cup, handle, asks, floor, sky, spot, up, ...tape("mark-red", RX, "#d8302a"), ...tape("mark-blue", -1.3, "#2a5fd8")],
+  props: [wall, ...sides, ...key, ...back, ...house, ...hoops, hatch, ...egg, ...rig, ...cans, ...chairs, stand, lamp, asks, floor, sky, spot, up, ...tape("mark-red", RX, "#d8302a"), ...tape("mark-blue", -1.3, "#2a5fd8")],
   cast: [red, blue],
   shots: cut(
     { ...two, id: "opens", until: 2.4, size: "full", lens: 32, path: [at(0, [-0.5, -7.2, 0.8], [0, 0, 1.55], 32), at(2.4, [0, -6.2, 1.0], [0, 0, 1.5], 34)] },

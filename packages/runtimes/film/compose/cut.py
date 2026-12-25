@@ -1,6 +1,7 @@
 """The film. cut.py <layers> <stills> <fonts> <out.mp4 or folder> [<width>] [<from> <to>] | [@ <second>...]
 
-<stills> holds the finished pictures: leap0.png, ship.png, hotel.png, sub.png and house2.png.
+<stills> holds leap0.png, the finished picture of the jump. The takes are layers too: take-train, take-ship, take-hotel,
+take-sub and take-house, as numbered frames.
 """
 import functools
 import sys
@@ -13,11 +14,12 @@ STILLS = sys.argv[2]
 sys.argv[2] = f"{STILLS}/leap0.png"
 
 import leap  # noqa: E402
-from fx import BLUE, HOT, RED, bloom, far_of, finish, glow_line, lay, motes, neon, smoke, soft, step, streak, wide, words  # noqa: E402
+from fx import BLUE, HOT, RED, bloom, finish, glow_line, lay, neon, smoke, soft, step, streak, wide, words  # noqa: E402
 from leap import EXP, FPS, GX, GY, H, K, MONO, SG, W, light, read, stage, wall_of_light  # noqa: E402
 
 leap.END = 1e6  # this film fades the title itself
-END = 101.6
+MORE = 1.3  # the train stays this much longer, so that the landing is seen
+END = 101.6 + MORE
 TITLE = 92.4
 WHITE = np.float32([0.95, 0.95, 0.94])
 AMBER = np.float32([1.0, 0.78, 0.42])
@@ -61,41 +63,12 @@ def shake(img, since, much=14.0):
     return zoom(img, 0.975, 0.5 + a * np.sin(since * 71) / W, 0.5 + a * np.sin(since * 53 + 1) / H, 0.004 * np.exp(-since * 5) * np.sin(since * 43))
 
 
-@functools.lru_cache(None)
-def still(name):
-    img = cv2.cvtColor(cv2.imread(f"{STILLS}/{name}.png"), cv2.COLOR_BGR2RGB)
-    h, w = img.shape[:2]
-    cut = min(h, int(w * H / W))
-    img = img[(h - cut) // 2:(h - cut) // 2 + cut]
-    return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+TAKES = {"train": 96, "ship": 96, "hotel": 96, "sub": 96, "house": 168}
 
 
-@functools.lru_cache(None)
-def nearness(layer, index):
-    """How near each point is, 0 to 1. The still was drawn over this frame, so its depth fits."""
-    far = np.clip(far_of(read(layer, index)), 1.5, 80)
-    near = 1 / far
-    near = cv2.resize(near, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
-    near = cv2.GaussianBlur(cv2.dilate(near, np.ones((9, 9), np.uint8)), (0, 0), 9)
-    return cv2.resize((near - near.min()) / (np.percentile(near, 98) - near.min()), (W, H)).clip(0, 1)
-
-
-def alive(name, t, u, depth, push=0.10, sun=HOT, blow=0.35, seed=7, wind=(-1.2, -0.3), haze=None, fire=0.0):
-    """A still with depth: what is near comes at the camera faster. Fire flickers, dust and sparks fly."""
-    img, near = still(name), nearness(*depth)
-    img = shift(img, 1 + push * (0.35 * u + 0.9 * u * near))
-    if fire:
-        hot = step(img[..., 0] - 0.4 * img[..., 2], 0.45, 0.9)[..., None]
-        img = img * (1 + fire * hot * (smoke(W, H, t * 14, 5)[..., None] - 0.45 + 0.12 * np.sin(t * 41)))
-    if haze is not None:
-        img = img + smoke(W, H, t * 4, 8)[..., None] * step(GY, 0.2, 0.85)[..., None] * np.float32(haze)
-    img = motes(img, t, 150, sun, seed=seed, speed=0.22, size=2.1, bright=blow, wind=wind)
-    return streak(bloom(img, 0.42, 0.72), 0.22, (1.0, 0.7, 0.4))
-
-
-def shift(img, by):
-    x, y = (GX - 0.5) * W, (GY - 0.5) * H
-    return cv2.remap(img, (x / by + W / 2).astype(np.float32), (y / by + H / 2).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+def take(name, seconds):
+    """What the video model sent back."""
+    return light(f"take-{name}", min(TAKES[name] - 1, max(0, int(seconds * FPS + 1e-3))))
 
 
 # Words and panels -----------------------------------------------------------------------------------------------------
@@ -279,18 +252,32 @@ def train(t):
     elif u < leap.FILM:
         img = leap.stack(u)
     else:
-        img = leap.cinema(u)
-    return big(img, t, 29.75, 32.2, "Get it wrong for free.", "Then film it once.", AMBER)
+        img = take("train", u - leap.FILM)
+        first = 1 - soft(u, leap.FILM, leap.FILM + 0.25)
+        img = img * (1 - first) + leap.kept()["film"] * first if first else img
+        img = streak(bloom(img, 0.30, 0.75), 0.18, (1.0, 0.7, 0.4))
+    return big(img, t, 30.7, 32.0 + MORE, "Get it wrong for free.", "Then film it once.", AMBER)
 
 
-WORLDS = [("ship", "A ship.", HOT, 0.7, 0.55), ("hotel", "A hotel.", (1.0, 0.92, 0.7), 0.5, 0.3), ("sub", "A submarine.", (0.8, 0.9, 1.0), 0.8, 0.0)]
-RUNNER = (0.372, 0.365, 0.365, 0.36)  # where Blue is in each picture
+WORLDS = [("ship", "A ship."), ("hotel", "A hotel."), ("sub", "A submarine.")]
 SLAMS = (38.2, 39.6, 41.1, 42.8)
 
 
-def world(n, t, u):
-    name, _, sun, blow, fire = WORLDS[n]
-    return alive(name, t, u, ("run-aov", 62), push=0.15, sun=sun, blow=blow, seed=20 + n, wind=(0.9 if n == 1 else -1.2, 0.5 if n == 2 else -0.4), fire=fire)
+RUN = 0.4  # the second of the run at which the takes begin
+FROM = 0.5  # the second of a take at which we come in
+
+
+def world(n, seconds):
+    return streak(bloom(take(WORLDS[n][0], seconds), 0.34, 0.75), 0.16, (1.0, 0.7, 0.4))
+
+
+@functools.lru_cache(None)
+def runner(index):
+    """Where Blue is across the picture, from 0 to 1."""
+    near = []
+    for i in range(max(0, index - 5), min(143, index + 5) + 1, 5):
+        near.append(float(np.median(np.nonzero(read("run-aov", i)[..., 0] == 251)[1])) / W)
+    return sum(near) / len(near)
 
 
 def corridor(t):
@@ -302,22 +289,23 @@ def corridor(t):
         img = a if go <= 0 else b if go >= 1.02 else wall_of_light(t, go, a, b, read("run-aov", i))
         return bloom(shake(img, (t * 1.7) % 0.6 + 0.1, 5), 0.35, 0.72)
     if t < SLAMS[0]:
-        return bloom(clay("run-clay", 58 + int((t - 38.0) * FPS)), 0.35, 0.72)
+        return bloom(clay("run-clay", int((RUN + FROM - 0.2 + t - 38.0) * FPS + 1e-3)), 0.35, 0.72)
     if t < SLAMS[3]:
         n = sum(t >= s for s in SLAMS) - 1
         since, long = t - SLAMS[n], SLAMS[n + 1] - SLAMS[n]
         if since > long - 0.13:  # back to the same grey run between two films
-            return bloom(clay("run-clay", 62), 0.35, 0.72)
-        img = world(n, t, 0.15 + 0.85 * since / long)
+            return bloom(clay("run-clay", int((RUN + FROM) * FPS)), 0.35, 0.72)
+        img = world(n, FROM + since)
         img = shake(img, since, 22) * (1 + 1.1 * np.exp(-since * 15))
         return big(img, t, SLAMS[n], SLAMS[n + 1] - 0.1, WORLDS[n][1])
     # All of them at once, side by side: the same step in every one.
     u = t - SLAMS[3]
-    pictures = [clay("run-clay", 62)] + [world(n, t, 0.25 + 0.25 * u / 2.6) for n in range(3)]
-    pictures[0] = shift(pictures[0], 1 + 0.15 * (0.35 * 0.35 + 0.9 * 0.35 * nearness("run-aov", 62)))
+    now = 1.15 + u
+    index = int((RUN + now) * FPS + 1e-3)
+    pictures = [clay("run-clay", index)] + [world(n, now) for n in range(3)]
     lean = GX + 0.07 * (GY - 0.5)
     # Every strip is cut round the same runner, so that the same step stands four times in a row.
-    place = [np.float32([[1, 0, ((n + 0.5) / 4 - RUNNER[n]) * W], [0, 1, 0]]) for n in range(4)]
+    place = [np.float32([[1, 0, ((n + 0.5) / 4 - runner(index)) * W], [0, 1, 0]]) for n in range(4)]
     pictures = [cv2.warpAffine(p, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT) for p, m in zip(pictures, place)]
     img, lines = pictures[0], np.zeros((H, W, 3), np.float32)
     for n in range(3):
@@ -394,22 +382,19 @@ def right(t):
         img = glass(img, 90, 110, typed(new if t > 65.8 else old, 999 if t > 65.8 else (t - 64.6) * 120, 27, 760, 146), soft(t, 64.6, 64.85) * (1 - soft(t, 66.7, 66.95)),
                     edge=(0.25, 0.9, 0.5) if t > 65.8 else (1.0, 0.36, 0.28), glow=0.8)
         return bloom(img, 0.35, 0.72)
-    if t < 69.35:
-        i = int((t - 65.05 - 1.6) * FPS + 1e-3)
-        go = (t - 67.05) / 0.7
+    clock = t - 65.05
+    i = int((clock - 1.6) * FPS + 1e-3)
+    over = (t - 68.0) / 0.55  # grey, then what we see, then the film, inside one fall
+    if over < 1.02:
+        go = (t - 67.05) / 0.62
         b = detailed("wall", i)
         img = b if go >= 1.02 else wall_of_light(t, go, clay("wall-clay", i), b, read("wall-aov", i))
-        since = t - 68.9
-        img = shake(img, since, 34)
-        if since > 0:  # dust comes at the camera and hides the cut
-            cloud = np.clip(smoke(W, H, t * 9, 11) * 1.5 + 0.2, 0, 1)[..., None]
-            img = img * (1 - cloud * soft(since, 0, 0.42)) + cloud * np.float32([0.50, 0.52, 0.56]) * soft(since, 0, 0.42)
-        return bloom(img, 0.35, 0.72)
-    u = (t - 69.35) / 3.3
-    img = alive("house2", t, 0.1 + 0.9 * u ** 0.85, ("wall-aov", 62), push=0.10, sun=(0.8, 0.8, 0.85), blow=0.35, seed=31, wind=(1.0, -0.25), haze=(0.10, 0.11, 0.13), fire=0.25)
-    veil = (1 - soft(t, 69.35, 70.3)) * np.clip(smoke(W, H, t * 9, 11) * 1.5 + 0.2, 0, 1)[..., None]
-    img = img * (1 - veil) + veil * np.float32([0.50, 0.52, 0.56])
-    return img
+        if over > 0:
+            img = wall_of_light(t, over, b, take("house", clock - 1.0), read("wall-aov", i))
+    else:
+        img = take("house", clock - 1.0)
+    img = streak(bloom(shake(img, t - 68.9, 26), 0.32, 0.74), 0.16, (1.0, 0.7, 0.4))
+    return big(img, t, 71.0 - 0.6, 72.6, "Rehearse it all morning.", "Pay for one take.", AMBER)
 
 
 # The way out ----------------------------------------------------------------------------------------------------------
@@ -441,7 +426,7 @@ def title(t):
             m = words(text, SG, int(size * K), axes)
             lay(ink, m, (W - m.shape[1]) / 2 + 4 * K, y * K, colour, soft(u, a, a + 0.5))
     img = img + ink + 0.45 * wide(ink, 10 * K, 2) + 0.4 * wide(ink, 44 * K, 6)
-    return img * (1 - soft(t, END - 0.6, END - 0.05))
+    return img * (1 - soft(t, END - MORE - 0.6, END - MORE - 0.05))
 
 
 # Film second, then the second of the studio scene.
@@ -451,6 +436,10 @@ CUTS = [(0.0, "talk"), (8.3, write), (19.9, train), (32.0, "talk"), (33.4, corri
 
 
 def picture(t):
+    if t >= 32.0 + MORE:
+        t -= MORE
+    elif t >= 32.0:
+        return (finish(train(t), t, W, H) * 255 + 0.5).astype(np.uint8)
     begin, what = [c for c in CUTS if c[0] <= t + 1e-6][-1]
     if what == "talk":
         a, clock = [s for s in TALKS if s[0] <= t + 1e-6][-1]
