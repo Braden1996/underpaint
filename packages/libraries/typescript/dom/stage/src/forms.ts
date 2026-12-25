@@ -18,19 +18,26 @@ export const usual = (material?: string, colour?: string): Color => {
   return new Color(paintOf(material, colour));
 };
 
-/** A round limb with a ball at each end, along the third axis, from 0 to its length. */
-export const limb = (long: number, from: number, to: number): BufferGeometry => {
+/**
+ * A round limb with a ball at each end, along the third axis, from 0 to its length. One that melts needs more `rows` of
+ * corners between the two balls.
+ */
+export const limb = (long: number, from: number, to: number, rows = 1): BufferGeometry => {
   const points: Vector2[] = [];
   const steps = 6;
   for (let step = 0; step <= steps; step += 1) {
     const turn = (step / steps - 1) * (Math.PI / 2);
     points.push(new Vector2(Math.cos(turn) * from, Math.sin(turn) * from));
   }
+  for (let row = 1; row < rows; row += 1) {
+    const share = row / rows;
+    points.push(new Vector2(from + (to - from) * share, long * share));
+  }
   for (let step = 0; step <= steps; step += 1) {
     const turn = (step / steps) * (Math.PI / 2);
     points.push(new Vector2(Math.cos(turn) * to, long + Math.sin(turn) * to));
   }
-  return new LatheGeometry(points, 20).rotateX(Math.PI / 2);
+  return new LatheGeometry(points, rows > 1 ? 40 : 20).rotateX(Math.PI / 2);
 };
 
 /** Half a ball that is open at the bottom: hair, a hood or a helmet. */

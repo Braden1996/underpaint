@@ -2,6 +2,7 @@ import { BackSide, BufferGeometry, Float32BufferAttribute, Group, Mesh, Quaterni
 
 import type { Performer } from "./scene.ts";
 import { Blob } from "./blob.ts";
+import type { Block } from "./melt.ts";
 import type { Around } from "./around.ts";
 import { cap, cloth, limb } from "./forms.ts";
 import { Surface } from "./surface.ts";
@@ -81,8 +82,13 @@ export class Body {
     this.#blob.group.visible = on;
   }
 
-  pose(numbers: number[], skirt: number[], chosen: boolean): void {
-    this.#blob.pose(numbers);
+  /** What the solid is painted with. */
+  get coat(): Surface {
+    return this.#blob.material;
+  }
+
+  pose(numbers: number[], skirt: number[], chosen: boolean, block?: Block): void {
+    this.#blob.pose(numbers, block);
     const turn = new Quaternion();
     for (const [index, { mesh, long, thick }] of this.#parts.entries()) {
       const at = index * PART;
