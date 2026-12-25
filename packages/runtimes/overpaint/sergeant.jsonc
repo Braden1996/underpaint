@@ -1,0 +1,4 @@
+{
+  "name": "@underpaint/overpaint-render",
+  "kind": "bun:lib",
+}

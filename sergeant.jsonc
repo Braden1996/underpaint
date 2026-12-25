@@ -81,6 +81,9 @@
       "examples/*.ts",
       "examples/*/*.ts",
       "**/*.effect.mjs",
+      // Started by hand: the program that lays an overlay over a film, and the overlays it is given.
+      "packages/runtimes/overpaint/src/render.effect.ts",
+      "packages/libraries/typescript/dom/overlays/src/*.effect.ts",
     ],
     // A function may be exported so that its test can reach it.
     "rules": { "testOnly": "off" },
@@ -102,8 +105,9 @@
       ["@underpaint/pack"],
       ["@underpaint/desk"],
       ["@underpaint/cli"],
-      ["@underpaint/design", "@underpaint/brand"],
-      ["@underpaint/renderer", "@underpaint/marketing"],
+      ["@underpaint/design", "@underpaint/brand", "@underpaint/overpaint"],
+      ["@underpaint/overlays"],
+      ["@underpaint/renderer", "@underpaint/marketing", "@underpaint/overpaint-render"],
     ],
   },
 }

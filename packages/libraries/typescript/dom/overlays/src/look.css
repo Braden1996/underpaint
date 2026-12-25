@@ -1,0 +1,7 @@
+@import "@underpaint/brand/fonts.css";
+@import "@underpaint/overpaint/panel.css";
+
+:root {
+  --overpaint-code: "Martian Mono";
+  --overpaint-text: "Special Gothic";
+}
