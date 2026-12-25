@@ -10,13 +10,14 @@ The result is a `style` in `movie.ts` that asks for this look, scenes that are l
 **This is a choice and not a default.** If the person did not ask for it, stop and use `find-the-look`. How a frame is made, checked and paid for is the same as for every other look: this skill adds nothing to `paint-key-frames` and `pack-and-review`,
 and takes nothing away.
 
-**These words are a first version.** They come from looking at finished frames of one such cinematic, and from about forty pictures that we paid for. No movie has been made with them yet. Prove them on one frame before you make ten.
+**These words are a second version, and no person has approved a frame of them yet.** They come from looking at frames of one finished cinematic. The first version was tried on three wide frames, two pictures each, with Seedream 5.5: faces were easier
+to read and materials more worn, but the colours went grey, and small people gained little detail. The words for colour are new since then. Prove them on one frame before you make ten.
 
 ## What makes the look
 
 1. **One large soft light, and a small one of the other temperature.** A wide cool sky from the front, a low warm sun from the side that catches hair, ears and edges. The person often stands half in shadow, and you can still read the face.
 2. **Highlights are held back.** In nine frames that we measured, less than one point in 200 was near white. The deepest folds are almost black, and the rest of the shadow has detail.
-3. **Colours are quieter than you think.** In the daylight frames, half of the picture had less than a third of full colour; ours had more than half. One thing may be strong, such as a blue ring in a beard. The rest is skin, leather, metal and sky.
+3. **Natural colours, never grey.** Warm stands against cool, and one thing may be strong, such as a blue ring in a beard. The median saturation of seven daylight frames was between 0.20 and 0.32. Above 0.5 a picture shouts, and at 0.1 it looks washed out.
 4. **One thing to look at.** A close shot has almost nothing behind it: a sky, a dark wall. The detail sits where the eye goes, and nowhere else.
 5. **Everything has a past.** Lips are cracked, brass is dented, linen has dust in its weave, single hairs stand away from the head.
 6. **Shapes may be larger than life, and materials never are.** An orc has tusks and the pores of a real skin.
@@ -29,8 +30,8 @@ Offer these, let the person change them, and write down what they say.
 style: {
   medium: "Feature film, real people and real materials, large-format cinema camera",
   light: "A large soft light from one side, a small one of the other temperature from behind on hair and edges, faces half in shadow and easy to read",
-  colour: "Quiet natural colours, one strong colour at most",
-  texture: "Worn surfaces, close to the touch: pores, single loose hairs, woven threads, dented metal",
+  colour: "Natural colours, warm against cool, one strong colour at most",
+  texture: "Worn surfaces: pores, single loose hairs, woven threads, dented metal",
 },
 ```
 
@@ -61,6 +62,7 @@ The light above is a rule. A scene has a real sun, a window or a lamp, so say wh
 - Four facts: where the main light stands, how large it is, what the second one touches, and what the shadow looks like.
 - It has to fit the `setting` of the scene: no low sun under a closed sky of snow.
 - Put the same lamps into the scene as `lights`. When the plan is lit from the left and the words say right, the model picks one.
+- **A small light can disappear.** Written as the second light of a station, a red alarm lamp nearly went out. When the story needs a lamp, say what it colours, and how strongly.
 - One light alone, such as magic, fire or an alarm, may colour the whole frame. Keep it for the moment that earns it.
 - "Dramatic", "moody" and "dark" give a black picture with a bright face. "Ordinary film lighting" gives a flat one.
 
@@ -77,8 +79,10 @@ The light above is a rule. A scene has a real sun, a window or a lamp, so say wh
 | Stone, wood  | Chipped edges, what grows on it, old repairs, where feet have worn it                      |
 | A creature   | A real animal for each part: the nose of a wolf, the skin of an elephant                   |
 
+- Say what dirt looks like and where it lies. "Dust on the shoulders" came back as gold embroidery.
 - Three facts for a lead, two for a prop that is held close, one for the rest. More is left out, and you do not choose which.
 - **A wide shot needs a rich set in the plan, not in the words.** Furnish the scene itself: things near the camera, in the middle and far away. From a bare room each frame invents its own furniture, and the frames do not fit together.
+- **The surfaces show in close shots.** In a wide shot a face is a hundred points high, and no word gives it pores. Plan the close shots that this look lives from.
 - A close shot needs the opposite: turn the camera until there is something plain behind the face.
 
 ## 4. Judge the look
@@ -100,6 +104,7 @@ First everything in `paint-key-frames`. Then open the picture at full size, neve
 | Like a painting                        | Start again from the plan and the first approved pictures. Never repair a picture by a redraw |
 | Like a game, or wax                    | Take tool words out. Two facts for the skin in the library, and a smaller second light        |
 | Colours shout                          | The paint and cloth in the plan first, because the model copies them, then `colour`           |
+| Grey, washed out                       | Name the warm light and what it touches. Take out "quiet" and "muted"                         |
 | Everything is equally sharp and busy   | A plainer background in the shot. Take facts out of the library, and do not add any           |
 | Good alone, and different side by side | Check that no scene has a `light` without its second light and its shadow                     |
 
