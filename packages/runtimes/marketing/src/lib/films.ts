@@ -26,9 +26,3 @@ export function whenNear(element: Element, call: (near: boolean) => void): void 
     { rootMargin: "200px" },
   ).observe(element);
 }
-
-/** Makes a button say what pressing it does. */
-export function sayState(button: HTMLButtonElement, playing: boolean): void {
-  button.dataset["playing"] = String(playing);
-  button.setAttribute("aria-label", playing ? "Pause the film" : "Play the film");
-}

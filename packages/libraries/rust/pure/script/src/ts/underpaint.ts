@@ -4,6 +4,8 @@ import { nameOf, round } from "./stage.ts";
 import type { Named } from "./stage.ts";
 
 export { Actor, actor, played, spoken, together } from "./actor.ts";
+export { character, chosen, extras, movie, sequence, set, thing, tried } from "./library.ts";
+export type { Kept } from "./library.ts";
 export { beast, keys, part, soft, way } from "./moving.ts";
 export type { Beast } from "./moving.ts";
 export { bearing, beside, held, prop, reachable, room, table, toward, wall } from "./stage.ts";
@@ -103,8 +105,10 @@ export function blur(
 }
 
 /** Everything that a scene can hold. Lists may hold lists, so that `...wall(…)` needs no dots. */
-export type Script = Omit<Scene, "version" | "fps" | "cast" | "props"> & {
+export type Script = Omit<Scene, "version" | "fps" | "cast" | "props" | "place"> & {
   fps?: number;
+  /** A set of the library: `place: shop.as("night")`. */
+  place?: string | { readonly is: string };
   cast?: (Performer | Actor)[];
   props?: (Prop | Prop[])[];
   expect?: Expect[];
@@ -113,5 +117,7 @@ export type Script = Omit<Scene, "version" | "fps" | "cast" | "props"> & {
 /** The scene, as the file that `underpaint` reads. */
 export function scene(script: Script): Scene {
   const cast = (script.cast ?? []).map((person) => (person instanceof Actor ? person.script() : person));
-  return { version: 1, fps: 24, ...script, cast, props: (script.props ?? []).flat() };
+  const { place, ...rest } = script;
+  const set = typeof place === "object" ? place.is : place;
+  return { version: 1, fps: 24, ...rest, ...(set && { place: set }), cast, props: (script.props ?? []).flat() };
 }

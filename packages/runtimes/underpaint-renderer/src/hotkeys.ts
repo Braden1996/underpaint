@@ -153,6 +153,7 @@ export const HOTKEYS: readonly Hotkey[] = [
   { key: "1", shown: "1", name: "Stage", run: goTo("stage") },
   { key: "2", shown: "2", name: "Storyboard", run: goTo("board") },
   { key: "3", shown: "3", name: "Brief", run: goTo("brief") },
+  { key: "4", shown: "4", name: "Library", run: goTo("library") },
   {
     key: "Escape",
     shown: "Esc",

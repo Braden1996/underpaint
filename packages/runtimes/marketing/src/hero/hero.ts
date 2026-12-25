@@ -55,6 +55,11 @@ export async function openHero(hero: HTMLElement): Promise<void> {
 
   const isCalm = isStill();
   const film = isCalm ? undefined : openFilm(pin.clientWidth);
+  // A film can say that it has data before there is a picture to draw, and what it draws then is black.
+  let hasFrame = false;
+  film?.requestVideoFrameCallback(() => {
+    hasFrame = true;
+  });
   let isStale = true;
   const use = (): void => {
     isStale = true;
@@ -100,7 +105,7 @@ export async function openHero(hero: HTMLElement): Promise<void> {
     }
     isStale = false;
     const time = isCalm ? 0 : now / 1000;
-    if (film !== undefined && film.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+    if (film !== undefined && hasFrame) {
       pane.picture("film", film);
       pool.follow(...homeIn(layout, film.currentTime));
     }

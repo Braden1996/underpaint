@@ -55,6 +55,18 @@ pub fn seen_of(stage: &Stage<'_>, shot: &Shot, time: f32, about: impl Fn(&str) -
     found
 }
 
+/// How much of a thing and of all its parts can be seen, from 0 to 1. The trunk of a wolf can be in full view while somebody
+/// stands before its head.
+pub fn whole(stage: &Stage<'_>, shot: &Shot, time: f32, id: &str) -> f32 {
+    let Some(camera) = camera(stage, shot, time) else { return 0.0 };
+    let moment = stage.filmed(shot, time);
+    let parts = moment.props.iter().filter(|prop| !prop.away && (prop.id == id || prop.root.as_deref() == Some(id)));
+    let (count, shown) = parts.fold((0_u16, 0.0), |(count, shown), prop| {
+        (count + 1, shown + one(&moment, &camera, &prop.id, &[prop.centre]).map_or(0.0, |seen| seen.shown))
+    });
+    shown / f32::from(count.max(1))
+}
+
 /// Whether the ball round a thing could touch the picture. It lets some through that are beside it.
 fn in_view(camera: &View, prop: &Solid) -> bool {
     let reach = prop.size.length() / 2.0;

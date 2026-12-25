@@ -6,6 +6,7 @@
 
 mod brief;
 mod chance;
+mod happening;
 mod keys;
 mod portrait;
 mod sight;
@@ -21,11 +22,10 @@ use rayon::prelude::*;
 use serde::Serialize;
 use underpaint_draw::{Air, COLOURS, usual_top};
 use underpaint_motion::Stage;
-use underpaint_pack::{Craft, deeds};
+use underpaint_pack::{Craft, deeds, handled};
 use underpaint_schema::{Colour, Scene};
 use underpaint_sound::{Heard, heard};
 
-use crate::brief::handled;
 use crate::sight::sights;
 
 /// Everything about one scene that does not come from a finished film.

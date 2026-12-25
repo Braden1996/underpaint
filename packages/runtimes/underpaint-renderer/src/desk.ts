@@ -48,7 +48,17 @@ export interface Shot {
 }
 
 /** What happens at a key frame. */
-export type Kind = "change" | "contact" | "opening" | "answer" | "line" | "act" | "arrival";
+export type Kind =
+  | "change"
+  | "contact"
+  | "event"
+  | "place"
+  | "opening"
+  | "entry"
+  | "answer"
+  | "line"
+  | "act"
+  | "arrival";
 
 export interface Key {
   shot: string;

@@ -103,7 +103,7 @@ const Strip = (): ReactElement => {
   const { movie, faults, view, send } = useStudio();
   const found = movie.scenes.flatMap(({ findings }) => findings);
   const ideas = found.filter(({ severity }) => severity === "suggestion").length;
-  const problems = faults.size + found.length - ideas;
+  const problems = faults.size + (movie.library?.faults.length ?? 0) + found.length - ideas;
   const views = VIEWS.filter((one) => one !== "problems" || problems + ideas > 0 || view === "problems");
   const count = problems === 0 && ideas > 0 ? counted(ideas, "suggestion") : counted(problems, "problem");
   return (

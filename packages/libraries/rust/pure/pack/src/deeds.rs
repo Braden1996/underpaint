@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use glam::Vec2;
 use serde::Serialize;
 use underpaint_motion::Stage;
-use underpaint_schema::{Action, Hand, Pace, Performer, Scene, Shot, Spot};
+use underpaint_schema::{Action, Hand, Pace, Performer, Prop, Scene, Shot, Spot};
 
 use crate::phrases::{behind, corner, goes, poses, rests, tumbles};
 use crate::words::{clock, named, owned, plain, subject, visible};
@@ -87,6 +87,24 @@ pub fn thing(action: &Action) -> Option<&str> {
         | Action::Say { .. }
         | Action::Act { .. } => None,
     }
+}
+
+/// The things that somebody holds, and those that somebody uses or wears or that move if the scene describes them. All
+/// others dress the set.
+pub fn handled(scene: &Scene) -> BTreeSet<&str> {
+    let used: BTreeSet<&str> = scene.cast.iter().flat_map(|person| &person.actions).filter_map(thing).collect();
+    let held: BTreeSet<&str> = (scene.cast.iter().flat_map(|person| &person.actions))
+        .filter(|action| matches!(action, Action::Hold { .. } | Action::Give { .. } | Action::Change { .. }))
+        .filter_map(thing)
+        .collect();
+    let worn = |prop: &Prop| prop.on.as_ref().is_some_and(|on| scene.cast.iter().any(|person| person.id == *on));
+    let plays = |prop: &Prop| used.contains(prop.id.as_str()) || !prop.moves.is_empty() || worn(prop);
+    // A thing plays when a part of it does: the lid of a case.
+    let whole = |prop: &Prop| {
+        plays(prop) || scene.props.iter().any(|part| part.on.as_deref() == Some(prop.id.as_str()) && plays(part))
+    };
+    let counts = |prop: &&Prop| held.contains(prop.id.as_str()) || (prop.look.is_some() && whole(prop));
+    scene.props.iter().filter(counts).map(|prop| prop.id.as_str()).collect()
 }
 
 /// Nothing after a spoken line, which has a full stop of its own.

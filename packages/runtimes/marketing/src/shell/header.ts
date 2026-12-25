@@ -1,4 +1,5 @@
 import { jumpTo, startJumps } from "../lib/jump.ts";
+import { startSettling } from "../lib/settle.ts";
 import { startMenu } from "../menu/menu.ts";
 
 /** Marks the part that somebody is at, and runs the drop of light to it. A part that only the menu holds lights the dots. */
@@ -51,6 +52,7 @@ function startParts(nav: HTMLElement): void {
 /** Joins the header to the page. */
 export function startHeader(): void {
   startJumps();
+  startSettling();
   addEventListener("popstate", () => {
     if (location.hash.length > 1) {
       jumpTo(location.hash.slice(1));

@@ -1,5 +1,5 @@
 {
   "name": "underpaint",
   "version": "0.0.0",
-  "description": "Skills that teach an agent to stage a scene, direct its shots and settle every fault before a video model paints it."
+  "description": "Skills that teach an agent to stage a scene, direct its shots, keep one look and one library for a movie, and settle every fault before a video model paints it."
 }

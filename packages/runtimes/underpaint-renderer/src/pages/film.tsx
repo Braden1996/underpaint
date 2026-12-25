@@ -19,6 +19,7 @@ import { Take } from "../take.tsx";
 import { Clock, Plays } from "../transport.tsx";
 import { useNarrow } from "../width.ts";
 import { Deeds, SceneFacts, ShotFacts } from "./facts.tsx";
+import { SettingCard } from "./setting.tsx";
 import { SeenCard, ShotsCard } from "./seen.tsx";
 import { KeyTile } from "./tiles.tsx";
 
@@ -213,6 +214,7 @@ const Facts = ({ scene, shot }: { scene: Scene; shot: Shot | undefined }): React
           </div>
         </Card.Root>
       )}
+      {shot ? undefined : <SettingCard scene={scene} />}
       <SeenCard title={shot ? "In this shot" : "In this scene"} of={shots} />
       {deeds.length === 0 ? undefined : (
         <Card.Root title="Action" span={Shelf.across(deeds.length)}>

@@ -13,6 +13,7 @@ export const secondOf = (movie: Movie, place: Playable | Windowed, now: number, 
     const first = sights.at(0);
     return first && Math.min(first.end, first.start + 0.1);
   }
+  if (place.kind === "entry") return undefined;
   const scene = sceneOf(movie, place.scene);
   if (place.kind === "key") return scene?.keys.at(place.at)?.film;
   const one = place.kind === "shot" ? shotOf(scene, place.id) : scene;
