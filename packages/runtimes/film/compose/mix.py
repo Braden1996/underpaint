@@ -91,7 +91,7 @@ add("music", fade(level(load(f"{VOICES}/m_talk.mp3", 7, TITLE - REACT), -29), 0.
 
 # The train. Everything slows down with the picture and stops.
 run = FREEZE - TRAIN + 0.12
-for path, start, db in ((f"{FX}/horse.mp3", 1.0, -22), (f"{FX}/train.mp3", TRAIN_LOUD := 12.0, -23)):
+for path, start, db in ((f"{FX}/horse.mp3", 1.0, -22), (f"{FX}/train.mp3", TRAIN_LOUD := 13.0, -23)):
     add("world", fade(stops(level(load(path, start, run), db), 0.55), 0.01, 0.02), TRAIN)
 add("music", fade(stops(level(load(f"{VOICES}/m_west.mp3", 0, run), -19), 0.6), 0.01, 0.02), TRAIN)
 add("hits", level(load(f"{FX}/boom.mp3"), -20), TRAIN)
