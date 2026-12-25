@@ -1,9 +1,0 @@
-{
-  "name": "@underpaint/app",
-  "private": true,
-  "type": "module",
-  "devDependencies": {
-    "@tauri-apps/cli": "catalog:",
-    "@types/bun": "catalog:"
-  }
-}

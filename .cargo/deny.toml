@@ -16,6 +16,46 @@ version = 2
 # studio can build Underpaint into its own tools.
 allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "Unicode-3.0", "Zlib"]
 confidence-threshold = 0.9
+# What the desktop app brings along, and the command does not. All but MPL-2.0 are permissive. MPL-2.0 asks only that
+# a change to a file of that crate is shared, and we change none.
+exceptions = [
+  { allow = [
+    "ISC",
+  ], crate = "ring" },
+  { allow = [
+    "ISC",
+  ], crate = "rustls-webpki" },
+  { allow = [
+    "ISC",
+  ], crate = "untrusted" },
+  { allow = [
+    "BSL-1.0",
+  ], crate = "clipboard-win" },
+  { allow = [
+    "BSL-1.0",
+  ], crate = "error-code" },
+  { allow = [
+    "Apache-2.0 WITH LLVM-exception",
+  ], crate = "target-lexicon" },
+  { allow = [
+    "CDLA-Permissive-2.0",
+  ], crate = "webpki-root-certs" },
+  { allow = [
+    "MPL-2.0",
+  ], crate = "cssparser" },
+  { allow = [
+    "MPL-2.0",
+  ], crate = "cssparser-macros" },
+  { allow = [
+    "MPL-2.0",
+  ], crate = "dtoa-short" },
+  { allow = [
+    "MPL-2.0",
+  ], crate = "option-ext" },
+  { allow = [
+    "MPL-2.0",
+  ], crate = "selectors" },
+]
 
 [bans]
 multiple-versions = "warn"

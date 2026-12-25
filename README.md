@@ -145,7 +145,7 @@ const shots = cut(
 ```
 
 `between` keeps the camera on one side, so the two never swap places. `until` ends a shot on a moment of the story, and the cut moves when
-the acting does. The whole scene is in [`scene.effect.ts`](packages/underpaint_script/src/ts/scene.effect.ts), and a second one is in
+the acting does. The whole scene is in [`scene.effect.ts`](packages/core/underpaint_script/src/ts/scene.effect.ts), and a second one is in
 [`last-train.ts`](examples/last-train.ts).
 
 Things can move as well: `moves` turns a dial or sails a ship, `on` lets one thing carry another, `beast` makes a wolf that gallops, and `path` flies a camera
@@ -390,7 +390,7 @@ Without `UNDERPAINT_MOVIE` it shows the examples.
 
 [MIT](LICENSE), except for the recordings of people. They are pieces of the
 [100STYLE](https://zenodo.org/records/8127870) dataset by Ian Mason, Sebastian Starke and Taku Komura, under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [What we changed](packages/underpaint_bank/src/people/README.md) is written beside them. We are not
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [What we changed](packages/core/underpaint_bank/src/people/README.md) is written beside them. We are not
 lawyers: a line of credit under a published film is polite, and settles the question. The people in the banner do not exist: it is an illustration, made with an image model over a
 frame from an early prototype. Every other picture on this page is output from Underpaint. The letters on sheets
-and plans are Instrument Sans, under the [SIL Open Font License](packages/underpaint_draw/src/font/OFL.txt).
+and plans are Instrument Sans, under the [SIL Open Font License](packages/core/underpaint_draw/src/font/OFL.txt).
