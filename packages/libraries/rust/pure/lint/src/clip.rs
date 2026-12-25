@@ -71,6 +71,7 @@ fn handled(person: &Performer) -> Vec<&str> {
             Action::Pose { on: Some(prop), .. } | Action::Open { prop, .. } => Some(prop.as_str()),
             Action::Pose { on: None, .. }
             | Action::Walk { .. }
+            | Action::Stunt { .. }
             | Action::Look { .. }
             | Action::Turn { .. }
             | Action::Hold { .. }

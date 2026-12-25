@@ -4,12 +4,13 @@
 use underpaint_draw::Guide;
 use underpaint_facts::{Seen, seen};
 use underpaint_motion::Stage;
-use underpaint_schema::{Angle, Manner, Move, Operator, Prop, Scene, Shot, Size};
+use underpaint_schema::{Action, Angle, Manner, Move, Operator, Pace, Prop, Scene, Shot, Size};
 
 use crate::Of;
-use crate::deeds::{Deed, deeds, stop};
+use crate::deeds::deeds;
+use crate::moments::told;
 use crate::setting::{article, setting, states, walls};
-use crate::words::{capital, clock, colour, list, named, plain, sentence, visible};
+use crate::words::{capital, clock, colour, list, named, plain, sentence, subject, visible};
 
 pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide) -> String {
     let stage = Stage::new(scene);
@@ -31,12 +32,33 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide) -
     // A scene that asks for slow motion must not be told in the last line that there is none.
     let slow = scene.shots.iter().filter_map(|shot| shot.story.as_ref()).any(|story| story.contains("slow motion"));
     let pace = if slow { "Real time, except where a shot says slow motion." } else { "Real time, no slow motion." };
+    let uneven = if running(scene) >= RUN {
+        " People run as people do: a long stride and then a short one, a shoulder that swings out for balance, a head that turns."
+    } else {
+        ""
+    };
     parts.push(format!(
         "{pace} Weight, breath and small unplanned movements the whole time; cloth and hands \
-         follow late. {only} The grey rehearsal never shows. No music, no subtitles, no black bars."
+         follow late.{uneven} {only} The grey rehearsal never shows. No music, no subtitles, no black bars."
     ));
     parts.retain(|part| !part.is_empty());
     parts.join("\n\n") + "\n"
+}
+
+/// Seconds of running from which the prompt says that no two strides are alike. The guide goes on evenly, and a model
+/// takes that for the way of the run.
+const RUN: f32 = 3.0;
+
+/// The most seconds that anybody runs in the scene.
+fn running(scene: &Scene) -> f32 {
+    let runs = scene.cast.iter().map(|person| {
+        let runs = person.actions.iter().filter_map(|action| {
+            let Action::Walk { pace: Pace::Run, start, end, .. } = action else { return None };
+            Some(end - start)
+        });
+        runs.sum::<f32>()
+    });
+    runs.fold(0.0, f32::max)
 }
 
 /// What each shot shows and who does what in it, a paragraph for each. `film` is the second at which the scene starts.
@@ -88,6 +110,9 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
     };
     let stands = stands.replace(" .", ".").replace(" :", ":");
     let stands = stands + &solids(scene, guide);
+    let low = if guide == Guide::Plain { crate::room::rooms(scene) } else { String::new() };
+    let soft = if guide == Guide::Jointed { String::new() } else { crate::soft::blurs(scene, guide) };
+    let stands = stands + &low + &soft;
     let real = if scene.cast.is_empty() {
         ""
     } else {
@@ -143,6 +168,14 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String
             picture(Of::One(&prop.id)).map_or_else(|| look.clone(), |number| format!("{look} (image {number})"))
         })
         .collect();
+    // Two leaves of one door look the same, and are told once.
+    let mut told: Vec<String> = Vec::new();
+    for thing in things {
+        if !told.contains(&thing) {
+            told.push(thing);
+        }
+    }
+    let things = told;
     if !things.is_empty() {
         lines.push(format!("In it: {}.", things.join("; ")));
     }
@@ -180,13 +213,13 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Op
         shot.over.as_ref().map_or_else(String::new, |name| format!(" over the shoulder of {}", named(name))),
         turned(&shot.of, &first, &last),
         if shot.path.is_empty() { height(shot.angle) } else { "" },
-        camera(shot),
+        camera(scene, shot),
     )];
     lines.extend(places(&first, &last));
     lines.extend(setting(stage, shot, image));
     lines.extend(faceless(scene, &first, &last));
     lines.extend(states(stage, shot));
-    lines.extend(told(&deeds(stage, shot)));
+    lines.extend(told(shot, &deeds(stage, shot), start));
     lines.extend(shot.story.as_deref().map(sentence));
     lines.join(" ")
 }
@@ -206,24 +239,6 @@ fn places(first: &[Seen], last: &[Seen]) -> Option<String> {
         (None, Some(after)) => Some(format!("At the end, {after}.")),
         (None, None) => None,
     }
-}
-
-/// The acting. Two things that one person does in a row make one sentence, so that they run into each other.
-fn told(deeds: &[Deed]) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    let mut open: Option<&str> = None;
-    for deed in deeds {
-        let spoken = deed.does.contains('"');
-        if let Some(last) = lines.last_mut().filter(|_| open == Some(&deed.who) && !spoken) {
-            last.pop();
-            last.extend([", then ", &deed.does, stop(&deed.does)]);
-            open = None;
-        } else {
-            lines.push(format!("{} {}{}", deed.who, deed.does, stop(&deed.does)));
-            open = (!spoken).then_some(&deed.who);
-        }
-    }
-    lines
 }
 
 /// Who wears what, for a shot in which somebody's head is never seen. A model has put the wrong
@@ -295,9 +310,18 @@ const fn height(angle: Angle) -> &'static str {
     }
 }
 
-fn camera(shot: &Shot) -> String {
+fn camera(scene: &Scene, shot: &Shot) -> String {
     if !shot.path.is_empty() {
         return "The camera travels exactly the way of the rehearsal, in one unbroken move.".to_owned();
+    }
+    let has = |one: Move| shot.moves.contains(&one);
+    if has(Move::Lead) || has(Move::Chase) {
+        let way = if has(Move::Lead) { "runs backwards just ahead of" } else { "follows close behind" };
+        let shakes = if shot.operator == Operator::Handheld { ", with small natural shakes" } else { "" };
+        return format!(
+            "The camera {way} {}, along the same way and round the same corners, in one unbroken move{shakes}.",
+            subject(scene, &shot.of)
+        );
     }
     let still = shot.moves.is_empty();
     let holds = match shot.operator {
@@ -317,6 +341,7 @@ fn camera(shot: &Shot) -> String {
         Move::CraneDown => " It cranes down.",
         Move::ZoomIn => " It zooms in.",
         Move::ZoomOut => " It zooms out.",
+        Move::Lead | Move::Chase => "",
         Move::DollyZoom => " It makes a dolly zoom: the subject keeps its size while the background stretches.",
     });
     std::iter::once(holds).chain(moves).collect()

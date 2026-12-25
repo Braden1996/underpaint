@@ -6,7 +6,7 @@ use underpaint_schema::Performer;
 use crate::act::Posture;
 use crate::joint::{bearing_of, turn_between};
 use crate::time::smooth;
-use crate::track::{Track, turning};
+use crate::track::{BACK, Track, turning};
 
 /// How far the head turns before the body has to follow, and how far it can turn at all.
 const HEAD_EASY: f32 = 35.0;
@@ -30,16 +30,16 @@ pub(crate) struct Attention {
     pub share: f32,
 }
 
-/// `look` is the place looked at, and the seconds since it was first looked at.
+/// `look` is the place looked at, the seconds since it was first looked at, and the seconds that are left.
 pub(crate) fn attend(
     person: &Performer,
     track: &Track,
     time: f32,
     posture: &Posture,
-    look: Option<(Vec3, f32)>,
+    look: Option<(Vec3, f32, f32)>,
 ) -> Attention {
     let heading = track.heading(time);
-    let Some((at, since)) = look else {
+    let Some((at, since, left)) = look else {
         return Attention { facing: heading, gaze: heading, nod: 0.0, share: 0.0 };
     };
     let low = posture.sit.max(posture.kneel).max(posture.lie);
@@ -48,7 +48,7 @@ pub(crate) fn attend(
     // What is in their own hands is in front of them: only the head goes down to it.
     let near = gap.truncate().length() < OWN;
     let turn = if near { 0.0 } else { turn_between(heading, bearing_of(gap.truncate())) };
-    let share = smooth(since / HEAD) * (1.0 - posture.lie);
+    let share = smooth(since / HEAD) * smooth((left + BACK) / BACK) * (1.0 - posture.lie);
     let excess = (turn.abs() - HEAD_EASY).max(0.0).copysign(turn);
     let followed = smooth((since - LATER) / turning(excess));
     let body = excess * followed * track.stands(time) * (1.0 - low);
@@ -69,10 +69,27 @@ mod tests {
         let facing = |scene: &underpaint_schema::Scene| Stage::new(scene).at(9.6).people[1].facing;
         let before = facing(&scene);
         assert_eq!(scene.cast[1].id, "osric");
-        scene.cast[1].actions.push(Action::Look { at: "letter".to_owned(), start: 8.6, how: None });
+        scene.cast[1].actions.push(Action::Look { at: "letter".to_owned(), start: 8.6, end: None, how: None });
         let turned = crate::turn_between(before, facing(&scene)).abs();
         assert!(turned < 3.0, "{turned}");
         // The letter falls at 10.95 seconds, and is still looked at.
         assert!(Stage::new(&scene).at(14.0).people[1].gaze.is_finite());
+    }
+
+    #[test]
+    fn a_glance_goes_there_and_comes_back_while_the_feet_run_on() {
+        let text = r#"{ "version": 1, "id": "run", "fps": 24, "props": [ { "id": "wolf", "at": [2, -6], "size": [1, 1, 1] } ],
+            "cast": [ { "id": "red", "height": 1.7, "at": [0, 0], "facing": 0, "actions": [
+            { "kind": "walk", "to": [0, 24], "pace": "run", "start": 0, "end": 8 },
+            { "kind": "look", "at": "wolf", "start": 3, "end": 3.8 } ] } ],
+            "shots": [ { "id": "runs", "from": 0, "seconds": 9, "of": "red", "size": "full", "lens": 28 } ] }"#;
+        let scene = from_json(text.as_bytes()).unwrap();
+        let stage = Stage::new(&scene);
+        let head = |time: f32| {
+            let red = stage.at(time).people.remove(0);
+            crate::turn_between(red.facing, red.gaze).abs()
+        };
+        assert!(head(2.5) < 15.0 && head(3.6) > 50.0 && head(4.8) < 15.0, "{} {} {}", head(2.5), head(3.6), head(4.8));
+        assert!(stage.at(3.8).people[0].place.y - stage.at(3.0).people[0].place.y > 1.8);
     }
 }

@@ -7,6 +7,7 @@ mod film;
 mod movie;
 mod open;
 mod pack;
+mod ready;
 mod review;
 mod script;
 mod shelf;
@@ -41,6 +42,7 @@ underpaint brief <scene or folder>            the whole movie in words, worked o
 underpaint open <scene or folder>             the desk: play the movie, look round, compare takes. Follows every change
 underpaint desk <scene or folder> <to> [<take>...]
                                               the same as files, for a page that needs no server
+underpaint ready <scene> <video> <prompt.txt>  the film and the words that you are about to pay for: is it the right film?
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
@@ -133,6 +135,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["review", path, video, to] => {
             let good = review::review(&read(path)?, video, to, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
+        }
+        ["ready", path, video, words] => {
+            let good = ready::ready(&read(path)?, video, words, out)?;
             Ok(ExitCode::from(u8::from(!good)))
         }
         ["schema"] => {

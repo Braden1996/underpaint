@@ -6,6 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::moved::Stand;
+use crate::stunt::Event;
 
 /// One uninterrupted view, from one cut to the next.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -48,6 +49,10 @@ pub struct Shot {
     /// feelings, faces or weather in a clay film.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub story: Option<String>,
+    /// What happens at one moment and belongs to nobody in the cast, in order of `time`. The prompt puts each one between
+    /// what people do then.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Event>,
     /// A finished picture of the place as this camera sees it, without people, as a path from the scene file. It keeps
     /// the room the same after a cut. `underpaint plates` draws what to paint it from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -143,6 +148,12 @@ pub enum Move {
     ZoomOut,
     #[serde(rename = "dolly zoom")]
     DollyZoom,
+    /// Goes ahead of the subject and looks back, along the way that the subject takes: also round corners.
+    #[serde(rename = "lead")]
+    Lead,
+    /// Goes after the subject, along the same way.
+    #[serde(rename = "chase")]
+    Chase,
 }
 
 /// Who holds the camera, and so how it follows a subject that moves.

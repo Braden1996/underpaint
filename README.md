@@ -146,7 +146,7 @@ const shots = cut(
 
 `between` keeps the camera on one side, so the two never swap places. `until` ends a shot on a moment of the story, and the cut moves when
 the acting does. The whole scene is in [`scene.effect.ts`](packages/libraries/rust/pure/script/src/ts/scene.effect.ts), and a second one is in
-[`last-train.ts`](examples/last-train.ts).
+[`last-train.ts`](examples/last-train.ts). In [`under-the-door.ts`](examples/under-the-door.ts) two people run from a wolf round two corners and roll under a falling door, with the camera ahead of them.
 
 Things can move as well: `moves` turns a dial or sails a ship, `on` lets one thing carry another, `beast` makes a wolf that gallops, and `path` flies a camera
 where no word describes the way. [`the-rider.ts`](examples/the-rider.ts) uses all four, and `underpaint animatic a.ts b.ts film.mp4` joins scenes into one film.
@@ -287,23 +287,23 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 
 ## What it does
 
-| Part             | What it does                                                                                                                                 | State                                                                   |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Code mode**    | Scenes in TypeScript that time themselves: people who walk to each other, relations in place of numbers, coverage that cannot cross the line | Works                                                                   |
-| **Acting**       | What people do beyond the stage, and how they play everything, in words that are timed and checked                                           | Works                                                                   |
-| **Actions**      | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall and speak. Hands land where they go, and it is proved        | Works. Sitting, falls and blows are computed                            |
-| **Checks**       | 28 rules for people, hands, doors, acting, lines, sounds, cameras, rooms and cuts                                                            | Works                                                                   |
-| **Expectations** | 11 kinds of things that must be true, proved on every check                                                                                  | Works                                                                   |
-| **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away              | Works                                                                   |
-| **Animatic**     | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                | Works                                                                   |
-| **Sound**        | 42 sound effects made in code, 28 English voices from a model on your own computer, captions of both, all in place and in balance            | Works, as a stand-in. Not a finished mix                                |
-| **Guides**       | One plain solid for each person and each animal, nobody at all, or jointed bodies. Each with its own prompt and request                      | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
-| **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                              | Works. People are not yet found in a video                              |
-| **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                     | Works, for looking. Scenes are changed in their script                  |
-| **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                            | Works. Not yet tried against other choices in paid takes                |
-| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing. For Claude, ChatGPT and Codex                                                 | Works, 5 skills                                                         |
-| **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                   | Works                                                                   |
-| **Physics**      | Cloth, ropes and things that knock each other over                                                                                           | Designed                                                                |
+| Part             | What it does                                                                                                                                                      | State                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Code mode**    | Scenes in TypeScript that time themselves: people who walk to each other, relations in place of numbers, coverage that cannot cross the line                      | Works                                                                   |
+| **Acting**       | What people do beyond the stage, and how they play everything, in words that are timed and checked                                                                | Works                                                                   |
+| **Actions**      | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall, speak, roll, slide, dive and stumble. Hands land where they go, and it is proved | Works. Sitting, falls and blows are computed                            |
+| **Checks**       | 33 rules for people, hands, doors, acting, lines, sounds, cameras, rooms and cuts                                                                                 | Works                                                                   |
+| **Expectations** | 11 kinds of things that must be true, proved on every check                                                                                                       | Works                                                                   |
+| **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away                                   | Works                                                                   |
+| **Animatic**     | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                                     | Works                                                                   |
+| **Sound**        | 42 sound effects made in code, 28 English voices from a model on your own computer, captions of both, all in place and in balance                                 | Works, as a stand-in. Not a finished mix                                |
+| **Guides**       | One plain solid for each person and each animal, nobody at all, or jointed bodies. Each with its own prompt and request                                           | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
+| **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                                                   | Works. People are not yet found in a video                              |
+| **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                                          | Works, for looking. Scenes are changed in their script                  |
+| **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                                                 | Works. Not yet tried against other choices in paid takes                |
+| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing. For Claude, ChatGPT and Codex                                                                      | Works, 5 skills                                                         |
+| **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                                        | Works                                                                   |
+| **Physics**      | Cloth, ropes and things that knock each other over                                                                                                                | Designed                                                                |
 
 We read what is out there before we built this. [Prior art](docs/prior-art.md) says what each tool does well, and what we did not find in any
 of them.
