@@ -19,7 +19,7 @@ from turn import Turn
 OLD, RUN, VOICES, FX, CLAY, FONTS, OUT = sys.argv[1:8]
 W, H, FPS, END = 1280, 536, 24, 60.0
 BLUE, RED, GOLD = (120, 165, 255), (255, 120, 100), (255, 206, 120)
-font = {s: ImageFont.truetype(sorted(str(p) for p in pathlib.Path(FONTS).glob("*old*"))[0], s) for s in (18, 26, 34, 52)}
+font = {s: ImageFont.truetype(f"{FONTS}/sg.ttf", s) for s in (18, 26, 34, 52)}
 
 # From, to, where the picture comes from, its first second, and what will be there in the end.
 SHOTS = [
