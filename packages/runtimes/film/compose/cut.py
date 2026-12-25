@@ -16,7 +16,7 @@ import leap  # noqa: E402
 from fx import BLUE, HOT, RED, bloom, far_of, finish, glow_line, lay, motes, neon, smoke, soft, step, streak, wide, words  # noqa: E402
 from leap import EXP, FPS, GX, GY, H, K, MONO, SG, W, light, read, stage, wall_of_light  # noqa: E402
 
-END = 100.2
+END = 101.6
 TITLE = 92.4
 WHITE = np.float32([0.95, 0.95, 0.94])
 AMBER = np.float32([1.0, 0.78, 0.42])
@@ -422,21 +422,21 @@ def yours(t):
 
 def title(t):
     u = t - TITLE
-    img = leap.title(leap.TITLE + min(u, 3.3)) if u < 3.3 else leap.title(leap.TITLE + 3.3 + (u - 3.3) * 0.001)
+    img = leap.title(leap.TITLE + min(u, 3.2))
     ink = np.zeros((H, W, 3), np.float32)
-    for text, y, size, axes, colour, a in (("Your agent writes the shot. You fix it for free. Then a video model films it.", 708, 30, [430, 100], (0.70, 0.71, 0.76), 2.3),):
+    for text, y, size, axes, colour, a in (("Your agent writes the shot. You fix it for free. Then a video model films it.", 708, 30, [430, 100], (0.78, 0.79, 0.83), 1.5),):
         m = words(text, SG, int(size * K), axes)
         lay(ink, m, (W - m.shape[1]) / 2 + 4 * K, y * K, colour, soft(u, a, a + 0.6))
-    away = soft(u, 3.1, 3.6)
+    away = soft(u, 4.5, 5.0)
     if away > 0:  # what to do now
         img = img * (1 - away)
         ink = ink * (1 - away)
         m = words("underpaint.xyz", EXP, int(118 * K))
-        front = -0.1 + 1.35 * soft(u, 3.3, 4.1)
+        front = -0.1 + 1.35 * soft(u, 4.7, 5.5)
         ramp = np.linspace(0, 1, m.shape[1], dtype=np.float32)[None, :]
         lay(ink, m * step(front - ramp, 0, 0.1), (W - m.shape[1]) / 2 + 10 * K, 268 * K, WHITE)
         lay(ink, m * np.exp(-(((ramp - front + 0.05) / 0.05) ** 2)), (W - m.shape[1]) / 2 + 10 * K, 268 * K, HOT, 1.5)
-        for text, y, size, axes, colour, a in (("Make Red and Blue do something stupid.", 196, 34, [520, 100], AMBER, 3.6), ("Free and open source.", 470, 34, [520, 100], WHITE, 4.2)):
+        for text, y, size, axes, colour, a in (("Make Red and Blue do something stupid.", 196, 34, [520, 100], AMBER, 5.0), ("Free and open source.", 470, 34, [520, 100], WHITE, 5.6)):
             m = words(text, SG, int(size * K), axes)
             lay(ink, m, (W - m.shape[1]) / 2 + 4 * K, y * K, colour, soft(u, a, a + 0.5))
     img = img + ink + 0.45 * wide(ink, 10 * K, 2) + 0.4 * wide(ink, 44 * K, 6)

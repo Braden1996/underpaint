@@ -10,7 +10,7 @@ import numpy as np
 from tape import SR, fade, high, level, load, low, room
 
 VOICES, FX, OUT = sys.argv[1:4]
-END, TITLE, N = 100.2, 92.4, int(104 * 48000)
+END, TITLE, N = 101.6, 92.4, int(105 * 48000)
 
 # Film second, file, from, to, who.
 LINES = [
@@ -89,7 +89,7 @@ fx("creak", 67.2, -24, 4, 1.7, 0.3, 0.02); fx("crash", 68.9, -12, 0, 3.0, 0.002,
 fx("creak", 76.35, -30, 1, 4.4, 0.6, 0.02, 0.2); fx("steps", 79.0, -26, 0, 0.7, 0.02, 0.2, 0.2); fx("whoosh", 80.3, -23, b=0.05)
 fx("crash", 80.85, -13, 0, 2.6, 0.002, 1.8); fx("boom", 80.85, -12); fx("slam", 80.85, -15); fx("dust", 81.4, -32, 0, 3, 0.5, 1.6); fx("neon", 81.0, -41, 0, 8, 0.8, 0.3)
 # Your turn.
-fx("switch", 89.18, -22); ticks(90.7, 10, 13, -30, 1); fx("whoosh", 92.05, -21); fx("boom", TITLE, -13); fx("neon", TITLE, -34, 3, 4, 0.05, 1.2); fx("glass", 95.75, -30, 0, 2); fx("boom", 95.7, -21)
+fx("switch", 89.18, -22); ticks(90.7, 10, 13, -30, 1); fx("whoosh", 92.05, -21); fx("boom", TITLE, -13); fx("neon", TITLE, -34, 3, 4, 0.05, 1.2); fx("glass", 97.15, -30, 0, 2); fx("boom", 97.1, -21)
 
 for start, when, seconds, gain in MUSIC:
     x = fade(load(f"{VOICES}/score.mp3", start, seconds), 0.12, 0.05 if when == 48.6 else 1.4)
@@ -97,7 +97,7 @@ for start, when, seconds, gain in MUSIC:
 
 tt = np.arange(N) / SR
 drone = sum(np.sin(2 * np.pi * f * tt + p) * g for f, g, p in [(36.7, 0.5, 0), (55.0, 0.28, 1), (73.4, 0.14, 2), (110.0, 0.05, 0.4)]) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.07 * tt))
-much = np.interp(tt, [0, 1.5, 8, 12, 48, 50, 55.1, 55.3, 57.3, 58.5, 61.6, 76, 80.7, 80.9, 84, 89, 92, 100], [0, 1, 1, 0.3, 0.3, 1.1, 1.8, 0, 0, 0.7, 0.3, 0.8, 1.2, 0.2, 0.8, 0.6, 0.8, 0])
+much = np.interp(tt, [0, 1.5, 8, 12, 48, 50, 55.1, 55.3, 57.3, 58.5, 61.6, 76, 80.7, 80.9, 84, 89, 92, 101], [0, 1, 1, 0.3, 0.3, 1.1, 1.8, 0, 0, 0.7, 0.3, 0.8, 1.2, 0.2, 0.8, 0.6, 0.8, 0])
 music += np.stack([drone, np.roll(drone, 900)], 1) * 0.045 * much[:, None]
 
 # Everything steps back a little when somebody speaks, the music most.
