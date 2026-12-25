@@ -165,7 +165,7 @@ const slab = [
   ...[-1, 1].map((s) => box("end", `slab-side-${s}`, 9, s * 2.4, [2.2, 0.5, 3.3], STONE)), box("end", "slab-over", 9, 0, [2.7, 0.5, 0.9], { lift: 2.4, ...STONE }),
   box("end", "slab", 9, 0, [2.62, 0.3, 2.45], {
     lift: 2.3, material: "stone", colour: "#b0aa9c", look: "A slab of stone that closes the way",
-    moves: keys(11.8, SHUT + 0.1, (time) => ({ lift: time < 14.05 ? 2.3 - 1.25 * soft(time, 13.3, 14.05) : 1.05 * (1 - Math.min(1, (time - 14.05) / (SHUT - 14.05)) ** 2.4) })),
+    moves: keys(11.8, SHUT + 0.1, (time) => ({ lift: time < 14.05 ? 2.3 - 1.08 * soft(time, 13.3, 14.05) : 1.22 * (1 - Math.min(1, (time - 14.05) / (SHUT - 14.05)) ** 2.4) })),
   }),
 ];
 
@@ -174,11 +174,11 @@ type Stop = [time: number, leg: Leg, along: number, right: number];
 const run = (stops: Stop[], paces: Record<number, Pace> = {}): Action[] => stops.slice(1).map(([end, leg, along, right], i) => ({ kind: "walk", to: spot(leg, along, right).map((v) => Math.round(v * 100) / 100) as Two, pace: paces[i] ?? "run", start: stops[i]![0], end }));
 const blueWay: Stop[] = [
   [0, "station", 1.6, -0.6], [1.2, "station", 8, -0.75], [1.9, "station", 11.6, -0.5], [2.6, "hotel", 0.5, 0.2], [3.3, "hotel", 4.2, -0.7], [3.9, "hotel", 6.5, -0.4], [4.6, "hotel", 10, -0.35], [5.4, "hotel", 14, -0.95], [6.3, "hotel", 18.6, -0.9], [7.1, "hotel", 22.8, -0.75],
-  [7.9, "hotel", 27.6, -0.7], [8.55, "crypt", 0.9, -0.45], [9.4, "crypt", 5.5, -0.45], [10.2, "crypt", 10.2, -0.6], [10.95, "crypt", 14.3, -1.2], [11.6, "crypt", 18.3, -0.5], [12.2, "end", 0.1, -0.95], [12.8, "end", 3.8, -0.95], [13.5, "end", 7.7, -0.65], [14.2, "end", 12.6, -0.9],
+  [7.9, "hotel", 27.6, -0.7], [8.55, "crypt", 0.9, -0.45], [9.4, "crypt", 5.5, -0.45], [10.2, "crypt", 10.2, -0.6], [10.95, "crypt", 14.3, -1.2], [11.6, "crypt", 18.3, -0.5], [12.2, "end", 0.1, -0.95], [12.8, "end", 3.8, -0.95], [13.5, "end", 7.7, -0.65], [14.2, "end", 11.4, -1.2],
 ];
 const redWay: Stop[] = [
   [0, "station", 0, 0.7], [1.2, "station", 6, 0.55], [1.95, "station", 9.8, 0.3], [2.68, "station", 14.2, -0.7], [3.3, "hotel", 2.9, 0.55], [3.85, "hotel", 4.8, 0.75], [4.75, "hotel", 9.2, 0.35], [5.55, "hotel", 13.4, 0.25], [6.35, "hotel", 17.6, 0.35], [7.2, "hotel", 21.6, 0.55],
-  [7.95, "hotel", 25.7, 0.75], [8.6, "hotel", 29.6, 0.9], [9.2, "crypt", 1.9, 0.9], [9.75, "crypt", 5.4, 0.3], [10.5, "crypt", 9.9, 0.7], [11.25, "crypt", 14.2, 1.25], [11.95, "crypt", 18.4, 0.7], [12.55, "crypt", 21.8, 0.35], [13.2, "end", 3.7, 0.45], [DIVE, "end", 7.4, 0.35],
+  [7.95, "hotel", 25.7, 0.75], [8.6, "hotel", 29.6, 0.9], [9.2, "crypt", 1.9, 0.9], [9.75, "crypt", 5.4, 0.3], [10.5, "crypt", 9.9, 0.7], [11.25, "crypt", 14.2, 1.25], [11.95, "crypt", 18.4, 0.7], [12.55, "crypt", 21.8, 0.35], [13.2, "end", 3.7, 0.45], [DIVE, "end", 6.9, 0.35],
 ];
 const mark = (id: string, at: Two, lift: number) => prop(id, { guide: [], at, lift, size: [0.04, 0.04, 0.04] });
 const marks = [mark("see-hull", spot("station", -13), 1.4), mark("see-hotel", spot("hotel", 12), 1.6), mark("see-corner", spot("hotel", 31, 0), 1.5), mark("see-crypt", spot("crypt", 26), 1.5), mark("see-slab", spot("end", 12), 1.0), mark("see-turn", spot("station", 17), 1.5)];
@@ -195,7 +195,7 @@ const wolfWay = (time: number): { at: Two; facing: number; lift: number; tilt: T
     return { at: spot("hotel", WOLF_AT + 0.5 * u, 3.4 - 4.55 * u + 1.6 * (1 - soft(s, -0.3, 0))), facing: 0, lift: 0.55 * Math.sin(u * Math.PI), tilt: [0, -16 * soft(s, 0.38, 0.5)] };
   }
   const stops: [number, number, number, number][] = [
-    [0.62, 20.8, 16.15, 0], [0.95, 21.6, 15.5, 60], [1.3, 25.2, 15.1, 92], [1.75, 28.7, 14.4, 88], [2.15, 31.4, 14.2, 50], [2.55, 32.1, 16.4, 8], [3.1, 31.6, 19.8, 0], [3.9, 31.7, 24.7, 0], [4.65, 32.1, 29, 0], [5.4, 31.5, 33.3, -5], [5.95, 31.3, 36, 40], [6.45, 33.9, 36.4, 88], [7.15, 36.7, 36, 90], [7.75, 38.5, 36, 90], [9.9, 38.35, 36, 90],
+    [0.62, 20.8, 16.15, 0], [0.95, 21.6, 15.5, 60], [1.3, 25.2, 15.1, 92], [1.75, 28.7, 14.4, 88], [2.15, 31.4, 14.2, 50], [2.55, 32.1, 16.4, 8], [3.1, 31.6, 19.8, 0], [3.9, 31.7, 24.7, 0], [4.65, 32.1, 29, 0], [5.4, 31.5, 33.3, -5], [5.95, 31.3, 36, 40], [6.45, 33.9, 36.4, 88], [7.15, 36.5, 36, 90], [7.75, 37.75, 36, 90], [9.9, 37.6, 36, 90],
   ];
   const i = Math.max(0, stops.findIndex(([at]) => at > s) - 1);
   const [a, b] = s >= 9.9 ? [stops.at(-1)!, stops.at(-1)!] : [stops[i]!, stops[i + 1]!];
@@ -224,8 +224,8 @@ blue.at(3.4).meanwhile("sees her fall, half turns, holds out a hand, and runs on
 blue.at(13.3).meanwhile("ducks under the slab, spins round and reaches back for her", 1.3);
 red.at(TRIP).pose("crouch", 0.25);
 red.at(WOLF - 0.12).pose("crouch", 0.3);
-red.at(DIVE).slide(spot("end", 11.8, 0.35), 1.05).how("drops onto the hip that is away from us, lower leg folded under, upper leg out ahead, one gloved hand on the floor, chest and head up, and the speed carries her up onto her feet again");
-red.at(SHUT + 0.25).pose("kneel", 3);
+red.at(DIVE).slide(spot("end", 12.6, 0.35), 1.4).how("throws both feet out ahead and shoots along the wet stone boots first, leaning far back, long and low, the cloak dragging behind");
+red.at(SHUT + 0.9).pose("kneel", 3);
 red.at(SHUT - 0.05).look("slab").at(SHUT + 1.0).look(blue);
 blue.at(1.0).look("see-hull").at(1.6).look("see-turn").at(3.45).look(red).at(4.1).look("see-hotel").at(7.2).look("wolf").at(7.75).look("see-corner").at(8.5).look("see-crypt").at(11.9).look("see-slab").at(13.95).look(red);
 blue.at(13.35).pose("crouch", 0.3);
@@ -256,12 +256,13 @@ const stands = [
   look(11.6, at3("crypt", 21.9, -0.9, 0.9), at3("crypt", 16.4, 0.2, 1.05)),
   look(12.15, at3("end", 2.4, -1.35, 0.85), at3("crypt", 19.4, 0.1, 1.1)),
   look(12.7, at3("end", 7.2, -0.1, 0.75), at3("end", 1.2, -0.1, 1.1)),
-  look(13.3, at3("end", 11.6, 1.2, 0.6), at3("end", 5.6, 0, 1.0)),
-  look(13.85, at3("end", 13.0, 2.0, 0.5), at3("end", 7.6, 0, 0.8)),
-  look(14.4, at3("end", 12.7, 2.95, 0.45), at3("end", 9.9, 0, 0.6), 23),
-  look(14.9, at3("end", 13.6, 2.9, 0.6), at3("end", 10.9, -0.2, 0.75), 24),
-  look(15.6, at3("end", 14.4, 2.4, 0.75), at3("end", 11.0, -0.4, 0.85), 26),
-  look(END, at3("end", 14.5, 2.1, 0.8), at3("end", 11.5, -0.4, 0.85), 29),
+  look(13.3, at3("end", 12.3, 2.3, 0.6), at3("end", 7.4, 0, 1.0)),
+  // It stands still for the slide, so that she crosses the picture and her speed can be seen.
+  look(13.8, at3("end", 13.2, 3.05, 0.5), at3("end", 10.2, 0, 0.7), 21),
+  look(14.3, at3("end", 13.2, 3.05, 0.5), at3("end", 10.5, 0, 0.65), 21),
+  look(15.2, at3("end", 13.2, 3.05, 0.5), at3("end", 10.6, 0, 0.65), 21),
+  look(16.1, at3("end", 12.5, 3.1, 0.75), at3("end", 11.9, -0.4, 0.8), 23),
+  look(END, at3("end", 12.3, 3.1, 0.8), at3("end", 12.0, -0.4, 0.8), 25),
 ];
 // A smooth way through all of them.
 const through = (time: number) => {
