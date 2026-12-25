@@ -18,13 +18,14 @@ People should read [README.md](README.md) instead. To change this repository's o
 9. When the person agrees: `underpaint pack <scene> <folder>`. **Ask before you pay for a video**, and run `underpaint ready` on the very film and words that you are about to upload.
 10. `underpaint keys <scene>` for the moments that tell the story, and which of them are worth a picture for the video model.
 11. `underpaint open <folder>` when the person wants to look round. It prints an address for their browser and runs until you stop it. The page follows every change to the script. Put finished takes in `takes/<scene>-1.mp4` beside it. It costs nothing, so offer it before you pay as well.
-12. `underpaint review <scene> <video> <folder>` on what comes back. Open `review.png` and answer every line of the list with yes or no.
+12. `underpaint match <scene> <seconds> <picture> <folder>` on every painted key frame. **A picture that fails is not shown to the person as finished, and does not go to the video model.**
+13. `underpaint review <scene> <video> <folder>` on what comes back. Give `film.png` and `questions.md` to an AI that has not read the script. Then open `review.png` and answer every line of the list with yes or no.
 
-| Exit | Meaning                                                                 |
-| ---- | ----------------------------------------------------------------------- |
-| 0    | No errors. There may be warnings: read them.                            |
-| 1    | At least one error, or a video whose length or cuts are not as planned. |
-| 2    | The file or the command could not be read.                              |
+| Exit | Meaning                                                           |
+| ---- | ----------------------------------------------------------------- |
+| 0    | No errors. There may be warnings: read them.                      |
+| 1    | At least one error, or a picture or video that is not as planned. |
+| 2    | The file or the command could not be read.                        |
 
 ## Commands
 
@@ -47,7 +48,8 @@ People should read [README.md](README.md) instead. To change this repository's o
 | `underpaint pack <scene> <folder>`                   | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`. `--blur <pixels>` for a soft guide                                                                                                                                            |
 | `underpaint words <recording> <script.txt>`          | When each word of a recording is said, to a hundredth of a second. `--cuts 2.5,6.04` names every cut of the film that falls on a word and exits 1. `--json` for programs. English only. The first time it fetches the Montreal Forced Aligner, about 2 GB on disk. Write numbers as they are said |
 | `underpaint ready <scene> <video> <prompt.txt>`      | Before you pay: which guide the film is, whether it is this scene as it is now, and words that ask for a copy of the solids. Exit 1 when it should not be sent                                                                                                                                    |
-| `underpaint review <scene> <video> <folder>`         | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick                                                                                                                                                                                                            |
+| `underpaint match <scene> <second> <picture> <to>`   | A painted key frame beside the plan at that second of the film: whether people are too large or small, in the wrong place, missing or added, and whether the picture has the shape of the film. Writes `match.png`, `match.json` and `questions.md`. `--json`                                     |
+| `underpaint review <scene> <video> <folder>`         | Measures length, cuts and people. It looks at the start and end of every shot, at every key moment, and at least every 1.5 seconds. Writes `review.png`, `review.json`, a list to tick, and `film.png` with `questions.md` for an AI that has not read the script                                 |
 | `underpaint keys <scene>`                            | The key frames: the second, what happens, and what a picture settles there if it is worth one. `--json`. [Why these](docs/key-frames.md)                                                                                                                                                          |
 | `underpaint brief <scene or folder>`                 | The whole movie in words: look, cast, props, and every shot with its seconds. Worked out every time, so never keep a copy                                                                                                                                                                         |
 | `underpaint open <scene or folder>`                  | The desk in a browser, for this computer only. A folder is one movie: its scenes stand in the order of their names, or as `movie.ts` says. `--app <folder>` for another build of the page                                                                                                         |
@@ -57,8 +59,13 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 To put captions, titles, notes, letters or a code panel over a finished film, write an overlay. It is code with a check of its own: see [Overpaint](packages/libraries/typescript/pure/overpaint/README.md). It also films a page that somebody uses, with a cursor and a camera that goes along.
 
-Nothing else exists yet. The review does not find people in a video: you do, with the list. Do not tell a person that a shot
-looks good before you have opened the sheet.
+`match` and `review` find people with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) on this computer, with Node or Bun. The first time they fetch it from `github.com` and npm, about 400 MB on
+disk. Without it, `match` stops, and `review` says that nobody was measured. No picture leaves the computer.
+
+They know how large somebody is and where, and nothing else: not who it is, how large a head is, whose clothes are wrong, or whether a picture looks painted. That is what `questions.md` is for.
+Whoever made a picture sees in it what they asked for, so let somebody answer who has not read the script. Somebody who kneels, is hidden or stands behind another is judged mildly or not at all.
+
+Nothing else exists yet. Do not tell a person that a shot looks good before you have opened the sheet.
 
 ## Space and time
 

@@ -5,6 +5,7 @@ use underpaint_motion::Stage;
 use underpaint_schema::{Expect, Scene, Shot, Way};
 
 use crate::deeds::deeds;
+use crate::fit::{Judged, Wrong};
 use crate::words::{clock, named, people, plain, sentence, visible};
 
 /// How far a cut may be from its place, in seconds. A viewer does not notice three frames.
@@ -31,6 +32,19 @@ pub struct Questions {
     pub lines: Vec<String>,
 }
 
+/// One frame of a take beside its plan.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Look {
+    /// The number under which it stands on the sheets.
+    pub number: usize,
+    pub shot: String,
+    pub film: f32,
+    /// Why this moment, in the words of the plan.
+    pub why: String,
+    #[serde(flatten)]
+    pub judged: Judged,
+}
+
 /// Everything about one take.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Review {
@@ -39,6 +53,11 @@ pub struct Review {
     pub cuts: Vec<Cut>,
     /// Cuts that nobody planned.
     pub extra: Vec<f32>,
+    /// The film has another shape than its plan.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shape: Option<Wrong>,
+    /// The frames in which people were measured. It is empty when no program was there to find them.
+    pub looks: Vec<Look>,
     pub questions: Vec<Questions>,
 }
 
@@ -89,13 +108,15 @@ pub fn review(scene: &Scene, seconds: f32, found: &[f32]) -> Review {
         });
         start += shot.seconds;
     }
-    Review { planned_seconds: start, seconds, cuts, extra: left, questions }
+    Review { planned_seconds: start, seconds, cuts, extra: left, shape: None, looks: Vec::new(), questions }
 }
 
 impl Review {
     /// Whether everything that a machine can measure is right.
     pub fn good(&self) -> bool {
-        self.cuts.iter().all(|cut| cut.good) && self.extra.is_empty() && self.seconds > self.planned_seconds - 0.3
+        let cut = self.cuts.iter().all(|cut| cut.good) && self.extra.is_empty();
+        let people = self.shape.is_none() && self.looks.iter().all(|look| look.judged.wrong.is_empty());
+        cut && people && self.seconds > self.planned_seconds - 0.3
     }
 }
 
