@@ -195,11 +195,11 @@ WRONG = [[("c", "underpaint check")], [("w", "")], [("r", "error "), ("w", "insi
 RIGHT = [[("c", "underpaint check")], [("w", "")], [("g", "0 errors"), ("w", ", 0 warnings")]]
 
 
-def prompt_box(img, t, text, begin, rate, seen, note, y=338):
-    ink = typed([[("w", text)]], max(0, (t - begin) * rate), 25, 1180, 86, caret=int(t * 2.4) % 2 == 0 or 0 < (t - begin) * rate < len(text), pad=25)
-    img = glass(img, 370, y, ink, seen, edge=(1.0, 0.36, 0.28), glow=0.9)
+def prompt_box(img, t, text, begin, rate, seen, note, y=338, size=26):
+    ink = typed([[("w", text)]], max(0, (t - begin) * rate), 30, 1400, 100, caret=int(t * 2.4) % 2 == 0 or 0 < (t - begin) * rate < len(text), pad=30)
+    img = glass(img, 260, y, ink, seen, edge=(1.0, 0.36, 0.28), glow=0.9)
     label = np.zeros((H, W, 3), np.float32)
-    lay(label, words(note, SG, int(22 * K), [480, 100]), 388 * K, (y - 44) * K, (0.62, 0.63, 0.68), seen)
+    lay(label, words(note, SG, int(size * K), [520, 100]), 282 * K, (y - 22 - size * 1.35) * K, (0.80, 0.81, 0.85), seen)
     return img + label
 
 
@@ -240,7 +240,7 @@ def write(t):
     if t < 12.4:
         up = soft(t, 9.75, 10.25)
         away = 1 - soft(t, 11.2, 11.8)
-        img = prompt_box(img, t, PROMPT, 8.5, 56, soft(t, 8.3, 8.6) * away, "Tell your agent the shot", 338 - 262 * up)
+        img = prompt_box(img, t, PROMPT, 8.5, 56, soft(t, 8.3, 8.6) * away, "Tell your agent the shot", 338 - 250 * up)
         if t > 9.95:
             img = glass(img, 80, 236, typed(CODE, (t - 10.05) * 210, 21, 890, 348), soft(t, 9.95, 10.3) * away)
     hit = t - 14.4
@@ -390,7 +390,7 @@ def right(t):
         img = zoom(img, 0.92 - 0.05 * (t - 64.6), 0.5, 0.56)
         old = [[("c", "// house.ts")], [("n", "actor"), ("w", "("), ("s", '"red"'), ("w", ", { at: ["), ("r", "1.45"), ("w", ", "), ("n", "-3.9"), ("w", "] });")]]
         new = [[("c", "// house.ts")], [("n", "actor"), ("w", "("), ("s", '"red"'), ("w", ", { at: ["), ("g", "0"), ("w", ", "), ("n", "-3.9"), ("w", "] });")]]
-        img = glass(img, 90, 110, typed(new if t > 65.8 else old, 999 if t > 65.8 else (t - 64.6) * 120, 29, 720, 150), soft(t, 64.6, 64.85) * (1 - soft(t, 66.7, 66.95)),
+        img = glass(img, 90, 110, typed(new if t > 65.8 else old, 999 if t > 65.8 else (t - 64.6) * 120, 27, 760, 146), soft(t, 64.6, 64.85) * (1 - soft(t, 66.7, 66.95)),
                     edge=(0.25, 0.9, 0.5) if t > 65.8 else (1.0, 0.36, 0.28), glow=0.8)
         return bloom(img, 0.35, 0.72)
     if t < 69.35:
@@ -405,7 +405,7 @@ def right(t):
             img = img * (1 - cloud * soft(since, 0, 0.42)) + cloud * np.float32([0.50, 0.52, 0.56]) * soft(since, 0, 0.42)
         return bloom(img, 0.35, 0.72)
     u = (t - 69.35) / 3.3
-    img = alive("house2", t, 0.1 + 0.9 * u ** 0.85, ("wall-aov", 62), push=0.24, sun=(0.8, 0.8, 0.85), blow=0.35, seed=31, wind=(1.0, -0.25), haze=(0.10, 0.11, 0.13), fire=0.25)
+    img = alive("house2", t, 0.1 + 0.9 * u ** 0.85, ("wall-aov", 62), push=0.10, sun=(0.8, 0.8, 0.85), blow=0.35, seed=31, wind=(1.0, -0.25), haze=(0.10, 0.11, 0.13), fire=0.25)
     veil = (1 - soft(t, 69.35, 70.3)) * np.clip(smoke(W, H, t * 9, 11) * 1.5 + 0.2, 0, 1)[..., None]
     img = img * (1 - veil) + veil * np.float32([0.50, 0.52, 0.56])
     return img
@@ -417,19 +417,19 @@ def right(t):
 def yours(t):
     """89.2 to 92.4: the same box as at the start, and it is empty."""
     img = room(t) * soft(t, 89.2, 89.8)
-    return bloom(prompt_box(img, t, "Your turn.", 90.7, 13, soft(t, 89.35, 89.75) * (1 - soft(t, 92.05, 92.35)), "What will you make them do next?"), 0.35, 0.72)
+    return bloom(prompt_box(img, t, "Your turn.", 90.7, 13, soft(t, 89.35, 89.75) * (1 - soft(t, 92.05, 92.35)), "What will you make them do next?", 372, 56), 0.35, 0.72)
 
 
 def title(t):
     u = t - TITLE
     img = leap.title(leap.TITLE + min(u, 3.3)) if u < 3.3 else leap.title(leap.TITLE + 3.3 + (u - 3.3) * 0.001)
     ink = np.zeros((H, W, 3), np.float32)
-    for text, y, size, axes, colour, a in (("Your agent writes the shot. You fix it for free. Then a video model films it.", 712, 26, [430, 100], (0.70, 0.71, 0.76), 2.3),):
+    for text, y, size, axes, colour, a in (("Your agent writes the shot. You fix it for free. Then a video model films it.", 708, 30, [430, 100], (0.70, 0.71, 0.76), 2.3),):
         m = words(text, SG, int(size * K), axes)
         lay(ink, m, (W - m.shape[1]) / 2 + 4 * K, y * K, colour, soft(u, a, a + 0.6))
     away = soft(u, 3.1, 3.6)
     if away > 0:  # what to do now
-        img = img * (1 - 0.90 * away)
+        img = img * (1 - away)
         ink = ink * (1 - away)
         m = words("underpaint.xyz", EXP, int(118 * K))
         front = -0.1 + 1.35 * soft(u, 3.3, 4.1)
