@@ -68,7 +68,7 @@ mod tests {
         let sharp = frame(&scene, &moment, &camera, 320, 160, Detail::Fine);
         let soft = hint(&stage, &moment, &camera, 320, 160);
         let kept = sharp.rgb.iter().zip(&soft.rgb).filter(|(one, other)| one == other).count();
-        let share = kept * 100 / sharp.rgb.len();
-        assert!((20..95).contains(&share), "{share}% of the picture stayed as it was");
+        let part = kept * 100 / sharp.rgb.len();
+        assert!((20..95).contains(&part), "{part}% of the picture stayed as it was");
     }
 }
