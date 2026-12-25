@@ -30,7 +30,7 @@ IMPACT, TOWER = 3.85, 3.38  # when the wall lands, and when the tower is hit, in
 TRIES = 4
 RIDE, JUMP = 1.1, 3.75  # how long the clay ride is before the take begins, and when the jump is in the take
 FROM = {"fail": 0.708, "clay": 0.0, "wrong-0": 0.0, **{f"wrong-{n}": 2.917 for n in (1, 2, 3, 4)}}  # where each rehearsal starts
-BURST = 6.95  # when the werewolf comes through the door, in the filmed run
+BURST = 7.1  # when the wolf comes through the door, in the filmed run
 
 
 def soft(t, a, b):

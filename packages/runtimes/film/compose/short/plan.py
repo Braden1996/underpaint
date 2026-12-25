@@ -25,7 +25,7 @@ LINES = [
 ]
 # The line that may cross a cut, before its last word: "jump" is said on the jump.
 SPILL = {4}
-RUN, SLAM = 16.4, 15.1
+RUN, SLAM = 16.6, 15.0
 
 
 def plan(folder):
