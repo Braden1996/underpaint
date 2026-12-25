@@ -44,10 +44,11 @@ float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return frac
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float away(vec2 q){q=abs(q)-place.zw+corner;return min(max(q.x,q.y),0.)+length(max(q,0.))-corner;}
-vec3 look(vec2 p,float blur){vec3 sum=vec3(0.);
- for(int i=0;i<16;i++){float turn=float(i)*2.39996,far=sqrt((float(i)+.5)/16.)*blur;
-  sum+=textureLod(film,(p+vec2(cos(turn),sin(turn))*far)/size,log2(max(1.,blur*.4))).rgb;}
- return sum/16.;}
+// Each point turns the pattern by its own angle, so a wide blur has no steps and no copies of what is behind it.
+vec3 look(vec2 p,float blur){vec3 sum=vec3(0.);float start=hash(gl_FragCoord.xy)*6.2832;
+ for(int i=0;i<40;i++){float turn=start+float(i)*2.39996,far=sqrt((float(i)+.5)/40.)*blur;
+  sum+=textureLod(film,(p+vec2(cos(turn),sin(turn))*far)/size,log2(max(1.,blur*.3))).rgb;}
+ return sum/40.;}
 // How far the front of a wave is past a point, for red, green and blue.
 vec3 past(vec4 w,float far){float front=1500.*(1.-exp(-max(w.z,0.)*.95));return front*vec3(1.05,1.,.95)-far;}
 void main(){
@@ -79,8 +80,8 @@ void main(){
   rimlight+=tint[i]*(crest*.75*(1.-old)+here*mix(.5,.32,old)*(.2+1.1*gather))*wave[i].w;
   face+=tint[i]*here*exp(-max(x,0.)/150.)*.05*(1.-old)*wave[i].w;
  }
- // Where the edge bends much, points side by side come from far apart, and need a blur of their own.
- float blur=mix(16.,26.,smoothstep(0.,.95,inward))+9.*r3;
+ // The film gives the panel its light and nothing else: a shape that can be made out behind the words looks like a stain.
+ float blur=170.;
  vec2 to=p+ripple*(1.+rim);
  vec3 glass=inward<.985
   ?vec3(look(to-out_*bend*.84,blur).r,look(to-out_*bend,blur).g,look(to-out_*bend*1.16,blur).b)
@@ -88,7 +89,7 @@ void main(){
  // The edge is nearly as dark as the panel. If it let more light through, something bright beside the panel would stand in it as a smear.
  glass=glass*mix(.27,.19,smoothstep(0.,1.,inward))+vec3(.017,.019,.024);
  float mirror=pow(sin(angle),4.);
- glass=mix(glass,look(p+out_*80.,60.)*.5,mirror*.2);
+ glass=mix(glass,look(p+out_*80.,170.)*.5,mirror*.2);
  // A thin line of colour at the edge, and a wide faint one that fades into the panel. It ends nowhere that can be seen.
  float melt=exp(d/mix(16.,44.,gather));
  glass+=rimlight*(melt*.085+exp(-pow((d+1.4)/1.3,2.))*.17)*(.6+glass)+face;
@@ -96,6 +97,8 @@ void main(){
  glass+=exp(-pow((d+1.)/.8,2.))*(.03+.16*lit*lit);
  vec4 words=texture(ink,(q+place.zw+ripple*.22)/sheet);
  glass=glass*(1.-words.a)+words.rgb;
+ // A grain too fine to see, without which a slow change of so dark a colour shows as steps.
+ glass+=(hash(gl_FragCoord.xy+17.)-.5)/255.;
  float all=cover+shade*(1.-cover);
  color=vec4(glass*cover,all)*seen;
 }`;
