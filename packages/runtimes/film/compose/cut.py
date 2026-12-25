@@ -179,7 +179,7 @@ def write(t):
         m = np.float32([[s, 0, x * K], [0, s, y * K]])
         small = cv2.warpAffine(shot, m, (W, H), flags=cv2.INTER_AREA)
         px, py, r = np.abs(GX * W - (x * K + s * W / 2)) - s * W / 2, np.abs(GY * H - (y * K + s * H / 2)) - s * H / 2, 20 * K * (1 - grow)
-        far = np.hypot(np.maximum(px + r, 0), np.maximum(py + r, 0)) - r
+        far = np.hypot(np.maximum(px + r, 0), np.maximum(py + r, 0)) + np.minimum(np.maximum(px, py) + r, 0) - r
         mask = np.clip(0.5 - far, 0, 1)[..., None] * seen
         img = img * (1 - mask) + small * mask
     if t < 12.0:

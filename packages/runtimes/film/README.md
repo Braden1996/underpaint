@@ -6,9 +6,10 @@ Everything that makes the Underpaint film, apart from what Higgsfield sends back
 | --- | --- |
 | `scenes/` | The film's scenes, in TypeScript, as any Underpaint scene |
 | `renderer/layers.patch` | Extra layers from the renderer: blobs in the light of the set, a wet floor, and depth |
-| `render.sh` | Draws every layer as numbered frames |
+| `render.sh` | Draws every layer as numbered frames. The takes that come back go beside them, as `take-train` and so on |
 | `compose/cut.py` | The film, second by second: which picture, which words on it, and when |
-| `compose/leap.py`, `compose/fx.py` | The studio, the train in three layers, the title, and the light, glass and smoke under them |
+| `compose/panel.py` | Type that comes into focus, liquid glass, the code editor, and the logo |
+| `compose/leap.py`, `compose/fx.py` | The studio, the train in three layers, and the light, glass and smoke under them |
 | `compose/score.py` | Every line, sound effect and piece of music, and when |
 | `film.sh` | Puts the picture and the sound together |
 
