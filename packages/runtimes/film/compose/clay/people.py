@@ -1,9 +1,10 @@
 """Red or Blue in clay, in the chair. people.py <red|blue|both> <out.png> <width> <samples>, with TURN=<degrees> and LEAN=<degrees>.
 
-With VOICE=<16 kHz mono .f32 of the line> it draws the person saying it, 24 pictures a second, into the folder <out.png>.
+With PLAY=<json> and SECONDS=<n> it draws 24 pictures a second into the folder <out.png>; see `play`. STEP=2 leaves out every other one.
 With PANE=<ink.png> a sheet of thick glass stands in front of them, with that picture printed on it.
 """
 
+import json
 import os
 import sys
 
@@ -198,28 +199,45 @@ def ease(t, a, b):
     return k ** 3 * (10 - 15 * k + 6 * k * k) + 0.06 * np.sin(np.pi * np.clip((t - b + 0.1 * (b - a)) / 0.5, 0, 1)) * (t > a)
 
 
-def say(voice, seconds):
-    """The head leads, the shoulders follow late, and the voice moves both a little."""
-    x = np.abs(np.fromfile(voice, np.float32))
-    x = np.convolve(x, np.ones(1600) / 1600, "same")
-    loud = lambda t: float(x[min(len(x) - 1, max(0, int(t * 16000)))] / (x.max() + 1e-6))
-    root, neck, way = bpy.data.objects[who + "-root"], bpy.data.objects[who + "-neck"], -1 if who == "red" else 1
-    for f in range(int(seconds * 24)):
-        t = f / 24
-        look = lambda s: 40 - 27 * ease(s, 0.25, 0.95) + 34 * ease(s, 2.75, 3.45)
-        breath = np.sin(t * 2 * np.pi / 3.4)
-        dip = 5.5 * loud(t - 0.06 - 0.35) - 3.0 * np.sin(np.pi * np.clip((t - 0.25) / 0.7, 0, 1)) - 3.5 * np.sin(np.pi * np.clip((t - 2.75) / 0.7, 0, 1))
-        root.rotation_euler = (np.radians(2.2 + 0.5 * breath + 1.4 * loud(t - 0.12 - 0.35) + 2.0 * ease(t, 0.5, 1.4)), np.radians(1.4 * way * (ease(t, 0.4, 1.3) - ease(t, 2.9, 3.7))), np.radians(way * look(t - 0.16) * 0.36))
-        neck.rotation_euler = (np.radians(1.0 - dip * -1), np.radians(way * (4.5 * ease(t, 0.35, 1.1) - 6.5 * ease(t, 2.8, 3.5))), np.radians(way * (look(t) - look(t - 0.16) * 0.36)))
-        S.render.filepath = f"{PIC}/{f:03d}.png"
-        if not os.path.exists(S.render.filepath):
-            bpy.ops.render.render(write_still=True)
+def play(parts, seconds):
+    """`parts` says for everybody where they look, [[second, degrees], ...], and which file they speak from and when.
+
+    The head leads and the shoulders follow late. The voice moves them only a little.
+    """
+    rate, step = 24, int(os.environ.get("STEP", "1"))
+
+    def sound(file):
+        x = np.convolve(np.abs(np.fromfile(file, np.float32)), np.ones(1600) / 1600, "same")
+        return x / (x.max() + 1e-6)
+
+    def look(keys, t):
+        at = keys[0][1]
+        for (_, was), (when, to) in zip(keys, keys[1:]):
+            at += (to - was) * ease(t, when, when + 0.45 + abs(to - was) / 90)
+        return at
+
+    says = {n: [(when, sound(f)) for when, f in p.get("says", [])] for n, p in parts.items()}
+
+    def loud(n, t):
+        return sum(float(x[int((t - w) * 16000)]) for w, x in says[n] if 0 <= (t - w) * 16000 < len(x))
+
+    for f in range(0, int(seconds * rate), step):
+        S.render.filepath, t = f"{PIC}/{f:04d}.png", f / rate
+        if os.path.exists(S.render.filepath):
+            continue
+        for n, (name, p) in enumerate(sorted(parts.items())):
+            keys, breath = p["look"], np.sin((t + n * 1.3) * 2 * np.pi / 3.4)
+            head, body = look(keys, t), look(keys, t - 0.18) * 0.34
+            hurry = (look(keys, t + 0.05) - look(keys, t - 0.05)) / 0.1
+            bpy.data.objects[name + "-root"].rotation_euler = np.radians((2.4 + 0.45 * breath + 0.6 * loud(name, t - 0.1) + p.get("lean", 0) * ease(t, 0.3, 1.5), 0.012 * hurry, body))
+            bpy.data.objects[name + "-neck"].rotation_euler = np.radians((1.0 + 1.8 * loud(name, t) - 0.012 * abs(hurry), 0.03 * (head - body) + 0.6 * breath, head - body))
+        bpy.ops.render.render(write_still=True)
 
 
-if os.environ.get("VOICE"):
+if os.environ.get("PLAY"):
     os.makedirs(PIC, exist_ok=True)
     S.render.use_persistent_data = True
-    say(os.environ["VOICE"], float(os.environ.get("SECONDS", "4")))
+    play(json.loads(os.environ["PLAY"]), float(os.environ["SECONDS"]))
 else:
     S.render.filepath = PIC
     bpy.ops.render.render(write_still=True)
