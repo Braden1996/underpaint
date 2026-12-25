@@ -18,9 +18,9 @@ pub(crate) fn rooms(scene: &Scene) -> String {
                     continue;
                 }
                 let does = match stunt {
-                    Stunt::Roll => "rolling over the ground",
-                    Stunt::Slide => "sliding along the ground",
-                    Stunt::Dive => "diving to the ground",
+                    Stunt::Roll => "rolling over the ground there",
+                    Stunt::Slide => "sliding there, feet first, with the feet in its low end",
+                    Stunt::Dive => "diving to the ground there",
                     Stunt::Stumble => {
                         stumbles = true;
                         continue;
@@ -28,7 +28,7 @@ pub(crate) fn rooms(scene: &Scene) -> String {
                 };
                 let at = |time: f32| clock((time.clamp(shot.from, last) - shot.from) + film);
                 lines.push(format!(
-                    " From {} to {} seconds the {} solid softens into a block with faded edges: {} is {does} there.",
+                    " From {} to {} seconds the {} solid softens into a block with faded edges: {} is {does}.",
                     at(*start),
                     at(*end),
                     colour(index),

@@ -73,7 +73,7 @@ mara
   .go("run", [9.2, 12.2])
   .go("run", [9.3, 19.2])
   .slide([9.1, 23])
-  .how("under the falling door, the coat bunched up under the hip");
+  .how("under the falling door, still at full speed, grit and water spraying off the boots, the coat dragging behind");
 const under = mara.now;
 mara.pose("crouch", END - under + 1).how("on one knee, turned back to the door, breath in gulps");
 

@@ -93,6 +93,8 @@ pub struct Loose {
     pub centre: Vec3,
     /// Metres to the right, ahead and up.
     pub size: Vec3,
+    /// How high the front end is, as a share of the back. Feet that go first are low.
+    pub front: f32,
     /// The bearing of its long way.
     pub facing: f32,
 }

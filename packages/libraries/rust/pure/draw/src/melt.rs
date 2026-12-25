@@ -5,7 +5,7 @@
 
 use glam::Vec3;
 use underpaint_camera::View;
-use underpaint_motion::{Loose, Moment, forward, right_of};
+use underpaint_motion::{Loose, Moment, forward, lerp, right_of};
 
 use crate::mesh::Corner;
 use crate::num::{real, whole};
@@ -29,7 +29,10 @@ pub(crate) fn melt(corners: &mut [Corner], loose: &Loose) {
         let power = |value: f32, to: f32| libm::powf(value.abs(), to);
         let sides = local / half;
         let sum = power(sides.x, SQUARE) + power(sides.y, SQUARE) + power(sides.z, SQUARE);
-        let on = loose.centre + way / libm::powf(sum.max(1e-9), 1.0 / SQUARE);
+        let mut on = loose.centre + way / libm::powf(sum.max(1e-9), 1.0 / SQUARE);
+        let ahead = ((on - loose.centre).dot(axes[1]) / loose.size.y + 0.5).clamp(0.0, 1.0);
+        let floor = loose.centre.z - half.z;
+        on.z = floor + (on.z - floor) * lerp(1.0, loose.front, ahead);
         let slope = |axis: usize| power(sides[axis], SQUARE - 1.0).copysign(sides[axis]) / half[axis];
         let normal = (axes[0] * slope(0) + axes[1] * slope(1) + axes[2] * slope(2)).normalize_or(way);
         corner.place = corner.place.lerp(on, loose.share);

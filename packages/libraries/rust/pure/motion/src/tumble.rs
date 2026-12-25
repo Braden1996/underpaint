@@ -64,16 +64,17 @@ impl Tumble {
     /// The room that the stunt takes up. It comes out of the solid while the body goes down, and goes back into it.
     pub(crate) fn loose(&self, figure: &Figure, time: f32) -> Option<Loose> {
         // Metres to the right, ahead and up, for each metre of the person.
-        let size = match self.stunt {
-            Stunt::Roll => Vec3::new(1.05, 0.6, 0.45),
-            Stunt::Slide => Vec3::new(0.6, 1.0, 0.55),
-            Stunt::Dive => Vec3::new(0.55, 1.15, 0.5),
+        let (size, front) = match self.stunt {
+            Stunt::Roll => (Vec3::new(1.05, 0.6, 0.45), 1.0),
+            // As high as a crouch, and a model films a crouch. This is too low for one, and long enough to lean back in.
+            Stunt::Slide => (Vec3::new(0.5, 1.15, 0.42), 0.4),
+            Stunt::Dive => (Vec3::new(0.55, 1.15, 0.5), 1.0),
             Stunt::Stumble => return None,
         };
         let share = smooth((time - self.start + DOWN) / MELT) * (1.0 - smooth((time - self.end + 0.15) / MELT));
         let size = size * figure.height * Vec3::new(figure.wide, 1.0, 1.0);
         let centre = figure.place + Vec3::Z * (size.z / 2.0);
-        (share > 0.0).then_some(Loose { share, centre, size, facing: figure.facing })
+        (share > 0.0).then_some(Loose { share, centre, size, front, facing: figure.facing })
     }
 
     /// Turns the body as one piece, and puts its lowest part on the ground.

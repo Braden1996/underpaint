@@ -53,8 +53,10 @@ A run that is told in one line comes back as a loop. Give every two to four seco
 - A corner: a palm off the wall, a foot that slides out. Build the way with corners, and not as one straight hall.
 - Something in the way: `stumble(...)`, a shoulder that clips a door frame.
 - A way down that is a choice: `roll(...)`, `slide(...)`, `dive(...)`. **Never `lie` after a run**: it is a body that is let go, and a model films it flat on the back.
-- The block in the guide only says where a slide is, so the words carry all of it. Say in order what goes down first, what touches the ground, where the head is, and how they get up:
-  `slide(...).how("on the left hip, the coat bunched under it, palm skidding, up again off the back foot")`.
+- The block in the guide only says where a slide is, so the words carry all of it. Say the speed first, then the feet, then how far back they lean, then how they get up:
+  `slide(...).how("still at full speed, grit and water spraying off the boots, the coat dragging behind")`. Our first paid slide said "drops onto one hip, lower leg folded under, one hand on the
+  floor, chest and head up", and came back as exactly that: a crouch on one knee. Leave out what a crouch has too.
+  Give it at least 1.3 seconds and 5 metres, and let the camera stand still, so that they cross the picture. A camera that goes along hides the speed.
 - What happens to the place is an event of the shot: `events: [{ time: 10.2, what: "The door hits the floor, and dust bursts out from under it" }]`.
 
 Two runners never do the same thing in the same second. [`examples/under-the-door.ts`](../../../../examples/under-the-door.ts) has all of it.

@@ -37,7 +37,7 @@ pub(crate) const fn tumbles(stunt: Stunt) -> &'static str {
     match stunt {
         Stunt::Roll => "drops onto one shoulder, rolls sideways along the ground and comes up again",
         Stunt::Slide => {
-            "drops onto one hip and slides feet first on that side, the lower leg folded under, the upper leg out ahead, one hand trailing on the ground, chest and head up"
+            "throws both feet out ahead without slowing down, lands on the outside of one thigh and shoots along the ground boots first, leaning far back, the body long and low"
         }
         Stunt::Dive => "dives headlong, lands on both hands and tucks one shoulder under",
         Stunt::Stumble => "catches a foot, pitches forward and saves it with two quick steps",
