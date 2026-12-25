@@ -1,0 +1,380 @@
+---
+import loudness from "../data/loudness.json";
+import { DEPARTMENTS } from "./departments.ts";
+import { drawn } from "./pictures.ts";
+
+const TAKES = DEPARTMENTS.flatMap(({ id, takes }) => takes.map((take, index) => ({ ...take, id, index })));
+---
+
+<section class="band" id="studio">
+  <div class="inner" data-studio>
+    <div class="head">
+      <h2>The whole crew is on set.</h2>
+      <p>One street and one clock. Every department works from the same scene, so nobody is a draft behind.</p>
+    </div>
+    <div class="screen">
+      <div class="layers" data-stage>
+        {
+          TAKES.map(({ id, index, name, picture, film, report }, place) => (
+            <div data-layer={`${id}-${index}`} data-shown={place === 0 ? "" : undefined}>
+              <img src={drawn(picture)} alt={place === 0 ? "A woman in a long red coat walks up a western street" : name} width="1280" height="536" loading="lazy" />
+              {film !== undefined && (
+                <video data-film={drawn(film)} muted playsinline preload="none" loop={id === "sound"} aria-hidden="true" />
+              )}
+              {id === "blocking" && (
+                <svg viewBox="0 0 1280 536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <path d="M615 593L683 446L683 316L619 134" pathLength="1" />
+                  <circle cx="619" cy="134" r="11" />
+                  <text x="640" y="142">Ruth</text>
+                </svg>
+              )}
+              {id === "sound" && (
+                <svg class="wave" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true">
+                  {loudness.map((high, bar) => (
+                    <rect x={bar + 0.18} y={39 - 36 * high} width="0.64" height={1 + 36 * high} rx="0.3" />
+                  ))}
+                </svg>
+              )}
+              {report !== undefined && (
+                <dl>
+                  {report.map(([what, value]) => (
+                    <div>
+                      <dt>{what}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+    <div class="tabs" role="group" aria-label="Departments">
+      {
+        DEPARTMENTS.map(({ id, name }, index) => (
+          <button type="button" data-department={id} aria-pressed={index === 0 ? "true" : "false"}>
+            {name}
+          </button>
+        ))
+      }
+    </div>
+    <div class="desks">
+      {
+        DEPARTMENTS.map(({ id, name, text, takes }, index) => (
+          <div class="desk" data-desk={id} inert={index !== 0}>
+            <p>{text}</p>
+            {takes.length > 1 && (
+              <div class:list={["takes", { many: takes.length > 4 }]} role="group" aria-label={name}>
+                {takes.map((take, place) => (
+                  <button type="button" data-take={`${id}-${place}`} aria-pressed={place === 0 ? "true" : "false"}>
+                    <img src={drawn(take.picture)} alt="" width="1280" height="536" loading="lazy" />
+                    <span>{take.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {id === "sound" && (
+              <button class="button quiet" type="button" data-listen aria-pressed="false">
+                Listen
+              </button>
+            )}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startStudio } from "./studio.ts";
+
+  startStudio();
+</script>
+
+<style>
+  .inner {
+    --screen: min(100%, max(640px, (100svh - 452px) * 2.388));
+  }
+
+  .screen {
+    width: var(--screen);
+    margin-inline: auto;
+  }
+
+  .layers {
+    aspect-ratio: 1280 / 536;
+  }
+
+  dl {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: flex;
+    margin: 0;
+    border-radius: 12px;
+    background: rgb(14 15 17 / 0.72);
+    backdrop-filter: blur(18px);
+  }
+
+  dl div {
+    padding: 7px 14px 8px;
+  }
+
+  dl div + div {
+    border-left: 1px solid rgb(255 255 255 / 0.12);
+  }
+
+  dt {
+    color: #c3c4c6;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 1px 6px rgb(0 0 0 / 0.6));
+  }
+
+  path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 4;
+    stroke-linejoin: round;
+    stroke-dasharray: 0.018 0.014;
+  }
+
+  circle {
+    fill: var(--red);
+    stroke: #fff;
+    stroke-width: 3;
+  }
+
+  text {
+    fill: #fff;
+    font: 500 26px var(--sans);
+  }
+
+  .wave {
+    inset: auto 0 0;
+    height: 38%;
+    padding: 0 2.4% 2%;
+    background: linear-gradient(transparent, rgb(8 9 10 / 0.75));
+    filter: none;
+  }
+
+  .wave rect {
+    fill: rgb(255 255 255 / 0.32);
+  }
+
+  .wave [data-on] {
+    fill: #fff;
+  }
+
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: clamp(12px, 2svh, 22px);
+  }
+
+  .tabs button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 99px;
+    background: none;
+    color: var(--soft);
+    font-size: 17px;
+    cursor: pointer;
+    transition:
+      background-color 0.35s,
+      color 0.35s;
+  }
+
+  .tabs button:hover {
+    color: var(--text);
+  }
+
+  .tabs [aria-pressed="true"] {
+    background: rgb(255 255 255 / 0.1);
+    color: var(--text);
+  }
+
+  /* All of them lie in one place, so the tallest one sets the height and nothing below moves. */
+  .desks {
+    display: grid;
+    margin-top: clamp(8px, 1.6svh, 18px);
+  }
+
+  .desk {
+    display: grid;
+    grid-area: 1 / 1;
+    gap: 14px;
+    align-content: start;
+    justify-items: center;
+    transition:
+      opacity 0.45s 0.08s,
+      translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .desk[inert] {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 6px;
+    transition: opacity 0.15s;
+  }
+
+  .desk p {
+    max-width: 46em;
+    color: var(--soft);
+    font-size: 17px;
+    line-height: 1.42;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .takes {
+    display: grid;
+    grid-auto-columns: minmax(0, 132px);
+    grid-auto-flow: column;
+    gap: 6px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .takes button {
+    display: grid;
+    gap: 6px;
+    padding: 5px 5px 7px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--soft);
+    font-size: 14px;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      background-color 0.35s,
+      color 0.35s;
+  }
+
+  .takes button:hover {
+    color: var(--text);
+  }
+
+  .takes [aria-pressed="true"] {
+    background: rgb(255 255 255 / 0.1);
+    color: var(--text);
+  }
+
+  .takes img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
+
+  .takes span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desk .button {
+    min-width: 132px;
+    min-height: 46px;
+  }
+
+  @media (max-width: 860px) {
+    .screen {
+      width: 100%;
+    }
+
+    .layers {
+      height: clamp(148px, 100svh - 588px, 270px);
+      min-height: calc((100vw - 2 * var(--gutter)) / 2.388);
+      aspect-ratio: auto;
+    }
+
+    /* A board is there to be read as a whole. */
+    [data-layer="board-0"] img {
+      object-fit: contain;
+    }
+
+    dl {
+      bottom: 8px;
+      left: 8px;
+      border-radius: 9px;
+    }
+
+    dl div {
+      padding: 4px 9px 5px;
+    }
+
+    dt {
+      display: none;
+    }
+
+    dd {
+      font-size: 12.5px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .tabs button {
+      min-height: 40px;
+      padding: 0 4px;
+      font-size: 15px;
+    }
+
+    .desk {
+      gap: 10px;
+    }
+
+    .desk p {
+      font-size: 15.5px;
+      line-height: 1.38;
+    }
+
+    .takes {
+      grid-auto-columns: minmax(0, 1fr);
+    }
+
+    .many {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-auto-flow: row;
+      gap: 2px;
+    }
+
+    .takes button {
+      gap: 4px;
+      padding: 3px 3px 5px;
+      border-radius: 9px;
+      font-size: 11.5px;
+    }
+
+    .takes img {
+      border-radius: 6px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .desk {
+      transition: none;
+    }
+  }
+</style>

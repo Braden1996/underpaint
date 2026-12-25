@@ -24,8 +24,8 @@ The first Cargo command downloads the right compiler, because `rust-toolchain.to
 
 The rules for a change are in [AGENTS.md](../AGENTS.md). They are the same for people and for agents.
 
-The site shows a broken scene, what the check says about it, and its frames. After a change to `examples/gate`, a rule or the
-renderer, run `scripts/frames.sh` and look at what changed. After a change to `examples/western/crossing.ts`, whose lane the
+The site shows the western street as each department sees it, and four faults beside their repairs. After a change to
+`examples/western`, a rule or the renderer, run `scripts/studio.sh` and look at what changed. After a change to `examples/western/crossing.ts`, whose lane the
 editor of the site changes, run `scripts/crossing.sh`. `scripts/opening.sh` puts another film into the opening.
 
 A new rule for the linter needs three things: a scene that breaks it, a good scene that stays quiet, and a fix that

@@ -25,7 +25,7 @@ import still from "../assets/desk.webp?url";
 <style>
   .desk {
     position: relative;
-    aspect-ratio: 1360 / 850;
+    height: clamp(380px, 100svh - 300px, 825px);
     overflow: hidden;
     border: 1px solid var(--glass-edge);
     border-top-color: var(--glass-top);
@@ -91,8 +91,7 @@ import still from "../assets/desk.webp?url";
 
   @media (max-width: 860px) {
     .desk {
-      aspect-ratio: auto;
-      height: min(680px, 86svh);
+      height: clamp(340px, 100svh - 320px, 680px);
     }
 
     img {
