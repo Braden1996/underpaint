@@ -68,6 +68,7 @@
   "cache": {
     "uncached": [
       "packages/runtimes/underpaint-renderer/src/machine.test.ts",
+      "packages/runtimes/underpaint-renderer/src/player.test.ts",
       "packages/runtimes/underpaint-renderer/src/steps.test.ts",
       "packages/runtimes/marketing/src/editor/lines.test.ts",
     ],

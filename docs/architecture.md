@@ -67,7 +67,7 @@ What people do has the name that a film crew uses. The whole of it is the **acti
 
 ### Where the free view stands
 
-`framing.ts` is arithmetic and knows nothing of three.js. It is given the film camera, the people that this camera films and how much the shot is about each. It tries views round and above the
+`about.ts` says what a shot is about: whoever is large in its picture, or else whom or what the script names, and only without that whatever the camera points at. `framing.ts` is arithmetic and knows nothing of three.js. It is given the film camera, the people that this camera films and how much the shot is about each. It tries views round and above the
 camera, each as near as it can be with everything in the picture, and keeps the one with large people, nobody hidden, and the camera in sight. `theatre.ts` asks it at each cut, and stays where it is
 when that is nearly as good, so the view does not jump about in a conversation.
 
