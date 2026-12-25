@@ -1,62 +1,38 @@
 [
   {
-    "rule": "unknown-name",
-    "severity": "error",
-    "who": "mara",
-    "at": 6.444,
-    "message": "nothing is named \"guards\"",
-    "fix": "write \"guard\""
-  },
-  {
     "rule": "walk-through",
     "severity": "error",
-    "who": "mara",
-    "at": 2.7775862,
-    "message": "mara walks into \"cart\"",
-    "fix": "stop before it, or add a walk that goes round \"cart\""
-  },
-  {
-    "rule": "camera-blocked",
-    "severity": "error",
-    "who": "arrival",
-    "at": 4.0625,
-    "message": "the camera is inside \"left-wall\"",
-    "fix": "film it from \"left\""
+    "who": "ruth",
+    "at": 2.407453,
+    "message": "ruth walks into \"freight\"",
+    "fix": "stop before it, or add a walk that goes round \"freight\""
   },
   {
     "rule": "hidden-subject",
     "severity": "error",
-    "who": "lantern-light",
-    "at": 13.0625,
-    "measured": 0.5833333,
+    "who": "the-street",
+    "at": 5.125,
+    "measured": 0.83333325,
     "limit": 0.34,
-    "message": "\"guard\" hides lantern for 58% of the shot",
-    "fix": "film it from \"front right\""
+    "message": "\"saloon\" hides ruth for 83% of the shot",
+    "fix": "try a longer lens, or move the subject into the open"
+  },
+  {
+    "rule": "out-of-picture",
+    "severity": "error",
+    "who": "the-strongbox",
+    "at": 13.125,
+    "measured": 0.9999999,
+    "limit": 0.34,
+    "message": "strongbox is outside the picture for 100% of the shot",
+    "fix": "let the camera follow with \"operator\": \"tripod\", or start the shot later"
   },
   {
     "rule": "crosses-line",
     "severity": "warning",
-    "who": "mara-answers",
-    "at": 10.0,
-    "message": "the cut from \"guard-waits\" crosses the line, so the two people swap places",
+    "who": "ruth-answers",
+    "at": 10.5,
+    "message": "the cut from \"cole-waits\" crosses the line, so the two people swap places",
     "fix": "put the camera on the subject's other side"
-  },
-  {
-    "rule": "time-jump",
-    "severity": "warning",
-    "who": "lantern-light",
-    "at": 13.0,
-    "message": "the clock goes from 12.5 s to 13.0 s at the cut",
-    "fix": "start at 12.5 s, or allow it with a reason"
-  },
-  {
-    "rule": "unmet",
-    "severity": "error",
-    "who": "mara-answers",
-    "at": 10.0,
-    "measured": -0.9789318,
-    "limit": 0.0,
-    "message": "mara is right of guard",
-    "fix": "side \"front right\" makes everything true that is expected of this shot"
   }
 ]

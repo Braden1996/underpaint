@@ -26,3 +26,34 @@
   font-stretch: 75% 112.5%;
   font-display: swap;
 }
+
+/*
+ * What stands in until the fonts are here. Each one is a font that the device has, stretched to the width and the line height
+ * of ours, so nothing on a page moves when ours arrives.
+ */
+@font-face {
+  font-family: "Special Gothic Expanded One Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Liberation Sans Bold");
+  ascent-override: 82.5%;
+  descent-override: 24.2%;
+  line-gap-override: 0%;
+  size-adjust: 121.8%;
+}
+
+@font-face {
+  font-family: "Special Gothic Stand-in";
+  src: local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans");
+  ascent-override: 106.6%;
+  descent-override: 31.3%;
+  line-gap-override: 0%;
+  size-adjust: 94.3%;
+}
+
+@font-face {
+  font-family: "Martian Mono Stand-in";
+  src: local("Courier New"), local("CourierNewPSMT"), local("Menlo"), local("Liberation Mono");
+  ascent-override: 92.3%;
+  descent-override: 18.5%;
+  line-gap-override: 0%;
+  size-adjust: 108.3%;
+}

@@ -1,97 +1,158 @@
 import { begin } from "../lib/begin.ts";
 import { isStill, whenNear } from "../lib/films.ts";
-import { loadPicture } from "../lib/pane.ts";
-import { Turning } from "../line/turning.ts";
+import { Reel } from "../lib/reel.ts";
+import { Cut } from "../line/cut.ts";
 
-/** How long a fault stays before the line repairs it, and how long the repaired frame stays, in milliseconds. */
-const BROKEN = 2600;
-const GOOD = 3000;
+/** How long the film stands at the fault, and how long the repaired one stays after its end, in milliseconds. */
+const HOLDS = 2300;
+const STAYS = 1300;
 
-async function open(box: HTMLElement): Promise<void> {
-  const canvas = box.querySelector("canvas");
-  const rows = [...box.querySelectorAll<HTMLElement>("[data-fault]")];
-  const marks = [...box.querySelectorAll<SVGElement>("[data-mark-of]")];
-  if (canvas === null) {
-    return;
+/** One segment: it plays up to the fault, stops there, and the line of light brings the film without it. */
+class Segment {
+  readonly #row: HTMLElement;
+  readonly #cut: Cut;
+  readonly #layers: Readonly<Record<"broken" | "good", HTMLElement>>;
+  readonly #broken: Reel;
+  readonly #good: Reel;
+  readonly #onEnd: () => void;
+  #waits = 0;
+  #isOpen = false;
+
+  constructor(row: HTMLElement, onEnd: () => void) {
+    const layer = (name: string): readonly [HTMLElement, HTMLVideoElement] => {
+      const found = row.querySelector<HTMLElement>(`[data-layer="${name}"]`);
+      const video = found?.querySelector("video") ?? null;
+      if (found === null || video === null) {
+        throw new Error(`A fault has no film of ${name}`);
+      }
+      return [found, video];
+    };
+    const [[broken, brokenFilm], [good, goodFilm]] = [layer("broken"), layer("good")];
+    this.#row = row;
+    this.#onEnd = onEnd;
+    this.#layers = { broken, good };
+    this.#cut = new Cut(broken.parentElement ?? row, broken);
+    this.#broken = new Reel(brokenFilm, () => {
+      this.#hold();
+    });
+    this.#good = new Reel(goodFilm, () => {
+      this.#waits = window.setTimeout(this.#onEnd, STAYS);
+    });
   }
-  const pairs = await Promise.all(
-    rows.map(async ({ dataset }) => {
-      const pair = await Promise.all([loadPicture(dataset["broken"] ?? ""), loadPicture(dataset["repaired"] ?? "")]);
-      return pair;
-    }),
-  );
-  const [first] = pairs;
-  const turning = first === undefined ? undefined : await Turning.open(canvas, { of: first[0] });
-  if (turning === undefined) {
+
+  load(): void {
+    begin(Promise.all([this.#broken.load(), this.#good.load()]));
+  }
+
+  open(): void {
+    this.#isOpen = true;
+    clearTimeout(this.#waits);
+    this.#row.toggleAttribute("data-open", true);
+    this.#row.querySelector("button")?.setAttribute("aria-expanded", "true");
+    this.#row.toggleAttribute("data-good", false);
+    this.#row.toggleAttribute("data-held", false);
+    if (isStill()) {
+      // Without the film, the picture says what is wrong, and then the one without the fault takes its place.
+      begin(this.#cut.to(this.#layers.broken));
+      this.#hold();
+    } else if (this.#cut.goal === this.#layers.broken) {
+      begin(this.#broken.start());
+    } else {
+      this.#broken.rewind();
+      begin(
+        this.#cut.to(this.#layers.broken).then(async () => {
+          this.#good.rewind();
+          await (this.#isOpen ? this.#broken.start() : undefined);
+        }),
+      );
+    }
+  }
+
+  shut(): void {
+    this.#isOpen = false;
+    clearTimeout(this.#waits);
+    for (const name of ["data-open", "data-held", "data-good"]) {
+      this.#row.toggleAttribute(name, false);
+    }
+    this.#row.querySelector("button")?.setAttribute("aria-expanded", "false");
+    this.#broken.pause();
+    this.#good.pause();
+  }
+
+  /** Stops while nobody looks, and goes on afterwards. */
+  see(isSeen: boolean): void {
+    if (this.#isOpen) {
+      const reel = this.#cut.goal === this.#layers.good ? this.#good : this.#broken;
+      if (isSeen) {
+        reel.resume();
+      } else {
+        reel.pause();
+      }
+    }
+  }
+
+  #hold(): void {
+    if (!this.#isOpen) {
+      return;
+    }
+    this.#row.toggleAttribute("data-held", true);
+    this.#waits = window.setTimeout(() => {
+      this.#row.toggleAttribute("data-held", false);
+      this.#row.toggleAttribute("data-good", true);
+      begin(this.#good.start());
+      begin(this.#cut.to(this.#layers.good));
+    }, HOLDS);
+  }
+}
+
+/** Goes through the faults of a broken scene, each with its repair, until somebody opens one. */
+export function startChecks(): void {
+  const box = document.querySelector<HTMLElement>("[data-checks]");
+  if (box === null) {
     return;
   }
   let shown = 0;
-  let isGood = false;
   let isTaken = isStill();
-  let isNear = false;
-  let waits = 0;
-  const show = (index: number, good: boolean): void => {
-    const pair = pairs[index];
-    if (pair === undefined) {
-      return;
-    }
-    [shown, isGood] = [index, good];
-    turning.to({ of: pair[good ? 1 : 0] });
-    for (const [at, row] of rows.entries()) {
-      row.toggleAttribute("data-open", at === index);
-      row.toggleAttribute("data-good", at === index && good);
-      row.querySelector("button")?.setAttribute("aria-expanded", String(at === index));
-      marks[at]?.toggleAttribute("data-on", at === index && !good);
-    }
-    plan();
+  let isStarted = false;
+  const show = (index: number): void => {
+    segments[shown]?.shut();
+    shown = index;
+    segments[shown]?.open();
+    segments[(index + 1) % segments.length]?.load();
   };
-  /** The fault, its repair, and then the next one. A fault that somebody picked stays, and only repairs itself. */
-  function plan(): void {
-    clearTimeout(waits);
-    if (!isNear || (isTaken && isGood)) {
-      return;
-    }
-    waits = window.setTimeout(
-      () => {
-        if (isGood) {
-          show((shown + 1) % rows.length, false);
-        } else {
-          show(shown, true);
+  const rows = [...box.querySelectorAll<HTMLElement>("[data-fault]")];
+  const segments = rows.map(
+    (row, index) =>
+      new Segment(row, () => {
+        if (!isTaken && shown === index) {
+          show((index + 1) % rows.length);
         }
-      },
-      isGood ? GOOD : BROKEN,
-    );
-  }
+      }),
+  );
   const take = (index: number): void => {
     isTaken = true;
-    show(index, index === shown && !isGood);
+    show(index);
   };
   for (const [index, row] of rows.entries()) {
     row.querySelector("button")?.addEventListener("click", () => {
       take(index);
     });
   }
-  whenNear(canvas, (near) => {
-    isNear = near;
-    plan();
+  whenNear(box, (near) => {
+    if (near && !isStarted) {
+      segments[0]?.load();
+    }
   });
-  marks[0]?.toggleAttribute("data-on", true);
-}
-
-/** Goes through the faults of a broken scene, each with its repair. */
-export function startChecks(): void {
-  const box = document.querySelector<HTMLElement>("[data-checks]");
-  if (box === null) {
-    return;
-  }
-  const watch = new IntersectionObserver(
+  new IntersectionObserver(
     ([entry]) => {
-      if (entry?.isIntersecting === true) {
-        watch.disconnect();
-        begin(open(box));
+      const isSeen = entry?.isIntersecting === true;
+      if (isSeen && !isStarted) {
+        isStarted = true;
+        show(0);
+      } else if (isStarted) {
+        segments[shown]?.see(isSeen);
       }
     },
-    { rootMargin: "500px" },
-  );
-  watch.observe(box);
+    { threshold: 0.5 },
+  ).observe(box);
 }

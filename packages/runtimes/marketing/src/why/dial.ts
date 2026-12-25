@@ -1,14 +1,14 @@
-import finished from "../assets/takes/west.webp?url";
 import guides from "../assets/films/guides.mp4?url";
 import { begin } from "../lib/begin.ts";
 import { isStill, loadFilm, play, whenNear } from "../lib/films.ts";
-import { loadPicture } from "../lib/pane.ts";
-import { loadSweep, type Side } from "../line/sweep.ts";
+import { loadWobble, passed } from "../line/edge.ts";
+import { Light } from "../line/light.ts";
+import { frontAt } from "../line/line.ts";
 
 /** The film holds four versions of the same seconds, one under the other, so that they never drift apart. */
 const ROWS = 4;
-/** The second at which everybody stands on their mark, which is the frame that was painted. */
-const STANDS = 5.2;
+/** How long the film rests at its end, where everybody stands on their mark as in the painted frame, in milliseconds. */
+const RESTS = 1800;
 /** How much of the way the line goes in a second. */
 const PACE = 0.85;
 /** How long each version stays until somebody takes the slider, in milliseconds. */
@@ -16,7 +16,8 @@ const STAYS = 3600;
 
 interface Parts {
   readonly dial: HTMLElement;
-  readonly pen: CanvasRenderingContext2D;
+  /** What holds the versions. */
+  readonly box: HTMLElement;
   readonly range: HTMLInputElement;
 }
 
@@ -33,7 +34,11 @@ function choices({ dial, range }: Parts, onChoose: () => void): { readonly goal:
     const chosen = Math.round(goal);
     for (const [index, stop] of stops.entries()) {
       stop.setAttribute("aria-pressed", String(index === chosen));
-      notes[index]?.toggleAttribute("hidden", index !== chosen);
+      if (index === chosen) {
+        notes[index]?.removeAttribute("aria-hidden");
+      } else {
+        notes[index]?.setAttribute("aria-hidden", "true");
+      }
     }
     range.setAttribute("aria-valuetext", stops[chosen]?.textContent.trim() ?? "");
     onChoose();
@@ -76,74 +81,139 @@ function choices({ dial, range }: Parts, onChoose: () => void): { readonly goal:
   return { goal: () => goal };
 }
 
-async function open(parts: Parts): Promise<void> {
-  const { dial, pen } = parts;
-  const video = document.createElement("video");
-  video.muted = true;
-  video.loop = true;
-  video.playsInline = true;
-  const [sweep, painted] = await Promise.all([loadSweep(), loadPicture(finished), loadFilm(video, guides)]);
-  if (sweep === undefined) {
-    return;
+/** One version of the shot: the picture of its first frame, and over it what the film shows now. */
+interface Version {
+  readonly layer: HTMLElement;
+  readonly pen: CanvasRenderingContext2D | undefined;
+}
+
+/** Copies the film into the versions that show. Nothing is copied before the browser has a frame to copy. */
+class Strip {
+  readonly #video: HTMLVideoElement;
+  readonly #versions: readonly Version[];
+  readonly #waits: () => boolean;
+  #isNear = false;
+  #hasFrame = false;
+  #rests = 0;
+
+  constructor(video: HTMLVideoElement, versions: readonly Version[], waits: () => boolean) {
+    this.#video = video;
+    this.#versions = versions;
+    this.#waits = waits;
+    video.addEventListener("ended", () => {
+      this.#rests = window.setTimeout(() => {
+        this.again();
+      }, RESTS);
+    });
+    video.requestVideoFrameCallback(this.#frame);
   }
-  const sides: readonly Side[] = [
-    ...Array.from({ length: ROWS }, (_, index): Side => ({ of: video, row: [index, ROWS] })),
-    { of: painted },
-  ];
-  let now = 0;
-  let last = 0;
-  let isNear = false;
-  let next = 0;
-  let isHeld = isStill();
-  const run = (time: number): void => {
-    const passed = Math.min(0.05, (time - last) / 1000);
-    last = time;
-    const left = chosen.goal() - now;
-    const way = Math.min(Math.abs(left), passed * PACE * Math.max(1, Math.abs(left)));
-    now = isStill() ? chosen.goal() : now + Math.sign(left) * way;
-    const before = Math.min(sides.length - 1, Math.floor(now));
-    const [from, to] = [sides[before], sides[Math.min(sides.length - 1, before + 1)]];
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && from !== undefined && to !== undefined) {
-      sweep.draw(pen, from, to, now - before);
-    }
-    next = isNear && (!isStill() || left !== 0) ? requestAnimationFrame(run) : 0;
+
+  readonly #frame = (): void => {
+    this.#hasFrame = true;
+    this.copy();
+    this.#video.requestVideoFrameCallback(this.#frame);
   };
-  const wake = (): void => {
-    // One frame of it was painted, so the film waits there for as long as that picture is chosen.
-    const isPainted = Math.round(chosen.goal()) === sides.length - 1;
-    if (isPainted !== isHeld && !isStill()) {
-      isHeld = isPainted;
-      if (isPainted) {
-        video.pause();
-        video.currentTime = STANDS;
+
+  copy(): void {
+    if (!this.#hasFrame) {
+      return;
+    }
+    const [wide, high] = [this.#video.videoWidth, this.#video.videoHeight / ROWS];
+    for (const [row, { layer, pen }] of this.#versions.entries()) {
+      if (pen !== undefined && (layer.dataset["shown"] === "" || layer.dataset["next"] === "")) {
+        const { canvas } = pen;
+        pen.drawImage(this.#video, 0, row * high, wide, high, 0, 0, canvas.width, canvas.height);
+        canvas.dataset["seen"] = "";
       }
     }
-    if (isNear && !isHeld) {
-      play(video);
+  }
+
+  /** Plays again from the start, but not while the painted frame is chosen, which is the last one. */
+  again(): void {
+    if (this.#isNear && this.#video.ended && !this.#waits()) {
+      this.#video.currentTime = 0;
+      play(this.#video);
     }
-    if (isNear && next === 0) {
-      last = performance.now();
+  }
+
+  see(isNear: boolean): void {
+    this.#isNear = isNear;
+    clearTimeout(this.#rests);
+    if (!isNear) {
+      this.#video.pause();
+    } else if (this.#video.ended) {
+      this.again();
+    } else {
+      play(this.#video);
+    }
+  }
+}
+
+async function open({ dial, box, range }: Parts): Promise<void> {
+  const versions = [...box.querySelectorAll<HTMLElement>("[data-layer]")].map((layer): Version => ({
+    layer,
+    pen: layer.querySelector("canvas")?.getContext("2d") ?? undefined,
+  }));
+  const light = Light.over(box);
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  const [wobble] = await Promise.all([loadWobble(), light?.load()]);
+  const last = versions.length - 1;
+  let now = 0;
+  let before = 0;
+  let next = 0;
+
+  /** Lays the versions on each side of the line over each other. */
+  const lay = (share: number, time: number): void => {
+    for (const [index, { layer }] of versions.entries()) {
+      layer.toggleAttribute("data-shown", index === before);
+      const isNext = index === before + 1 && share > 0;
+      layer.toggleAttribute("data-next", isNext);
+      layer.style.clipPath = isNext ? passed(wobble, frontAt(share), time) : "";
+    }
+    light?.draw(share, time);
+  };
+  let then = 0;
+  const run = (time: number): void => {
+    const gone = Math.min(0.05, (time - then) / 1000);
+    then = time;
+    const left = chosen.goal() - now;
+    const way = Math.min(Math.abs(left), gone * PACE * Math.max(1, Math.abs(left)));
+    now = isStill() ? chosen.goal() : now + Math.sign(left) * way;
+    const at = Math.min(last, Math.floor(now));
+    const isOther = at !== before;
+    before = at;
+    lay(now - before, (time / 1000) % 1000);
+    if (isOther) {
+      strip.copy();
+    }
+    // The line keeps moving while it stands in the picture.
+    next = now !== chosen.goal() || now !== before ? requestAnimationFrame(run) : 0;
+  };
+  const wake = (): void => {
+    if (next === 0) {
+      then = performance.now();
       next = requestAnimationFrame(run);
     }
+    strip.again();
   };
-  const chosen = choices(parts, wake);
-  video.addEventListener("seeked", wake);
-  video.currentTime = STANDS;
-  whenNear(dial, (near) => {
-    isNear = near;
-    if (!near) {
-      video.pause();
-    }
-    wake();
-  });
+  const strip = new Strip(video, versions, () => Math.round(now) === last);
+  const chosen = choices({ dial, box, range }, wake);
+  if (!isStill()) {
+    await loadFilm(video, guides);
+    whenNear(dial, (near) => {
+      strip.see(near);
+    });
+  }
 }
 
 /** A dial from the detailed picture to the blurred blobs, and to what comes back for them. */
 export function startDial(): void {
   const dial = document.querySelector<HTMLElement>("[data-dial]");
   const range = dial?.querySelector("input") ?? null;
-  const pen = dial?.querySelector("canvas")?.getContext("2d") ?? null;
-  if (dial === null || range === null || pen === null) {
+  const box = dial?.querySelector<HTMLElement>("[data-versions]") ?? null;
+  if (dial === null || range === null || box === null) {
     return;
   }
   // The film is large, so it comes when the dial is near.
@@ -151,7 +221,7 @@ export function startDial(): void {
     ([entry]) => {
       if (entry?.isIntersecting === true) {
         watch.disconnect();
-        begin(open({ dial, range, pen }));
+        begin(open({ dial, range, box }));
       }
     },
     { rootMargin: "900px" },
