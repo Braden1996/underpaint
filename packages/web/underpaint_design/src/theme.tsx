@@ -32,7 +32,25 @@ const classesOf = (name: ThemeName): string =>
 export const dress = (page: HTMLElement, name: ThemeName): void => {
   page.className = classesOf(name);
   const { system } = native() ?? {};
-  if (system !== undefined) page.dataset["system"] = system;
+  if (system === undefined) return;
+  page.dataset["system"] = system;
+  page.dataset["theme"] = name;
+};
+
+/** Lets a page in the desktop app behave as an app does. In a browser it changes nothing. */
+export const settle = (page: HTMLElement): void => {
+  if (native() === undefined) return;
+  const look = (): void => {
+    page.toggleAttribute("data-idle", !document.hasFocus());
+  };
+  look();
+  addEventListener("focus", look);
+  addEventListener("blur", look);
+  // The menu of a web page has nothing that belongs in an app. In a field it cuts and pastes.
+  page.addEventListener("contextmenu", (event) => {
+    const { target } = event;
+    if (!(target instanceof Element && target.closest("input, textarea"))) event.preventDefault();
+  });
 };
 
 /** After the first tip the next ones come at once, as in a menu. */

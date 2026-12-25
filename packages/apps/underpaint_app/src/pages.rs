@@ -1,4 +1,4 @@
-//! The files of the first page, and the pictures of the movies, at an address that only this app has.
+//! The files of the renderer, and the pictures of the movies, at an address that only this app has.
 
 use std::ffi::OsStr;
 use std::fs;
@@ -13,7 +13,7 @@ use crate::recent::Shelf;
 pub(crate) const SCHEME: &str = "underpaint";
 
 /// The page may load its own files, and talk to the app.
-const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; \
+const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; \
     font-src 'self'; connect-src ipc: http://ipc.localhost";
 
 const KINDS: [(&str, &str); 6] = [
@@ -28,7 +28,7 @@ const KINDS: [(&str, &str); 6] = [
 pub(crate) fn answer(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     let path = request.uri().path().trim_start_matches('/');
     let found = path.strip_prefix("posters/").map_or_else(
-        || inside(&app.state::<Parts>().home, path),
+        || inside(&app.state::<Parts>().renderer, path),
         |poster| inside(&app.state::<Shelf>().posters(), poster),
     );
     let read = found.and_then(|(file, kind)| Some((fs::read(file).ok()?, kind)));

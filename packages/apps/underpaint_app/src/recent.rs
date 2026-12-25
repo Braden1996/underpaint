@@ -90,6 +90,10 @@ impl Shelf {
             fs::create_dir_all(self.posters())?;
             fs::write(self.posters().join(&name), poster)?;
         }
+        if let Some(glimpse) = &about.glimpse {
+            fs::create_dir_all(self.posters())?;
+            fs::write(self.posters().join(small(&name)), glimpse)?;
+        }
         self.change(|kept| {
             let old = kept.movies.iter().position(|movie| movie.folder == folder).map(|at| kept.movies.remove(at));
             // A script that does not run today keeps the picture of yesterday.
@@ -107,8 +111,16 @@ impl Shelf {
             kept.trusted.retain(|one| one != folder);
         })?;
         // Not every movie has a picture.
-        drop(fs::remove_file(self.posters().join(name(folder))));
+        let name = name(folder);
+        drop(fs::remove_file(self.posters().join(small(&name))));
+        drop(fs::remove_file(self.posters().join(name)));
         Ok(())
+    }
+
+    /// The small picture of a movie, and its title, if it was open before.
+    pub(crate) fn glimpse(&self, folder: &Path) -> (Option<String>, Option<Vec<u8>>) {
+        let title = self.kept().movies.iter().find(|movie| movie.folder == folder).map(|movie| movie.title.clone());
+        (title, fs::read(self.posters().join(small(&name(folder)))).ok())
     }
 
     fn kept(&self) -> MutexGuard<'_, Kept> {
@@ -132,6 +144,10 @@ fn name(folder: &Path) -> String {
     let mut sum = DefaultHasher::new();
     folder.hash(&mut sum);
     format!("{:016x}.png", sum.finish())
+}
+
+fn small(name: &str) -> String {
+    format!("small-{name}")
 }
 
 #[cfg(test)]
@@ -165,7 +181,12 @@ mod tests {
     }
 
     fn about(title: &str, poster: Option<&[u8]>) -> About {
-        About { title: title.to_owned(), scenes: 2, poster: poster.map(<[u8]>::to_vec) }
+        About {
+            title: title.to_owned(),
+            scenes: 2,
+            poster: poster.map(<[u8]>::to_vec),
+            glimpse: poster.map(<[u8]>::to_vec),
+        }
     }
 
     fn titles(shelf: &Shelf) -> Vec<String> {
@@ -193,7 +214,9 @@ mod tests {
         shelf.remember(&gate, about("Gate", None)).unwrap();
         let poster = shelf.posters().join(shelf.movies()[0].poster.as_deref().unwrap());
         assert_eq!(fs::read(&poster).unwrap(), b"png");
+        assert_eq!(shelf.glimpse(&gate), (Some("Gate".to_owned()), Some(b"png".to_vec())));
         shelf.forget(&gate).unwrap();
+        assert_eq!(shelf.glimpse(&gate), (None, None));
         assert!(shelf.movies().is_empty() && !poster.exists() && gate.exists());
     }
 

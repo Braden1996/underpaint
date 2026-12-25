@@ -32,7 +32,7 @@ const styles = stylex.create({
 /** The desk: the contents, the ways to see the movie, one of them, and the clock under it. Nothing of it scrolls away. */
 export const Shell = (): ReactElement => {
   const { sidebar, show } = useStudio();
-  const [width, widen] = useState(244);
+  const [width, widen] = useState(Frame.WIDTH);
   const narrow = useNarrow();
   const fold = (): void => {
     show({ sidebar: false });
@@ -45,6 +45,7 @@ export const Shell = (): ReactElement => {
       width={width}
       onWidth={widen}
       onFold={fold}
+      fold={<Fold />}
       strip={<Strip />}
     >
       <Docked>
@@ -66,21 +67,27 @@ export const Shell = (): ReactElement => {
   );
 };
 
+const Fold = (): ReactElement => {
+  const { sidebar, show } = useStudio();
+  return (
+    <IconButton
+      icon="sidebar"
+      label={sidebar ? "Fold the sidebar away" : "Show the sidebar"}
+      hotkey="["
+      onClick={() => {
+        show({ sidebar: !sidebar });
+      }}
+    />
+  );
+};
+
 /** The ways to see the movie. They are always here, and nothing else opens beside them. */
 const Strip = (): ReactElement => {
-  const { movie, faults, view, sidebar, show, send } = useStudio();
+  const { movie, faults, view, send } = useStudio();
   const problems = movie.scenes.reduce((sum, { findings }) => sum + findings.length, faults.size);
   const views = VIEWS.filter((one) => one !== "problems" || problems > 0 || view === "problems");
   return (
     <>
-      <IconButton
-        icon="sidebar"
-        label={sidebar ? "Fold the sidebar away" : "Show the sidebar"}
-        hotkey="["
-        onClick={() => {
-          show({ sidebar: !sidebar });
-        }}
-      />
       <div {...stylex.props(styles.tabs)}>
         <Switcher
           label="Ways to see the movie"

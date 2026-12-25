@@ -1,5 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import { dress, native, type ThemeName } from "@underpaint/design";
+
+import { app } from "./native.ts";
 
 /**
  * Where the theme is kept. The desktop app keeps it itself, for all windows, and serves each movie at another address. So
@@ -15,7 +16,7 @@ export const wear = (theme: ThemeName): void => {
   } catch {
     // The next visit starts as the last one did.
   }
-  if (native()) invoke("wear", { theme }).catch(() => undefined);
+  if (native()) app.wear(theme).catch(() => undefined);
 };
 
 /** The theme of the last visit. */

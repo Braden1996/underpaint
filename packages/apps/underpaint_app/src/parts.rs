@@ -1,4 +1,4 @@
-//! What lies beside the app: the command, the desk, the first page and the examples.
+//! What lies beside the app: the command, the renderer and the examples.
 
 use std::env;
 use std::ffi::OsString;
@@ -15,10 +15,8 @@ const BUILT: &str = ".sergeant/out";
 pub(crate) struct Parts {
     /// The `underpaint` command.
     pub command: PathBuf,
-    /// The page of the desk.
-    pub desk: PathBuf,
-    /// The page of the first window.
-    pub home: PathBuf,
+    /// The page of every window. The app shows it before a movie runs, and the command serves the same one.
+    pub renderer: PathBuf,
     /// A movie to look at before there is one of your own.
     pub examples: PathBuf,
     /// Where programs such as Node are found. An app that was not started from a terminal does not know.
@@ -40,7 +38,7 @@ impl Parts {
 
     fn packed(program: &Path, resources: &Path) -> Option<Self> {
         let command = program.with_file_name(format!("underpaint{}", env::consts::EXE_SUFFIX));
-        Self::whole(command, resources.join("desk"), resources.join("home"), resources.join("examples"))
+        Self::whole(command, resources.join("renderer"), resources.join("examples"))
     }
 
     fn built(root: &Path) -> Option<Self> {
@@ -50,13 +48,11 @@ impl Parts {
             places.into_iter().find(|place| place.is_dir())
         };
         let command = unit("cli")?.join(format!("underpaint_cli{}", env::consts::EXE_SUFFIX));
-        Self::whole(command, unit("viewer")?, unit("home")?, root.join("examples"))
+        Self::whole(command, unit("viewer")?, root.join("examples"))
     }
 
-    fn whole(command: PathBuf, desk: PathBuf, home: PathBuf, examples: PathBuf) -> Option<Self> {
-        let there = command.is_file()
-            && [&desk, &home].iter().all(|page| page.join("index.html").is_file())
-            && examples.is_dir();
-        there.then_some(Self { command, desk, home, examples, search: None })
+    fn whole(command: PathBuf, renderer: PathBuf, examples: PathBuf) -> Option<Self> {
+        let there = command.is_file() && renderer.join("index.html").is_file() && examples.is_dir();
+        there.then_some(Self { command, renderer, examples, search: None })
     }
 }

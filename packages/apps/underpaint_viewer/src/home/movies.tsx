@@ -3,19 +3,18 @@ import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
-import { app, type Movie } from "./app.ts";
+import { app, type Movie } from "../native.ts";
 import { count, near } from "./words.ts";
 
 const styles = stylex.create({
-  head: { paddingInline: space.s24, paddingTop: space.s24, paddingBottom: space.s16 },
-  grid: { paddingInline: space.s24, paddingBottom: space.s24 },
+  grid: { padding: space.s16 },
   none: {
     display: "grid",
     placeContent: "center",
     justifyItems: "center",
     gap: space.s4,
     flex: "1",
-    margin: space.s24,
+    margin: space.s16,
     borderRadius: corner.sheet,
     borderWidth: "1px",
     borderStyle: "dashed",
@@ -42,11 +41,6 @@ export const Movies = ({ movies, attempt }: Props): ReactElement => {
   if (movies.length === 0) return <None />;
   return (
     <Scroll>
-      <div data-tauri-drag-region {...stylex.props(styles.head)}>
-        <Text look="strong" as="h2">
-          Movies
-        </Text>
-      </div>
       <div {...stylex.props(styles.grid)}>
         <Tile.Grid least={260}>
           {movies.map((movie) => (
@@ -98,6 +92,6 @@ const None = (): ReactElement => (
     <Text look="strong" as="h2">
       Drop the folder of a movie here
     </Text>
-    <Text look="note">A movie is a folder of scenes. The ones you open stay on this page.</Text>
+    <Text look="note">Your agent writes the film, and you watch it here.</Text>
   </div>
 );

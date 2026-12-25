@@ -35,8 +35,6 @@ const styles = stylex.create({
     flex: "none",
     height: control.bar,
     paddingInline: space.s12,
-    /** A Mac puts the buttons of the window here, until it fills the whole screen. */
-    paddingLeft: { default: space.s12, ":is([data-system=macos]:not([data-full]) *)": "84px" },
   },
   lists: {
     display: "flex",

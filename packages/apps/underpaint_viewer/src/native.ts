@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { ThemeName } from "@underpaint/design";
 
 /** A movie that was opened before. */
 export interface Movie {
@@ -17,8 +18,10 @@ export interface About {
   update: string | null;
 }
 
-/** Everything that this page asks of the app. The names are those of `commands.rs`. */
+/** Everything that a page asks of the native side. The names are those of `commands.rs`. */
 export const app = {
+  /** Starts the movie of this window. When it runs, the window goes to its desk. */
+  begin: (): Promise<void> => invoke("begin"),
   about: (): Promise<About> => invoke("about"),
   open: (folder: string): Promise<void> => invoke("open", { folder }),
   pick: (): Promise<void> => invoke("pick"),
@@ -27,6 +30,7 @@ export const app = {
   forget: (folder: string): Promise<void> => invoke("forget", { folder }),
   copyWords: (): Promise<void> => invoke("copy_words"),
   update: (): Promise<void> => invoke("update"),
+  wear: (theme: ThemeName): Promise<void> => invoke("wear", { theme }),
   /** Calls whenever the movies, or the version on offer, are others. */
   watch: (tell: () => void): Promise<() => void> => listen("movies", tell),
 };

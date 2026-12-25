@@ -1,8 +1,9 @@
 //! The first window: the movies, and how to begin.
 
-use tauri::{AppHandle, Manager as _, Url, WebviewUrl};
+use tauri::{AppHandle, Manager as _};
 
-use crate::{Fault, ask, pages, windows};
+use crate::windows::Before;
+use crate::{Fault, ask, windows};
 
 pub(crate) const LABEL: &str = "home";
 
@@ -17,8 +18,7 @@ fn open(app: &AppHandle) -> Result<(), Fault> {
     if let Some(window) = app.get_webview_window(LABEL) {
         return windows::front(&window);
     }
-    let page = Url::parse(&format!("{}://localhost/index.html", pages::SCHEME))?;
-    windows::dressed(app, LABEL, WebviewUrl::CustomProtocol(page))
+    windows::dressed(app, LABEL, "home", &Before { title: "Underpaint", glimpse: None })?
         .title("Underpaint")
         .inner_size(1000.0, 660.0)
         .min_inner_size(760.0, 520.0)

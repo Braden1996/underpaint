@@ -42,8 +42,7 @@ export const settings = ({ root, staged, version, key }: Wish): Settings => {
     bundle: {
       externalBin: [`${staged}/underpaint`],
       resources: {
-        [`${built}/viewer/`]: "desk/",
-        [`${built}/home/`]: "home/",
+        [`${built}/viewer/`]: "renderer/",
         // The others need Node, or are broken on purpose.
         ...Object.fromEntries(examples.map((file) => [`${root}/${file}`, file])),
       },

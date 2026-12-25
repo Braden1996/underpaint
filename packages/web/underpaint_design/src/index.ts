@@ -38,4 +38,4 @@ export { Peek, Tip } from "./parts/tip.tsx";
 export * as Tree from "./parts/tree.tsx";
 export { Arrow } from "./parts/tree.tsx";
 export * as Window from "./parts/window.tsx";
-export { dress, type ThemeName, Tips } from "./theme.tsx";
+export { dress, settle, type ThemeName, Tips } from "./theme.tsx";

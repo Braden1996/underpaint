@@ -1,25 +1,16 @@
-import { Text } from "@underpaint/design";
-import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
+import { Frame, Text } from "@underpaint/design";
+import { color, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 
-import { type About, app } from "./app.ts";
+import { type About, app } from "../native.ts";
+import { useReady } from "../outline.ts";
 import { Begin } from "./begin.tsx";
 import { Movies } from "./movies.tsx";
 
 const styles = stylex.create({
-  root: { display: "flex", height: "100dvh", backgroundColor: color.frame, userSelect: "none", cursor: "default" },
-  sheet: {
-    display: "flex",
-    flexDirection: "column",
-    flex: "1",
-    marginBlock: space.s8,
-    marginRight: space.s8,
-    borderRadius: corner.sheet,
-    overflow: "hidden",
-    backgroundColor: color.sheet,
-    boxShadow: `0 0 0 0.5px ${color.edge}, 0 1px 2px rgb(0 0 0 / 0.2)`,
-  },
+  page: { display: "flex", flexDirection: "column", height: "100%" },
+  head: { paddingLeft: space.s12 },
   fault: { padding: space.s24, color: color.fault },
 });
 
@@ -67,20 +58,29 @@ const useAbout = (): {
   return { about, fault, attempt };
 };
 
-/** The first window: how to begin at the left, and the movies that were there before. */
+/** The first window: how to begin at the left, and the movies that were there before. It has the frame of every other window. */
 export const Home = (): ReactElement => {
   const { about, fault, attempt } = useAbout();
+  useReady(about !== undefined || fault !== undefined);
   return (
-    <div {...stylex.props(styles.root)}>
-      <Begin about={about} attempt={attempt} />
-      <main {...stylex.props(styles.sheet)}>
+    <Frame.Root
+      side={<Begin about={about} attempt={attempt} />}
+      strip={
+        <div {...stylex.props(styles.head)}>
+          <Text look="strong" as="h1">
+            Movies
+          </Text>
+        </div>
+      }
+    >
+      <div {...stylex.props(styles.page)}>
         {fault === undefined ? undefined : (
           <div role="alert" {...stylex.props(styles.fault)}>
             <Text>{fault}</Text>
           </div>
         )}
         {about ? <Movies movies={about.movies} attempt={attempt} /> : undefined}
-      </main>
-    </div>
+      </div>
+    </Frame.Root>
   );
 };

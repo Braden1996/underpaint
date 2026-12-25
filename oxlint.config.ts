@@ -18,7 +18,7 @@ const config: ReturnType<typeof compose> = compose(base, react, {
     },
     {
       // StyleX types its plugin for Vite as `any`.
-      files: ["packages/apps/underpaint_{home,viewer}/vite.config.ts"],
+      files: ["packages/apps/underpaint_viewer/vite.config.ts"],
       rules: { "typescript/no-unsafe-assignment": "off" },
     },
   ],

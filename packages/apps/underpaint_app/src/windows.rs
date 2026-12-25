@@ -5,15 +5,22 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::{fs, thread};
 
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
+use serde_json::json;
+use tauri::plugin::TauriPlugin;
 use tauri::utils::config::Color;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Emitter as _, Manager as _, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, Emitter as _, Manager as _, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 use tauri_plugin_opener::OpenerExt as _;
+use tauri_plugin_window_state::StateFlags;
 
 use crate::engine::{self, Engine};
 use crate::parts::Parts;
 use crate::recent::{Shelf, Theme};
-use crate::{Fault, home, menu};
+use crate::{Fault, home, menu, pages};
 
 const DESK: &str = "desk-";
 
@@ -28,8 +35,10 @@ pub(crate) struct Desks {
 struct Desk {
     label: String,
     folder: PathBuf,
-    /// It is stopped when the desk goes.
-    _engine: Engine,
+    /// What somebody opened: the folder, or one of its scenes.
+    movie: PathBuf,
+    /// Not there while the movie opens. It is stopped when the desk goes.
+    engine: Option<Engine>,
 }
 
 impl Desks {
@@ -39,6 +48,13 @@ impl Desks {
 
     fn showing(&self, folder: &Path) -> Option<String> {
         self.open().iter().find(|desk| desk.folder == folder).map(|desk| desk.label.clone())
+    }
+
+    /// Where the desk of a window comes from, once it does.
+    fn served(&self, label: &str) -> Option<(Url, PathBuf)> {
+        let open = self.open();
+        let desk = open.iter().find(|desk| desk.label == label)?;
+        Some((desk.engine.as_ref()?.url().clone(), desk.folder.clone()))
     }
 
     fn close(&self, label: &str) {
@@ -64,8 +80,7 @@ pub(crate) fn folder_of(movie: &Path) -> Result<PathBuf, Fault> {
     Ok(whole.parent().ok_or("this file is in no folder")?.to_owned())
 }
 
-/// Shows a movie. One that is open already comes to the front. This takes a moment, so it must not run on the thread of
-/// the windows.
+/// Shows a movie. One that is open already comes to the front. The window is there at once, and its page asks for the rest.
 pub(crate) fn open(app: &AppHandle, movie: &Path) -> Result<(), Fault> {
     let folder = folder_of(movie)?;
     let desks = app.state::<Desks>();
@@ -73,17 +88,13 @@ pub(crate) fn open(app: &AppHandle, movie: &Path) -> Result<(), Fault> {
         front(&window)?;
         return home::close(app);
     }
-    let engine = Engine::start(&app.state::<Parts>(), movie)?;
-    let url = engine.url().clone();
     let label = format!("{DESK}{}", desks.count.fetch_add(1, Ordering::Relaxed));
-    desks.open().push(Desk { label: label.clone(), folder: folder.clone(), _engine: engine });
-    let title = folder.file_name().map_or_else(|| "Underpaint".to_owned(), |name| name.to_string_lossy().into_owned());
-    let window = dressed(app, &label, WebviewUrl::External(url.clone()))
-        .on_page_load(move |window, page| {
-            if matches!(page.event(), PageLoadEvent::Finished) {
-                remember(window, url.clone(), folder.clone());
-            }
-        })
+    let (title, glimpse) = app.state::<Shelf>().glimpse(&folder);
+    let title = title.unwrap_or_else(|| {
+        folder.file_name().map_or_else(|| "Underpaint".to_owned(), |name| name.to_string_lossy().into_owned())
+    });
+    desks.open().push(Desk { label: label.clone(), folder, movie: movie.to_owned(), engine: None });
+    let window = dressed(app, &label, "opening", &Before { title: &title, glimpse: glimpse.as_deref() })?
         .title(title)
         .inner_size(1440.0, 900.0)
         .min_inner_size(760.0, 520.0)
@@ -94,13 +105,29 @@ pub(crate) fn open(app: &AppHandle, movie: &Path) -> Result<(), Fault> {
         if matches!(event, WindowEvent::Destroyed) {
             closed.state::<Desks>().close(closed.label());
         } else if matches!(event, WindowEvent::Resized(_)) {
-            // The buttons of the window go away on the whole screen, and the desk takes their room.
+            // The buttons of the window go away on the whole screen, and the page takes their room.
             let full = closed.is_fullscreen().unwrap_or_default();
             // A window that is closing shows nothing.
             drop(closed.eval(format!("document.documentElement.toggleAttribute('data-full', {full})")));
         }
     });
-    home::close(app)
+    Ok(())
+}
+
+/// Starts the command for a window that waits, and shows its desk there.
+pub(crate) fn begin(window: &WebviewWindow) -> Result<(), Fault> {
+    let desks = window.state::<Desks>();
+    let movie = desks.open().iter().find(|desk| desk.label == window.label()).map(|desk| desk.movie.clone());
+    let engine = Engine::start(&window.state::<Parts>(), &movie.ok_or("this window has no movie")?)?;
+    let url = engine.url().clone();
+    // A window that was closed meanwhile has no place for it, and it ends here.
+    if let Some(desk) = desks.open().iter_mut().find(|desk| desk.label == window.label()) {
+        desk.engine = Some(engine);
+    } else {
+        return Ok(());
+    }
+    window.navigate(url)?;
+    Ok(())
 }
 
 /// Finds out what the movie is called and what it looks like, while the person already looks at it.
@@ -117,6 +144,29 @@ fn remember(window: WebviewWindow, desk: Url, folder: PathBuf) {
     });
 }
 
+/// A page is there. Until now its window was hidden, so that nobody saw it empty.
+fn arrived(window: &WebviewWindow, page: &Url) {
+    let app = window.app_handle();
+    let served = app.state::<Desks>().served(window.label());
+    if let Some((url, folder)) = served.filter(|(url, _)| is_same(url, page)) {
+        remember(window.clone(), url, folder);
+        return;
+    }
+    // A window that is closing is not shown.
+    drop(front(window));
+    if window.label() != home::LABEL {
+        drop(home::close(app));
+    }
+}
+
+/// Keeps where each kind of window was. Whether it can be seen is decided here, once its page is there.
+pub(crate) fn places<R: Runtime>() -> TauriPlugin<R> {
+    tauri_plugin_window_state::Builder::new()
+        .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
+        .map_label(kind)
+        .build()
+}
+
 pub(crate) fn front(window: &WebviewWindow) -> Result<(), Fault> {
     window.show()?;
     window.unminimize()?;
@@ -126,20 +176,36 @@ pub(crate) fn front(window: &WebviewWindow) -> Result<(), Fault> {
 
 type Builder<'a> = WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
-/// A window in the theme of this person, which shows its own page and nothing else.
-pub(crate) fn dressed<'a>(app: &'a AppHandle, label: &str, page: WebviewUrl) -> Builder<'a> {
+/// What a window shows before its page has anything to show.
+pub(crate) struct Before<'a> {
+    pub title: &'a str,
+    /// A small PNG of the film.
+    pub glimpse: Option<&'a [u8]>,
+}
+
+/// A window in the theme of this person, which shows its own pages and nothing else.
+pub(crate) fn dressed<'a>(
+    app: &'a AppHandle,
+    label: &'a str,
+    page: &str,
+    before: &Before<'_>,
+) -> Result<Builder<'a>, Fault> {
     let theme = app.state::<Shelf>().theme();
-    let own = match &page {
-        WebviewUrl::External(url) | WebviewUrl::CustomProtocol(url) => Some(url.clone()),
-        WebviewUrl::App(_) | _ => None,
-    };
-    let (leaves, opens) = (app.clone(), app.clone());
-    let window = WebviewWindowBuilder::new(app, label, page)
-        .initialization_script(told(theme))
+    let own = Url::parse(&format!("{}://localhost/index.html#{page}", pages::SCHEME))?;
+    let (leaves, opens, name) = (app.clone(), app.clone(), label.to_owned());
+    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::CustomProtocol(own.clone()))
+        .visible(false)
+        .initialization_script(told(theme, before))
         .background_color(ground(theme))
         .theme(Some(native(theme)))
+        .on_page_load(|window, page| {
+            if matches!(page.event(), PageLoadEvent::Finished) {
+                arrived(&window, page.url());
+            }
+        })
         .on_navigation(move |url| {
-            let stays = own.as_ref().is_none_or(|own| is_same(own, url));
+            let served = || leaves.state::<Desks>().served(&name);
+            let stays = is_same(&own, url) || served().is_some_and(|(desk, _)| is_same(&desk, url));
             if !stays {
                 browse(&leaves, url);
             }
@@ -153,8 +219,8 @@ pub(crate) fn dressed<'a>(app: &'a AppHandle, label: &str, page: WebviewUrl) -> 
     let window = window
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
-        .traffic_light_position(tauri::LogicalPosition::new(18.0, 22.0));
-    window
+        .traffic_light_position(tauri::LogicalPosition::new(20.0, 22.0));
+    Ok(window)
 }
 
 /// Whether two addresses are of one page. On Windows, Tauri gives a scheme of our own an address of the web.
@@ -174,13 +240,26 @@ fn browse(app: &AppHandle, url: &Url) {
     }
 }
 
-/// What a page knows about its window before it draws anything.
-fn told(theme: Theme) -> String {
+/// What a page knows about its window before it draws anything. The outline in `index.html` is made of it.
+fn told(theme: Theme, before: &Before<'_>) -> String {
     let theme = match theme {
         Theme::Dark => "dark",
         Theme::Light => "light",
     };
-    format!("globalThis.underpaint = Object.freeze({{ system: '{}', theme: '{theme}' }});", std::env::consts::OS)
+    // It becomes a string in CSS, where these would end it.
+    let title: String = before.title.chars().filter(|sign| !sign.is_control() && !matches!(sign, '"' | '\\')).collect();
+    let glimpse = before.glimpse.map_or_else(
+        || "none".to_owned(),
+        |picture| format!("url(data:image/png;base64,{})", BASE64_STANDARD.encode(picture)),
+    );
+    let look = json!({ "--title": format!("\"{title}\""), "--glimpse": glimpse });
+    let system = std::env::consts::OS;
+    format!(
+        "globalThis.underpaint = Object.freeze({{ system: '{system}', theme: '{theme}' }});\n\
+         {{ const page = document.documentElement;\n\
+         Object.assign(page.dataset, globalThis.underpaint);\n\
+         for (const [name, value] of Object.entries({look})) page.style.setProperty(name, value); }}"
+    )
 }
 
 pub(crate) const fn native(theme: Theme) -> tauri::Theme {
@@ -204,7 +283,7 @@ mod tests {
 
     use tauri::Url;
 
-    use super::{folder_of, is_same, kind, told};
+    use super::{Before, folder_of, is_same, kind, told};
     use crate::recent::Theme;
 
     #[test]
@@ -232,6 +311,8 @@ mod tests {
 
     #[test]
     fn a_page_is_told_its_theme() {
-        assert!(told(Theme::Light).contains("theme: 'light'"));
+        let told = |title| told(Theme::Light, &Before { title, glimpse: Some(b"png") });
+        assert!(told("Gate").contains("theme: 'light'") && told("Gate").contains("base64,cG5n"));
+        assert!(told("a\"; }\\").contains(r#""--title":"\"a; }\"""#));
     }
 }

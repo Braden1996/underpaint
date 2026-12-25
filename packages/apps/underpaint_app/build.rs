@@ -2,7 +2,8 @@
 
 use tauri_build::{AppManifest, Attributes};
 
-const COMMANDS: &[&str] = &["about", "copy_words", "create", "example", "forget", "open", "pick", "update", "wear"];
+const COMMANDS: &[&str] =
+    &["about", "begin", "copy_words", "create", "example", "forget", "open", "pick", "update", "wear"];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=public/icons");

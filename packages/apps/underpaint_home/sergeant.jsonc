@@ -1,5 +1,0 @@
-{
-  "name": "@underpaint/home",
-  "kind": "vite:web",
-  "dependencies": ["@underpaint/design"],
-}

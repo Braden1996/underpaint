@@ -27,6 +27,8 @@ pub(crate) struct About {
     pub scenes: usize,
     /// A frame of its first scene, as a PNG. A movie whose first script does not run has none.
     pub poster: Option<Vec<u8>>,
+    /// The same, small. A window shows it out of focus while the movie opens.
+    pub glimpse: Option<Vec<u8>>,
 }
 
 #[derive(Deserialize)]
@@ -45,7 +47,7 @@ impl Engine {
     /// Starts the command for a folder or a scene, and waits until it says where its desk is.
     pub(crate) fn start(parts: &Parts, movie: &Path) -> Result<Self, Fault> {
         let mut command = quiet(&parts.command);
-        command.arg("open").arg(movie).arg("--app").arg(&parts.desk).arg("--leashed");
+        command.arg("open").arg(movie).arg("--app").arg(&parts.renderer).arg("--leashed");
         if let Some(search) = &parts.search {
             command.env("PATH", search);
         }
@@ -93,17 +95,17 @@ pub(crate) fn create(parts: &Parts, folder: &Path) -> Result<(), Fault> {
 /// Asks a running desk what it shows.
 pub(crate) fn about(desk: &Url) -> Result<About, Fault> {
     let Contents { title, scenes, first } = serde_json::from_slice(&get(&desk.join("api/scenes")?)?)?;
-    let poster = poster(desk, &first).ok();
-    Ok(About { title, scenes: scenes.len(), poster })
+    let still = still(desk, &first).ok();
+    let wide = |pixels: u32| get(&desk.join(&format!("{}&wide={pixels}", still.as_ref()?)).ok()?).ok();
+    Ok(About { title, scenes: scenes.len(), poster: wide(960), glimpse: wide(160) })
 }
 
-fn poster(desk: &Url, scene: &str) -> Result<Vec<u8>, Fault> {
+fn still(desk: &Url, scene: &str) -> Result<String, Fault> {
     let mut asked = desk.join("api/desk")?;
     // The desk decodes `%20` and leaves a plus sign as it is.
     asked.set_query(Some(&format!("scene={}", encoded(scene))));
     let Sheet { stills } = serde_json::from_slice(&get(&asked)?)?;
-    let still = stills.first().ok_or("the scene has no key frame")?;
-    get(&desk.join(&format!("{still}&wide=960"))?)
+    Ok(stills.into_iter().next().ok_or("the scene has no key frame")?)
 }
 
 fn get(url: &Url) -> Result<Vec<u8>, Fault> {

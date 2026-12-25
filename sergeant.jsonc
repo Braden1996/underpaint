@@ -103,7 +103,7 @@
       ["@underpaint/desk"],
       ["@underpaint/cli"],
       ["@underpaint/design", "@underpaint/brand"],
-      ["@underpaint/viewer", "@underpaint/home", "@underpaint/www"],
+      ["@underpaint/viewer", "@underpaint/www"],
       ["@underpaint/app"],
     ],
   },

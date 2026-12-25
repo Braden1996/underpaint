@@ -39,6 +39,12 @@ pub(crate) fn open(app: AppHandle, folder: PathBuf) {
     ask::open(&app, folder);
 }
 
+/// Starts the movie of a window that waits for it. The page asks, so that it is there to say what went wrong, and can ask again.
+#[tauri::command(async)]
+pub(crate) fn begin(window: WebviewWindow) -> Answer<()> {
+    windows::begin(&window).map_err(words)
+}
+
 #[tauri::command(async)]
 pub(crate) fn pick(app: AppHandle) {
     ask::pick(&app);

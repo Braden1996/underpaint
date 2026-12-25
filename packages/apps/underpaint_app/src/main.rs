@@ -51,7 +51,7 @@ fn run() -> Result<(), Fault> {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_window_state::Builder::new().map_label(windows::kind).build())
+        .plugin(windows::places())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .register_uri_scheme_protocol(pages::SCHEME, |context, request| pages::answer(context.app_handle(), &request))
         .on_window_event(|window, event| {
@@ -66,6 +66,7 @@ fn run() -> Result<(), Fault> {
         .on_menu_event(|app, event| menu::chosen(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
             commands::about,
+            commands::begin,
             commands::copy_words,
             commands::create,
             commands::example,

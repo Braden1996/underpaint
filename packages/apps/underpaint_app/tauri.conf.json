@@ -25,6 +25,16 @@
           ]
         },
         {
+          "identifier": "opening",
+          "description": "A movie that is on its way. The page is a part of the app until the command serves its own.",
+          "windows": ["desk-*"],
+          "permissions": [
+            "core:window:allow-start-dragging",
+            "core:window:allow-internal-toggle-maximize",
+            "allow-begin"
+          ]
+        },
+        {
           "identifier": "desk",
           "description": "A movie. Its page comes from the command, on this computer only. It may move its window and tell the theme, and nothing else.",
           "windows": ["desk-*"],

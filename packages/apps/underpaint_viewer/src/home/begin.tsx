@@ -1,25 +1,15 @@
-import { Button, Hotkey, Mark, native, Row, Text } from "@underpaint/design";
+import { Button, Hotkey, Mark, native, Row, Sidebar, Text } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useEffect, useState } from "react";
 
-import { type About, app } from "./app.ts";
+import { type About, app } from "../native.ts";
 
 const styles = stylex.create({
-  root: {
-    display: "flex",
-    flexDirection: "column",
-    flex: "none",
-    width: "300px",
-    gap: space.s24,
-    paddingInline: space.s16,
-    paddingBottom: space.s16,
-    /** The buttons of the window stand here on a Mac. */
-    paddingTop: { default: space.s24, ":is([data-system=macos] *)": "64px" },
-  },
-  name: { display: "grid", justifyItems: "start", gap: space.s12, paddingInline: space.s6, color: color.ink },
+  /** It stands where the name of a movie stands on its desk. */
+  name: { display: "flex", alignItems: "center", gap: space.s6, paddingLeft: space.s8, color: color.ink },
   words: { display: "grid", gap: space.s2 },
-  ways: { display: "grid", gap: space.s2 },
+  body: { display: "flex", flexDirection: "column", flex: "1", paddingInline: space.s12 },
   gap: { flex: "1" },
   agent: {
     display: "grid",
@@ -34,8 +24,8 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    minHeight: "28px",
-    paddingInline: space.s6,
+    width: "100%",
+    paddingLeft: space.s8,
   },
 });
 
@@ -49,34 +39,37 @@ const keyed = (letter: string): string => (native()?.system === "macos" ? `⌘ $
 
 /** What a person can begin with. */
 export const Begin = ({ about, attempt }: Props): ReactElement => (
-  <aside data-tauri-drag-region="deep" {...stylex.props(styles.root)}>
-    <div {...stylex.props(styles.name)}>
-      <Mark size={36} />
-      <div {...stylex.props(styles.words)}>
-        <Text look="title" as="h1">
+  <Sidebar.Root label="Begin">
+    <Sidebar.Head>
+      <span {...stylex.props(styles.name)}>
+        <Mark size={16} />
+        <Text look="strong" as="span">
           Underpaint
         </Text>
-        <Text look="note">Your agent writes the film. You watch it here.</Text>
-      </div>
+      </span>
+    </Sidebar.Head>
+    <div {...stylex.props(styles.body)}>
+      <Sidebar.Links>
+        <Way icon="scene" name="Open a movie" hotkey={keyed("O")} onClick={() => attempt(app.pick())} />
+        <Way icon="plus" name="New movie" hotkey={keyed("N")} onClick={() => attempt(app.create())} />
+        <Way icon="take" name="See the examples" onClick={() => attempt(app.example())} />
+      </Sidebar.Links>
+      <span {...stylex.props(styles.gap)} />
+      <Agent attempt={attempt} />
     </div>
-    <div {...stylex.props(styles.ways)}>
-      <Way icon="scene" name="Open a movie" hotkey={keyed("O")} onClick={() => attempt(app.pick())} />
-      <Way icon="plus" name="New movie" hotkey={keyed("N")} onClick={() => attempt(app.create())} />
-      <Way icon="take" name="See the examples" onClick={() => attempt(app.example())} />
-    </div>
-    <span {...stylex.props(styles.gap)} />
-    <Agent attempt={attempt} />
-    <div {...stylex.props(styles.foot)}>
-      <Text look="time" as="span">
-        {about?.version ?? ""}
-      </Text>
-      {typeof about?.update === "string" ? (
-        <Button look="filled" small onClick={() => attempt(app.update())}>
-          {`Install ${about.update}`}
-        </Button>
-      ) : undefined}
-    </div>
-  </aside>
+    <Sidebar.Foot>
+      <span {...stylex.props(styles.foot)}>
+        <Text look="time" as="span">
+          {about?.version ?? ""}
+        </Text>
+        {typeof about?.update === "string" ? (
+          <Button look="filled" small onClick={() => attempt(app.update())}>
+            {`Install ${about.update}`}
+          </Button>
+        ) : undefined}
+      </span>
+    </Sidebar.Foot>
+  </Sidebar.Root>
 );
 
 interface WayProps {
