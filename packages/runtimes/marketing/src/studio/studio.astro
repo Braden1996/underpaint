@@ -50,7 +50,7 @@ const TAKES = DEPARTMENTS.flatMap(({ id, takes }) => takes.map((take, index) => 
         }
       </div>
     </div>
-    <div class="tabs" role="group" aria-label="Departments">
+    <div class="picks" role="group" aria-label="Departments">
       {
         DEPARTMENTS.map(({ id, name }, index) => (
           <button type="button" data-department={id} aria-pressed={index === 0 ? "true" : "false"}>
@@ -181,34 +181,8 @@ const TAKES = DEPARTMENTS.flatMap(({ id, takes }) => takes.map((take, index) => 
     fill: #fff;
   }
 
-  .tabs {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
+  .picks {
     margin-top: clamp(12px, 2svh, 22px);
-  }
-
-  .tabs button {
-    min-height: 44px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 99px;
-    background: none;
-    color: var(--soft);
-    font-size: 17px;
-    cursor: pointer;
-    transition:
-      background-color 0.35s,
-      color 0.35s;
-  }
-
-  .tabs button:hover {
-    color: var(--text);
-  }
-
-  .tabs [aria-pressed="true"] {
-    background: rgb(255 255 255 / 0.1);
-    color: var(--text);
   }
 
   /* All of them lie in one place, so the tallest one sets the height and nothing below moves. */
@@ -329,16 +303,10 @@ const TAKES = DEPARTMENTS.flatMap(({ id, takes }) => takes.map((take, index) => 
       font-size: 12.5px;
     }
 
-    .tabs {
+    .picks {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 2px;
-    }
-
-    .tabs button {
-      min-height: 40px;
-      padding: 0 4px;
-      font-size: 15px;
     }
 
     .desk {

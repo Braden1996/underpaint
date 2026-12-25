@@ -1,0 +1,113 @@
+---
+import { TAKES } from "./takes.ts";
+---
+
+{/* Recordings of the desk, on the colour of the page, so that they have no edge. The desk itself opens in their place when somebody asks for it. */}
+<section class="band" id="screening">
+  <div class="inner" data-screening>
+    <div class="head">
+      <h2>Your screening room.</h2>
+      <p>
+        Watch the animatic with sound, walk the stage while it plays, or look through any camera. Everything follows the
+        script as your agent changes it.
+      </p>
+    </div>
+    <div class="layers" data-stage>
+      {
+        TAKES.map(({ id, about, wide, tall }, index) => (
+          <div data-layer={id} data-shown={index === 0 ? "" : undefined}>
+            <picture>
+              <source media="(max-width: 860px)" srcset={tall.picture} width="1080" height="1350" />
+              <img src={wide.picture} alt={about} width="1600" height="1000" loading="lazy" />
+            </picture>
+            <video data-film={wide.film} data-tall={tall.film} muted playsinline preload="none" aria-hidden="true" />
+          </div>
+        ))
+      }
+    </div>
+    <div class="row">
+      <div class="picks" role="group" aria-label="Recordings">
+        {
+          TAKES.map(({ id, name }, index) => (
+            <button type="button" data-pick={id} aria-pressed={index === 0 ? "true" : "false"}>
+              {name}
+            </button>
+          ))
+        }
+      </div>
+      <button class="button quiet" type="button" data-use="/desk/">Try it yourself</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startScreening } from "./screening.ts";
+
+  startScreening();
+</script>
+
+<style>
+  .layers {
+    width: min(100%, max(560px, (100svh - 330px) * 1.6));
+    margin-inline: auto;
+    border-radius: var(--corner);
+    aspect-ratio: 1.6;
+  }
+
+  /* The window in the recordings has a margin round it, and the desk itself takes that place. */
+  .layers > :global(iframe) {
+    position: absolute;
+    z-index: 4;
+    inset: 4.4% 5%;
+    width: 90%;
+    height: 91.2%;
+    border: 0;
+    border-radius: 12px;
+    background: #09090a;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .layers > :global(iframe[data-ready]) {
+    opacity: 1;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    align-items: center;
+    justify-content: center;
+    margin-top: clamp(6px, 1.4svh, 16px);
+  }
+
+  .row > .button {
+    min-width: 168px;
+    min-height: 44px;
+  }
+
+  [data-waits] {
+    cursor: progress;
+  }
+
+  .row[inert] {
+    visibility: hidden;
+  }
+
+  @media (max-width: 860px) {
+    .head {
+      margin-bottom: 14px;
+    }
+
+    .layers {
+      width: min(100%, max(280px, (100svh - 400px) * 0.8));
+      aspect-ratio: 0.8;
+    }
+
+    .layers > :global(iframe) {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+</style>

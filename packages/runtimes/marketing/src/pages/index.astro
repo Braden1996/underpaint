@@ -1,9 +1,9 @@
 ---
 import Checks from "../checks/checks.astro";
 import { PARTS } from "../data/parts.ts";
-import Desk from "../desk/desk.astro";
 import Editor from "../editor/editor.astro";
 import Hero from "../hero/hero.astro";
+import Screening from "../screening/screening.astro";
 import Header from "../shell/header.astro";
 import Page from "../shell/page.astro";
 import Studio from "../studio/studio.astro";
@@ -30,17 +30,6 @@ import Why from "../why/why.astro";
         <Editor />
       </div>
     </section>
-    <section class="band" id="screening">
-      <div class="inner">
-        <div class="head">
-          <h2>Your screening room.</h2>
-          <p>
-            Watch the animatic with sound, walk the stage while it plays, or look through any camera. Everything follows the
-            script as your agent changes it.
-          </p>
-        </div>
-        <Desk />
-      </div>
-    </section>
+    <Screening />
   </main>
 </Page>

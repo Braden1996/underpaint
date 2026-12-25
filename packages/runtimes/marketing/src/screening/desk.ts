@@ -21,33 +21,14 @@ async function drawn(frame: HTMLIFrameElement): Promise<void> {
   });
 }
 
-async function use(desk: HTMLElement, button: HTMLButtonElement, address: string): Promise<void> {
-  button.dataset["waits"] = "";
-  const word = button.querySelector("span");
-  if (word !== null) {
-    word.textContent = "Setting the stage";
-  }
+/** Opens the desk itself in a box, over whatever it shows. */
+export async function openDesk(box: HTMLElement, address: string): Promise<void> {
   const frame = document.createElement("iframe");
   frame.title = "The Underpaint desk, with three example films";
   frame.allow = "autoplay; fullscreen";
   frame.src = address;
-  desk.append(frame);
+  box.append(frame);
   await drawn(frame);
   frame.dataset["ready"] = "";
-  button.remove();
   frame.focus();
-}
-
-/** Makes every picture of the desk open the desk itself. */
-export function startDesks(): void {
-  for (const desk of document.querySelectorAll<HTMLElement>("[data-desk]")) {
-    const button = desk.querySelector<HTMLButtonElement>("[data-use]");
-    button?.addEventListener(
-      "click",
-      () => {
-        use(desk, button, desk.dataset["desk"] ?? "").catch(reportError);
-      },
-      { once: true },
-    );
-  }
 }

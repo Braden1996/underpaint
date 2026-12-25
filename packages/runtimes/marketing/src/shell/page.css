@@ -56,6 +56,11 @@ svg {
   max-width: 100%;
 }
 
+/* Nothing below may bring back what is hidden. */
+[hidden] {
+  display: none !important;
+}
+
 button {
   color: inherit;
   font: inherit;
@@ -171,6 +176,48 @@ pre {
   color: var(--page);
 }
 
+/* What a screen shows, chosen from a few words under it. */
+.picks {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.picks button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--soft);
+  font-size: 17px;
+  cursor: pointer;
+  transition:
+    background-color 0.35s,
+    color 0.35s;
+}
+
+.picks button:hover {
+  color: var(--text);
+}
+
+.picks [aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--text);
+}
+
+@media (max-width: 860px) {
+  .picks {
+    gap: 2px;
+  }
+
+  .picks button {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+}
+
 /* A title at the left, and what it means at the right. */
 .head {
   display: grid;
@@ -234,6 +281,7 @@ pre {
   will-change: clip-path;
 }
 
+[data-layer] > picture > img,
 [data-layer] > img,
 [data-layer] > video,
 [data-layer] > canvas {
