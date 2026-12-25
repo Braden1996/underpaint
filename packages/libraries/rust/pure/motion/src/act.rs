@@ -134,6 +134,7 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
             Action::Hold { prop, hand, start, .. } if *start > 0.0 => (Goal::Lying(prop), *hand, *start, *start, false),
             Action::Hold { .. }
             | Action::Walk { .. }
+            | Action::Stunt { .. }
             | Action::Look { .. }
             | Action::Turn { .. }
             | Action::Pose { .. }

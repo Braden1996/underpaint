@@ -5,14 +5,20 @@
 
 mod deeds;
 mod limits;
+mod moments;
+mod phrases;
 mod prompt;
+mod ready;
 mod review;
+mod room;
 mod setting;
+mod soft;
 mod words;
 
 pub use deeds::{Craft, Deed, deeds, thing};
 pub use limits::{Limits, SEEDANCE_2_5};
 pub use prompt::shots;
+pub use ready::ready;
 pub use review::{Cut, Questions, Review, cuts, review};
 pub use words::{clock, named, sentence};
 

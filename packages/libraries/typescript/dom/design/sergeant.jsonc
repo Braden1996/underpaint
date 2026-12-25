@@ -1,6 +1,7 @@
 {
   "name": "@underpaint/design",
   "kind": "ts:dom",
+  "dependencies": ["@underpaint/bridge"],
   // StyleX reads its calls at build time, and their types are too long to write out.
   "typescript": { "isolatedDeclarations": false },
 }

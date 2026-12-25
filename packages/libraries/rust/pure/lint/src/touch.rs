@@ -35,6 +35,7 @@ pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
                     fix: format!("add a hold of \"{prop}\" that goes on after {start:.1} s"),
                 }),
                 Action::Walk { .. }
+                | Action::Stunt { .. }
                 | Action::Look { .. }
                 | Action::Turn { .. }
                 | Action::Hold { .. }

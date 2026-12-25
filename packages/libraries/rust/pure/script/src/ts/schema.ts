@@ -12,11 +12,23 @@ export type Action =
       /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
       how?: string;
     }
+  /** Go to a place with the whole body: roll, slide, dive or stumble. It starts from the run or the walk before it. */
+  | {
+      kind: "stunt";
+      stunt: Stunt;
+      to: [number, number];
+      start: number;
+      end: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
+    }
   /** Turn the head, and then the body, to a person or a prop. */
   | {
       kind: "look";
       at: string;
       start: number;
+      /** When the eyes go back to where they were: a glance. Without it, they stay until the next look. */
+      end?: number;
       /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
       how?: string;
     }
@@ -134,6 +146,21 @@ export type Action =
 /** How high the camera stands. */
 export type Angle = "ground level" | "low angle" | "eye level" | "high angle" | "overhead" | "dutch";
 
+/** Seconds in which some things, or the whole picture, are out of focus in the guide film. A video model copies what is sharp and works out what is soft, so this is for the moments with the most action. The animatic stays sharp.  Several can overlap: two people as one group, the things that fall round them as another, and a little of the whole picture over both. */
+export interface Blur {
+  /** The scene's clock. It is at its softest from `start` to `end`. */
+  start: number;
+  end: number;
+  /** What really happens there. The prompt says it, because the film no longer shows it: "the corridor turns on its side, and they run on along the wall, feet on the wallpaper". */
+  does: string;
+  /** How soft, from 0 to 1. At 1 a person is a block of room without a pose. Without it: `0.8`. */
+  amount?: number;
+  /** Seconds in which it comes before `start`, and goes after `end`. Without it: `0.5`. */
+  ease?: number;
+  /** The people and props that go soft together, as one group. A prop takes along what is on it. Without any name it is the whole picture. */
+  of?: string[];
+}
+
 /** How somebody is built, for a gnome, a goblin or an ogre. */
 export interface Build {
   /** The size of the head: 1.8 is a gnome. The height stays the same, so a big head stands on a short body. Without it: `1`. */
@@ -153,6 +180,14 @@ export type Cut =
   | "coat"
   /** Closed, down to the ankle. */
   | "robe";
+
+/** Something that happens at one moment of a shot and belongs to nobody in the cast: a door bursts, a wolf hits a wall. */
+export interface Event {
+  /** The scene's clock. */
+  time: number;
+  /** What happens and what causes it, as a whole sentence: "The wolf comes out too fast to turn and takes the far wall with its shoulder." */
+  what: string;
+}
 
 /** One thing that has to be true. Shots are named by their id. */
 export type Expect =
@@ -370,7 +405,11 @@ export type Move =
   | "crane down"
   | "zoom in"
   | "zoom out"
-  | "dolly zoom";
+  | "dolly zoom"
+  /** Goes ahead of the subject and looks back, along the way that the subject takes: also round corners. */
+  | "lead"
+  /** Goes after the subject, along the same way. */
+  | "chase";
 
 /** The sounds that Underpaint makes by itself. */
 export type Noise =
@@ -635,6 +674,8 @@ export interface Shot {
   allow?: Record<string, string>;
   /** Without it: `"eye level"`. */
   angle?: Angle;
+  /** What happens at one moment and belongs to nobody in the cast, in order of `time`. The prompt puts each one between what people do then. */
+  events?: Event[];
   /** A finished picture of the place as this camera sees it, without people, as a path from the scene file. It keeps the room the same after a cut. `underpaint plates` draws what to paint it from. */
   image?: string;
   /** Without it: `[]`. */
@@ -732,6 +773,17 @@ export interface Stand {
   roll?: number;
 }
 
+/** A move with the whole body, from one place to another. The plain guide shows how low and how far it goes, and the words say how a person does it. */
+export type Stunt =
+  /** Sideways over one shoulder and along the ground, and up again: under a door that comes down. */
+  | "roll"
+  /** On one hip, with a leg ahead and a hand behind. */
+  | "slide"
+  /** Headlong, through the air and onto both hands. */
+  | "dive"
+  /** A foot catches, the body pitches forward, and the next steps save it. */
+  | "stumble";
+
 /** The voice of a person in the animatic. A model on this computer reads their lines with it. */
 export interface Voice {
   /** The reader that comes closest. */
@@ -767,6 +819,8 @@ export interface Scene {
   id: string;
   /** Frames in each second of the finished film. */
   fps: number;
+  /** Where the guide film goes soft. Ordinary moments need none. */
+  blurs?: Blur[];
   /** The people, and what each one does. Without it: `[]`. */
   cast?: Performer[];
   /** What must be true when the scene is filmed. `check` proves each one. */

@@ -92,6 +92,34 @@ export class Actor {
     return this.#add({ kind: "look", at: nameOf(at), start: this.now }, 0);
   }
 
+  /**
+   * Looks at somebody or something for a moment and then goes on as before: `red.glance(wolf).how("costs half a step")`.
+   * It takes no time, so somebody who runs keeps running.
+   */
+  glance(at: Named, seconds = 0.8): this {
+    return this.#add({ kind: "look", at: nameOf(at), start: this.now, end: round(this.now + seconds) }, 0);
+  }
+
+  /** Rolls sideways to a place: under a door that comes down. */
+  roll(to: Spot, seconds?: number): this {
+    return this.#stunt("roll", to, seconds);
+  }
+
+  /** Slides to a place on one hip. */
+  slide(to: Spot, seconds?: number): this {
+    return this.#stunt("slide", to, seconds);
+  }
+
+  /** Dives headlong to a place. */
+  dive(to: Spot, seconds?: number): this {
+    return this.#stunt("dive", to, seconds);
+  }
+
+  /** Trips and saves it on the way to a place. Two metres are enough. */
+  stumble(to: Spot, seconds?: number): this {
+    return this.#stunt("stumble", to, seconds);
+  }
+
   turn(to: number): this {
     return this.#add({ kind: "turn", to, start: this.now }, 0.6);
   }
@@ -168,6 +196,15 @@ export class Actor {
   /** What the scene file holds. */
   script(): Performer {
     return { ...this.#person, actions: this.#actions };
+  }
+
+  #stunt(stunt: Of<"stunt", never>["stunt"], to: Spot, seconds?: number): this {
+    const place = reachable(this.place, to);
+    const far = Math.hypot(place[0] - this.place[0], place[1] - this.place[1]);
+    const takes = seconds ?? Math.max(0.7, far / SPEED.run);
+    const start = this.now;
+    this.place = place;
+    return this.#add({ kind: "stunt", stunt, to: place, start, end: round(start + takes) }, takes);
   }
 
   #add(action: Action, seconds: number): this {

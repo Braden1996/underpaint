@@ -8,7 +8,7 @@ Before you call a change finished:
 
 1. `mise install` once, for every tool at its pinned version. `git config core.hooksPath .githooks` once, so that a push runs the checks.
 2. `sgt fix`, then `sgt doctor` and `sgt ci run --profile full`. Fix what they report. That is every check there is: format, lints, types,
-   layers, unused code, spelling, secrets, links, workflows, tests, the examples, the documentation and the dependencies. GitHub does not
+   layers, unused code, spelling, secrets, links, workflows, tests, the examples, the documentation, the dependencies, and movies in the real desktop app. GitHub does not
    run them for you: its checks start only by hand. Start them before a release, for macOS and Windows.
 3. If you changed a command, a field or a rule, change `README.agents.md` and the skills in
    `plugins/underpaint/skills` in the same commit. If you changed what works, change the tables in `README.md`.

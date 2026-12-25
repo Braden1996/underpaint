@@ -98,6 +98,7 @@ fn unfilmed(scene: &Scene, person: &Performer, action: &Action) -> Option<Findin
         Action::Say { line, .. } => format!("the line \"{line}\""),
         Action::Act { does, .. } | Action::Change { does, .. } => format!("\"{does}\""),
         Action::Walk { .. }
+        | Action::Stunt { .. }
         | Action::Look { .. }
         | Action::Turn { .. }
         | Action::Hold { .. }
