@@ -20,7 +20,7 @@ TALL = H / W
 SG, EXP, MONO = f"{FONTS}/sg.ttf", f"{FONTS}/exp.ttf", f"{FONTS}/mono.ttf"
 
 TALK, TRAIN, FREEZE, OUTWARD, DIVE, FILM, REACT, TITLE, END = 0.9, 6.9, 10.1, 11.6, 15.0, 16.4, 19.9, 24.3, 28.4
-APART = 0.86  # between two sheets of glass, which are 1 wide
+APART = 1.04  # between two sheets of glass, which are 1 wide
 HOLD = 3.95  # the second of the stunt at which it stops
 
 
@@ -155,9 +155,12 @@ def stack(t):
     zs = [apart, 0.0, -apart]
     out, dive = soft(t, FREEZE, OUTWARD + 0.35), soft(t, DIVE - 0.35, FILM + 0.02)
     turn = np.radians(47 - 7 * (t - OUTWARD) / (DIVE - OUTWARD)) * out * (1 - soft(t, DIVE - 0.7, FILM - 0.35))
-    reach = 1.2 + 1.42 * out
+    reach = 1.2 + 1.62 * out
     middle = np.float64([0.0, -0.045 * out, 0.02 * out])
     eye = middle + reach * np.float64([np.sin(turn) * 1.0, 0.13 * out, np.cos(turn)])
+    # While the last sheet is named, the camera leans towards it.
+    lean = soft(t, OUTWARD + 1.5, OUTWARD + 2.4) * (1 - soft(t, DIVE - 0.7, FILM - 0.35))
+    middle, eye = middle + np.float64([0, 0, -0.42]) * lean, eye + np.float64([0, 0, -0.62]) * lean
     end = np.float64([0, 0, 1.2 - APART])
     eye = eye * (1 - dive) + end * dive
     at = middle * (1 - dive) + np.float64([0, 0, -APART]) * dive
