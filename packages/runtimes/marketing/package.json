@@ -7,10 +7,12 @@
   "dependencies": {
     "@underpaint/brand": "workspace:*",
     "astro": "catalog:",
-    "shiki": "catalog:"
+    "shiki": "catalog:",
+    "three": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
-    "@types/node": "catalog:"
+    "@types/node": "catalog:",
+    "@types/three": "catalog:"
   }
 }

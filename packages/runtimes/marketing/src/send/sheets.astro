@@ -1,0 +1,264 @@
+---
+import { picture } from "../data/takes.ts";
+
+const SHEETS = [
+  {
+    name: "Blobs",
+    says: "What the model gets.",
+    src: picture("blobs"),
+    alt: "A grey room. A blue solid waits at the left, and a red solid stands at the right.",
+  },
+  {
+    name: "Detailed",
+    says: "Only you see this one.",
+    src: picture("detailed"),
+    alt: "The same moment with faces, clothes and a lamp that is lit.",
+  },
+  {
+    name: "Cinematic",
+    says: "What comes back.",
+    src: picture("library"),
+    alt: "The same moment as a film: a widow in a library at night, and a detective by the fire.",
+  },
+];
+---
+
+{/* One moment on three sheets of glass. Scrolling opens the stack, names each sheet, and then goes through the glass into the film. */}
+<section class="sheets" id="move" data-sheets>
+  <div class="pin">
+    <h2>One move. <br />Any film.</h2>
+    <div class="view">
+      <div class="deck" data-deck>
+        {
+          SHEETS.map(({ src, alt }) => (
+            <figure data-sheet data-lit>
+              <img src={src} alt={alt} width="960" height="402" loading="lazy" />
+            </figure>
+          ))
+        }
+        <i class="tie a"></i>
+        <i class="tie b"></i>
+        <i class="tie c"></i>
+        <i class="tie d"></i>
+      </div>
+    </div>
+    <ol>
+      {
+        SHEETS.map(({ name, says }) => (
+          <li data-name>
+            <b>{name}</b>
+            {says}
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { startSheets } from "./sheets.ts";
+
+  startSheets();
+</script>
+
+<style>
+  .sheets {
+    height: 420svh;
+  }
+
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    background:
+      radial-gradient(50% 60% at 20% 55%, rgb(238 75 66 / 0.16), transparent),
+      radial-gradient(50% 60% at 84% 45%, rgb(76 125 240 / 0.2), transparent), var(--page);
+  }
+
+  h2 {
+    position: absolute;
+    z-index: 2;
+    top: clamp(96px, 13svh, 150px);
+    left: var(--gutter);
+    transition: opacity 0.4s;
+  }
+
+  [data-through] h2 {
+    opacity: 0;
+  }
+
+  .view {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    perspective: max(1600px, 210vw);
+  }
+
+  .deck {
+    position: relative;
+    top: 2svh;
+    width: min(100vw, 239svh);
+    aspect-ratio: 1280 / 536;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  figure {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    -webkit-box-reflect: below 12px linear-gradient(transparent 45%, rgb(0 0 0 / 0.26));
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+    filter: brightness(0.46);
+    transition: filter 0.6s;
+  }
+
+  figure[data-lit] img {
+    filter: none;
+  }
+
+  figure::after {
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid rgb(255 255 255 / 0.3);
+    border-radius: inherit;
+    background: linear-gradient(115deg, rgb(255 255 255 / 0.16), transparent 22% 74%, rgb(255 255 255 / 0.1));
+    opacity: var(--open, 0);
+    content: "";
+    transition:
+      border-color 0.6s,
+      box-shadow 0.6s;
+  }
+
+  figure[data-lit]::after {
+    border-color: #ff9d94;
+    box-shadow:
+      0 0 26px rgb(238 75 66 / 0.55),
+      inset 0 0 26px rgb(238 75 66 / 0.25);
+  }
+
+  figure[data-lit]:nth-of-type(2)::after {
+    border-color: #ffd28a;
+    box-shadow:
+      0 0 26px rgb(227 162 58 / 0.55),
+      inset 0 0 26px rgb(227 162 58 / 0.2);
+  }
+
+  figure[data-lit]:nth-of-type(3)::after {
+    border-color: #cfdcff;
+    box-shadow:
+      0 0 30px rgb(120 160 255 / 0.65),
+      inset 0 0 26px rgb(120 160 255 / 0.2);
+  }
+
+  /* Light holds the same person together on all three sheets. */
+  .tie {
+    position: absolute;
+    top: 8%;
+    left: 56%;
+    width: calc(var(--gap, 0px) * 2 - 2px);
+    height: 2px;
+    background: linear-gradient(90deg, var(--red), #ffd9c9, #9db7ff);
+    box-shadow: 0 0 12px var(--red);
+    opacity: calc(var(--open, 0) * 0.8);
+    transform: translateZ(calc(var(--gap, 0px) - 1px)) rotateY(90deg);
+    transform-origin: 0 50%;
+  }
+
+  .b,
+  .d {
+    left: 74%;
+  }
+
+  .c,
+  .d {
+    top: 98%;
+  }
+
+  ol {
+    position: absolute;
+    z-index: 2;
+    right: var(--gutter);
+    bottom: clamp(24px, 6svh, 64px);
+    left: var(--gutter);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    max-width: 1100px;
+    margin-inline: auto;
+  }
+
+  li {
+    padding-left: 18px;
+    border-left: 3px solid var(--red);
+    color: var(--soft);
+    opacity: 0;
+    translate: 0 14px;
+    transition:
+      opacity 0.5s,
+      translate 0.5s;
+  }
+
+  li:nth-child(2) {
+    border-color: var(--amber);
+  }
+
+  li:nth-child(3) {
+    border-color: #a9c0ff;
+  }
+
+  li[data-seen] {
+    opacity: 0.55;
+    translate: 0 0;
+  }
+
+  li[data-seen][data-lit] {
+    opacity: 1;
+  }
+
+  b {
+    display: block;
+    color: var(--text);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  @media (min-width: 761px) and (max-height: 800px) {
+    h2 br {
+      display: none;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .deck {
+      width: 100vw;
+    }
+
+    ol {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheets {
+      height: 100svh;
+    }
+
+    li,
+    img,
+    figure::after {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,107 @@
+---
+import { REPOSITORY, source } from "../data/site.ts";
+
+/** From docs/roadmap.md. */
+const GAPS = [
+  ["Falls and sitting down", "They are computed, and look plainer than the walks. A fall is the weakest."],
+  ["More ways to walk", "Every recording is of one person. Bring another gait."],
+  ["Faces", "They have eyes and a mouth, and no expressions yet."],
+  ["Films by other models", "A guide goes to a few video models today. Add the limits of the one that you use."],
+  ["Rules from bad takes", "When a video goes wrong, send the scene. It becomes a test."],
+] as const;
+---
+
+<section class="band" id="open">
+  <div class="inner">
+    <div class="free">
+      <h2>Free forever.</h2>
+      <p>
+        Underpaint is MIT licensed. The renderer, the check, the desk and this site are all in one repository. It runs on your
+        computer and there is no account.
+      </p>
+      <div class="go">
+        <a class="button" href={REPOSITORY}>Star it on GitHub</a>
+        <a class="button quiet" href={source(".github/CONTRIBUTING.md")}>How to contribute</a>
+      </div>
+    </div>
+    <div>
+      <h3>Things we would love a hand with</h3>
+      <ul>
+        {
+          GAPS.map(([name, text]) => (
+            <li>
+              <b>{name}</b>
+              <span>{text}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p><a href={source("docs/roadmap.md")}>The whole list is in the roadmap</a></p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .inner {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    gap: 56px clamp(24px, 5vw, 88px);
+  }
+
+  h2 {
+    font-size: clamp(52px, 8vw, 128px);
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+  }
+
+  .free p {
+    max-width: 30em;
+    margin: 26px 0 30px;
+    color: var(--soft);
+    font-size: clamp(18px, 1.4vw, 21px);
+  }
+
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  h3 {
+    margin-bottom: 14px;
+    color: var(--soft);
+    font: 500 18px/1.4 var(--sans);
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: 16px;
+    padding: 17px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  b {
+    font-weight: 500;
+  }
+
+  span {
+    color: var(--soft);
+  }
+
+  ul + p {
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (max-width: 860px) {
+    .inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+  }
+</style>

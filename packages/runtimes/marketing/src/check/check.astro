@@ -7,7 +7,7 @@ import Editor from "../editor/editor.astro";
 import { FRAMES } from "./frames.ts";
 
 /** The way to the helpers, as it is in a folder that `underpaint init` made. */
-const near = (code: string): string => code.replaceAll(/"[./a-z]+\/underpaint_script\/src\/ts\//gu, '"./');
+const near = (code: string): string => code.replaceAll(/"[./a-z]+\/script\/src\/ts\//gu, '"./');
 const [first] = FINDINGS;
 repair(broken, repaired, SWAPS);
 ---

@@ -41,10 +41,12 @@
         "@underpaint/brand": "workspace:*",
         "astro": "catalog:",
         "shiki": "catalog:",
+        "three": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@types/three": "catalog:",
       },
     },
     "packages/runtimes/underpaint-renderer": {
