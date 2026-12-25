@@ -176,7 +176,7 @@ def fx(name, when, db, start=0.0, seconds=None, a=0.01, b=0.4, wet=0.0):
 def score():
     for i, a, _ in SAYS:  # whole files: nothing is trimmed off the end of a word
         x = high(load(f"{KIT}/lines/{i:02d}.wav"), 60)
-        put(talk, room(level(x + 0.3 * low(x, 190), -19), 0.5, 0.05, 3800), a)
+        put(talk, room(level(x + 0.3 * low(x, 190), -17), 0.5, 0.05, 3800), a)
     t = 0.0
     while t < 13.4:  # the steps come faster once the wolf is there
         fx("steps", t, -23 + (3 if t > 7.4 else 0), 0, 2.2, 0.03, 0.1)
@@ -202,7 +202,7 @@ def score():
     for name in PANELS:
         fx("switch", AT[name][2]["bad"], -27); fx("switch", AT[name][2]["fix"], -24); fx("switch", AT[name][2]["fix"] + 0.5, -26)
     hit = AT["house"][2]["hit"]
-    fx("creak", hit - 1.5, -22, 3, 1.5, 0.3, 0.02); fx("crash", hit, -12, 0, 1.8, 0.002, 1.1); fx("boom", hit, -10); fx("dust", hit + 0.2, -25, 0, 1.7)
+    fx("creak", hit - 1.5, -22, 3, 1.5, 0.3, 0.02); fx("crash", hit, -12, 0, 1.3, 0.002, 0.9); fx("boom", hit, -10); fx("dust", hit + 0.2, -25, 0, 1.7)
     howl = AT["both"][2]["howl"]
     fx("howl", howl, -17, 0.6, 4.6, 0.15, 1.6, 0.4)
     a = AT["logo"][0]
@@ -214,10 +214,10 @@ def score():
             (60.0, AT["again"][0], AT["house"][0] - AT["again"][0], -28), (70.0, AT["house"][0], AT["both"][0] - AT["house"][0], -24), (83.4, AT["logo"][0], 9.5, -21)]
     for start, when, long, db in beds:
         put(music, level(fade(load(f"{KIT}/score.mp3", start, long + 0.25), 0.05, 0.4), db), when)
-    # The music makes room for words.
+    # Everything makes room for words, and a crash most of all: its tail must not cover the line after it.
     voice = np.convolve(np.abs(talk).max(1)[::100], np.ones(120) / 120, "same")
-    duck = np.interp(np.arange(N), np.arange(len(voice)) * 100, 1 - 0.45 * np.clip(voice / 0.03, 0, 1))[:, None]
-    return np.tanh((talk + (hits * (0.6 + 0.4 * duck) + music * duck)) * 1.05) * 0.9
+    words = np.interp(np.arange(N), np.arange(len(voice)) * 100, np.clip(voice / 0.03, 0, 1))[:, None]
+    return np.tanh((talk + hits * (1 - 0.72 * words) + music * (1 - 0.45 * words)) * 1.05) * 0.9
 
 
 def main():
