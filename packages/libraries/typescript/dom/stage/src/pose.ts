@@ -18,5 +18,7 @@ export const poseAt = (shot: Take, { frames }: Track, time: number): Frame => {
     people: all(from.people, to.people),
     skirts: all(from.skirts, to.skirts),
     props: all(from.props, to.props),
+    loose: all(from.loose ?? [], to.loose ?? []),
+    soft: between(from.soft ?? [], to.soft ?? [], part),
   };
 };

@@ -4,7 +4,7 @@ use glam::Vec3;
 use serde::Serialize;
 use underpaint_draw::{Piece, Skin, skirt, worn};
 use underpaint_facts::camera;
-use underpaint_motion::{Bone, Figure, Part, Solid, Stage, right_of};
+use underpaint_motion::{Bone, Figure, Loose, Part, Solid, Stage, right_of, softness};
 use underpaint_schema::{Performer, Prop, Scene, Shot};
 
 /// Moments in each second. A viewer goes evenly from one to the next.
@@ -31,6 +31,13 @@ pub struct Frame {
     /// For each prop its middle, and the ways that its width, its depth and its height point: twelve numbers. A prop
     /// that changes its size or its shine has four more: its size, and the share of its glow that it gives.
     pub props: Vec<Vec<f32>>,
+    /// For each person the block of room that takes their place in the guide film: how much of it, the height of its
+    /// front, its middle, its size, and its ways to the right, ahead and up. Nothing for who is as they are.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub loose: Vec<Vec<f32>>,
+    /// How soft each of the scene's `blurs` is, from 0 to 1.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub soft: Vec<f32>,
 }
 
 /// Every moment of one shot.
@@ -51,6 +58,12 @@ pub fn track(scene: &Scene, stage: &Stage<'_>, shot: &Shot) -> Track {
             people: people.iter().map(|(figure, worn)| body(figure, worn)).collect(),
             skirts: dressed.iter().map(|(figure, person)| hem(figure, person)).collect(),
             props: scene.props.iter().zip(&moment.props).map(|(prop, solid)| thing(prop, solid)).collect(),
+            loose: if moment.people.iter().any(|figure| figure.loose.is_some()) {
+                moment.people.iter().map(|figure| figure.loose.as_ref().map_or_else(Vec::new, block)).collect()
+            } else {
+                Vec::new()
+            },
+            soft: scene.blurs.iter().map(|blur| short(softness(blur, time))).collect(),
         });
     }
     Track { parts, frames }
@@ -83,6 +96,12 @@ fn thing(prop: &Prop, solid: &Solid) -> Vec<f32> {
     let changes = prop.moves.iter().any(|key| key.size.is_some() || key.shine.is_some());
     let more = changes.then(|| flat(&[solid.size]).chain([short(solid.shine)]));
     flat(&[solid.centre, solid.axes[0], solid.axes[1], solid.axes[2]]).chain(more.into_iter().flatten()).collect()
+}
+
+fn block(loose: &Loose) -> Vec<f32> {
+    let ways = [Vec3::X, Vec3::Y, Vec3::Z].map(|way| loose.turn * way);
+    let places = flat(&[loose.centre, loose.size, ways[0], ways[1], ways[2]]);
+    [short(loose.share), short(loose.front)].into_iter().chain(places).collect()
 }
 
 fn flat(places: &[Vec3]) -> impl Iterator<Item = f32> + use<> {
@@ -125,7 +144,7 @@ const fn name(part: Part) -> &'static str {
 #[cfg(test)]
 mod tests {
     use underpaint_motion::Stage;
-    use underpaint_schema::{Key, from_json};
+    use underpaint_schema::{Blur, Key, from_json};
 
     use super::track;
 
@@ -156,5 +175,23 @@ mod tests {
         assert_eq!(more(&track.frames[0]), [1.0, 1.0, 1.0, 0.0]);
         assert_eq!(more(track.frames.last().unwrap()), [2.0, 2.0, 2.0, 1.0]);
         assert!(track.frames.iter().all(|frame| frame.props[1].len() == 12));
+    }
+
+    #[test]
+    fn a_track_says_how_soft_everything_is() {
+        let mut scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
+        let shot = scene.shots[0].clone();
+        let sharp = track(&scene, &Stage::new(&scene), &shot);
+        assert!(sharp.frames.iter().all(|frame| frame.loose.is_empty() && frame.soft.is_empty()));
+
+        let (start, of) = (shot.from + shot.seconds - 0.5, vec![scene.cast[0].id.clone()]);
+        let does = "the table goes over".to_owned();
+        scene.blurs = vec![Blur { of, start, end: start + 9.0, ease: 0.5, amount: 0.8, does }];
+        let track = track(&scene, &Stage::new(&scene), &shot);
+        let (first, last) = (&track.frames[0], track.frames.last().unwrap());
+        assert!(first.loose.is_empty() && first.soft == [0.0]);
+        assert_eq!(last.soft, [0.8]);
+        assert_eq!((last.loose[0].len(), last.loose[1].len()), (17, 0));
+        assert!((last.loose[0][0] - 0.8).abs() < 1e-6);
     }
 }

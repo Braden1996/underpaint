@@ -325,7 +325,8 @@ export class Theatre {
     const dots = this.#renderer.getPixelRatio();
     const [wide, high] = [across * dots, up * dots];
     const graph = set.ready(camera, through ? undefined : this.#controls.target, wide);
-    glass.take(this.#renderer, graph, camera, { wide, high, corners: through ? 0.13 : 0 });
+    const focus = set.focus(camera, through);
+    glass.take(this.#renderer, graph, camera, { wide, high, corners: through ? 0.13 : 0, focus });
     return camera;
   }
 

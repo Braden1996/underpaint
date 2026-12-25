@@ -1,14 +1,17 @@
 import {
   Color,
+  DepthTexture,
   HalfFloatType,
   LinearFilter,
   type PerspectiveCamera,
   type Scene,
   ShaderMaterial,
+  type Texture,
   Vector2,
   WebGLRenderTarget,
   type WebGLRenderer,
 } from "three";
+import type { Focus } from "./focus.ts";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
 /**
@@ -57,6 +60,38 @@ void main() {
   gl_FragColor = vec4(sum / float(2 * reach + 1), 1.0);
 }`;
 
+/** Samples on each side of a pixel that is out of focus. */
+const TAPS = 16;
+
+/** A picture out of focus, one way at a time. What is empty has no colour, so nothing dark comes in from it. */
+const SOFTEN = `
+varying vec2 at;
+uniform sampler2D light;
+uniform vec2 way;
+void main() {
+  vec4 sum = vec4(0.0);
+  float all = 0.0;
+  for (int one = -${TAPS}; one <= ${TAPS}; one++) {
+    float away = float(one) * 3.0 / float(${TAPS});
+    float weight = exp(-0.5 * away * away);
+    sum += texture2D(light, at + way * away) * weight;
+    all += weight;
+  }
+  gl_FragColor = sum / all;
+}`;
+
+/** Lays a soft group over the picture without it. What stands in front of the whole group keeps its own edge. */
+const LAY = `
+varying vec2 at;
+uniform sampler2D light, layer, deep;
+uniform float close, end, near;
+void main() {
+  float depth = texture2D(deep, at).r;
+  float far = close * end / (end - depth * (end - close));
+  vec4 over = texture2D(layer, at) * step(near, far);
+  gl_FragColor = vec4(over.rgb + texture2D(light, at).rgb * (1.0 - over.a), 1.0);
+}`;
+
 /** Corners get a little less light, bright light rolls off to white, and the file stores it as a screen wants it. */
 const DEVELOP = `
 varying vec2 at;
@@ -85,12 +120,19 @@ interface Picture {
   wide: number;
   high: number;
   corners: number;
+  /** What is out of focus. */
+  focus?: Focus | undefined;
 }
 
 /** Takes a picture as the film does: all the light first, then the glow round what is bright, then the curve. */
 export class Lens {
-  readonly #light = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+  /** How far away everything is. */
+  readonly #deep = new DepthTexture(1, 1);
+  readonly #light = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture: this.#deep });
   readonly #small = [soft(), soft()] as const;
+  /** One group alone, and the pictures between two passes. They are as large as the picture, and only made for a soft one. */
+  readonly #alone = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+  readonly #flat = [soft(), soft(), soft(), soft()] as const;
   readonly #uniforms = {
     light: { value: this.#light.texture },
     glow: { value: this.#small[0].texture },
@@ -98,8 +140,13 @@ export class Lens {
     way: { value: new Vector2() },
     reach: { value: 1 },
     corners: { value: 0 },
+    layer: { value: this.#flat[0].texture },
+    deep: { value: this.#deep },
+    close: { value: 0.05 },
+    end: { value: 200 },
+    near: { value: 0 },
   };
-  readonly #passes = [BRIGHT, SPREAD, DEVELOP].map((code) => pass(code, this.#uniforms));
+  readonly #passes = [BRIGHT, SPREAD, DEVELOP, SOFTEN, LAY].map((code) => pass(code, this.#uniforms));
 
   /** Draws into the part of the canvas that the renderer is set to. */
   take(renderer: WebGLRenderer, graph: Scene, camera: PerspectiveCamera, how: Picture): void {
@@ -110,10 +157,9 @@ export class Lens {
     this.#light.setSize(Math.max(1, Math.round(how.wide)), Math.max(1, Math.round(how.high)));
     for (const small of this.#small) small.setSize(w, h);
     corners.value = how.corners;
-    renderer.setRenderTarget(this.#light);
-    renderer.render(graph, camera);
+    const seen = how.focus ? this.#soft(renderer, graph, camera, how.focus) : this.#sharp(renderer, graph, camera);
 
-    light.value = this.#light.texture;
+    light.value = seen;
     cell.value.set(1 / w, 1 / h);
     renderer.setRenderTarget(one);
     bright?.render(renderer);
@@ -128,13 +174,71 @@ export class Lens {
         spread?.render(renderer);
       }
     }
-    light.value = this.#light.texture;
+    light.value = seen;
     renderer.setRenderTarget(null);
     develop?.render(renderer);
   }
 
+  #sharp(renderer: WebGLRenderer, graph: Scene, camera: PerspectiveCamera): Texture {
+    renderer.setRenderTarget(this.#light);
+    renderer.render(graph, camera);
+    return this.#light.texture;
+  }
+
+  /** Blurs `from` into `to`, by this share of its width. */
+  #blur(renderer: WebGLRenderer, from: Texture, to: WebGLRenderTarget, reach: number): void {
+    const soften = this.#passes.at(3);
+    const { light, way } = this.#uniforms;
+    const [between] = this.#flat;
+    const { width, height } = this.#light;
+    light.value = from;
+    way.value.set(reach, 0);
+    renderer.setRenderTarget(between);
+    soften?.render(renderer);
+    light.value = between.texture;
+    way.value.set(0, (reach * width) / height);
+    renderer.setRenderTarget(to);
+    soften?.render(renderer);
+  }
+
+  /** Draws what is sharp, then each soft group by itself, and lays them over each other. */
+  #soft(renderer: WebGLRenderer, graph: Scene, camera: PerspectiveCamera, focus: Focus): Texture {
+    const { width, height } = this.#light;
+    for (const target of [this.#alone, ...this.#flat]) target.setSize(width, height);
+    const { light, layer, close, end, near } = this.#uniforms;
+    const [, blurry, one, other] = this.#flat;
+    [close.value, end.value] = [camera.near, camera.far];
+    const lay = this.#passes.at(4);
+    const { autoUpdate } = renderer.shadowMap;
+    const clear = { colour: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
+    // Every pass throws the same shadows, so they are drawn once.
+    focus.rest();
+    let seen = this.#sharp(renderer, graph, camera);
+    renderer.shadowMap.autoUpdate = false;
+    let [to, spare] = [one, other];
+    for (const group of focus.layers) {
+      group.only();
+      renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(this.#alone);
+      renderer.render(graph, camera);
+      renderer.setClearColor(clear.colour, clear.alpha);
+      this.#blur(renderer, this.#alone.texture, blurry, group.reach);
+      [light.value, layer.value, near.value] = [seen, blurry.texture, group.near];
+      renderer.setRenderTarget(to);
+      lay?.render(renderer);
+      seen = to.texture;
+      [to, spare] = [spare, to];
+    }
+    focus.all();
+    renderer.shadowMap.autoUpdate = autoUpdate;
+    if (focus.whole === 0) return seen;
+    this.#blur(renderer, seen, to, focus.whole);
+    return to.texture;
+  }
+
   end(): void {
-    for (const target of [this.#light, ...this.#small]) target.dispose();
+    for (const target of [this.#light, this.#alone, ...this.#flat, ...this.#small]) target.dispose();
+    this.#deep.dispose();
     for (const one of this.#passes) {
       one.material.dispose();
       one.dispose();

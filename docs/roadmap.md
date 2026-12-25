@@ -114,8 +114,8 @@ picture, and the words named a folded leg, a hand on the floor and a raised ches
 with the speed and the boots. That version has not been filmed yet.
 
 **Blur in layers.** In the same run a corridor turned on its side, and for a second the two people floated level in the air, as their solids did. So `blurs` can soften people, props, groups of both and the
-whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk's own
-3D view does not show it: the guide film does.
+whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk
+shows it with the blobs, by the film camera and from anywhere else. Its light is still that of the scene, and not the even light of the guide film.
 
 ## Known gaps
 
