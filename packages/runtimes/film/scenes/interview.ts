@@ -71,7 +71,7 @@ red.at(13.4).look(floor).at(14.4).look(up).at(15.9).look(blue);
 red.at(21.0).look(floor).at(22.0).look(blue);
 blue.at(23.6).look(up).at(24.6).look(red).at(28.0).look(hinge).at(29.5).look(red);
 // The last look is for whoever is watching.
-red.at(29.4).look(blue).at(32.2).look(asks);
+red.at(29.4).look(blue).at(33.0).look(asks);
 
 type V = [number, number, number];
 const at = (time: number, eye: V, look: V, lens: number) => ({ time, eye, at: look, lens });
@@ -99,8 +99,8 @@ const story: Scene = scene({
     { of: blue, id: "all-morning", until: 19.4, size: "close", lens: 52, path: onBlue(18, 19.4, 0.35) },
     { of: red, id: "died-for-them", until: 23.1, size: "close", lens: 52, path: onRed(19.4, 23.1, 0.45) },
     { ...two, id: "last", until: 28.9, size: "full", lens: 34, path: [at(23.1, [0.1, -8.4, 1.5], [0.1, 0, 1.55], 33), at(27.4, [0.1, -7.8, 1.6], [0.1, 0, 1.4], 33), at(28.9, [0.15, -7.1, 1.7], [0.15, 0, 1.25], 33)] },
-    { of: blue, id: "next", until: 31.4, size: "medium close", lens: 52, path: [at(28.9, [0.6, -1.95, 1.58], [-1.3, 0.05, 1.58], 48), at(31.4, [0.45, -1.8, 1.58], [-1.3, 0.05, 1.58], 48)] },
-    { of: red, id: "you", until: 35.4, size: "medium close", lens: 48, path: [at(31.4, [0.22, -3.1, 1.5], [STEP, 0, 1.38], 44), at(35.4, [0.25, -1.9, 1.52], [STEP, 0, 1.45], 48)] },
+    { of: blue, id: "next", until: 32.2, size: "medium close", lens: 52, path: [at(28.9, [0.6, -1.95, 1.58], [-1.3, 0.05, 1.58], 48), at(32.2, [0.45, -1.8, 1.58], [-1.3, 0.05, 1.58], 48)] },
+    { of: red, id: "you", until: 36.4, size: "medium close", lens: 48, path: [at(32.2, [0.22, -3.1, 1.5], [STEP, 0, 1.38], 44), at(36.4, [0.25, -1.9, 1.52], [STEP, 0, 1.45], 48)] },
   ),
   sounds: [sound("an empty studio hums", { start: 0, level: "bed", like: ["hum"] })],
 });
