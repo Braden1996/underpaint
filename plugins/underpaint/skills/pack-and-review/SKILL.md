@@ -52,7 +52,8 @@ work with any model that takes a reference video.
    held out for too long, which side of a letter is up, what is on the wall behind them after a cut, and a camera that moves when it should not.
 5. Put every take in `takes/` beside the scene, as `<scene>-1.mp4`, and run `underpaint open <folder>`: the person sees each one in step with the plan.
    A note from the desk names the picture, the second and the place: "Take 1 at 8.01 s, 40% across, 30% down". Open that frame of the take before you answer.
-6. Report the noes first, each with the shot and the second. Say what you did not check, sound included.
+6. Write down what the person says with `underpaint record <scene> <take> bad "their words" --model ... --credits ...`, and the cause once you know it. A take that nobody wrote down is paid for twice.
+7. Report the noes first, each with the shot and the second. Say what you did not check, sound included.
 
 ## Which repair
 

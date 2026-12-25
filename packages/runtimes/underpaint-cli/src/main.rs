@@ -23,6 +23,7 @@ mod script;
 mod shelf;
 mod stretch;
 mod takes;
+mod tries;
 mod voice;
 mod words;
 
@@ -43,6 +44,10 @@ underpaint init <folder>                      typed helpers and a first scene, i
 underpaint next <scene or folder> [--json] [--model <video model>]
                                               the one thing to do now, and whether it costs money
 underpaint agree <scene> <their words>        write down that a person said yes to the plan as it is now
+underpaint record <scene> <file> good | bad <their words>
+                 [--model <model>] [--credits <price>] [--cause <what caused it>]
+                                              write down a picture or a take that was paid for, and what a person said
+underpaint tries <scene or folder> [--json]   everything that was paid for, what was said about it, and the sum
 underpaint check <scene or folder> [--all | --json]
                                               find what is wrong, and how to fix it
 underpaint library <scene or folder> [--json] who and what the camera sees, and which pictures are missing
@@ -184,6 +189,14 @@ fn for_models(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["next", path, how @ ..] => {
             next::tell(path, &next::Options::read(how)?, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["record", path, file, verdict @ ("good" | "bad"), said, how @ ..] => {
+            tries::record(&read(path)?, path, (file, *verdict == "good", said), tries::Options::read(how)?, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["tries", path] | ["tries", path, "--json"] => {
+            tries::tell(path, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["agree", path, said] => {
