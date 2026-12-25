@@ -8,3 +8,8 @@ textureLod = "textureLod"
 
 [default]
 extend-ignore-re = ['"Zg==".*"Zm9v"']
+
+# An event of a film, and a function of the graphics card.
+[default.extend-identifiers]
+seeked = "seeked"
+textureLod = "textureLod"

@@ -9,7 +9,7 @@ the same bytes.
 | ----------------------------------- | ---------------------------------------------------------------------------------- |
 | `packages/runtimes`                 | What runs: the command, the desk and the public site. Nothing depends on a runtime |
 | `packages/libraries/rust/pure`      | The engine. None of these crates prints, ends the process or knows of a page       |
-| `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, the brand, and Overpaint    |
+| `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, the brand, the stage and Overpaint    |
 | `scripts`                           | What `sgt ci run` starts and Sergeant has no plugin for                            |
 
 A folder has the short name of its package. A crate keeps `underpaint_` before it, so `packages/libraries/rust/pure/camera` holds `underpaint_camera`.
@@ -34,6 +34,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                         |
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                 |
 | 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                 |
+| 10    | `underpaint_stage`    | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it |
 | 10    | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here |
 | 11    | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn       |
 | 12    | `overlays`            | The overlays of our own films, in the look of the brand                                                            |
@@ -71,7 +72,7 @@ What people do has the name that a film crew uses. The whole of it is the **acti
 
 ### Where the free view stands
 
-`framing.ts` is arithmetic and knows nothing of three.js. It is given the film camera, the people that this camera films and how much the shot is about each. It tries views round and above the
+`about.ts` says what a shot is about: whoever is large in its picture, or else whom or what the script names, and only without that whatever the camera points at. `framing.ts` is arithmetic and knows nothing of three.js. It is given the film camera, the people that this camera films and how much the shot is about each. It tries views round and above the
 camera, each as near as it can be with everything in the picture, and keeps the one with large people, nobody hidden, and the camera in sight. `theatre.ts` asks it at each cut, and stays where it is
 when that is nearly as good, so the view does not jump about in a conversation.
 

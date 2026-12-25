@@ -1,0 +1,141 @@
+---
+import { PROMPT, REPOSITORY, source } from "../data/site.ts";
+
+interface Props {
+  /** Whether the page is long enough to scroll through the end of it. */
+  long?: boolean;
+}
+
+const { long = false } = Astro.props;
+const LINKS = [
+  ["Guide", source("README.md")],
+  ["For agents", source("README.agents.md")],
+  ["Example scenes", `${REPOSITORY}/tree/main/examples`],
+  ["GitHub", REPOSITORY],
+  ["Credits", "/credits/"],
+] as const;
+---
+
+{/* The word comes in clay, the line of light turns it into glass, and then the crowd is there. */}
+<footer data-end class:list={{ long }}>
+  <div class="pin">
+    <canvas class="people" aria-hidden="true" data-people></canvas>
+    <canvas class="word" aria-hidden="true" data-word></canvas>
+    <div class="base">
+      <button class="button" type="button" data-copy={PROMPT} data-copied="Copied. Paste it to your agent"
+        >Copy the prompt for your agent</button
+      >
+      <nav aria-label="Footer">
+        {LINKS.map(([name, address]) => <a href={address}>{name}</a>)}
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script>
+  import { startCopying } from "../parts/copy.ts";
+  import { startFooter } from "./start.ts";
+
+  startCopying();
+  startFooter();
+</script>
+
+<style>
+  footer {
+    --through: 1;
+
+    background: linear-gradient(var(--page), #0b0c0e 30%);
+  }
+
+  .long {
+    height: 240svh;
+  }
+
+  .pin {
+    position: sticky;
+    top: 0;
+    isolation: isolate;
+    height: max(100svh, 620px);
+    overflow: hidden;
+  }
+
+  canvas {
+    position: absolute;
+  }
+
+  .people {
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    opacity: var(--through);
+    mask-image: linear-gradient(transparent 26%, #000 48%);
+  }
+
+  .word {
+    top: 27%;
+    left: 50%;
+    z-index: -1;
+    width: min(96vw, 1700px);
+    aspect-ratio: 1600 / 778;
+    translate: -50% calc(-50% + (1 - var(--through)) * 17svh);
+  }
+
+  .base {
+    position: absolute;
+    right: var(--gutter);
+    bottom: max(24px, env(safe-area-inset-bottom));
+    left: var(--gutter);
+    display: flex;
+    gap: 16px 40px;
+    align-items: center;
+    justify-content: space-between;
+    opacity: var(--through);
+  }
+
+  .base button {
+    min-width: 270px;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 16px;
+    text-decoration: none;
+    text-shadow: 0 1px 12px #0b0c0e;
+  }
+
+  nav a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 860px) {
+    .word {
+      top: 24%;
+      width: 100vw;
+    }
+
+    .base {
+      display: grid;
+      justify-items: center;
+    }
+
+    nav {
+      justify-content: center;
+      gap: 0 22px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .long {
+      height: auto;
+    }
+  }
+</style>

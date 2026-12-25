@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import type { Track } from "./desk.ts";
+import type { Track } from "@underpaint/stage/scene.ts";
 import type { Scene } from "./movie.ts";
 
 /** Another word for another scene: the address of its first picture changes with everything in its script. */

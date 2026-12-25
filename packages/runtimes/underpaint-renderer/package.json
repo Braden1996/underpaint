@@ -6,6 +6,7 @@
   "dependencies": {
     "@stylexjs/stylex": "catalog:",
     "@underpaint/design": "workspace:*",
+    "@underpaint/stage": "workspace:*",
     "@xstate/react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

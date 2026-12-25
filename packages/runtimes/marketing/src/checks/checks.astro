@@ -1,0 +1,247 @@
+---
+import { STOPS } from "./stops.ts";
+---
+
+<section class="band" id="checks">
+  <div class="inner">
+    <div class="head">
+      <h2>A script supervisor who never blinks.</h2>
+      <p>
+        Every scene goes through 28 checks in a fraction of a second: blocking, eyelines, continuity, cameras and cuts. Each
+        fault comes with its fix, so your agent repairs the scene before you have seen it.
+      </p>
+    </div>
+    <div class="desk" data-checks>
+      <div class="picture">
+        <canvas width="1280" height="536" role="img" aria-label="A frame of the scene, with the chosen fault and then without it"
+        ></canvas>
+        {
+          STOPS.map(({ label, at, box, path }, index) => (
+            <svg viewBox="0 0 1280 536" aria-hidden="true" data-mark-of={index}>
+              {box !== undefined && <rect x={box[0]} y={box[1]} width={box[2]} height={box[3]} rx="6" />}
+              {path !== undefined && <path d={path} />}
+              <text x={at[0]} y={at[1]} dominant-baseline="hanging">
+                {label}
+              </text>
+            </svg>
+          ))
+        }
+      </div>
+      <ol>
+        {
+          STOPS.map(({ title, message, fix, repaired, broken, good }, index) => (
+            <li data-fault data-broken={broken} data-repaired={good} data-open={index === 0 ? "" : undefined}>
+              <button type="button" aria-expanded={index === 0 ? "true" : "false"}>
+                <i />
+                {title}
+              </button>
+              <div class="fold">
+                <div>
+                  <p class="wrong">
+                    {message}. {fix}.
+                  </p>
+                  <p class="right">{repaired}</p>
+                </div>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startChecks } from "./checks.ts";
+
+  startChecks();
+</script>
+
+<style>
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 2.15fr) minmax(300px, 1fr);
+    overflow: hidden;
+    border-radius: var(--corner);
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .picture {
+    position: relative;
+    align-self: center;
+    background: #0b0c0d;
+  }
+
+  canvas {
+    width: 100%;
+    height: auto;
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  svg[data-on] {
+    opacity: 1;
+    transition-delay: 0.9s;
+  }
+
+  rect,
+  path {
+    fill: rgb(242 100 91 / 0.12);
+    stroke: var(--error);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  path {
+    stroke-dasharray: 12 10;
+  }
+
+  text {
+    fill: #fff;
+    font: 500 24px var(--sans);
+    paint-order: stroke;
+    stroke: rgb(14 15 17 / 0.85);
+    stroke-width: 7px;
+    stroke-linejoin: round;
+  }
+
+  ol {
+    display: grid;
+    align-content: center;
+    padding: 12px 0;
+    border-left: 1px solid var(--line);
+  }
+
+  li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  button {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 22px;
+    border: 0;
+    background: none;
+    color: #c3c4c6;
+    font-size: 18px;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+
+  button:hover,
+  [data-open] button {
+    color: var(--text);
+  }
+
+  [data-open] button {
+    font-weight: 500;
+  }
+
+  /* A light: it is red while the fault is there. */
+  i {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 9px;
+    background: #55575c;
+    transition:
+      background-color 0.4s,
+      box-shadow 0.4s;
+  }
+
+  [data-open] i {
+    background: var(--error);
+    box-shadow: 0 0 14px 2px rgb(242 100 91 / 0.6);
+  }
+
+  [data-good] i {
+    background: var(--ready);
+    box-shadow: 0 0 14px 2px rgb(95 191 138 / 0.5);
+  }
+
+  .fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.45s;
+  }
+
+  [data-open] .fold {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+
+  .fold > div {
+    display: grid;
+    overflow: hidden;
+  }
+
+  /* What was wrong and what is right take turns in one place, so that nothing below moves. */
+  .fold p {
+    grid-area: 1 / 1;
+    padding: 0 22px 18px 45px;
+    color: #c3c4c6;
+    font-size: 16px;
+    line-height: 1.45;
+    transition: opacity 0.35s;
+  }
+
+  .right,
+  [data-good] .wrong {
+    opacity: 0;
+  }
+
+  [data-good] .right {
+    opacity: 1;
+  }
+
+  @media (max-width: 960px) {
+    .desk {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    ol {
+      padding: 4px 0;
+      border: 0;
+    }
+
+    button {
+      min-height: 46px;
+      padding: 0 16px;
+      font-size: 17px;
+    }
+
+    .fold p {
+      min-height: 84px;
+      padding: 0 16px 12px 39px;
+      font-size: 15px;
+    }
+
+    text {
+      font-size: 44px;
+      stroke-width: 10px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fold,
+    .fold p,
+    svg {
+      transition: none;
+    }
+  }
+</style>

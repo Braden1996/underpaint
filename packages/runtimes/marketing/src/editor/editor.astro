@@ -1,427 +1,389 @@
 ---
-import type { Finding, Swap } from "../scenes/faults.ts";
-import { linesOf } from "./lines.ts";
-import Pieces from "./pieces.astro";
+import icon from "../assets/icons/typescript.svg?url";
+import { openFiles } from "./files.ts";
 
-interface File {
-  readonly name: string;
-  readonly code: string;
-  /** What is wrong in it, and what is right. */
-  readonly swaps?: readonly Swap[];
-}
+const LANE = "const lane = ";
 
-interface Props {
-  /** The first one is open. */
-  files: readonly File[];
-  /** What the check says. A finding stands under the line that its swap is in. */
-  findings?: readonly Finding[];
-}
-
-const { files, findings = [] } = Astro.props;
-const open = await Promise.all(
-  files.map(async ({ name, code, swaps = [] }) => ({ name, code, lines: await linesOf(code.trimEnd(), swaps) })),
-);
-const errors = findings.filter(({ severity }) => severity === "error").length;
+const files = await openFiles();
 ---
 
-{/* A file in an editor. A script shows one finding at a time, and repairs what it is about. `openEditor` drives it from outside. */}
+{/* The code can't be changed by hand. One number of it can, and the scene beside it follows. */}
 <div class="editor" data-editor>
   <div class="bar">
-    <div class="tabs" role="tablist" aria-label="Files">
+    <div class="tabs" role="group" aria-label="Files">
       {
-        open.map(({ name }, index) => (
-          <button type="button" role="tab" aria-selected={index === 0 ? "true" : "false"} data-tab={index}>
+        files.map(({ name }, index) => (
+          <button type="button" data-tab aria-pressed={index === 0 ? "true" : "false"}>
+            {index === 0 && <i data-pill />}
+            <img src={icon} alt="" width="18" height="18" />
             {name}
           </button>
         ))
       }
     </div>
-    <button class="copy" type="button" data-copy={open[0]?.code} data-copied="Copied">Copy</button>
   </div>
-  {
-    open.map(({ name, lines }, file) => (
-      <div class="file" role="tabpanel" aria-label={name} tabindex="0" data-file={file} hidden={file > 0}>
-        {lines.map((line, index) => {
-          const here = findings.filter(({ swap }) => line.some((one) => one.swap === swap));
-          return (
-            <>
-              <div class="line" data-line={index + 1}>
-                <span class="number" data-number={index + 1} />
-                <code>
-                  {line.map((one) =>
-                    one.swap === undefined ? (
-                      <Pieces of={one.pieces} />
-                    ) : (
-                      <span class="swap" data-swap={one.swap}>
-                        <span class="was">
-                          <Pieces of={one.pieces} />
-                        </span>
-                        <span class="now" hidden>
-                          <Pieces of={one.repaired} />
-                        </span>
-                      </span>
-                    ),
-                  )}
-                </code>
-              </div>
-              {here.map(({ rule, name: title, severity, message, fix, because, swap }) => (
-                <div class={`note ${severity}`} data-note={rule} data-repairs={swap} hidden>
-                  <p>
-                    <b>{title}.</b> {message}
-                  </p>
-                  <p class="fix">
-                    <span>
-                      {fix}. {because}
-                    </span>
-                    <button type="button" data-repair={swap}>
-                      Repair
-                    </button>
-                  </p>
-                </div>
-              ))}
-            </>
-          );
-        })}
+  <div class="body">
+    <div class="stage" data-stage>
+      <canvas role="img" aria-label="Ruth, in a long coat and a hat, walks down the street toward us. A box stands in the middle of it."></canvas>
+      <div class="lane">
+        <label for="lane">lane</label>
+        <input id="lane" type="range" min="-2" max="2" step="0.1" value="1.4" disabled data-lane />
       </div>
-    ))
-  }
-  {
-    findings.length > 0 && (
-      <div class="foot">
-        <p>
-          <span class="command">underpaint check</span>
-          <span data-count aria-live="polite">
-            {errors} errors, {findings.length - errors} warnings
-          </span>
-        </p>
-        <div class="steps">
-          <button type="button" data-step="-1" aria-label="The problem before this one">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3 10l5-5 5 5" />
-            </svg>
-          </button>
-          <button type="button" data-step="1" aria-label="The next problem">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3 6l5 5 5-5" />
-            </svg>
-          </button>
-          <button class="all" type="button" data-all>
-            Repair all
-          </button>
-        </div>
-      </div>
-    )
-  }
+    </div>
+    <div class="codes">
+      {
+        files.map(({ name, lines }, index) => (
+          <pre aria-label={name} data-code data-open={index === 0 ? "" : undefined} hidden={index !== 0}>{lines.map(({ number, pieces }) => {
+            const isLane = pieces.map(({ text }) => text).join("").startsWith(LANE);
+            return <code data-number={number} class={isLane ? "on" : undefined}>{pieces.map(({ text, kind }) => <span class={kind} data-value={isLane && kind === "number" ? "" : undefined}>{text}</span>)}</code>;
+          })}</pre>
+        ))
+      }
+    </div>
+  </div>
+  <div class="foot">
+    <span class="count" data-count>0 errors</span>
+    <p aria-live="polite"><b data-said>Ruth has a clear walk to her mark.</b> <span data-fix>Every shot in the scene is good to film.</span></p>
+    <button type="button" disabled data-swap>Break it</button>
+  </div>
 </div>
 
 <script>
-  import { startCopying } from "../parts/copy.ts";
-  import { startEditors } from "./editor.ts";
+  import { startEditor } from "./editor.ts";
 
-  startEditors();
-  startCopying();
+  startEditor();
 </script>
 
 <style>
   .editor {
-    display: flex;
-    flex-direction: column;
+    --tone: var(--ready);
+
     overflow: hidden;
-    border: 1px solid var(--glass-edge);
-    border-top-color: var(--glass-top);
-    border-radius: var(--corner);
-    background: rgb(23 24 27 / 0.82);
-    backdrop-filter: blur(var(--glass-blur));
+    border-radius: 20px;
+    background: #131417;
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 40px 120px rgb(0 0 0 / 0.5);
   }
 
-  [hidden] {
-    display: none;
-  }
-
-  button {
-    border: 0;
-    background: none;
-    cursor: pointer;
+  [data-broken] {
+    --tone: var(--error);
   }
 
   .bar {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
     padding: 8px;
     border-bottom: 1px solid var(--line);
   }
 
   .tabs {
+    position: relative;
     display: flex;
-    gap: 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    padding: 2px;
+    border-radius: 13px;
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.22);
   }
 
-  .tabs button {
-    padding: 8px 14px;
-    border-radius: 99px;
-    color: var(--soft);
-    font: 400 13px/1.4 var(--code);
+  [data-tab] {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex: 1 0 0;
+    gap: 8px;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 11px;
+    background: none;
+    color: #a3a4a6;
+    font: 400 14px/1 var(--code);
     font-stretch: 87.5%;
-    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.3s;
   }
 
-  .tabs button:hover {
+  [data-tab]:hover,
+  [data-tab][aria-pressed="true"] {
     color: var(--text);
   }
 
-  .tabs button[aria-selected="true"] {
+  [data-pill] {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: 11px;
     background: rgb(255 255 255 / 0.1);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
-    color: var(--text);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      inset 0 1px 0 var(--line),
+      0 1px 4px rgb(0 0 0 / 0.25);
   }
 
-  .copy {
-    flex: none;
-    min-width: 72px;
-    padding: 8px 14px;
-    border-radius: 99px;
-    color: var(--soft);
-    font-size: 14px;
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   }
 
-  .copy:hover {
-    background: rgb(255 255 255 / 0.07);
-    color: var(--text);
+  .codes {
+    display: grid;
+    order: -1;
+    overflow: hidden;
+    padding: 18px 0 0;
+    mask-image: linear-gradient(#000 78%, transparent);
   }
 
-  .file {
-    flex: 1;
-    padding: 14px 0 18px;
-    overflow: auto;
-    overscroll-behavior-x: contain;
-    font: 400 13px/1.75 var(--code);
-    font-stretch: 87.5%;
-    scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.2) transparent;
-  }
-
-  .file:focus-visible {
-    outline-offset: -4px;
-  }
-
-  .line {
-    display: flex;
-    padding-right: 24px;
-    transition: background-color 0.2s;
-  }
-
-  .line[data-lit] {
-    --under: #2a1b1c;
-
-    background: var(--under);
-    
-  }
-
-  .line[data-lit="warning"] {
-    --under: #28211a;
-
-    
-  }
-
-  .number {
-    position: sticky;
-    z-index: 1;
-    left: 0;
-    flex: none;
-    width: 56px;
-    padding-right: 20px;
-    background: var(--under, #17181b);
-    color: #7d7f83;
-    text-align: right;
-    user-select: none;
-  }
-
-  .line[data-lit] .number {
-    box-shadow: inset 2px 0 0 var(--edge, var(--error));
-  }
-
-  .line[data-lit="warning"] {
-    --edge: var(--amber);
-  }
-
-  .number::before {
-    content: attr(data-number);
+  pre {
+    grid-area: 1 / 1;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    font-size: clamp(11.5px, 0.92vw, 14px);
+    line-height: 1.8;
   }
 
   code {
+    display: block;
+    min-height: 1.8em;
+    padding-right: 20px;
     font: inherit;
-    font-stretch: inherit;
-    flex: 1;
-    min-width: 0;
-    padding-left: 4ch;
-    text-indent: -4ch;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
 
-  .was {
-    text-decoration: underline wavy var(--error) 1px;
-    text-underline-offset: 4px;
+  code::before {
+    display: inline-block;
+    width: 44px;
+    margin-right: 18px;
+    color: #6d7076;
+    text-align: right;
+    content: attr(data-number);
   }
 
-  .swap[data-tone="warning"] .was {
-    text-decoration-color: var(--amber);
+  code span {
+    display: inline-block;
   }
 
-  .now {
-    border-radius: 3px;
-    background: rgb(95 191 138 / 0.18);
-    box-shadow: 0 0 0 2px rgb(95 191 138 / 0.18);
+  .on {
+    background: color-mix(in srgb, var(--tone) 13%, transparent);
+    box-shadow: inset 3px 0 var(--tone);
+    transition:
+      background-color 0.4s,
+      box-shadow 0.4s;
   }
 
-  /* A finding stays in sight when the code under it is scrolled to the side. */
-  .note {
-    position: sticky;
-    left: 56px;
-    width: min(100cqi - 76px, 560px);
-    margin: 6px 0 12px 56px;
-    padding: 12px 14px 12px 16px;
-    border: 1px solid rgb(242 100 91 / 0.35);
-    border-radius: 10px;
-    background: #2a1b1c;
+  .text,
+  .name {
     color: var(--text);
-    font: 400 15px/1.45 var(--sans);
-    animation: opens 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .editor {
-    container-type: inline-size;
+  .quiet {
+    color: #8b8d91;
   }
 
-  .note.warning {
-    border-color: rgb(227 162 58 / 0.35);
-    background: #28211a;
+  .property {
+    color: #b9bcc2;
   }
 
-  .note b {
-    color: var(--error);
-    font-weight: 600;
+  .keyword {
+    color: #9db7ff;
   }
 
-  .note.warning b {
-    color: var(--amber);
+  .string {
+    color: #f0c98a;
   }
 
-  .fix {
+  .number {
+    color: #f3a59d;
+  }
+
+  .comment {
+    color: #85878b;
+  }
+
+  .stage {
+    position: relative;
+    min-height: 470px;
+    border-left: 1px solid var(--line);
+    background: #6a5240;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+
+  [data-ready] canvas {
+    opacity: 1;
+  }
+
+  /* The moment at which she walks into it. */
+  .stage::after {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 90px 6px rgb(242 60 50 / 0.75);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s;
+    content: "";
+  }
+
+  [data-hit]::after {
+    opacity: 1;
+    transition-duration: 0.08s;
+  }
+
+  .lane {
+    position: absolute;
+    z-index: 1;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
     display: flex;
-    gap: 16px;
+    gap: 14px;
     align-items: center;
-    justify-content: space-between;
-    margin-top: 8px;
-    color: var(--soft);
+    max-width: 460px;
+    height: 52px;
+    margin-inline: auto;
+    padding: 0 18px;
+    border-radius: 99px;
+    background: rgb(14 15 17 / 0.72);
+    backdrop-filter: blur(18px);
   }
 
-  .fix button {
-    flex: none;
-    min-height: 32px;
-    padding: 0 14px;
+  label {
+    font: 400 14px/1 var(--code);
+    font-stretch: 87.5%;
+  }
+
+  input {
+    flex: 1;
+    height: 44px;
+    margin: 0;
+    background: linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.32)) center / 100% 3px no-repeat;
+    cursor: grab;
+    appearance: none;
+    touch-action: pan-y;
+  }
+
+  input::-webkit-slider-thumb {
+    width: 42px;
+    height: 28px;
     border-radius: 99px;
     background: var(--text);
-    color: var(--page);
-    font-size: 14px;
-    font-weight: 500;
+    box-shadow: 0 4px 18px rgb(0 0 0 / 0.5);
+    appearance: none;
   }
 
-  .fix button:hover {
-    background: #fff;
+  input::-moz-range-thumb {
+    width: 42px;
+    height: 28px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--text);
   }
 
   .foot {
     display: flex;
-    gap: 16px;
+    gap: 10px 20px;
     align-items: center;
-    justify-content: space-between;
-    padding: 8px 8px 8px 18px;
-    border-top: 1px solid var(--line);
-    font-size: 14px;
+    padding: 12px 14px 12px 20px;
+    border-top: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+    background: color-mix(in srgb, var(--tone) 8%, transparent);
+    font-size: 16px;
+    line-height: 1.4;
+    transition:
+      background-color 0.4s,
+      border-color 0.4s;
   }
 
-  .command {
-    margin-right: 14px;
-    color: var(--soft);
-    font: 400 12.5px/1 var(--code);
+  .count {
+    display: flex;
+    flex: none;
+    gap: 9px;
+    align-items: center;
+    font: 400 14px/1 var(--code);
     font-stretch: 87.5%;
   }
 
-  [data-count] {
-    color: var(--error);
+  .count::before {
+    width: 9px;
+    height: 9px;
+    border-radius: 9px;
+    background: var(--tone);
+    box-shadow: 0 0 12px 1px var(--tone);
+    transition: background-color 0.4s;
+    content: "";
+  }
+
+  .foot p {
+    flex: 1;
+    color: #c3c4c6;
+  }
+
+  b {
+    color: var(--text);
     font-weight: 500;
   }
 
-  [data-count="quiet"] {
-    color: var(--ready);
-  }
-
-  .steps {
-    display: flex;
-    gap: 4px;
-  }
-
-  .steps button {
-    display: grid;
-    place-items: center;
-    min-width: 36px;
-    min-height: 36px;
+  .foot button {
+    min-width: 104px;
+    min-height: 40px;
+    border: 0;
     border-radius: 99px;
-    background: rgb(255 255 255 / 0.07);
-  }
-
-  .steps button:hover {
-    background: rgb(255 255 255 / 0.14);
-  }
-
-  .steps .all {
-    padding: 0 16px;
-    font-size: 14px;
+    background: rgb(255 255 255 / 0.12);
+    font-size: 15px;
     font-weight: 500;
+    cursor: pointer;
   }
 
-  .steps svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentcolor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.6;
+  .foot button:hover {
+    background: rgb(255 255 255 / 0.2);
   }
 
-  @keyframes opens {
-    from {
-      opacity: 0;
-      translate: 0 -6px;
-    }
-  }
-
-  @media (max-width: 560px) {
-    .number {
-      width: 40px;
-      padding-right: 12px;
+  @media (max-width: 860px) {
+    [data-tab] {
+      justify-content: center;
+      padding: 0 4px;
+      font-size: 11.5px;
+      gap: 6px;
     }
 
-    .note {
-      left: 12px;
-      width: calc(100cqi - 24px);
-      margin-left: 12px;
+    .body {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .command {
-      display: none;
+    .stage {
+      min-height: 0;
+      aspect-ratio: 1 / 0.86;
+      border: 0;
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .note {
-      animation: none;
+    .codes {
+      order: 0;
+      height: 206px;
+      padding-top: 12px;
+    }
+
+    code::before {
+      width: 28px;
+      margin-right: 12px;
+    }
+
+    .foot {
+      flex-wrap: wrap;
+      padding: 14px;
+    }
+
+    .foot p {
+      flex: 1 0 100%;
+      order: 1;
+      min-height: 4.2em;
+    }
+
+    .foot button {
+      margin-left: auto;
     }
   }
 </style>

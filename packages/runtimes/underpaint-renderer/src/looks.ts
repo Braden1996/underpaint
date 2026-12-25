@@ -1,5 +1,6 @@
-import { named, type Performer, type Prop } from "./desk.ts";
-import { paintOf } from "./paint.ts";
+import type { Performer, Prop } from "@underpaint/stage/scene.ts";
+import { named } from "./desk.ts";
+import { paintOf } from "@underpaint/stage/paint.ts";
 
 /** One thing that can be said about how somebody or something looks. */
 export interface Trait {
