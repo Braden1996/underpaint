@@ -14,10 +14,10 @@ test("on a low screen the picture goes down, so that no head stands in the words
   expect(frame[1] + frame[3] * 0.17).toBeGreaterThanOrEqual(330);
 });
 
-test("on a low screen the pane rests under the words", () => {
-  const { rest, pane } = layOut(1280, 620, 330);
-  expect(rest - pane[1]).toBeGreaterThan(330);
-  expect(rest + pane[1]).toBeLessThan(620);
+test("on a low screen the largest piece of glass fits under the words", () => {
+  const { glass, room } = layOut(1280, 620, 330);
+  expect(room[1]).toBeGreaterThan(330);
+  expect(room[1] + glass * 2).toBeLessThan(room[3]);
 });
 
 test("a phone sees Red, who stands right of the middle", () => {

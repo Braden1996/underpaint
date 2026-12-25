@@ -1,4 +1,5 @@
 import { isStill, whenNear } from "../lib/films.ts";
+import { onLook } from "../lib/look.ts";
 import { showReel, type Version } from "./reel.ts";
 
 /** How much of the way the wipe goes in each frame. */
@@ -46,6 +47,13 @@ export function startDial(): void {
       choose(index);
     });
   }
+  // Somebody who moves the slider of the whole page means this picture as well.
+  onLook((look, isTaken) => {
+    const to = look < 0.5 ? BLOBS : 0;
+    if (isTaken && (look === 0 || look === 1) && to !== goal) {
+      choose(to);
+    }
+  });
   range.addEventListener("input", () => {
     isUsed = true;
     goal = Number(range.value);

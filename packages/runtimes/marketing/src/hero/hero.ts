@@ -1,14 +1,16 @@
 import { HalfFloatType, PCFShadowMap, PerspectiveCamera, WebGLRenderer, WebGLRenderTarget } from "three";
 
 import { isStill } from "../lib/films.ts";
+import { lookNow, onLook } from "../lib/look.ts";
 import { through } from "../lib/motion.ts";
-import { clamp, mix, smooth } from "../lib/share.ts";
+import { clamp, smooth } from "../lib/share.ts";
+import { Dressed } from "../stage/dressed.ts";
 import { Glass } from "../stage/glass.ts";
 import { buildStage } from "../stage/set.ts";
 import { between, lensAt, ON_THE_MARK, TRACKS } from "../stage/walk.ts";
 import { Films } from "./films.ts";
 import { type Layout, layOut } from "./frame.ts";
-import { Drag } from "./pane.ts";
+import { Pool } from "./pool.ts";
 
 /** The second of the walk at which the page opens. */
 const ENTERS = 0.9;
@@ -43,23 +45,26 @@ export function openHero(hero: HTMLElement): void {
   const canvas = need(hero, "canvas", HTMLCanvasElement);
   const pin = need(hero, "[data-pin]", HTMLElement);
   const words = need(hero, "[data-words]", HTMLElement);
-  const button = need(hero, "[data-pane]", HTMLButtonElement);
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
   const still = isStill();
-  const { scene, people, water, floor } = buildStage();
+  const { scene, people, dressed, water, floor, dress } = buildStage();
   const camera = new PerspectiveCamera(30, 1, 0.1, 60);
   camera.up.set(0, 0, 1);
-  const drawn = new WebGLRenderTarget(4, 4, { samples: 4, type: HalfFloatType });
+  const blobs = new WebGLRenderTarget(4, 4, { samples: 4, type: HalfFloatType });
+  const detailed = blobs.clone();
   let isStale = true;
   const films = new Films([...hero.querySelectorAll<HTMLButtonElement>("[data-film]")], () => {
     isStale = true;
   });
-  const glass = new Glass(drawn.texture, films.first);
-  const drag = new Drag(button, () => {
-    button.dataset["used"] = "";
+  const glass = new Glass(blobs.texture, detailed.texture, films.first);
+  const pool = new Pool([...hero.querySelectorAll<HTMLButtonElement>("[data-piece]")], () => {
+    hero.dataset["used"] = "";
+    isStale = true;
+  });
+  onLook(() => {
     isStale = true;
   });
 
@@ -69,9 +74,11 @@ export function openHero(hero: HTMLElement): void {
     const dense = Math.min(devicePixelRatio, width < 700 ? 2 : 1.5);
     const next = layOut(width, height, words.offsetTop + words.offsetHeight);
     const [left, top, wide, high] = next.frame;
+    pool.resize(next);
     renderer.setPixelRatio(dense);
     renderer.setSize(width, height, false);
-    drawn.setSize(width * dense, height * dense);
+    blobs.setSize(width * dense, height * dense);
+    detailed.setSize(width * dense, height * dense);
     water.resize(width * dense, height * dense);
     glass.resize(width, height, next.frame);
     camera.aspect = wide / high;
@@ -113,6 +120,9 @@ export function openHero(hero: HTMLElement): void {
       head.yaw += ((pointer.x * yaw + rest) * free - head.yaw) * Math.min(1, passed * pace);
       head.pitch += (-pointer.y * pitch * free - head.pitch) * Math.min(1, passed * 4);
       person.pose(breathe(between(TRACKS[index]?.moments ?? [], second), time, index, free), head.yaw, head.pitch);
+      if (lookNow() > 0) {
+        dressed[index]?.pose(between(Dressed.moments(index), second), head.yaw, head.pitch);
+      }
     }
   };
 
@@ -131,23 +141,8 @@ export function openHero(hero: HTMLElement): void {
 
     const grown = still ? 0 : smooth(clamp((through(hero) - 0.12) / 0.62));
     shown = still ? 1 : shown + ((second > ON_THE_MARK - 0.1 ? 1 : 0) - shown) * Math.min(1, passed * 3.2);
-    const [x, y] = drag.move(layout, now, still ? 1 : passed, still ? 0 : 1);
-    const [left, top, wide, high] = layout.frame;
-    const size = 0.86 + 0.14 * smooth(shown);
-    const pane = {
-      x: mix(x, left + wide / 2, grown),
-      y: mix(y, top + high / 2, grown),
-      wide: mix(layout.pane[0] * size, wide / 2 + 2, grown),
-      high: mix(layout.pane[1] * size, high / 2 + 2, grown),
-      corner: mix(34, 0, grown),
-      shown: smooth(clamp(shown)),
-      grown,
-    };
-    button.toggleAttribute("data-on", shown > 0.5);
-    button.hidden = grown > 0.3;
-    button.style.width = `${pane.wide * 2}px`;
-    button.style.height = `${pane.high * 2}px`;
-    button.style.transform = `translate(${pane.x - pane.wide}px, ${pane.y - pane.high}px)`;
+    pool.move(passed, still);
+    const pieces = pool.show(grown, 0.6 + 0.4 * smooth(clamp(shown)), layout.frame, shown > 0.5);
     words.style.opacity = String(1 - clamp(grown * 2.6));
     words.style.transform = `translateY(${-60 * grown}px)`;
     words.toggleAttribute("inert", grown > 0.4);
@@ -155,11 +150,21 @@ export function openHero(hero: HTMLElement): void {
       isStale = true;
     }
 
-    water.reflect(renderer, scene, camera, [floor], time);
-    renderer.setRenderTarget(drawn);
-    renderer.render(scene, camera);
+    const look = lookNow();
+    // Only while the slider stands between its ends is the stage drawn twice.
+    for (const [target, isDetailed, isNeeded] of [
+      [blobs, false, look < 1],
+      [detailed, true, look > 0],
+    ] as const) {
+      if (isNeeded) {
+        dress(isDetailed);
+        water.reflect(renderer, scene, camera, [floor], time);
+        renderer.setRenderTarget(target);
+        renderer.render(scene, camera);
+      }
+    }
     renderer.setRenderTarget(null);
-    glass.draw(renderer, pane, time % 1);
+    glass.draw(renderer, pieces, { shown: smooth(clamp(shown)), grown, wipe: look * layout.width, time });
   };
   requestAnimationFrame(frame);
 }

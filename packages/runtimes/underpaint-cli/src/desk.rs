@@ -178,7 +178,7 @@ fn put(
     sheet.thumbs.clone_from(&sheet.stills);
     let files: Vec<PathBuf> = sheet.stills.iter().map(|file| to.join(file)).collect();
     sheet.desk.keys.par_iter().zip(files).try_for_each(|(key, file)| {
-        fs::write(file, still_of(scene, key.film, WIDE)?)?;
+        fs::write(file, still_of(scene, key.film, WIDE, None)?)?;
         Ok::<(), Fault>(())
     })?;
     fs::write(to.join("desk.json"), serde_json::to_vec(&sheet)?)?;

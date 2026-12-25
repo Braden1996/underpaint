@@ -27,6 +27,7 @@ underpaint facts <scene> [--json]             what every shot shows, in words an
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
+                 [--guide plain | empty | jointed]
 underpaint animatic <scene or folder>... <out>
                                               the film for people, with voices, sounds and captions: an .mp4, or frames
 underpaint prompt <scene> [--guide <kind>]    the words for the video model, to read and to improve
@@ -90,7 +91,11 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             Ok(ExitCode::SUCCESS)
         }
         ["still", path, seconds, to] => {
-            fs::write(to, film::still(&read(path)?, seconds.parse()?)?)?;
+            fs::write(to, film::still(&read(path)?, seconds.parse()?, None)?)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["still", path, seconds, to, "--guide", name] => {
+            fs::write(to, film::still(&read(path)?, seconds.parse()?, Some(guide(name)?))?)?;
             Ok(ExitCode::SUCCESS)
         }
         ["animatic", paths @ .., to] if !paths.is_empty() => {

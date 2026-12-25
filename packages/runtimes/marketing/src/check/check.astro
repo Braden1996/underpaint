@@ -4,6 +4,7 @@ import { FINDINGS, repair, SWAPS } from "../scenes/faults.ts";
 import repaired from "../../../../../examples/gate/gate.ts?raw";
 import town from "../../../../../examples/gate/town.ts?raw";
 import Editor from "../editor/editor.astro";
+import Both from "../parts/both.astro";
 import { FRAMES } from "./frames.ts";
 
 /** The way to the helpers, as it is in a folder that `underpaint init` made. */
@@ -26,8 +27,8 @@ repair(broken, repaired, SWAPS);
       {
         FINDINGS.map(({ rule, second, name, swap }) => (
           <div class="shot" data-shot={rule} data-swap-of={swap} hidden={rule !== first?.rule}>
-            <img src={FRAMES.repaired(second)} width="1280" height="536" loading="lazy" alt={`${name}, repaired`} />
-            <img class="wrong" src={FRAMES.broken(second)} width="1280" height="536" loading="lazy" alt={`${name}, as it was written`} />
+            <Both frame={FRAMES.repaired(second)} alt={`${name}, repaired`} />
+            <div class="wrong"><Both frame={FRAMES.broken(second)} alt={`${name}, as it was written`} /></div>
             <span class="tag">{name}</span>
             <span class="time">{second} s</span>
           </div>
@@ -59,6 +60,11 @@ repair(broken, repaired, SWAPS);
     display: none;
   }
 
+  .shot {
+    position: relative;
+    aspect-ratio: 1280 / 536;
+  }
+
   .frame {
     position: relative;
     overflow: hidden;
@@ -66,11 +72,6 @@ repair(broken, repaired, SWAPS);
     border-top-color: var(--glass-top);
     border-radius: var(--corner);
     background: var(--panel);
-  }
-
-  img {
-    width: 100%;
-    height: auto;
   }
 
   .wrong {

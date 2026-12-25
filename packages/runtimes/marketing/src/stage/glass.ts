@@ -11,38 +11,74 @@ import {
   type WebGLRenderer,
 } from "three";
 
+/** The most pieces of glass there can be. */
+export const PIECES = 6;
+
 const VERTEX = "varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}";
 
-/** The stage, with a pane of thick glass over it. In the glass stands the finished film, in the same frame as the stage. */
+/**
+ * The stage, with pieces of thick glass over it. In the glass stands the finished film, in the same frame as the stage.
+ * A piece is a box with round corners, or a round shape with soft points. Its edge flows a little all the time, and more
+ * after a hit. Left of the wipe the stage is detailed, and right of it are the blobs.
+ */
 const FRAGMENT = `varying vec2 at;
-uniform sampler2D stage,film,next;
-uniform float turn,corner,shown,grown,time;
-uniform vec2 size,middle,half_;
+uniform sampler2D blobs,detailed,film,next;
+uniform float turn,shown,grown,time,wipe,merge;
+uniform vec2 size;
 uniform vec4 frame;
-float pane(vec2 p){vec2 q=abs(p)-half_+corner;return length(max(q,0.))+min(max(q.x,q.y),0.)-corner;}
+uniform vec4 place[${PIECES}];
+uniform vec4 form[${PIECES}];
+uniform vec4 give[${PIECES}];
 float noise(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec2 pieces(vec2 p){float near=1e5;float big=100.;
+ for(int i=0;i<${PIECES};i++){vec4 a=place[i];if(a.w<=0.)continue;vec4 f=form[i];vec4 g=give[i];
+  vec2 q=p-a.xy;if(dot(q,q)>16.*a.w*a.w&&grown<=0.)continue;
+  q=vec2((1.-g.x)*q.x-g.y*q.y,-g.y*q.x+(1.+g.x)*q.y)/(1.-g.x*g.x-g.y*g.y);
+  float c=cos(a.z),s=sin(a.z);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);
+  float round_=atan(q.y,q.x+1e-4);
+  float wave=a.w*(1.-grown)*((.007+.032*g.z)*sin(round_*3.+g.w)+(.005+.02*g.z)*sin(round_*5.-g.w*1.3+1.));
+  float d;
+  if(f.w>0.)d=(length(q)-a.w*(1.+f.z*cos(f.w*round_)))*.92;
+  else{vec2 b=abs(q)-f.xy+f.z;d=length(max(b,0.))+min(max(b.x,b.y),0.)-f.z;}
+  d-=wave;
+  float mixed=max(merge-abs(near-d),0.)/max(merge,.001);
+  if(d<near)big=a.w;
+  near=min(near,d)-mixed*mixed*merge*.25;}
+ return vec2(near,big);}
 vec3 finished(vec2 p){vec2 u=clamp((p-frame.xy)/frame.zw,vec2(.001),vec2(.999));u.y=1.-u.y;
- float wipe=smoothstep(0.,.25,turn*1.25-(u.x*.7+(1.-u.y)*.3));
- return mix(texture2D(film,u).rgb,texture2D(next,u).rgb,wipe);}
+ float over=smoothstep(0.,.25,turn*1.25-(u.x*.7+(1.-u.y)*.3));
+ return mix(texture2D(film,u).rgb,texture2D(next,u).rgb,over);}
+vec3 stage(vec2 p){float moves=step(1.,wipe)*step(wipe,size.x-1.);
+ float d=p.x-wipe-(sin(p.y*.012+time*1.4)*7.+sin(p.y*.031-time*2.1)*3.)*moves;
+ moves*=smoothstep(frame.y-10.,frame.y+70.,p.y)*(1.-grown);
+ float lens=exp(-d*d/500.)*moves;
+ vec2 u=vec2((p.x-d*lens*.7)/size.x,1.-p.y/size.y);
+ vec3 colour=d<0.?texture2D(detailed,u).rgb:texture2D(blobs,u).rgb;
+ return colour+lens*lens*vec3(.16,.13,.12)+vec3(.9,.8,.76)*smoothstep(1.6,.2,abs(d))*moves;}
 void main(){
  vec2 p=vec2(at.x,1.-at.y)*size;
- vec3 colour=texture2D(stage,at).rgb;
+ vec3 colour=stage(p);
  vec3 dark=vec3(.0044,.0048,.0056);
  colour=mix(colour,dark,grown*mix(.985,1.,smoothstep(frame.y+frame.w*.1,frame.y-60.,p.y)));
- vec2 q=p-middle;
- float d=pane(q);
- vec2 out_=normalize(vec2(pane(q+vec2(1.,0.))-pane(q-vec2(1.,0.)),pane(q+vec2(0.,1.))-pane(q-vec2(0.,1.)))+1e-5);
- colour*=1.-shown*(1.-grown)*.5*exp(-max(pane(q-vec2(0.,22.)),0.)/46.)*step(0.,d);
+ vec2 here=pieces(p);
+ float d=here.x;
+ float under=pieces(p-vec2(0.,here.y*.16)).x;
+ colour*=1.-shown*(1.-grown)*.5*exp(-max(under,0.)/(here.y*.34))*step(0.,d);
  if(d<1.){
-  float rim=min(44.,min(half_.x,half_.y)*.24);
-  float bend=pow(clamp(1.+d/rim,0.,1.),2.2)*(1.-grown);
-  vec2 push=-out_*bend*rim*1.15;
-  vec3 seen=vec3(finished(p+push*1.06).r,finished(p+push).g,finished(p+push*.94).b);
-  vec3 behind=texture2D(stage,vec2((p.x+push.x)/size.x,1.-(p.y+push.y)/size.y)).rgb;
-  seen=mix(seen,behind*1.4,bend*.3);
+  vec2 out_=normalize(vec2(pieces(p+vec2(1.,0.)).x-pieces(p-vec2(1.,0.)).x,pieces(p+vec2(0.,1.)).x-pieces(p-vec2(0.,1.)).x)+1e-5);
+  float rim=clamp(here.y*.34,14.,54.);
+  float depth=clamp(1.+d/rim,0.,1.);
+  float bend=pow(depth,2.4)*(1.-grown);
+  vec2 push=-out_*bend*rim*1.2;
+  vec3 seen=vec3(finished(p+push*1.12).r,finished(p+push).g,finished(p+push*.88).b);
+  vec3 behind=stage(p+push*1.4);
+  seen=mix(seen,behind*1.5+.02,bend*.42);
   float lit=dot(out_,normalize(vec2(-.55,-.83)));
-  float edge=smoothstep(-2.6,-1.,d)*(1.-grown);
-  seen+=edge*(.18+.75*pow(max(lit,0.),2.)+.42*pow(max(-lit,0.),3.))+bend*.1*max(lit,0.);
+  float edge=smoothstep(-2.8,-.9,d)*(1.-grown);
+  float inner=smoothstep(.34,.2,abs(depth-.52))*(1.-grown);
+  vec3 film_=.5+.5*cos(6.283*(vec3(0.,.33,.67)+depth*.9+lit*.35));
+  seen+=edge*(.2+.85*pow(max(lit,0.),2.)+.5*pow(max(-lit,0.),3.));
+  seen+=bend*(.1*max(lit,0.)+film_*.05)+inner*.028*max(lit,0.);
   colour=mix(colour,seen,shown*smoothstep(.8,-.8,d));
  }
  colour+=(noise(p+fract(time)*91.)-.5)*.005;
@@ -50,16 +86,29 @@ void main(){
  #include <colorspace_fragment>
 }`;
 
-export interface Pane {
+/** One piece of glass, in pixels of the page. */
+export interface Piece {
   readonly x: number;
   readonly y: number;
-  /** Half of how wide and how high it is, in pixels. */
-  readonly wide: number;
-  readonly high: number;
+  readonly size: number;
+  readonly turn: number;
+  /** Half of how wide and how high a box is, and how round its corners are. */
+  readonly half: readonly [number, number];
   readonly corner: number;
+  /** How many soft points a round piece has, and how far they stand out. A box has none. */
+  readonly points: number;
+  readonly out: number;
+  readonly squash: readonly [number, number];
+  readonly shake: number;
+}
+
+export interface Moment {
   readonly shown: number;
-  /** From a pane at 0 to the whole picture at 1. */
+  /** From pieces at 0 to the whole picture at 1. */
   readonly grown: number;
+  /** Where the detailed stage ends, in pixels from the left. */
+  readonly wipe: number;
+  readonly time: number;
 }
 
 export class Glass {
@@ -67,24 +116,28 @@ export class Glass {
   readonly #eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   readonly #uniforms: Record<string, IUniform>;
   readonly #size = new Vector2();
-  readonly #middle = new Vector2();
-  readonly #half = new Vector2(1, 1);
   readonly #frame = new Vector4();
+  readonly #place = Array.from({ length: PIECES }, () => new Vector4());
+  readonly #form = Array.from({ length: PIECES }, () => new Vector4());
+  readonly #give = Array.from({ length: PIECES }, () => new Vector4());
 
-  constructor(stage: Texture, film: Texture) {
+  constructor(blobs: Texture, detailed: Texture, film: Texture) {
     this.#uniforms = {
-      stage: { value: stage },
+      blobs: { value: blobs },
+      detailed: { value: detailed },
       film: { value: film },
       next: { value: film },
       turn: { value: 0 },
-      corner: { value: 34 },
       shown: { value: 0 },
       grown: { value: 0 },
       time: { value: 0 },
+      wipe: { value: 0 },
+      merge: { value: 0 },
       size: { value: this.#size },
-      middle: { value: this.#middle },
-      half_: { value: this.#half },
       frame: { value: this.#frame },
+      place: { value: this.#place },
+      form: { value: this.#form },
+      give: { value: this.#give },
     };
     const material = new ShaderMaterial({
       uniforms: this.#uniforms,
@@ -108,10 +161,20 @@ export class Glass {
     this.#set({ film, next, turn });
   }
 
-  draw(renderer: WebGLRenderer, pane: Pane, time: number): void {
-    this.#middle.set(pane.x, pane.y);
-    this.#half.set(pane.wide, pane.high);
-    this.#set({ corner: pane.corner, shown: pane.shown, grown: pane.grown, time });
+  draw(renderer: WebGLRenderer, pieces: readonly Piece[], { shown, grown, wipe, time }: Moment): void {
+    for (const [index, place] of this.#place.entries()) {
+      const piece = pieces[index];
+      if (piece === undefined) {
+        place.w = 0;
+        continue;
+      }
+      const { x, y, size, turn, half, corner, points, out, squash, shake } = piece;
+      place.set(x, y, turn, size);
+      this.#form[index]?.set(half[0], half[1], points > 0 ? out : corner, points);
+      this.#give[index]?.set(squash[0], squash[1], shake, time * (1.1 + index * 0.17) + index * 2);
+    }
+    // Pieces run into each other like drops while the first one grows, and only touch before that.
+    this.#set({ shown, grown, wipe, time: time % 1000, merge: 6 + 90 * Math.min(1, grown * 4) });
     renderer.render(this.#scene, this.#eye);
   }
 

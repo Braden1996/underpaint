@@ -3,8 +3,8 @@ import { PROMPT } from "../data/site.ts";
 import { picture, TAKES } from "../data/takes.ts";
 ---
 
-{/* The opening. The stage is drawn live, and the pane of glass shows the finished film in the same frame. Scrolling grows the pane to the whole picture. */}
-<section class="hero" id="top" data-hero>
+{/* The opening. The stage is drawn live, and pieces of glass float over it that show the finished film in the same frame. Scrolling grows one of them to the whole picture. */}
+<section class="hero" id="top" data-hero data-look="0">
   <div class="pin" data-pin>
     <img class="still" src={picture("west")} alt="" width="1500" height="628" fetchpriority="high" />
     <canvas aria-hidden="true"></canvas>
@@ -24,12 +24,13 @@ import { picture, TAKES } from "../data/takes.ts";
       </div>
     </div>
     <button
-      class="pane"
+      class="piece"
       type="button"
-      data-pane
-      aria-label="A pane of glass that shows the finished film. Drag it, or move it with the arrow keys."
-      ><span>Drag the glass</span></button
+      data-piece
+      aria-label="A piece of glass that shows the finished film. Drag it, or push it with the arrow keys."
+      ><span>Throw the glass</span></button
     >
+    {[1, 2, 3, 4].map(() => <button class="piece" type="button" data-piece tabindex="-1" aria-hidden="true" />)}
     <div class="films glassy" role="group" aria-label="The film in the glass">
       {
         TAKES.map(({ name, label }, index) => (
@@ -127,7 +128,7 @@ import { picture, TAKES } from "../data/takes.ts";
     min-width: 270px;
   }
 
-  .pane {
+  .piece {
     position: absolute;
     top: 0;
     left: 0;
@@ -140,15 +141,15 @@ import { picture, TAKES } from "../data/takes.ts";
     transition: opacity 0.5s;
   }
 
-  .pane[data-on] {
+  .piece[data-on] {
     opacity: 1;
   }
 
-  .pane:active {
+  .piece:active {
     cursor: grabbing;
   }
 
-  .pane span {
+  .piece span {
     position: absolute;
     bottom: 18px;
     left: 50%;
@@ -161,7 +162,7 @@ import { picture, TAKES } from "../data/takes.ts";
     transition: opacity 0.4s;
   }
 
-  .pane[data-used] span {
+  [data-used] .piece span {
     opacity: 0;
   }
 
@@ -204,7 +205,7 @@ import { picture, TAKES } from "../data/takes.ts";
     }
 
     canvas,
-    .pane {
+    .piece {
       transition: none;
     }
   }

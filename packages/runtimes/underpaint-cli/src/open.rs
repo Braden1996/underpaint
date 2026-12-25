@@ -285,7 +285,7 @@ impl Desk {
         let time: f32 = at.parse()?;
         let Known { mark, scene, .. } = self.scene(name)?;
         let wide = wide.parse().unwrap_or_else(|_| usize::from(scene.picture[0]));
-        self.drawn(format!("{mark} {time:.3} {wide} {name}"), || still_of(&scene, time, wide))
+        self.drawn(format!("{mark} {time:.3} {wide} {name}"), || still_of(&scene, time, wide, None))
     }
 
     fn portrait(&self, name: &str, of: &str, sheet: &str) -> Result<Answer, Fault> {

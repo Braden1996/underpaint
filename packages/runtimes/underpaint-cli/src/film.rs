@@ -32,13 +32,13 @@ pub(crate) fn plan(scene: &Scene, to: &str) -> Result<(), Fault> {
     Ok(fs::write(to, picture.png()?)?)
 }
 
-/// One frame as a PNG, by its time in the film.
-pub(crate) fn still(scene: &Scene, seconds: f32) -> Result<Vec<u8>, Fault> {
-    still_of(scene, seconds, usize::from(scene.picture[0]))
+/// One frame as a PNG, by its time in the film. With a guide it is the frame that the video model gets.
+pub(crate) fn still(scene: &Scene, seconds: f32, guide: Option<Guide>) -> Result<Vec<u8>, Fault> {
+    still_of(scene, seconds, usize::from(scene.picture[0]), guide)
 }
 
 /// The same, this many pixels wide. A small one is ready much sooner.
-pub(crate) fn still_of(scene: &Scene, seconds: f32, width: usize) -> Result<Vec<u8>, Fault> {
+pub(crate) fn still_of(scene: &Scene, seconds: f32, width: usize, guide: Option<Guide>) -> Result<Vec<u8>, Fault> {
     let [wide, high] = scene.picture.map(usize::from);
     let width = width.clamp(16, wide.max(16));
     let height = (high * width).div_ceil(wide.max(1));
@@ -47,7 +47,11 @@ pub(crate) fn still_of(scene: &Scene, seconds: f32, width: usize) -> Result<Vec<
         if left < shot.seconds {
             let (stage, time) = (Stage::new(scene), shot.from + left);
             let view = camera(&stage, shot, time)?;
-            let picture = frame(scene, &stage.filmed(shot, time), &view, width, height, Detail::Fine);
+            let moment = stage.filmed(shot, time);
+            let picture = match guide {
+                Some(guide) => clay(&moment, &view, width, height, guide),
+                None => frame(scene, &moment, &view, width, height, Detail::Fine),
+            };
             return Ok(picture.png()?);
         }
         left -= shot.seconds;

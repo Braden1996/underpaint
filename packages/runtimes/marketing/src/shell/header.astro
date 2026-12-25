@@ -4,58 +4,164 @@ import mark from "@underpaint/brand/logo/mark-on-dark.svg?url";
 import { REPOSITORY } from "../data/site.ts";
 
 interface Props {
-  /** The parts of the page that it leads to, by their id. */
+  /** The parts of the page that it leads to, by their id. A page that has them has pictures for the slider too. */
   parts?: readonly (readonly [string, string])[];
 }
 
 const { parts = [] } = Astro.props;
 ---
 
-<header class="glassy">
-  <a class="logo" href="/"><img src={mark} alt="" width="26" height="26" />underpaint</a>
-  <nav aria-label="On this page">
-    {parts.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
-  </nav>
-  <a class="button" href={REPOSITORY}>GitHub</a>
+{/* Three pieces of glass: who we are, the slider that changes every picture of the page, and the ways on. The last one goes away while somebody reads. */}
+<header data-header>
+  <a class="logo glassy" href="/"><img src={mark} alt="" width="26" height="26" /><span>underpaint</span></a>
+  {
+    parts.length > 0 && (
+      <div class="look glassy" data-slider>
+        <button type="button" data-to="0">
+          Blobs
+        </button>
+        <input type="range" min="0" max="1" step="0.001" value="0" aria-label="How detailed the pictures of this page are" />
+        <button type="button" data-to="1">
+          Detailed
+        </button>
+      </div>
+    )
+  }
+  <div class="ways glassy">
+    <nav aria-label="On this page">
+      {parts.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+    </nav>
+    <a class="button" href={REPOSITORY}>GitHub</a>
+  </div>
 </header>
+
+<script>
+  import { startHeader } from "./header.ts";
+
+  startHeader();
+</script>
 
 <style>
   header {
     position: fixed;
     z-index: 5;
-    top: 14px;
-    left: 50%;
-    display: flex;
-    gap: 16px;
+    inset: 14px var(--gutter) auto;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
     align-items: center;
-    width: min(860px, 100vw - 28px);
-    height: 56px;
-    padding: 0 8px 0 18px;
-    border-radius: 99px;
-    translate: -50% 0;
+    pointer-events: none;
+  }
+
+  .glassy {
+    display: flex;
+    align-items: center;
+    height: 52px;
+    pointer-events: auto;
   }
 
   .logo {
-    display: flex;
     gap: 9px;
-    align-items: center;
+    justify-self: start;
+    padding: 0 20px 0 14px;
+    border-radius: 16px 26px 26px 16px;
     font: 400 17px/1 var(--wide);
     letter-spacing: -0.02em;
     text-decoration: none;
   }
 
+  .look {
+    gap: 4px;
+    padding: 0 6px;
+    border-radius: 99px;
+  }
+
+  .look button {
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: var(--soft);
+    font-size: 15px;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+
+  .look button[data-on] {
+    color: var(--text);
+  }
+
+  input {
+    width: clamp(84px, 13vw, 210px);
+    height: 44px;
+    margin: 0;
+    background: linear-gradient(90deg, var(--red), #ffb98a) center / 100% 3px no-repeat;
+    cursor: grab;
+    appearance: none;
+  }
+
+  input:active {
+    cursor: grabbing;
+  }
+
+  input::-webkit-slider-thumb {
+    width: 42px;
+    height: 28px;
+    border-radius: 99px;
+    background: linear-gradient(rgb(255 255 255 / 0.98), rgb(226 228 234 / 0.94));
+    box-shadow:
+      0 4px 18px rgb(0 0 0 / 0.5),
+      inset 0 -2px 5px rgb(90 110 170 / 0.35);
+    transition: scale 0.25s;
+    appearance: none;
+  }
+
+  input:active::-webkit-slider-thumb {
+    scale: 1.18 0.92;
+  }
+
+  input::-moz-range-thumb {
+    width: 42px;
+    height: 28px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--text);
+  }
+
+  .ways {
+    grid-column: 3;
+    justify-self: end;
+    padding: 0 6px;
+    border-radius: 26px 16px 16px 26px;
+    transition:
+      opacity 0.35s,
+      translate 0.45s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+
+  [data-reads] .ways:not(:focus-within) {
+    opacity: 0;
+    translate: 0 -76px;
+  }
+
   nav {
     display: flex;
-    gap: 2px;
-    margin: 0 auto;
   }
 
   nav a {
-    padding: 9px 14px;
+    padding: 9px 12px;
     border-radius: 99px;
     font-size: 15px;
     line-height: 1.45;
     text-decoration: none;
+    white-space: nowrap;
+  }
+
+  nav a:first-child {
+    margin-left: 6px;
+  }
+
+  nav a:last-child {
+    margin-right: 8px;
   }
 
   nav a:hover {
@@ -65,12 +171,49 @@ const { parts = [] } = Astro.props;
   .button {
     min-height: 40px;
     padding: 0 18px;
+    border-radius: 20px 11px 11px 20px;
     font-size: 15px;
   }
 
-  @media (max-width: 760px) {
-    nav a {
+  @media (max-width: 1160px) {
+    nav {
       display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    header {
+      right: 12px;
+      left: 12px;
+      gap: 6px;
+    }
+
+    .look ~ .ways,
+    .logo:has(~ .look) span {
+      display: none;
+    }
+
+    .logo:has(~ .look) {
+      padding: 0 13px;
+      border-radius: 18px;
+    }
+
+    header:has(.look) {
+      grid-template-columns: auto 1fr;
+    }
+
+    .look {
+      justify-self: stretch;
+    }
+
+    input {
+      flex: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ways {
+      transition: none;
     }
   }
 </style>

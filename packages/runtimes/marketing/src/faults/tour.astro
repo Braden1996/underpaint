@@ -1,5 +1,6 @@
 ---
 import { FRAMES } from "../check/frames.ts";
+import Both from "../parts/both.astro";
 import { FINDINGS } from "../scenes/faults.ts";
 import { STOPS } from "./tour.ts";
 
@@ -15,14 +16,14 @@ const LETTER = 7.9;
 ---
 
 {/* Scrolling goes through five faults of one scene. Each shows what is wrong, and then a line of light repairs it. */}
-<section class="tour" id="check" data-tour>
+<section class="tour" id="check" data-tour data-look="1">
   <div class="pin">
     {
       stops.map(({ rule, title, repaired, label, at: [x, y], box, path, isBlind, finding }, index) => (
         <article data-fault={rule} hidden={index > 0}>
-          <img src={FRAMES.repaired(finding.second)} alt="" width="1280" height="536" loading="lazy" />
+          <div class="picture"><Both frame={FRAMES.repaired(finding.second)} alt="" /></div>
           <div class="wrong" data-wrong>
-            <img src={FRAMES.broken(finding.second)} alt={title} width="1280" height="536" loading="lazy" />
+            <div class="picture"><Both frame={FRAMES.broken(finding.second)} alt={title} /></div>
             <svg viewBox="0 0 1280 536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
               {isBlind === true && (
                 <>
@@ -97,7 +98,7 @@ const LETTER = 7.9;
     inset: 0;
   }
 
-  img,
+  .picture,
   svg {
     position: absolute;
     inset: 0;
