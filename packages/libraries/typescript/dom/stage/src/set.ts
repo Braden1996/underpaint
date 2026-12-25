@@ -14,6 +14,8 @@ import {
 import { about, type Found } from "./about.ts";
 import { Weather } from "./air.ts";
 import { Around } from "./around.ts";
+import { apart, type Coat, farOf, type Focus, type Member, plainCoat } from "./focus.ts";
+import { blockOf, blurred, fades, veilsOf } from "./melt.ts";
 import { css, type Frame, type Prop, type Dress, type Staged, type Take, type Track } from "./scene.ts";
 import { usual } from "./forms.ts";
 import type { Point, Subject } from "./framing.ts";
@@ -214,7 +216,8 @@ export class Set3D {
       this.#standIns.find(({ id }) => id === thing.prop.id)?.pose(frame.props[index] ?? [], thing.prop.size[2]);
     }
     for (const [index, body] of this.#people.entries()) {
-      body.pose(frame.people[index] ?? [], frame.skirts[index] ?? [], body.group.name === chosen);
+      const block = blockOf(frame.loose?.at(index));
+      body.pose(frame.people[index] ?? [], frame.skirts[index] ?? [], body.group.name === chosen, block);
     }
     this.#around.lit(this.#props.flatMap(({ lamp }) => (lamp ? [lamp] : [])));
     const stands = this.#props.map((thing, index) => ({ at: frame.props[index] ?? [], size: thing.prop.size }));
@@ -232,6 +235,54 @@ export class Set3D {
     this.#film.updateProjectionMatrix();
     this.#film.updateMatrixWorld(true);
     this.#rig.update();
+  }
+
+  /** What is out of focus in the guide film now, for a camera that looks at the stage. Call it after `ready`. */
+  focus(camera: PerspectiveCamera, through: boolean): Focus | undefined {
+    const frame = this.#frame;
+    if (!frame || this.#dress !== "guide" || this.#only) return undefined;
+    const blurs = (this.scene.scene.blurs ?? []).map(({ of = [] }, index) => ({
+      of: this.#belonging(...of),
+      share: frame.soft?.at(index) ?? 0,
+    }));
+    const loose = this.#people.map(
+      ({ group }, index) => [group.name, blockOf(frame.loose?.at(index))?.share ?? 0] as const,
+    );
+    const wide = 2 * camera.aspect * Math.tan((camera.fov * Math.PI) / 360);
+    const members = this.#members();
+    const groups = veilsOf(blurs, new Map(loose)).flatMap(({ of, edge }) => {
+      const found = farOf(members, of, camera);
+      return found ? [{ of, near: found.near, reach: fades(edge, wide * found.far) }] : [];
+    });
+    // Whoever walks round the stage has to see it, so all of it is soft only for the film camera.
+    const whole = through ? blurred(blurs.flatMap(({ of, share }) => (of.size === 0 ? [share] : []))) : 0;
+    if (groups.length === 0 && whole === 0) return undefined;
+    return apart(this.#coats(), groups, whole);
+  }
+
+  #members(): Member[] {
+    const people = this.#people.map(({ group, place }, index) => ({
+      id: group.name,
+      at: place,
+      size: this.scene.scene.cast[index]?.height ?? 1.7,
+    }));
+    const props = this.#props.map(({ prop, mesh }) => ({
+      id: prop.id,
+      at: new Vector3().setFromMatrixPosition(mesh.matrix),
+      size: Math.max(...prop.size),
+    }));
+    return [...people, ...props];
+  }
+
+  #coats(): Coat[] {
+    return [
+      ...this.#props.map(({ prop, mesh }) => ({ id: prop.id, paint: mesh.material, seen: mesh.material.colorWrite })),
+      ...this.#people.map(({ group, coat }) => ({ id: group.name, paint: coat, seen: true })),
+      ...this.#standIns.flatMap(({ id, coats }) => coats.map((paint) => ({ id, paint, seen: true }))),
+      plainCoat(this.#floor.material, true),
+      plainCoat(this.#weather.coat, false),
+      ...[this.#rig.material].flat().map((paint) => plainCoat(paint, false)),
+    ];
   }
 
   /** The middle of a person or a thing, and how large it is. */

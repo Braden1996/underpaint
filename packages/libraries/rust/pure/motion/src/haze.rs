@@ -19,7 +19,8 @@ pub struct Haze {
     pub share: f32,
 }
 
-fn share(blur: &Blur, time: f32) -> f32 {
+/// How soft this blur is at one moment, from 0 to 1.
+pub fn softness(blur: &Blur, time: f32) -> f32 {
     let ease = blur.ease.max(0.01);
     let comes = smooth((time - blur.start + ease) / ease);
     let goes = 1.0 - smooth((time - blur.end) / ease);
@@ -41,14 +42,14 @@ fn whole(scene: &Scene, of: &[String]) -> Vec<String> {
 
 /// Everything that is soft now.
 pub(crate) fn hazes(scene: &Scene, time: f32) -> Vec<Haze> {
-    let all = scene.blurs.iter().map(|blur| Haze { of: whole(scene, &blur.of), share: share(blur, time) });
+    let all = scene.blurs.iter().map(|blur| Haze { of: whole(scene, &blur.of), share: softness(blur, time) });
     all.filter(|haze| haze.share > 0.0).collect()
 }
 
 /// The block of room for somebody who is soft. It stands or lies as they do.
 pub(crate) fn room(scene: &Scene, figure: &Figure, time: f32) -> Option<Loose> {
     let own = scene.blurs.iter().filter(|blur| blur.of.contains(&figure.id));
-    let share = own.map(|blur| share(blur, time)).fold(0.0, f32::max);
+    let share = own.map(|blur| softness(blur, time)).fold(0.0, f32::max);
     if share <= 0.0 {
         return None;
     }

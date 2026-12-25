@@ -1,24 +1,30 @@
-import { Group, Mesh, Quaternion, Vector3 } from "three";
+import { type BufferGeometry, Group, Mesh, Quaternion, Vector3 } from "three";
 
 import type { Performer } from "./scene.ts";
 import { limb } from "./forms.ts";
+import { type Block, pushed } from "./melt.ts";
 import type { Surface } from "./surface.ts";
 
 const UP = new Vector3(0, 0, 1);
 /** Numbers for each part of a body. */
 const PART = 8;
+/** Rows of corners along a solid: enough for the straight sides of a block. */
+const ROWS = 14;
 
 const three = (values: number[], at: number): Vector3 => new Vector3(values[at], values[at + 1], values[at + 2]);
 
 interface Solid {
   mesh: Mesh;
   long: number;
+  /** Its corners before anything pushes them. */
+  own: Float32Array;
 }
 
 /** One solid for each person, with a head that shows which way they look: what the guide film shows of them. */
 export class Blob {
   readonly group: Group = new Group();
-  readonly #material: Surface;
+  /** What it is painted with. */
+  readonly material: Surface;
   readonly #feet: number[];
   readonly #neck: number;
   /** The place of the bones of the head, each with its solid. */
@@ -26,10 +32,11 @@ export class Blob {
   readonly #legs: Solid;
   readonly #trunk: Solid;
   readonly #tall: number;
+  #isMelted = false;
 
   constructor(person: Performer, names: string[], first: number[], material: Surface) {
     const places = (name: string): number[] => names.flatMap((one, at) => (one === name ? [at * PART] : []));
-    this.#material = material;
+    this.material = material;
     this.#feet = places("foot");
     this.#neck = places("neck").at(0) ?? 0;
     // A big head takes from the body, as in the film.
@@ -46,11 +53,40 @@ export class Blob {
     );
   }
 
-  pose(numbers: number[]): void {
+  pose(numbers: number[], block?: Block): void {
     const { hips, ground, neck } = this.#axis(numbers);
     stand(this.#legs, ground, hips);
     stand(this.#trunk, hips, neck);
     for (const { at, solid } of this.#head) stand(solid, three(numbers, at), three(numbers, at + 4));
+    if (block) this.#melt(block);
+    else if (this.#isMelted) this.#set();
+  }
+
+  get #solids(): Solid[] {
+    return [this.#legs, this.#trunk, ...this.#head.map(({ solid }) => solid)];
+  }
+
+  /** Pushes every corner out to a block of room, as `melt.rs` does. */
+  #melt(block: Block): void {
+    const parts = this.#solids.map((solid) => ({ ...solid, corners: cornersOf(solid) }));
+    const all = parts.flatMap(({ corners }) => corners);
+    const middle = all.reduce((sum, corner) => sum.add(corner), new Vector3()).divideScalar(all.length);
+    for (const { mesh, corners } of parts) {
+      const back = mesh.matrix.clone().invert();
+      write(mesh.geometry, corners, (corner) =>
+        new Vector3(...pushed(corner.toArray(), middle.toArray(), block)).applyMatrix4(back),
+      );
+    }
+    this.#isMelted = true;
+  }
+
+  /** Is a body again. */
+  #set(): void {
+    for (const { mesh, own } of this.#solids) {
+      mesh.geometry.getAttribute("position").array.set(own);
+      renew(mesh.geometry);
+    }
+    this.#isMelted = false;
   }
 
   #axis(numbers: number[]): { hips: Vector3; ground: Vector3; neck: Vector3 } {
@@ -62,13 +98,34 @@ export class Blob {
   }
 
   #add(long: number, from: number, to: number): Solid {
-    const mesh = new Mesh(limb(long, Math.max(0.001, from), Math.max(0.001, to)), this.#material);
+    const mesh = new Mesh(limb(long, Math.max(0.001, from), Math.max(0.001, to), ROWS), this.material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.group.add(mesh);
-    return { mesh, long: Math.max(0.001, long) };
+    const own = new Float32Array(mesh.geometry.getAttribute("position").array);
+    return { mesh, long: Math.max(0.001, long), own };
   }
 }
+
+/** Where each corner of a solid is on the stage. */
+const cornersOf = ({ mesh, own }: Solid): Vector3[] => {
+  mesh.updateMatrix();
+  const corners: Vector3[] = [];
+  for (let at = 0; at < own.length; at += 3) corners.push(new Vector3().fromArray(own, at).applyMatrix4(mesh.matrix));
+  return corners;
+};
+
+const write = (shape: BufferGeometry, corners: readonly Vector3[], to: (corner: Vector3) => Vector3): void => {
+  const places = shape.getAttribute("position");
+  for (const [index, corner] of corners.entries()) places.setXYZ(index, ...to(corner).toArray());
+  renew(shape);
+};
+
+const renew = (shape: BufferGeometry): void => {
+  shape.getAttribute("position").needsUpdate = true;
+  shape.computeVertexNormals();
+  shape.computeBoundingSphere();
+};
 
 /** Puts a solid between two places. */
 const stand = ({ mesh, long }: Solid, from: Vector3, to: Vector3): void => {
