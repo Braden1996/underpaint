@@ -24,6 +24,9 @@ const WOLF = 7.15;
 const DIVE = 13.85;
 const SHUT = 15.05;
 
+// How far gravity has turned in the hotel corridor, in degrees.
+const TIPPED = (time: number) => 90 * soft(time, 4.75, 5.65) * (1 - soft(time, 6.0, 6.85));
+
 // ---- The station: a frame every 2.4 metres, and between them windows on space.
 const METAL = { material: "metal", colour: "#747e87" } as const;
 const RIB = { material: "metal", colour: "#a4adb5" } as const;
@@ -85,14 +88,16 @@ const panel = (leg: Leg, id: string, along: number, s: number) => [
 const DROP = 6.0;
 const chandelier = (id: string, along: number, falls: number) => {
   const at = spot("hotel", along);
-  const body = prop(id, {
-    at, lift: 2.72, size: [0.62, 0.62, 0.34], shape: "ball", colour: "#e8d49a", look: "A small crystal chandelier on a chain", glow: { colour: "#ffd89a", reach: 1.6 },
-    moves: keys(Math.max(0, falls - 0.1), falls + 1, (time) => {
-      const s = Math.max(0, time - falls);
-      return { lift: Math.max(0.05, 2.72 - 4.9 * s * s), tilt: [Math.min(1, s / 0.75) * 35, 0] as Two };
-    }),
+  // It hangs from the ceiling on a chain, and swings to whichever side is down. Where it falls, the chain breaks.
+  const hook = prop(`${id}-hook`, {
+    guide: [], at, lift: TALL - 0.02, size: [0.02, 0.02, 0.01],
+    moves: keys(4.5, 9, (time) => ({ tilt: [Math.min(76, TIPPED(time - 0.12) * 0.86) + 14 * Math.sin((time - 6.9) * 6) * Math.exp(-(time - 6.9) * 1.2) * soft(time, 6.7, 7), 0] as Two }), 1 / 24),
   });
-  return [body, part(body, "rim", { at: [0, 0], lift: 0.12, size: [0.86, 0.86, 0.06], shape: "ring", colour: "#b8924a", material: "metal" }), prop(`${id}-chain`, { at, lift: 3.05, size: [0.03, 0.03, 0.62], shape: "cylinder", colour: "#b8924a", material: "metal" })];
+  const body = part(hook, "body", {
+    at: [0, 0], lift: -1, size: [0.62, 0.62, 0.34], shape: "ball", colour: "#e8d49a", look: "A small crystal chandelier on a chain", glow: { colour: "#ffd89a", reach: 1.6 },
+    ...(falls < END ? { moves: keys(falls - 0.1, falls + 1, (time) => { const s = Math.max(0, time - falls); return { lift: Math.max(-TALL + 0.06, -1 - 4.9 * s * s) }; }) } : {}),
+  });
+  return [hook, body, part(body, "rim", { at: [0, 0], lift: 0.12, size: [0.86, 0.86, 0.06], shape: "ring", colour: "#b8924a", material: "metal" }), part(hook, "chain", { at: [0, 0], lift: -0.7, size: [0.03, 0.03, 0.7], shape: "cylinder", colour: "#b8924a", material: "metal" })];
 };
 const hotel = [
   ...doorway("hotel", "to-hotel", 9.3, 1.2, 2.45, TALL, { colour: "#9aa3aa", material: "metal" }),
@@ -103,8 +108,15 @@ const hotel = [
   ...[11.6, 15.2, 18.4, 26.4].flatMap((a, i) => [-1, 1].filter((s) => s < 0 || a < 30).flatMap((s) => panel("hotel", `room-${i}${s}`, a, s))),
   ...panel("hotel", "room-9", WOLF_AT + 0.4, -1),
   ...[-1, 1].map((s) => box("hotel", `cornice-${s}`, s < 0 ? 19 : 21.3, s * (HALF - 0.1), [0.2, s < 0 ? 19.4 : 24, 0.18], { lift: TALL - 0.24, colour: "#c5b78f" })),
-  box("hotel", "trolley", 13.7, 0.35, [0.55, 0.95, 0.9], { colour: "#b9a06a", material: "metal", look: "A brass room service trolley with silver covers" }),
-  ...chandelier("chandelier-a", 12.6, 5.75), ...chandelier("chandelier-b", 17.6, DROP + 0.75), ...chandelier("chandelier-c", 24.4, 99),
+  // The trolley goes where gravity goes.
+  box("hotel", "trolley", 15.4, -0.9, [0.55, 0.95, 0.9], {
+    colour: "#b9a06a", material: "metal", look: "A brass room service trolley with silver covers",
+    moves: keys(4.6, 7.4, (time) => {
+      const k = soft(time, 4.95, 5.6);
+      return { at: spot("hotel", 15.4 + 0.5 * k, -0.9 + 2.2 * k), lift: 0.5 * soft(time, 5.45, 5.7) * (1 - soft(time, 6.3, 6.6)), tilt: [0, 88 * soft(time, 5.35, 5.7)] as Two };
+    }),
+  }),
+  ...chandelier("chandelier-a", 12.6, 99), ...chandelier("chandelier-b", 17.6, DROP + 1.05), ...chandelier("chandelier-c", 24.4, 99),
 ];
 const splinters = [[0, 0.28, 1.15, 0.5], [0.05, -0.28, 1.1, 0.5], [1.15, 0.28, 1.15, 0.5], [1.2, -0.26, 1.0, 0.46]].map(([lift, off, tall, wide], i) =>
   box("hotel", `splinter-${i}`, WOLF_AT + off!, HALF - 0.05, [0.09, wide!, tall!], {
@@ -130,7 +142,7 @@ const arch = (leg: Leg, id: string, along: number) => [
 ];
 const coffin = (leg: Leg, id: string, along: number, s: number) => [box(leg, `${id}-${s}`, along, s * (HALF - 0.42), [0.7, 1.85, 0.62], { ...STONE, colour: "#8d897f", look: "A stone coffin with a carved lid" }), box(leg, `${id}-lid${s}`, along, s * (HALF - 0.42), [0.8, 1.95, 0.12], { lift: 0.62, ...STONE, colour: "#a19c90" })];
 const TOMB = 14.2;
-const candles = ([["crypt", 6.6, 1.75], ["crypt", 9.2, -1.75], ["crypt", 12.2, 1.75], ["crypt", 17.4, -1.75], ["end", -1.7, -1.7], ["end", 5, 1.75], ["end", 12.4, -1.9], ["end", 13.6, 2.1]] as [Leg, number, number][]).map(([leg, a, r], i) =>
+const candles = ([["crypt", 6.6, 1.75], ["crypt", 9.2, -1.75], ["crypt", 12.2, 1.75], ["crypt", 17.4, -1.75], ["end", -1.7, -1.7], ["end", 5, 1.75], ["end", 15.4, -2.8], ["end", 10.4, -2.9]] as [Leg, number, number][]).map(([leg, a, r], i) =>
   box(leg, `candle-${i}`, a, r, [0.1, 0.1, 0.24], { guide: [], lift: 0.75, shape: "cylinder", colour: "#ffd9a0", glow: { colour: "#ff9f4a", reach: i > 5 ? 1.8 : 2.5 } }));
 const crypt = [
   ...doorway("crypt", "to-crypt", 5.1, 1.15, 2.3, TALL, STONE),
@@ -154,23 +166,29 @@ const slab = [
 type Stop = [time: number, leg: Leg, along: number, right: number];
 const run = (stops: Stop[], paces: Record<number, Pace> = {}): Action[] => stops.slice(1).map(([end, leg, along, right], i) => ({ kind: "walk", to: spot(leg, along, right).map((v) => Math.round(v * 100) / 100) as Two, pace: paces[i] ?? "run", start: stops[i]![0], end }));
 const blueWay: Stop[] = [
-  [0, "station", 1.6, -0.6], [1.2, "station", 8, -0.75], [1.9, "station", 11.6, -0.5], [2.6, "hotel", 0.5, 0.2], [3.3, "hotel", 4.2, -0.7], [3.9, "hotel", 6.5, -0.4], [4.6, "hotel", 10, -0.35], [5.4, "hotel", 14, -1.0], [6.3, "hotel", 18.6, -0.5], [7.1, "hotel", 22.8, -0.75],
-  [7.9, "hotel", 27.6, -0.7], [8.55, "crypt", 0.9, -0.45], [9.4, "crypt", 5.5, -0.45], [10.2, "crypt", 10.2, -0.6], [10.95, "crypt", 14.3, -1.2], [11.6, "crypt", 18.3, -0.5], [12.2, "end", 0.1, -0.95], [12.8, "end", 3.8, -0.95], [13.5, "end", 7.7, -0.65], [14.1, "end", 11.3, -1.15],
+  [0, "station", 1.6, -0.6], [1.2, "station", 8, -0.75], [1.9, "station", 11.6, -0.5], [2.6, "hotel", 0.5, 0.2], [3.3, "hotel", 4.2, -0.7], [3.9, "hotel", 6.5, -0.4], [4.6, "hotel", 10, -0.35], [5.4, "hotel", 14, -0.95], [6.3, "hotel", 18.6, -0.9], [7.1, "hotel", 22.8, -0.75],
+  [7.9, "hotel", 27.6, -0.7], [8.55, "crypt", 0.9, -0.45], [9.4, "crypt", 5.5, -0.45], [10.2, "crypt", 10.2, -0.6], [10.95, "crypt", 14.3, -1.2], [11.6, "crypt", 18.3, -0.5], [12.2, "end", 0.1, -0.95], [12.8, "end", 3.8, -0.95], [13.5, "end", 7.7, -0.65], [14.2, "end", 12.6, -0.9],
 ];
 const redWay: Stop[] = [
-  [0, "station", 0, 0.7], [1.2, "station", 6, 0.55], [1.95, "station", 9.8, 0.3], [2.68, "station", 14.2, -0.7], [3.3, "hotel", 2.9, 0.55], [3.85, "hotel", 4.8, 0.75], [4.75, "hotel", 9.2, 0.35], [5.55, "hotel", 13.4, 1.35], [6.35, "hotel", 17.6, 0.5], [7.2, "hotel", 21.6, 0.55],
+  [0, "station", 0, 0.7], [1.2, "station", 6, 0.55], [1.95, "station", 9.8, 0.3], [2.68, "station", 14.2, -0.7], [3.3, "hotel", 2.9, 0.55], [3.85, "hotel", 4.8, 0.75], [4.75, "hotel", 9.2, 0.35], [5.55, "hotel", 13.4, 0.25], [6.35, "hotel", 17.6, 0.35], [7.2, "hotel", 21.6, 0.55],
   [7.95, "hotel", 25.7, 0.75], [8.6, "hotel", 29.6, 0.9], [9.2, "crypt", 1.9, 0.9], [9.75, "crypt", 5.4, 0.3], [10.5, "crypt", 9.9, 0.7], [11.25, "crypt", 14.2, 1.25], [11.95, "crypt", 18.4, 0.7], [12.55, "crypt", 21.8, 0.35], [13.2, "end", 3.7, 0.45], [DIVE, "end", 7.4, 0.35],
 ];
 const mark = (id: string, at: Two, lift: number) => prop(id, { guide: [], at, lift, size: [0.04, 0.04, 0.04] });
 const marks = [mark("see-hull", spot("station", -6), 1.6), mark("see-hotel", spot("hotel", 12), 1.6), mark("see-corner", spot("hotel", 31, 0), 1.5), mark("see-crypt", spot("crypt", 26), 1.5), mark("see-slab", spot("end", 12), 1.0), mark("see-turn", spot("station", 17), 1.5)];
-// She rolls on a pivot that stands where she goes down. Until then it does nothing.
+// Gravity turns in the hotel corridor: for two seconds the right wall is the floor. Both stand on this, and it turns round the
+// middle line of the corridor.
+const MIDDLE = 2.2;
+const gravity = prop("gravity", { guide: [], at: [0, 15], lift: MIDDLE, size: [0.02, 0.02, 0.01], moves: keys(4.6, 7, (time) => ({ tilt: [TIPPED(time), 0] as Two }), 1 / 24) });
+const ground = prop("ground-of-both", { guide: [], on: "gravity", at: [0, -15], lift: -MIDDLE, size: [0.02, 0.02, 0.01] });
+// She slides on a pivot that stands where she goes down: on one hip, leaning back, feet first, and up again on the far side.
 const DOWN = spot("end", 7.4, 0.35);
-const HIGH = 0.42;
+const HIGH = 0.2;
 const pivot = prop("pivot", {
-  guide: [], at: DOWN, lift: HIGH, size: [0.02, 0.02, 0.01],
+  guide: [], on: "ground-of-both", at: DOWN, lift: HIGH, size: [0.02, 0.02, 0.01],
   moves: keys(DIVE - 0.2, SHUT + 0.2, (time) => {
-    const u = soft(time, DIVE + 0.05, DIVE + 0.95);
-    return { at: [DOWN[0] + 3.3 * u, DOWN[1]] as Two, tilt: [0, 360 * u] as Two };
+    const go = Math.min(1, Math.max(0, (time - DIVE) / 1.05));
+    const lean = soft(time, DIVE - 0.05, DIVE + 0.25) * (1 - soft(time, DIVE + 0.8, DIVE + 1.2));
+    return { at: [DOWN[0] + 4.4 * (1 - (1 - go) ** 1.7), DOWN[1]] as Two, tilt: [0, -62 * lean] as Two };
   }, 1 / 24),
 });
 const under = prop("under", { guide: [], on: "pivot", at: [-DOWN[0], -DOWN[1]], lift: -HIGH - 0.01, size: [0.02, 0.02, 0.01] });
@@ -180,7 +198,7 @@ const wolfWay = (time: number): { at: Two; facing: number; lift: number; tilt: T
   // It leaps at her, she ducks, and it has nothing to stop on but the other wall.
   if (s < 0.62) {
     const u = Math.min(1, Math.max(0, s / 0.42));
-    return { at: spot("hotel", WOLF_AT + 0.5 * u, 3.4 - 4.55 * u), facing: 0, lift: 0.55 * Math.sin(u * Math.PI), tilt: [0, -16 * soft(s, 0.38, 0.5)] };
+    return { at: spot("hotel", WOLF_AT + 0.5 * u, 3.4 - 4.55 * u + 1.6 * (1 - soft(s, -0.3, 0))), facing: 0, lift: 0.55 * Math.sin(u * Math.PI), tilt: [0, -16 * soft(s, 0.38, 0.5)] };
   }
   const stops: [number, number, number, number][] = [
     [0.62, 20.8, 16.15, 0], [0.95, 21.6, 15.5, 60], [1.3, 25.2, 15.1, 92], [1.75, 28.7, 14.4, 88], [2.15, 31.4, 14.2, 50], [2.55, 32.1, 16.4, 8], [3.1, 31.6, 19.8, 0], [3.9, 31.7, 24.7, 0], [4.65, 32.1, 29, 0], [5.4, 31.5, 33.3, -5], [5.95, 31.3, 36, 40], [6.45, 33.9, 36.4, 88], [7.15, 36.7, 36, 90], [7.75, 38.5, 36, 90], [9.9, 38.35, 36, 90],
@@ -203,17 +221,17 @@ const wolf = beast("wolf", {
 });
 
 const red = actor("red", { height: 1.72, at: spot("station", 0, 0.7), facing: 0, on: "under", look: "An engineer in a worn white pressure suit, helmet off", wears: { top: "#d8d2c4", legs: "#c9c2b3", hair: "#7a3b1e" } });
-const blue = actor("blue", { height: 1.84, at: spot("station", 1.6, -0.6), facing: 0, on: "floor", look: "An officer in a dark blue flight suit", wears: { top: "#1c3a74", legs: "#1b2c52", hair: "#14100e" } });
-red.at(SHOT_DOWN + 0.05).look("see-hull").at(1.95).look("see-turn").at(3.3).look("beam").at(3.9).look("see-hotel").at(6.0).look("chandelier-a").at(6.6).look("see-corner").at(7.35).look("wolf").at(8.2).look("see-corner").at(8.75).look("see-crypt").at(10.0).look("wolf").at(10.6).look("see-crypt").at(12.7).look("see-slab");
+const blue = actor("blue", { height: 1.84, at: spot("station", 1.6, -0.6), facing: 0, on: "ground-of-both", look: "An officer in a dark blue flight suit", wears: { top: "#1c3a74", legs: "#1b2c52", hair: "#14100e" } });
+red.at(SHOT_DOWN + 0.05).look("see-hull").at(1.95).look("see-turn").at(3.3).look("beam").at(3.9).look("see-hotel").at(6.0).look("trolley").at(6.6).look("see-corner").at(7.35).look("wolf").at(8.2).look("see-corner").at(8.75).look("see-crypt").at(10.0).look("wolf").at(10.6).look("see-crypt").at(12.7).look("see-slab");
 red.at(0).meanwhile("runs with a hand on the wall, looks back, sees the hull go and runs harder", 2);
 red.at(3.3).meanwhile("trips on the beam, slaps the floor with one hand and is up again, half a step late", 1);
 red.at(6.9).meanwhile("ducks as the door bursts, and feels the wolf go over her", 0.8);
-red.at(13.6).meanwhile("drops onto one shoulder, rolls sideways under the slab, comes up on one knee and looks back at it", 1.6);
+red.at(13.6).meanwhile("drops onto one hip at full speed, slides under the slab with one hand on the floor, and is up again on the far side without a stop", 1.6);
 blue.at(3.4).meanwhile("sees her fall, half turns, holds out a hand, and runs on when she is up", 0.9);
 blue.at(13.3).meanwhile("ducks under the slab, spins round and reaches back for her", 1.3);
 red.at(TRIP).pose("crouch", 0.25);
 red.at(WOLF - 0.12).pose("crouch", 0.3);
-red.at(DIVE - 0.15).turn(0).at(DIVE - 0.15).pose("crouch", 1.35).at(SHUT + 0.05).pose("kneel", 3);
+red.at(DIVE - 0.15).pose("crouch", 0.95).at(SHUT + 0.25).pose("kneel", 3);
 red.at(SHUT - 0.05).look("slab").at(SHUT + 1.0).look(blue);
 blue.at(1.0).look("see-hull").at(1.6).look("see-turn").at(3.45).look(red).at(4.1).look("see-hotel").at(7.2).look("wolf").at(7.75).look("see-corner").at(8.5).look("see-crypt").at(11.9).look("see-slab").at(13.95).look(red);
 blue.at(13.35).pose("crouch", 0.3);
@@ -231,9 +249,9 @@ const stands = [
   look(2.85, at3("station", 16.2, -1.3, 1.3), at3("hotel", 2.4, 0.1, 1.05)),
   look(3.5, at3("hotel", 0.6, -0.9, 1.0), at3("hotel", 5, 0.2, 0.95)),
   look(4.3, at3("hotel", 4.4, -0.9, 1.25), at3("hotel", 10, 0.1, 1.2)),
-  look(5.0, at3("hotel", 8.2, -0.5, 1.95), at3("hotel", 14.4, 0.1, 1.15)),
-  look(5.6, at3("hotel", 14.2, -1.85, 2.5), at3("hotel", 14.7, 0.7, 1.15), 19),
-  look(6.25, at3("hotel", 21.6, -1.4, 1.9), at3("hotel", 16, 0.2, 1.2)),
+  look(5.0, at3("hotel", 8.3, -0.35, 1.5), at3("hotel", 14.0, 0.5, 1.7), 21),
+  look(5.65, at3("hotel", 12.6, -1.95, 1.7), at3("hotel", 15.4, 1.0, 2.1), 16),
+  look(6.25, at3("hotel", 21.6, -1.3, 1.3), at3("hotel", 16, 0.2, 1.2)),
   look(6.9, at3("hotel", 26.2, -0.9, 1.05), at3("hotel", 21, 0.3, 1.25)),
   look(7.6, at3("hotel", 30.4, 0.6, 0.95), at3("hotel", 24.5, 0, 1.2)),
   look(8.1, at3("crypt", 0.2, 1.65, 1.0), at3("hotel", 27, 0.2, 1.2)),
@@ -244,11 +262,12 @@ const stands = [
   look(11.6, at3("crypt", 21.9, -0.9, 0.9), at3("crypt", 16.4, 0.2, 1.05)),
   look(12.15, at3("end", 2.4, -1.35, 0.85), at3("crypt", 19.4, 0.1, 1.1)),
   look(12.7, at3("end", 7.2, -0.1, 0.75), at3("end", 1.2, -0.1, 1.1)),
-  look(13.3, at3("end", 11.0, 0.4, 0.62), at3("end", 5.6, 0.1, 1.0)),
-  look(13.9, at3("end", 13.8, 1.0, 0.6), at3("end", 8.4, 0, 0.75)),
-  look(14.6, at3("end", 14.6, 1.0, 0.55), at3("end", 9.8, -0.3, 0.75), 25),
-  look(15.4, at3("end", 14.5, 0.8, 0.6), at3("end", 10, -0.35, 0.8), 27),
-  look(END, at3("end", 14.0, 0.4, 0.75), at3("end", 10.4, -0.35, 0.78), 29),
+  look(13.3, at3("end", 11.6, 1.2, 0.6), at3("end", 5.6, 0, 1.0)),
+  look(13.85, at3("end", 13.0, 2.0, 0.5), at3("end", 7.6, 0, 0.8)),
+  look(14.4, at3("end", 12.7, 2.95, 0.45), at3("end", 9.9, 0, 0.6), 23),
+  look(14.9, at3("end", 13.6, 2.9, 0.6), at3("end", 10.9, -0.2, 0.75), 24),
+  look(15.6, at3("end", 14.4, 2.4, 0.75), at3("end", 11.0, -0.4, 0.85), 26),
+  look(END, at3("end", 14.5, 2.1, 0.8), at3("end", 11.5, -0.4, 0.85), 29),
 ];
 // A smooth way through all of them.
 const through = (time: number) => {
@@ -270,7 +289,7 @@ const story: Scene = scene({
   light: { sky: "night", haze: 0.12 },
   picture: [1920, 804],
   ground: { material: "metal", colour: "#4a5056" },
-  props: [...outside, ...station, ...debris, beam, ...hotel, ...splinters, ...lamps, ...crypt, ...candles, ...slab, ...wolf.props, ...marks, prop("floor", { guide: [], at: [0, 0], lift: -0.01, size: [0.02, 0.02, 0.01] }), pivot, under] as Prop[],
+  props: [...outside, ...station, ...debris, beam, ...hotel, ...splinters, ...lamps, ...crypt, ...candles, ...slab, ...wolf.props, ...marks, gravity, ground, pivot, under] as Prop[],
   cast: [red, blue],
   shots: cut({
     id: "outruns", of: red, until: END, size: "full", lens: 24,

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# logo.sh <python with bpy> <kit>: every picture of the logo being made, for turn.py. HERE is the folder with icon.py and the logo.
+# Run it again when it stops: what is there already stays.
+P=$1; K=$2/logo; C=$(cd "$(dirname "$0")" && pwd); W=${W:-1920}; N=${N:-48}
+mkdir -p "$K/clay" "$K/glass"
+draw() { [ -s "$4" ] || T=$2 SIGN=$3 "$P" "$C/form.py" "$1" logo "$4" "$W" "$N" >/dev/null 2>>"$K/log.txt"; }
+draw glass 9 0 "$K/dark.png"; draw glass 9 1 "$K/lit.png"
+python3 - <<'X' | while read -r kind at name; do draw "$kind" "$at" 0 "$K/$kind/$name.png"; done
+# The clay moves in steps of a twelfth. The glass is smooth while the camera turns, and after that a twelfth is enough.
+rows = [("clay", f / 12) for f in range(52)] + [("glass", f / 24) for f in range(70, 138)] + [("glass", f / 12) for f in range(69, 117)]
+# Every fourth first, so that a look at the whole is possible early.
+for start in (0, 2, 1, 3):
+    for kind, at in rows[start::4]:
+        print(kind, f"{at:.4f}", f"{round(at * 1000):05d}")
+X
+echo DONE

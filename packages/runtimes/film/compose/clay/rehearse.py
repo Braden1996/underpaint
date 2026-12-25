@@ -131,8 +131,12 @@ class Doll:
             brim = lathe(who + "-felt", [(0.0, 0.0), (0.0, 0.42), (0.035, 0.44), (0.05, 0.40), (0.05, 0.22), (0.28, 0.18), (0.31, 0.12), (0.30, 0.0)], felt, rough=0.5, parent=self.head, soft=0.02)
             brim.location, brim.rotation_euler = (0, 0, 0.40), (np.radians(-5), np.radians(4), 0)
 
-    def pose(self, one):
+    def pose(self, one, saddle=None):
         at = {k: np.array(one[k]) for k in ("crown", "chin", "shoulders", "waist", "thighs", "feet", "chest", "face")}
+        if saddle:  # the clay has no legs to bend, so its foot goes down to what it stands on
+            top = saddle["centre"][2] + saddle["size"][2] * 0.3
+            if 0 < at["feet"][2] - top < 0.5 and np.hypot(*(at["feet"][:2] - saddle["centre"][:2])) < 0.6:
+                at["feet"][2] = top
         s = one["height"] / 2.23
         ups = np.array([0.0, 0.85, 1.05, 1.58, 1.76]) * s      # feet, thighs, waist, shoulders, chin
         line = np.stack([at["feet"], at["thighs"], at["waist"], at["shoulders"], at["chin"]])
@@ -164,7 +168,7 @@ class Doll:
 
 
 red, blue = clay("red", (0.72, 0.035, 0.022)), clay("blue", (0.022, 0.085, 0.62))
-hats = PLACE == "train"
+hats = SADDLE = PLACE == "train"
 dolls = {"red": Doll("red", blue if hats else red, 0.45 if hats else 0.0, hats), "blue": Doll("blue", red if hats else blue, 0.0 if hats else 0.45, hats)}
 things = {p["id"]: make(p, i) for i, p in enumerate(frames[0]["props"]) if wanted(p)}
 
@@ -200,7 +204,7 @@ for n, (file, now) in enumerate(zip(FILES, frames)):
             m[:3, :3], m[:3, 3] = np.array(p["axes"]).T, p["centre"]
             things[p["id"]].matrix_world = Matrix(m)
     for one in now["people"]:
-        dolls[one["id"]].pose(one)
+        dolls[one["id"]].pose(one, SADDLE and one["id"] == "red" and next(p for p in now["props"] if p["id"] == "horse-saddle"))
         t = (red if (one["id"] == "red") != hats else blue).node_tree
     for m in TONES:     # a hand has been on it since the last picture
         m.node_tree.nodes[m["map"]].inputs["Location"].default_value = tuple(0.012 * np.random.default_rng(n % 5).normal(size=3))

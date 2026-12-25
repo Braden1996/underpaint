@@ -26,8 +26,10 @@ SHOTS, SAYS = plan(KIT / "lines")
 AT = {name: (a, b, facts) for name, a, b, facts in SHOTS}
 END = SHOTS[-1][2]
 FILMED = (KIT / "run.mp4").exists()  # until then the run is the grey plan
-IMPACT = 3.85  # when the wall lands, in the time of its scene
+IMPACT, TOWER = 3.85, 3.38  # when the wall lands, and when the tower is hit, in the time of their scenes
 TRIES = 4
+RIDE, JUMP = 1.1, 3.75  # how long the clay ride is before the take begins, and when the jump is in the take
+FROM = {"fail": 0.708, "clay": 0.0, "wrong-0": 0.0, **{f"wrong-{n}": 2.917 for n in (1, 2, 3, 4)}}  # where each rehearsal starts
 BURST = 6.95  # when the werewolf comes through the door, in the filmed run
 
 
@@ -67,9 +69,15 @@ def slow(name, s):
     return mix(take(name, s), take(name, s + 1 / FPS), s * FPS % 1)
 
 
-def swap(img):
-    """In the plan of the train the rider is red. Here it is Blue who tells the story, so the two change colours."""
-    return img[:, :, ::-1]
+def rehearsal(name, s):
+    """A clay rehearsal at `s` seconds of its scene. Clay moves twelve times a second."""
+    return frame(name, int((s - FROM[name]) * 12 + 1e-3))
+
+
+def moving(name, bad, good, t, fix):
+    """The clay thing that was wrong slides to its new place while the camera waits."""
+    k = min(1.0, max(0.0, (t - fix - 0.25) / 0.7))
+    return bad if k <= 0 else good if k >= 1 else frame(name, round(k * 9))
 
 
 def mix(a, b, k):
@@ -109,7 +117,7 @@ def paint(a, b, k):
     return np.clip(a * (1 - past) + b * past + line, 0, 255).astype(np.uint8)
 
 
-logo = Turn(str(KIT / "logo"), 10)
+logo = Turn(str(KIT / "logo"))
 
 
 def picture(name, t):
@@ -122,22 +130,20 @@ def picture(name, t):
     if name in ("blue-1", "red-1", "both"):
         return frame(f"people/{name}", int(s * FPS / STEP + 1e-3))
     if name == "tower":
-        return shake(swap(frame("fail", int((3.46 - 0.8 + min(t - facts["hit"], 1.2)) * FPS))), t - facts["hit"], 26)
+        return shake(rehearsal("fail", TOWER + min(t - facts["hit"], 1.25)), t - facts["hit"], 26)
     if name == "check-tower":
-        fixed = soft(t, facts["fix"] + 0.3, facts["fix"] + 0.9)
-        return dim(mix(swap(frame("fail", 62)), swap(frame("clay", 0)), fixed), soft(s, 0, 0.4) * (1 - 0.8 * soft(t, b - 0.35, b)))
+        return dim(moving("move-tower", frame("move-tower", 0), frame("move-tower", 9), t, facts["fix"]), soft(s, 0, 0.4) * (1 - 0.8 * soft(t, b - 0.35, b)))
     if name == "leap":
-        return paint(swap(frame("clay", int(s * FPS))), take("train", s), soft(s, 0.2, 1.0))
+        return paint(rehearsal("clay", s), take("train", s - RIDE + RIDE * soft(s, 0, RIDE)) if s < RIDE else take("train", s), soft(s, 0.45, RIDE + 0.15))
     if name == "wrong":
-        return shake(frame("wrong-0", int((IMPACT - facts["hit"] + min(t, facts["hit"] + 0.3)) * FPS)), t - facts["hit"], 30)
+        return shake(rehearsal("wrong-0", IMPACT - facts["hit"] + min(t, facts["hit"] + 0.35)), t - facts["hit"], 30)
     if name == "again":
         each = (b - a) / TRIES
         n = min(TRIES - 1, int(s / each))
         u = s - n * each
-        return shake(frame(f"wrong-{n + 1}", int((0.95 - 0.45 + u) * FPS)), u - 0.45, 24)
+        return shake(rehearsal(f"wrong-{n + 1}", IMPACT - 0.45 + u), u - 0.45, 24)
     if name == "check-wall":
-        fixed = soft(t, facts["fix"] + 0.1, facts["fix"] + 0.7)
-        return dim(mix(frame("wrong-0", int(3.35 * FPS)), frame("wall-clay", int((3.35 - 1.6) * FPS)), fixed), soft(s, 0, 0.3) * (1 - 0.8 * soft(t, b - 0.35, b)))
+        return dim(moving("move-red", frame("move-red", 0), frame("move-red", 9), t, facts["fix"]), soft(s, 0, 0.3) * (1 - 0.8 * soft(t, b - 0.35, b)))
     if name == "house":
         # The take is shorter than the words over it, so the dust settles in slow motion.
         after, rest = t - facts["hit"], b - facts["hit"]
@@ -150,7 +156,7 @@ def picture(name, t):
 
 
 STEP = json.loads((KIT / "people/step.json").read_text())
-PANELS = {"check-tower": ("tower", 960, 520), "check-wall": ("wall", 960, 520)}
+PANELS = {"check-tower": ("tower", 960, 560), "check-wall": ("wall", 960, 560)}
 
 
 def panels(folder):
@@ -217,7 +223,8 @@ def score():
     fx("steps", AT["tower"][0], -27, 0, 2.2, 0.05, 0.05); fx("train", AT["tower"][0], -29, 1, 2.4, 0.2, 0.1); fx("slam", hit, -10, 0, 1.0, 0.002, 0.7); fx("boom", hit, -13)
     fx("creak", hit + 0.45, -25, 3, 0.8, 0.1, 0.1)
     a, b, _ = AT["leap"]
-    fx("whoosh", a + 0.1, -18); fx("train", a, -19, 1, b - a + 0.3, 0.05, 0.4); fx("land", a + 0.75, -17, 0, 0.6)
+    fx("steps", a, -27, 0, 1.2, 0.05, 0.3); fx("whoosh", a + 0.6, -18); fx("train", a + 0.4, -19, 1, b - a, 0.8, 0.6)
+    fx("whoosh", a + JUMP - 0.15, -21); fx("land", a + JUMP + 0.8, -15, 0, 0.6)
     hit = AT["wrong"][2]["hit"]
     fx("creak", hit - 1.5, -22, 3, 1.5, 0.3, 0.02); fx("slam", hit, -8, 0, 1.4, 0.002, 1.0); fx("crash", hit, -13, 0, 1.7, 0.002, 1.0); fx("boom", hit, -9); fx("creak", hit + 0.9, -27, 6, 0.8, 0.2, 0.2)
     a, b, _ = AT["again"]
@@ -234,10 +241,19 @@ def score():
     for n in range(12):
         fx("land", a + 0.1 + 0.16 * n, -27, 0, 0.4)
     fx("whoosh", a + 2.85, -20); fx("glass", a + 3.3, -27, 0, 1.6); fx("neon", a + 4.75, -24, 0, 1.5, 0.02, 0.6); fx("boom", a + 4.2, -18)
-    beds = [(8.0, 0.0, RUN - 0.2, -21), (32.0, AT["blue-1"][0], AT["leap"][0] - AT["blue-1"][0], -29), (8.0, AT["leap"][0], 4.2, -22), (56.0, AT["wrong"][0], AT["wrong"][2]["hit"] - AT["wrong"][0], -28),
-            (60.0, AT["again"][0], AT["house"][0] - AT["again"][0], -28), (70.0, AT["house"][0], AT["both"][0] - AT["house"][0], -24), (83.4, AT["logo"][0], 9.5, -21)]
-    for start, when, long, db in beds:
-        put(music, level(fade(load(f"{KIT}/score.mp3", start, long + 0.25), 0.05, 0.4), db), when)
+    # The score runs on from one bed to the next: they overlap, and none of them starts or stops on a cut. From `again` to the end it
+    # is one piece, which only grows as the wall comes down and the name comes up.
+    beds = [(8.0, 0.0, RUN - 0.2, [(0, -21)]), (32.0, AT["blue-1"][0], AT["leap"][0], [(0, -29)]), (8.0, AT["leap"][0], AT["leap"][1], [(0, -22)]),
+            (56.0, AT["wrong"][0], AT["wrong"][2]["hit"], [(0, -28)]),
+            (83.4 - AT["logo"][0] + AT["again"][0], AT["again"][0], END, [(AT["again"][0], -28), (AT["check-wall"][1] - 1, -28), (AT["house"][2]["hit"], -23), (AT["both"][0], -26), (AT["logo"][0], -21)])]
+    whole = high(load(f"{KIT}/score.mp3"), 20)
+    whole = whole * 10 ** (-20 / 20) / np.sqrt(np.mean(whole**2))
+    for start, begin, stop, marks in beds:
+        lap = 0.0 if begin == 0 else 0.45
+        x = whole[int((start - lap) * SR):int((start + stop - begin + 0.6) * SR)]
+        when = begin - lap + np.arange(len(x)) / SR
+        gain = 10 ** ((np.interp(when, [m[0] for m in marks], [m[1] for m in marks]) + 20) / 20)
+        put(music, fade(x * gain[:, None], 0.05 + 1.5 * lap, 0.8 if stop < END else 1.8), begin - lap)
     # Everything makes room for words, and a crash most of all: its tail must not cover the line after it.
     voice = np.convolve(np.abs(talk).max(1)[::100], np.ones(120) / 120, "same")
     words = np.interp(np.arange(N), np.arange(len(voice)) * 100, np.clip(voice / 0.03, 0, 1))[:, None]

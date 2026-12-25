@@ -57,7 +57,7 @@ def plan(folder):
     fix = end + 0.1
     end = say(4, fix)
     shot("check-tower", end - lines[4].get("last", 0.42), bad=begin + 0.9, fix=fix + 0.75)
-    shot("leap", now + 3.9)
+    shot("leap", now + 1.1 + 5.0)
     end = say(5, now + 0.15)
     shot("wrong", end + 1.8, hit=end + 0.15)
     end = say(6, now + 0.05)
@@ -65,8 +65,8 @@ def plan(folder):
     shot("again", end + 0.3)
     begin = now
     end = say(8, now + 0.75)
-    shot("check-wall", end + 0.8, bad=begin + 0.45, fix=end - 0.9)
-    hit = now + 1.95
+    shot("check-wall", end + 1.2, bad=begin + 0.45, fix=end - 0.9)
+    hit = now + 2.1
     end = say(9, hit + 0.65)
     end = say(10, end + 0.15)
     shot("house", end + 0.2, hit=hit)

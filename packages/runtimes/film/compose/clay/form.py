@@ -172,8 +172,8 @@ def look(at, to, lens, stop):
 def eased(a, b):
     k = min(1.0, max(0.0, (T - a) / (b - a))); return k * k * k * (10 - 15 * k + 6 * k * k)
 if what == "logo":     # low over the table while it is made, and then up and round until the name faces us
-    turn, near = eased(3.7, 5.7), 1 - math.exp(-T / 2.5)
-    tip, away, side = math.radians(64 * (1 - turn)), 7.6 - 0.5 * near + 2.1 * turn, math.radians((-15 + 7 * near) * (1 - turn))
+    turn, near = eased(3.7, 5.7), 1 - math.exp(-min(T, 5.7) / 2.5)
+    tip, away, side = math.radians(50 * (1 - turn)), 7.6 - 0.5 * near + 2.1 * turn, math.radians((-12 + 6 * near) * (1 - turn))
     look((away * math.sin(tip) * math.sin(side), -away * math.sin(tip) * math.cos(side), 0.12 + away * math.cos(tip)), (0, 0.0 - 0.10 * turn, 0.12), 58 + 3 * turn, 0.22 + 0.3 * turn)
 else: look((-0.3, -1.7, 6.35), (0, -0.02, 0.25), 86, 0.4)
 if crop:
@@ -216,13 +216,14 @@ else:
     depth = 0.24 * u; thin = 0.009 if what == "logo" else 0.016 * u
     body("paint", lambda x, y: shape(x, y) + thin, 0.006, 0.12 * u, 0.02 * u, paint, grid=900 if what == "logo" else 520)
     body("logo", shape, 0.002, depth, (0.045 if what == "logo" else 0.062) * u, glass, relief=wave)
+    bpy.data.objects["logo"].data.flip_normals()     # they pointed inward, and at a low angle no light came through
     spots = np.argwhere(inside[::10, ::10] < -0.03 * u) * 10
     for i in range(260 if what == "logo" else 150):       # bubbles, which are holes in the glass
         cy, cx = spots[rng.integers(len(spots))]; r = min(0.0022 * u * (1 + rng.pareto(2.0)), 0.014 * u)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=r, location=(XS[cx], YS[cy], rng.uniform(0.14, 0.205) * u)); o = bpy.context.object
         o.data.flip_normals(); o.data.materials.append(bpy.data.materials.get("air") or material("air", (1, 1, 1), 0.0, trans=1.0, ior=1.5)); bpy.ops.object.shade_smooth()
     table((0.0025, 0.0025, 0.0032), 0.26)
-    area((-0.4, 3.4, 3.2), (0, 0, 0.1), 5.0, 0.35, (1, 0.98, 0.95), 130)
+    area((-0.4, 3.4, 3.2), (0, 0, 0.1), 5.0, 0.35, (1, 0.98, 0.95), 45 + 85 * turn)
     only = bpy.data.collections.new("only the glass"); only.objects.link(bpy.data.objects["logo"])
     for x in ((-2.5, 0.35, 3.1) if what == "logo" else (0.75,)):        # tall windows, seen in the face of the glass
         x += 1.6 * math.sin(0.55 * (T - 5.5)); area((x, 1.9, 6.4), (x * 0.45, 0, 0.2), 0.16 if what == "logo" else 0.26, 6, (0.92, 0.96, 1), 16 if what == "logo" else 26); pane = S.collection.objects[-1]; pane.rotation_euler.rotate_axis("Z", 0.55); pane.light_linking.receiver_collection = only
