@@ -55,8 +55,8 @@ const seat = prop("seat", {
     }
     const u = Math.min(1, Math.max(0, (time - LEAP) / (LAND - LEAP)));
     const slide = 0.9 * (1 - Math.exp(-Math.max(0, time - LAND) * 5));
-    const bob = u === 0 ? 0.11 * Math.abs(Math.sin(time * 7.8)) : 0;
-    return { at: [V * time + gain(Math.min(time, LEAP)) + 0.9 * u + slide, -2.75 + 2.35 * u] as [number, number], lift: 1.52 + bob + 0.27 * soft(time, 1.8, 2.2) * (1 - soft(time, 2.8, 3.3)) + (1.25 - 1.52) * u + 0.8 * 4 * u * (1 - u) };
+    const bob = u === 0 ? (time < 2 ? 0.11 : 0.05) * Math.abs(Math.sin(time * 7.8)) : 0;
+    return { at: [V * time + gain(Math.min(time, LEAP)) + 0.9 * u + slide, -2.75 + 2.35 * u] as [number, number], lift: 1.52 + bob + 0.05 * soft(time, 1.8, 2.2) * (1 - soft(time, 2.8, 3.3)) + (1.25 - 1.52) * u + 0.8 * 4 * u * (1 - u) };
   }),
 });
 const BLUE = 4.6;
@@ -68,8 +68,8 @@ const roof = prop("roof-spot", {
     return { at: [V * time + run - 3.0 * u, 0] as [number, number], lift: 3.57 + (1.25 - 3.57) * u * u + 0.5 * 4 * u * (1 - u) };
   }),
 });
-const red = actor("red", { height: 1.74, at: [0, 0], facing: 90, on: "seat", look: "A sheriff in a long dust coat", wears: { cut: "coat", top: "#b3835a", legs: "#3a2c24", hair: "#5a3520" } });
-const blue = actor("blue", { height: 1.84, at: [0, 0], facing: 270, on: "roof-spot", look: "An outlaw in a dark blue jacket", wears: { cut: "coat", top: "#1f3560", legs: "#17171c", hair: "#121014" } });
+const red = actor("red", { height: 1.74, at: [0, 0], facing: 90, on: "seat", look: "A rider in a dusty cobalt blue coat", wears: { cut: "coat", top: "#2f57b8", legs: "#3a2c24", hair: "#5a3520" } });
+const blue = actor("blue", { height: 1.84, at: [0, 0], facing: 270, on: "roof-spot", look: "An outlaw in a dark red jacket", wears: { cut: "coat", top: "#7a2a22", legs: "#17171c", hair: "#121014" } });
 red.already("ride", 2.05);
 if (!fail) red.act("rides flat out, low over the neck, looks across at the train, gets both feet up on the saddle, waits for the tower to go by, and jumps", 3.7);
 if (!fail) red.at(LAND - 0.05).pose("crouch", 1.2);
