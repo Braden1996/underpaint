@@ -13,7 +13,7 @@ const { parts = [] } = Astro.props;
 
 {/* Glass: who we are, what somebody needs here, and the way to the code. In the opening the middle one is the slider. Further down it becomes the list of the parts. */}
 <header data-header>
-  <a class="logo glassy" href="/"><img src={logo} alt="Underpaint" width="136" height="28" /></a>
+  <a class="logo glassy" href="/"><img src={logo} alt="Underpaint" width="178" height="30" /></a>
   {
     parts.length > 0 && (
       <div class="middle glassy" data-middle>
@@ -67,6 +67,12 @@ const { parts = [] } = Astro.props;
     justify-self: start;
     padding: 0 18px 0 14px;
     border-radius: 16px 26px 26px 16px;
+  }
+
+  /* The p hangs below the line, so the letters sit a little high in their box. */
+  .logo img {
+    flex: none;
+    translate: 0 2px;
   }
 
   .middle {
@@ -212,22 +218,27 @@ const { parts = [] } = Astro.props;
     pointer-events: auto;
   }
 
+  /* Only the mark, which is the U of the word, where the list needs the room. */
+  @media (max-width: 1020px) {
+    .logo:has(~ .middle) img {
+      width: 30px;
+      height: 37px;
+      object-fit: cover;
+      object-position: left;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .middle ~ .code {
+      display: none;
+    }
+  }
+
   @media (max-width: 640px) {
     header {
       right: 12px;
       left: 12px;
       gap: 6px;
-    }
-
-    .middle ~ .code {
-      display: none;
-    }
-
-    /* Only the mark, which is the left end of the logo. */
-    .logo:has(~ .middle) img {
-      width: 28px;
-      object-fit: cover;
-      object-position: left;
     }
 
     .logo:has(~ .middle) {
