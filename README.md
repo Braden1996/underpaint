@@ -320,7 +320,7 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                                          | Works, for looking. Scenes are changed in their script                  |
 | **Library**      | One `movie.ts` with the style, and every character, prop, set and sky described and pictured once. It says which pictures are still missing                       | Works. Pictures are made elsewhere                                      |
 | **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                                                 | Works. Not yet tried against other choices in paid takes                |
-| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing, and for the look, the library and the key frames. For Claude, ChatGPT and Codex                    | Works, 8 skills                                                         |
+| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing, and for the look, the library and the key frames. For Claude, ChatGPT and Codex                    | Works, 8 skills, and 1 for a style                                      |
 | **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                                        | Works                                                                   |
 | **Physics**      | Cloth, ropes and things that knock each other over                                                                                                                | Designed                                                                |
 
@@ -352,6 +352,8 @@ To install the skills in Claude Code:
 /plugin marketplace add Braden1996/underpaint
 /plugin install underpaint@underpaint
 ```
+
+No skill leads on art style. For somebody who asks for a certain look there are optional [style skills](docs/style-skills.md): the first is photoreal CGI.
 
 The same folder, [`plugins/underpaint`](plugins/underpaint), carries the manifest that ChatGPT and Codex read.
 
