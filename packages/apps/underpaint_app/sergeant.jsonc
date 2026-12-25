@@ -1,0 +1,17 @@
+{
+  "name": "@underpaint/app",
+  "kind": "rust:bin",
+  // It starts the command and shows two pages. It links none of them, so `sgt build` makes all four in any order.
+  "commands": {
+    "bundle": {
+      "description": "Pack the app for this computer with the pinned Tauri, after `sgt build`",
+      "run": ["bun", "run", "--no-env-file", "scripts/bundle.effect.ts"],
+      "passThroughEnv": [
+        "CARGO_TARGET_DIR",
+        "TAURI_SIGNING_PRIVATE_KEY",
+        "TAURI_SIGNING_PRIVATE_KEY_PASSWORD",
+        "UNDERPAINT_UPDATER_KEY",
+      ],
+    },
+  },
+}

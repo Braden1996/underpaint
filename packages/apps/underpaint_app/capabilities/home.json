@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "home",
+  "description": "The first window. Its page is a part of the app.",
+  "windows": ["home"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "allow-about",
+    "allow-copy-words",
+    "allow-create",
+    "allow-example",
+    "allow-forget",
+    "allow-open",
+    "allow-pick",
+    "allow-wear"
+  ]
+}
