@@ -196,7 +196,7 @@ RIGHT = [[("c", "underpaint check")], [("w", "")], [("g", "0 errors"), ("w", ", 
 
 
 def prompt_box(img, t, text, begin, rate, seen, note, y=338):
-    ink = typed([[("w", text)]], max(0, (t - begin) * rate), 27, 1180, 86, caret=int(t * 2.4) % 2 == 0 or 0 < (t - begin) * rate < len(text), pad=25)
+    ink = typed([[("w", text)]], max(0, (t - begin) * rate), 25, 1180, 86, caret=int(t * 2.4) % 2 == 0 or 0 < (t - begin) * rate < len(text), pad=25)
     img = glass(img, 370, y, ink, seen, edge=(1.0, 0.36, 0.28), glow=0.9)
     label = np.zeros((H, W, 3), np.float32)
     lay(label, words(note, SG, int(22 * K), [480, 100]), 388 * K, (y - 44) * K, (0.62, 0.63, 0.68), seen)
@@ -249,16 +249,16 @@ def write(t):
         line = np.exp(-(((GY - 0.5) / 0.9) ** 2))[..., None]
         img = img + line * RED * 0.5 * np.exp(-hit * 7)
     if t > 15.5:
-        fixed = soft(t, 18.85, 19.35)
+        fixed = soft(t, 18.86, 18.98)
         dim = 1 - 0.45 * soft(t, 15.5, 16.0) * (1 - fixed)
         if fixed > 0:
             img = img * (1 - fixed) + clay("clay", int(1.0 * FPS)) * fixed
-        img = img * dim
+        img = img * dim * (1 + 0.5 * np.exp(-max(0, t - 18.92) * 9) * (t > 18.92))
         away = 1 - soft(t, 19.55, 19.85)
         if t < 18.2:
             img = glass(img, 1050, 210, typed(WRONG, (t - 15.75) * 130, 25, 780, 340), soft(t, 15.5, 15.8), edge=(1.0, 0.25, 0.18), glow=1.0)
         else:
-            img = glass(img, 1050, 210, typed(CODE[:3], 999, 19, 780, 150, caret=False, off=(2,)), soft(t, 18.1, 18.3) * away)
+            img = glass(img, 1050, 210, typed(CODE[:3], 999, 17, 780, 140, caret=False, off=(2,)), soft(t, 18.1, 18.3) * away)
             img = glass(img, 1050, 380, typed(RIGHT, (t - 18.75) * 90, 25, 780, 170), soft(t, 18.6, 18.8) * away, edge=(0.25, 0.9, 0.5), glow=0.8)
         if 17.9 < t < 18.2:
             img = img * (1 - soft(t, 17.9, 18.15)) + shot * dim * soft(t, 17.9, 18.15)
@@ -283,6 +283,7 @@ def train(t):
 
 
 WORLDS = [("ship", "A ship.", HOT, 0.7, 0.55), ("hotel", "A hotel.", (1.0, 0.92, 0.7), 0.5, 0.3), ("sub", "A submarine.", (0.8, 0.9, 1.0), 0.8, 0.0)]
+RUNNER = (0.372, 0.365, 0.365, 0.36)  # where Blue is in each picture
 SLAMS = (38.2, 39.6, 41.1, 42.8)
 
 
@@ -314,9 +315,12 @@ def corridor(t):
     pictures = [clay("run-clay", 62)] + [world(n, t, 0.25 + 0.25 * u / 2.6) for n in range(3)]
     pictures[0] = shift(pictures[0], 1 + 0.15 * (0.35 * 0.35 + 0.9 * 0.35 * nearness("run-aov", 62)))
     lean = GX + 0.07 * (GY - 0.5)
+    # Every strip is cut round the same runner, so that the same step stands four times in a row.
+    place = [np.float32([[1, 0, ((n + 0.5) / 4 - RUNNER[n]) * W], [0, 1, 0]]) for n in range(4)]
+    pictures = [cv2.warpAffine(p, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT) for p, m in zip(pictures, place)]
     img, lines = pictures[0], np.zeros((H, W, 3), np.float32)
     for n in range(3):
-        edge = 0.25 * (n + 1) + 0.105 * np.sin(u * 1.5 + 0.35 + n * 0.45) + (1 - soft(u, 0.05 * n, 0.45 + 0.05 * n)) * (1.1 - 0.25 * n)
+        edge = 0.25 * (n + 1) + (1 - soft(u, 0.06 * n, 0.42 + 0.06 * n)) * (1.1 - 0.25 * n)
         mask = step(lean - edge, -0.0006, 0.0006)[..., None]
         img = img * (1 - mask) + pictures[n + 1] * mask
         x0, x1 = (edge + 0.035) * W, (edge - 0.035) * W
