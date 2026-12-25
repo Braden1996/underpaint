@@ -17,7 +17,7 @@
     "secrets",
     "lychee",
   ],
-  "packages": ["packages/core/*", "packages/apps/*", "packages/web/*", "packages/sites/*"],
+  "packages": ["packages/libraries/rust/pure/*", "packages/libraries/typescript/dom/*", "packages/runtimes/*"],
   "ci": {
     "profiles": {
       // While you work: only what a change can reach.
@@ -67,16 +67,21 @@
   // A sealed test cannot follow what these load: a package with entry points of its own, the clock of a page, or a highlighter. They run every time.
   "cache": {
     "uncached": [
-      "packages/apps/underpaint_viewer/src/machine.test.ts",
-      "packages/apps/underpaint_viewer/src/steps.test.ts",
-      "packages/sites/www/src/editor/lines.test.ts",
+      "packages/runtimes/underpaint-renderer/src/machine.test.ts",
+      "packages/runtimes/underpaint-renderer/src/steps.test.ts",
+      "packages/runtimes/marketing/src/editor/lines.test.ts",
     ],
   },
   "lint": { "warnings": "error" },
   "unused": {
     "enabled": true,
     // `underpaint init` writes these files beside a film, and the film imports them. The script that reads lines aloud is started by the command.
-    "entries": ["packages/core/underpaint_script/src/ts/*.ts", "examples/*.ts", "examples/*/*.ts", "**/*.effect.mjs"],
+    "entries": [
+      "packages/libraries/rust/pure/script/src/ts/*.ts",
+      "examples/*.ts",
+      "examples/*/*.ts",
+      "**/*.effect.mjs",
+    ],
     // A function may be exported so that its test can reach it.
     "rules": { "testOnly": "off" },
   },
@@ -98,7 +103,7 @@
       ["@underpaint/desk"],
       ["@underpaint/cli"],
       ["@underpaint/design", "@underpaint/brand"],
-      ["@underpaint/viewer", "@underpaint/www"],
+      ["@underpaint/renderer", "@underpaint/marketing"],
     ],
   },
 }

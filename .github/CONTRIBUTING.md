@@ -11,16 +11,16 @@ git config core.hooksPath .githooks       # a push runs every check first
 
 The first Cargo command downloads the right compiler, because `rust-toolchain.toml` names one exact version.
 
-| Command                     | Does                                                                                           |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `sgt fix`                   | Formats everything                                                                             |
-| `sgt check`                 | Format, lints, types and crate layers                                                          |
-| `sgt test`                  | Every test whose inputs changed                                                                |
-| `sgt dev underpaint_viewer` | The desk with its server, both following your edits. `UNDERPAINT_MOVIE` is the folder it shows |
-| `sgt build`                 | The command and the page of the desk, in `.sergeant/out/underpaint/`                           |
-| `sgt run site`              | The public site, with the real desk inside it, in `.sergeant/out/underpaint/www/`              |
-| `sgt run deploy`            | The same, put on underpaint.xyz. It needs `bunx wrangler login` once                           |
-| `sgt ci run --profile full` | All of the above, the examples, the documentation of the crates, licences and known faults     |
+| Command                       | Does                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `sgt fix`                     | Formats everything                                                                             |
+| `sgt check`                   | Format, lints, types and crate layers                                                          |
+| `sgt test`                    | Every test whose inputs changed                                                                |
+| `sgt dev underpaint_renderer` | The desk with its server, both following your edits. `UNDERPAINT_MOVIE` is the folder it shows |
+| `sgt build`                   | The command and the page of the desk, in `.sergeant/out/underpaint/`                           |
+| `sgt run site`                | The public site, with the real desk inside it, in `.sergeant/out/underpaint/marketing/`        |
+| `sgt run deploy`              | The same, put on underpaint.xyz. It needs `bunx wrangler login` once                           |
+| `sgt ci run --profile full`   | All of the above, the examples, the documentation of the crates, licences and known faults     |
 
 The rules for a change are in [AGENTS.md](../AGENTS.md). They are the same for people and for agents.
 
@@ -33,5 +33,5 @@ settles the finding when somebody follows it word for word.
 After a change to the scene format, print its TypeScript types again, and then run `sgt fix`:
 
 ```console
-cargo run -p underpaint_script --example types > packages/core/underpaint_script/src/ts/schema.ts
+cargo run -p underpaint_script --example types > packages/libraries/rust/pure/script/src/ts/schema.ts
 ```

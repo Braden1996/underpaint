@@ -19,7 +19,7 @@ Each step ends in something an agent can use, and in a test that says whether to
 
 Step 6 came before step 7, and that was wrong. This page used to say that the video model gives computed movement weight of its own. It does not. It
 copies how the clay moves, so a walk like a robot stays a walk like a robot. We had judged stills and timings, and a still does not
-show it. Movement is now measured against a real person, in `packages/core/underpaint_motion/src/alive.rs`, and looked at in moving film.
+show it. Movement is now measured against a real person, in `packages/libraries/rust/pure/motion/src/alive.rs`, and looked at in moving film.
 
 That was true of jointed guides. A guide without limbs has nothing to copy, and the next section shows what that changed. Recorded movement still matters,
 because people judge the animatic.

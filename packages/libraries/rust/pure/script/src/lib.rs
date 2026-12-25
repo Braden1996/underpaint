@@ -25,7 +25,7 @@ pub const STARTER: &str = include_str!("ts/scene.effect.ts");
 mod tests {
     use super::{LIBRARY, types};
 
-    /// `cargo run -p underpaint_script --example types > packages/core/underpaint_script/src/ts/schema.ts`
+    /// `cargo run -p underpaint_script --example types > packages/libraries/rust/pure/script/src/ts/schema.ts`
     /// and then `sgt fix` prints them again.
     #[test]
     fn the_types_in_the_repository_are_those_of_the_schema() {

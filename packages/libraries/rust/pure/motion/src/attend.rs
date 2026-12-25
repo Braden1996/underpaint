@@ -65,7 +65,7 @@ mod tests {
 
     #[test]
     fn nobody_turns_away_from_what_is_in_their_hands_or_at_their_feet() {
-        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
         let facing = |scene: &underpaint_schema::Scene| Stage::new(scene).at(9.6).people[1].facing;
         let before = facing(&scene);
         assert_eq!(scene.cast[1].id, "osric");

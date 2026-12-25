@@ -1,5 +1,5 @@
 {
-  "name": "@underpaint/www",
+  "name": "@underpaint/marketing",
   "kind": "astro:app",
   // The page shows the source of these scenes.
   "reads": ["examples/gate/*.ts"],

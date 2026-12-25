@@ -89,7 +89,7 @@ mod tests {
     use crate::Rule;
 
     fn letter() -> Scene {
-        from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
+        from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap()
     }
 
     fn rules(scene: &Scene) -> Vec<Rule> {

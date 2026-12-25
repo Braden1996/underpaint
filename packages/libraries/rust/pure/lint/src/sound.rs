@@ -53,7 +53,7 @@ mod tests {
     use crate::{Rule, lint};
 
     fn rules(change: impl Fn(&mut Sound)) -> Vec<Rule> {
-        let mut scene: Scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene: Scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
         let mut sound = Sound {
             caption: Some("a door slams".to_owned()),
             start: 1.0,
@@ -82,7 +82,7 @@ mod tests {
 
     #[test]
     fn a_sound_comes_from_somebody_who_is_there() {
-        let mut scene: Scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene: Scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
         let like = vec![Noise::Knock];
         let of = Some("nobody".to_owned());
         scene.sounds =

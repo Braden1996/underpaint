@@ -1,5 +1,5 @@
 {
-  "name": "@underpaint/viewer",
+  "name": "@underpaint/renderer",
   "version": "0.0.0",
   "private": true,
   "type": "module",

@@ -1,7 +1,7 @@
 {
-  "name": "@underpaint/viewer",
+  "name": "@underpaint/renderer",
   "kind": "vite:web",
   "dependencies": ["@underpaint/design"],
-  // `sgt dev viewer` starts it as well. It reads the scenes that the page shows.
+  // `sgt dev underpaint_renderer` starts it as well. It reads the scenes that the page shows.
   "needs": ["@underpaint/cli"],
 }

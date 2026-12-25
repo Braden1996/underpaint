@@ -188,7 +188,7 @@ mod tests {
     }
 
     fn rules(change: impl Fn(&mut Scene)) -> Vec<Rule> {
-        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
         change(&mut scene);
         check(&scene).into_iter().map(|finding| finding.rule).collect()
     }

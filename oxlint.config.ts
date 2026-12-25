@@ -6,7 +6,7 @@ const config: ReturnType<typeof compose> = compose(base, react, {
   overrides: [
     {
       // `voice.rs` starts this script in a folder of the user's cache, where its packages are installed. There are no types for them here.
-      files: ["packages/apps/underpaint_cli/src/read-lines.effect.mjs"],
+      files: ["packages/runtimes/underpaint-cli/src/read-lines.effect.mjs"],
       rules: {
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
@@ -18,7 +18,7 @@ const config: ReturnType<typeof compose> = compose(base, react, {
     },
     {
       // StyleX types its plugin for Vite as `any`.
-      files: ["packages/apps/underpaint_viewer/vite.config.ts"],
+      files: ["packages/runtimes/underpaint-renderer/vite.config.ts"],
       rules: { "typescript/no-unsafe-assignment": "off" },
     },
   ],

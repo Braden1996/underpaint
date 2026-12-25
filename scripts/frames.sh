@@ -5,7 +5,7 @@ set -euo pipefail
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-.sergeant/work/cargo}"
 cargo build --release --package underpaint_cli --locked
 underpaint="$CARGO_TARGET_DIR/release/underpaint"
-site=packages/sites/www/src
+site=packages/runtimes/marketing/src
 drawn="$(mktemp -d)"
 trap 'rm -rf "$drawn"' EXIT
 

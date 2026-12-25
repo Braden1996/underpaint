@@ -21,8 +21,8 @@ Rules:
   hash map.
 - A finding names who, when, and one fix that works. Add a scene to the tests that has the fault, and check that a
   good scene stays quiet.
-- Rust that is no program goes into `packages/core`, what runs into `packages/apps`, what other pages are made of into `packages/web`, and sites
-  into `packages/sites`. A new one gets a line in the layers of `sergeant.jsonc`.
+- What runs goes into `packages/runtimes`, and nothing depends on it. Everything else is a library: Rust in `packages/libraries/rust/pure`, and what pages are
+  made of in `packages/libraries/typescript/dom`. A new one gets a line in the layers of `sergeant.jsonc`.
 - No `any`, no `!` and no `as` without a `// SAFETY:` line that says why. A rule is turned off in `oxlint.config.ts`, for one file, with a
   reason. Never in the code, and never with `sgt allow`.
 - No `#[allow]`. Use `#[expect(lint, reason = "...")]` on one item.

@@ -41,7 +41,7 @@ mod tests {
     use super::{from_json, from_msgpack, to_json, to_msgpack};
 
     /// Tests start in the folder of their crate.
-    const GATE: &str = "../../../examples/gate.scene.json";
+    const GATE: &str = "../../../../../examples/gate.scene.json";
 
     #[test]
     fn a_scene_survives_both_formats() {

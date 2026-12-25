@@ -118,7 +118,7 @@ mod tests {
     use super::pack;
 
     fn gate() -> Scene {
-        from_json(&std::fs::read("../../../examples/gate.scene.json").unwrap()).unwrap()
+        from_json(&std::fs::read("../../../../../examples/gate.scene.json").unwrap()).unwrap()
     }
 
     #[test]
@@ -156,7 +156,7 @@ mod tests {
 
     #[test]
     fn a_close_up_says_who_is_who_and_a_hidden_door_is_not_named() {
-        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
         scene.shots.retain(|shot| ["hand-over", "denies", "blow"].contains(&shot.id.as_str()));
         scene.shots[1].seconds = 2.6;
         let hands = &mut scene.shots[0];
@@ -172,7 +172,7 @@ mod tests {
 
     #[test]
     fn the_room_and_the_letter_go_on_after_a_cut() {
-        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
         scene.shots.retain(|shot| ["hand-over", "denies"].contains(&shot.id.as_str()));
         (scene.shots[1].seconds, scene.shots[1].image) = (2.5, Some("denies.png".to_owned()));
         scene.expect.clear();

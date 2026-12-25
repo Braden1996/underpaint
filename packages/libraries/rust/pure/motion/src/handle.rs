@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn a_gift_shows_the_taker_what_the_giver_turned_away() {
-        let mut scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
         let given = scene
             .cast
             .iter()

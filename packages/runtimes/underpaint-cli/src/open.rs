@@ -84,7 +84,7 @@ pub(crate) fn develop(port: &str, out: &mut impl io::Write) -> Result<(), Fault>
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let movie = env::var("UNDERPAINT_MOVIE").unwrap_or_else(|_| here.join("../../../examples").display().to_string());
     let server = Server::http(("127.0.0.1", port.parse()?)).map_err(|error| format!("port {port}: {error}"))?;
-    serve(&movie, here.join("../../../.sergeant/out/underpaint/viewer"), server, out)
+    serve(&movie, here.join("../../../.sergeant/out/underpaint/renderer"), server, out)
 }
 
 fn serve(path: &str, app: PathBuf, server: Server, out: &mut impl io::Write) -> Result<(), Fault> {
@@ -141,9 +141,9 @@ fn send(request: Request, answer: Answer) -> io::Result<()> {
 fn page(asked: Option<&str>) -> Result<PathBuf, Fault> {
     let program = env::current_exe()?;
     // In a release the page is in `app`. `sgt build` puts the command and the page in folders of their own.
-    let beside = program.parent().into_iter().flat_map(|folder| [folder.join("app"), folder.join("../viewer")]);
+    let beside = program.parent().into_iter().flat_map(|folder| [folder.join("app"), folder.join("../renderer")]);
     let here = env::current_dir()?;
-    let copies = here.ancestors().map(|folder| folder.join(".sergeant/out/underpaint/viewer"));
+    let copies = here.ancestors().map(|folder| folder.join(".sergeant/out/underpaint/renderer"));
     let mut places = asked.map(PathBuf::from).into_iter().chain(beside).chain(copies);
     let found = places.find(|place| place.join("index.html").is_file());
     found.ok_or_else(|| "the page is not built: run `sgt build` in the repository of Underpaint".into())

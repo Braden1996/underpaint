@@ -1,6 +1,6 @@
 [workspace]
-# The folders of `packages/apps` and `packages/web` that hold TypeScript have no `Cargo.toml`, so the crates there are named one by one.
-members = ["packages/core/*", "packages/apps/underpaint_cli"]
+# The folders of `packages/runtimes` that hold TypeScript have no `Cargo.toml`, so the crates there are named one by one.
+members = ["packages/libraries/rust/pure/*", "packages/runtimes/underpaint-cli"]
 resolver = "3"
 
 [workspace.package]
@@ -11,17 +11,17 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-underpaint_bank = { path = "packages/core/underpaint_bank" }
-underpaint_camera = { path = "packages/core/underpaint_camera" }
-underpaint_desk = { path = "packages/core/underpaint_desk" }
-underpaint_draw = { path = "packages/core/underpaint_draw" }
-underpaint_facts = { path = "packages/core/underpaint_facts" }
-underpaint_lint = { path = "packages/core/underpaint_lint" }
-underpaint_motion = { path = "packages/core/underpaint_motion" }
-underpaint_pack = { path = "packages/core/underpaint_pack" }
-underpaint_schema = { path = "packages/core/underpaint_schema" }
-underpaint_sound = { path = "packages/core/underpaint_sound" }
-underpaint_script = { path = "packages/core/underpaint_script" }
+underpaint_bank = { path = "packages/libraries/rust/pure/bank" }
+underpaint_camera = { path = "packages/libraries/rust/pure/camera" }
+underpaint_desk = { path = "packages/libraries/rust/pure/desk" }
+underpaint_draw = { path = "packages/libraries/rust/pure/draw" }
+underpaint_facts = { path = "packages/libraries/rust/pure/facts" }
+underpaint_lint = { path = "packages/libraries/rust/pure/lint" }
+underpaint_motion = { path = "packages/libraries/rust/pure/motion" }
+underpaint_pack = { path = "packages/libraries/rust/pure/pack" }
+underpaint_schema = { path = "packages/libraries/rust/pure/schema" }
+underpaint_sound = { path = "packages/libraries/rust/pure/sound" }
+underpaint_script = { path = "packages/libraries/rust/pure/script" }
 
 fontdue = "0.9"
 # Without `std` every sine is computed by the same code on every system.

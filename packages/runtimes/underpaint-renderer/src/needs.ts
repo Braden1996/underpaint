@@ -9,5 +9,5 @@ const address = (unit: string, value: string | undefined): string => {
   return value;
 };
 
-/** Where `underpaint_cli` answers. */
-export const underpaintCli = (): string => address("underpaint_cli", process.env.SGT_URL_UNDERPAINT_CLI);
+/** Where `underpaint-cli` answers. */
+export const underpaintCli = (): string => address("underpaint-cli", process.env.SGT_URL_UNDERPAINT_CLI);

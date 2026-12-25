@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn the_keys_are_few_and_hold_the_gift_and_the_blow() {
-        let scene = from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
         let all = keys(&Stage::new(&scene));
         assert!(all.windows(2).all(|two| two[0].film < two[1].film), "{all:?}");
         let keys: Vec<_> = all.iter().filter(|key| key.paint).collect();
