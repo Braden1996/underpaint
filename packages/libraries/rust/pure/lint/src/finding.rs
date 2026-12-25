@@ -54,6 +54,10 @@ pub enum Rule {
     NoActing,
     /// Somebody does more in a shot than fits in it.
     CrowdedShot,
+    /// Somebody who runs ends flat on their back, as a doll does that is let go.
+    LimpFall,
+    /// Somebody runs on for seconds and nothing happens to them, so the model films a loop.
+    EvenRun,
     /// A line or an act goes on after the last shot that could show it.
     NeverFilmed,
     /// A thing is turned over, opened or broken where no shot shows it, and looks different after that.
@@ -96,6 +100,8 @@ impl Rule {
             Self::LiteralWord => "literal-word",
             Self::NoActing => "no-acting",
             Self::CrowdedShot => "crowded-shot",
+            Self::LimpFall => "limp-fall",
+            Self::EvenRun => "even-run",
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",
             Self::UnknownBackground => "unknown-background",

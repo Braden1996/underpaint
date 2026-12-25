@@ -3,6 +3,7 @@
 //! The distance is worked out and not guessed: a size says which part of the body fills which
 //! share of the picture, and the lens then leaves one place to stand.
 
+mod travel;
 mod view;
 mod words;
 
@@ -49,7 +50,12 @@ pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<Vi
     if !shot.path.is_empty() {
         return along(stage, shot, time, aspect);
     }
-    let follow = follow(shot.operator);
+    let mut follow = follow(shot.operator);
+    // A camera that leads or chases goes along, whoever holds it.
+    let travels = travel::goes(shot).is_some();
+    if travels {
+        (follow.travels, follow.turns, follow.calm) = (true, true, follow.calm.max(0.16));
+    }
     let middle = shot.seconds.mul_add(0.5, shot.from);
     // A camera that stays in one place is set up for the middle of its shot.
     let stand = if follow.travels { time } else { middle };
@@ -72,6 +78,10 @@ pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<Vi
     let (rise, roll) = words::angle(shot.angle);
     let (up, flat) = libm::sincosf((rise + change.rise).to_radians());
     let mut eye = base.centre + (way * flat + Vec3::Z * up) * distance;
+    if travels {
+        let way = travel::away(stage, shot, stand, distance * flat, set.facing)?;
+        eye = base.centre + way + Vec3::Z * (up * distance);
+    }
     if let Some(over) = over {
         eye.z = eye.z.max(over.height);
     }
@@ -204,6 +214,7 @@ fn changes(moves: &[Move], share: f32) -> Change {
     let mut change = Change { distance: 1.0, lens: 1.0, turn: 0.0, rise: 0.0 };
     for one in moves {
         match one {
+            Move::Lead | Move::Chase => {}
             Move::PushIn => change.distance *= lerp(1.0, 0.75, share),
             Move::PullOut => change.distance *= lerp(1.0, 1.33, share),
             // Clockwise from above is to the camera's left when it looks at the middle.

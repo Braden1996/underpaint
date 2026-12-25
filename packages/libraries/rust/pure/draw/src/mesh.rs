@@ -6,6 +6,7 @@ use glam::Vec3;
 use underpaint_motion::{Figure, Guise, Moment, Part as Limb, Solid};
 use underpaint_schema::{Scene, Shape};
 
+use crate::melt::melt;
 use crate::num::real;
 
 /// Corners round a limb, and rings on each of its round ends.
@@ -90,11 +91,37 @@ impl Mesh {
         let neck = person.marks.chest.lerp(person.marks.shoulders, 0.4);
         self.part(Owner::Person(index), Skin::Top);
         let broad = tall * person.wide;
+        let (base, first) = (self.corners.len(), self.faces.len());
         self.limb(ground, hips, 0.085 * broad, 0.095 * broad);
         self.limb(hips, neck, 0.095 * broad, 0.105 * broad);
+        // The long sides of a limb are flat, and a block needs corners there.
+        if person.loose.is_some() {
+            self.finer(first);
+            self.finer(first);
+        }
         // The head shows which way they look.
         for bone in person.bones.iter().filter(|bone| matches!(bone.part, Limb::Head | Limb::Nose | Limb::Neck)) {
             self.limb(bone.from, bone.to, bone.from_radius, bone.to_radius);
+        }
+        if let Some(loose) = &person.loose {
+            melt(&mut self.corners[base..], loose);
+        }
+    }
+
+    /// Cuts every face from here on into four, without a change of its form.
+    fn finer(&mut self, first: usize) {
+        for face in self.faces.split_off(first) {
+            let [a, b, c] = face.corners;
+            let base = self.corners.len();
+            for (one, other) in [(a, b), (b, c), (c, a)] {
+                let (one, other) = (self.corners[one], self.corners[other]);
+                let normal = (one.normal + other.normal).normalize_or(one.normal);
+                self.corners.push(Corner { place: one.place.midpoint(other.place), normal });
+            }
+            let [ab, bc, ca] = [base, base + 1, base + 2];
+            for corners in [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]] {
+                self.faces.push(Face { corners, part: face.part });
+            }
         }
     }
 

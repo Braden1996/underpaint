@@ -28,6 +28,7 @@ Give every shot a job before you give it a camera.
 5. **Pick the lens.** 28 to 35 shows the place. 50 is neutral. 85 to 100 isolates a face.
 6. **Let the camera live in shots with a walk.** `steadicam` or `dolly` goes along. A held camera is for a face that says enough. Use `move` only for a reason: `push in`
    when something becomes clear, `pull out` when somebody is left alone.
+   In a chase, `lead` runs ahead of them and `chase` runs behind, round every corner. Turn the way itself: a camera in a straight hall has nothing to find.
 7. **A path only where no word fits**: the view of somebody's own eyes, a dive through a gate, a flight down a chain. `path: way(from, to, (time) => ({ eye, at }))`
    with `soft` for every start and stop. Keep `at` near one place of the picture when two scenes join, so that the viewer's eye does not jump. Slow down
    where there is something to see, and go fast between those places. Watch it in moving film: a path that is fine on the sheet can still jerk.

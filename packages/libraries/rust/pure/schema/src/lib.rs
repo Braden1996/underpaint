@@ -13,6 +13,7 @@ mod shot;
 mod sound;
 mod stage;
 mod store;
+mod stunt;
 
 pub use expect::{Expect, Way};
 pub use moved::{Build, Key, Stand};
@@ -21,6 +22,7 @@ pub use shot::{Angle, Move, Operator, Shot, Side, Size};
 pub use sound::{Level, Noise, Reader, Sound, Voice};
 pub use stage::{Action, Form, Front, Grip, Ground, Hand, Manner, Pace, Performer, Pose, Prop, Spot};
 pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
+pub use stunt::{Event, Stunt};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

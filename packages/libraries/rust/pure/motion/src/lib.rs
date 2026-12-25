@@ -26,8 +26,9 @@ mod take;
 mod things;
 mod time;
 mod track;
+mod tumble;
 
-pub use body::{Bone, Figure, Marks, Part};
+pub use body::{Bone, Figure, Loose, Marks, Part};
 pub use handle::State;
 pub use joint::{bearing_of, forward, right_of, turn_between};
 pub use solid::{Guise, Solid};

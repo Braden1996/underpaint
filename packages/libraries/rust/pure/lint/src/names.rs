@@ -34,6 +34,7 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
         for action in &person.actions {
             match action {
                 Action::Walk { .. }
+                | Action::Stunt { .. }
                 | Action::Turn { .. }
                 | Action::Say { .. }
                 | Action::Act { .. }

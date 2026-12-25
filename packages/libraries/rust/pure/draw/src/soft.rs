@@ -1,8 +1,9 @@
 //! Softer edges, from more samples or from the neighbours, and the glow round bright things.
 
-use std::ops::{Add, Mul, Sub};
+use std::iter::Sum;
+use std::ops::{Add, AddAssign, Div, Mul, Sub};
 
-use glam::Vec3;
+use glam::{Vec3, Vec4};
 
 use crate::num::{byte, real};
 
@@ -94,14 +95,26 @@ pub(crate) fn blur(rgb: &[u8], width: usize, height: usize, reach: usize) -> Vec
     light.iter().flat_map(|one| one.to_array().map(|value| byte(value / 255.0))).collect()
 }
 
+/// Spreads a colour and how much of it there is, as `blur` does.
+pub(crate) fn spread_mask(mask: &[Vec4], width: usize, height: usize, reach: usize) -> Vec<Vec4> {
+    let mut soft = mask.to_vec();
+    for _ in 0..3 {
+        soft = across(&across(&soft, width, reach), height, reach);
+    }
+    soft
+}
+
 /// Averages each row of `width` pixels, and turns the picture on its side. A row goes on past its end with its last pixel.
-fn across(light: &[Vec3], width: usize, reach: usize) -> Vec<Vec3> {
+fn across<T>(light: &[T], width: usize, reach: usize) -> Vec<T>
+where
+    T: Copy + Default + Sum + Sub<Output = T> + Div<f32, Output = T> + AddAssign,
+{
     let height = light.len() / width.max(1);
-    let mut turned = vec![Vec3::ZERO; light.len()];
+    let mut turned = vec![T::default(); light.len()];
     let count = real(2 * reach + 1);
     for (row, line) in light.chunks_exact(width).enumerate() {
         let at = |column: usize| line[column.saturating_sub(reach).min(width - 1)];
-        let mut sum: Vec3 = (0..=2 * reach).map(at).sum();
+        let mut sum: T = (0..=2 * reach).map(at).sum();
         for column in 0..width {
             turned[column * height + row] = sum / count;
             sum += at(column + 2 * reach + 1) - at(column);

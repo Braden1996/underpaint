@@ -82,8 +82,9 @@ impl<'a> Stage<'a> {
     fn attention(&self, index: usize, time: f32) -> Attention {
         let person = &self.scene.cast[index];
         let track = &self.tracks[index];
-        let look = track.gaze(time).and_then(|(name, since)| Some((self.eyes(name, time)?, since)));
-        let look = self.raft(index, time).map_or(look, |raft| look.map(|(at, since)| (raft.into(at), since)));
+        let look = track.gaze(time).and_then(|(name, since, left)| Some((self.eyes(name, time)?, since, left)));
+        let look =
+            self.raft(index, time).map_or(look, |raft| look.map(|(at, since, left)| (raft.into(at), since, left)));
         attend(person, track, time, &posture(person, time), look)
     }
 
@@ -173,6 +174,11 @@ impl<'a> Stage<'a> {
         let person = &self.scene.cast[index];
         let track = &self.tracks[index];
         let hit = jolt(&self.scene.cast, &person.id, time);
+        let tumble = track.tumble(time);
+        let mut posture = posture(person, time);
+        if let Some(tumble) = tumble {
+            tumble.bend(&mut posture, time);
+        }
         let cue = Cue {
             attention: self.attention(index, time),
             grips: [Hand::Left, Hand::Right].map(|hand| {
@@ -183,17 +189,23 @@ impl<'a> Stage<'a> {
                 kept.map(|keep| keep.grip)
             }),
             touches,
-            posture: posture(person, time),
+            posture,
             seat: self.seat(index, time),
             room: self.room(index, time),
             jolt: if hit > 0.0 { self.blow(index, time) * hit } else { Vec3::ZERO },
             index,
         };
         let figure = body::pose(person, track.place(time), &self.takes[index].at(time), time, &cue);
-        match self.raft(index, time) {
+        let figure = match tumble {
+            Some(tumble) => tumble.turn(figure, time),
+            None => figure,
+        };
+        let mut figure = match self.raft(index, time) {
             Some(raft) => raft.carry(figure),
             None => figure,
-        }
+        };
+        figure.loose = tumble.and_then(|tumble| tumble.loose(&figure, time));
+        figure
     }
 
     /// The free metres in front of somebody's chest, when another person stands there.

@@ -11,6 +11,7 @@ mod expect;
 mod finding;
 mod moved;
 mod names;
+mod running;
 mod sight;
 mod sound;
 mod touch;
@@ -38,6 +39,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(cut::check(&stage));
     found.extend(continuity::check(&stage));
     found.extend(acting::check(scene));
+    found.extend(running::check(scene));
     found.extend(sound::check(scene));
     found.extend(expect::check(&stage));
     found

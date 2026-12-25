@@ -12,11 +12,23 @@ export type Action =
       /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
       how?: string;
     }
+  /** Go to a place with the whole body: roll, slide, dive or stumble. It starts from the run or the walk before it. */
+  | {
+      kind: "stunt";
+      stunt: Stunt;
+      to: [number, number];
+      start: number;
+      end: number;
+      /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
+      how?: string;
+    }
   /** Turn the head, and then the body, to a person or a prop. */
   | {
       kind: "look";
       at: string;
       start: number;
+      /** When the eyes go back to where they were: a glance. Without it, they stay until the next look. */
+      end?: number;
       /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
       how?: string;
     }
@@ -153,6 +165,14 @@ export type Cut =
   | "coat"
   /** Closed, down to the ankle. */
   | "robe";
+
+/** Something that happens at one moment of a shot and belongs to nobody in the cast: a door bursts, a wolf hits a wall. */
+export interface Event {
+  /** The scene's clock. */
+  time: number;
+  /** What happens and what causes it, as a whole sentence: "The wolf comes out too fast to turn and takes the far wall with its shoulder." */
+  what: string;
+}
 
 /** One thing that has to be true. Shots are named by their id. */
 export type Expect =
@@ -370,7 +390,11 @@ export type Move =
   | "crane down"
   | "zoom in"
   | "zoom out"
-  | "dolly zoom";
+  | "dolly zoom"
+  /** Goes ahead of the subject and looks back, along the way that the subject takes: also round corners. */
+  | "lead"
+  /** Goes after the subject, along the same way. */
+  | "chase";
 
 /** The sounds that Underpaint makes by itself. */
 export type Noise =
@@ -635,6 +659,8 @@ export interface Shot {
   allow?: Record<string, string>;
   /** Without it: `"eye level"`. */
   angle?: Angle;
+  /** What happens at one moment and belongs to nobody in the cast, in order of `time`. The prompt puts each one between what people do then. */
+  events?: Event[];
   /** A finished picture of the place as this camera sees it, without people, as a path from the scene file. It keeps the room the same after a cut. `underpaint plates` draws what to paint it from. */
   image?: string;
   /** Without it: `[]`. */
@@ -731,6 +757,17 @@ export interface Stand {
   /** Degrees that the camera leans clockwise, as it sees the picture. */
   roll?: number;
 }
+
+/** A move with the whole body, from one place to another. The plain guide shows how low and how far it goes, and the words say how a person does it. */
+export type Stunt =
+  /** Sideways over one shoulder and along the ground, and up again: under a door that comes down. */
+  | "roll"
+  /** On one hip, with a leg ahead and a hand behind. */
+  | "slide"
+  /** Headlong, through the air and onto both hands. */
+  | "dive"
+  /** A foot catches, the body pitches forward, and the next steps save it. */
+  | "stumble";
 
 /** The voice of a person in the animatic. A model on this computer reads their lines with it. */
 export interface Voice {
