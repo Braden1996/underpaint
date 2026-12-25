@@ -31,8 +31,14 @@ pub enum Kind {
     Change,
     /// A hand meets a thing or a person.
     Contact,
+    /// Something happens at one moment: a stunt, a blast, a door that bursts. The guide goes soft there, or shows a solid.
+    Event,
+    /// The same camera has come to another place, with another light and often with other clothes.
+    Place,
     /// A new camera, so a new side of the room.
     Opening,
+    /// Somebody or something is seen for the first time.
+    Entry,
     /// Somebody answers: the story turns in this face.
     Answer,
     Line,
@@ -46,7 +52,10 @@ impl Kind {
         match self {
             Self::Change => 1.0,
             Self::Contact => 0.95,
+            Self::Event => 0.9,
+            Self::Place => 0.85,
             Self::Opening => 0.75,
+            Self::Entry => 0.6,
             Self::Answer => 0.7,
             Self::Line => 0.5,
             Self::Act => 0.45,
@@ -104,9 +113,14 @@ pub fn keys(stage: &Stage<'_>) -> Vec<Key> {
             })
         })
         .collect();
+    let places: Vec<(&str, f32)> = left
+        .iter()
+        .filter(|frame| frame.chance.kind == Kind::Place)
+        .map(|frame| (frame.shot.id.as_str(), frame.chance.time))
+        .collect();
     let mut kept: Vec<Frame<'_>> = Vec::new();
     let length: f32 = shots.iter().map(|shot| shot.seconds).sum();
-    while let Some(best) = next(stage, &left, &kept) {
+    while let Some(best) = next(stage, &places, &left, &kept) {
         let (index, gain) = best;
         let bare = kept.iter().all(|key| key.shot.id != left[index].shot.id);
         let count = f32::from(u16::try_from(kept.len()).unwrap_or(u16::MAX));
@@ -123,12 +137,12 @@ pub fn keys(stage: &Stage<'_>) -> Vec<Key> {
 }
 
 /// The frame that adds the most. A shot without a picture comes first.
-fn next(stage: &Stage<'_>, left: &[Frame<'_>], kept: &[Frame<'_>]) -> Option<(usize, f32)> {
+fn next(stage: &Stage<'_>, places: &[(&str, f32)], left: &[Frame<'_>], kept: &[Frame<'_>]) -> Option<(usize, f32)> {
     let gains = left.iter().enumerate().filter_map(|(index, frame)| {
         let beside = kept.iter().filter(|key| key.shot.id == frame.shot.id);
-        let news = beside.clone().map(|key| news(stage, frame, key)).fold(1.0, f32::min);
+        let news = beside.clone().map(|key| news(stage, places, frame, key)).fold(1.0, f32::min);
         let bare = beside.clone().next().is_none();
-        let gain = frame.chance.kind.worth() * news * frame.chance.clear.mul_add(0.5, 0.5);
+        let gain = frame.chance.kind.worth() * frame.chance.weight * news * frame.chance.clear.mul_add(0.5, 0.5);
         (news > 0.0).then_some((index, gain, bare))
     });
     let best = gains.max_by(|a, b| a.2.cmp(&b.2).then(a.1.total_cmp(&b.1)));
@@ -136,7 +150,7 @@ fn next(stage: &Stage<'_>, left: &[Frame<'_>], kept: &[Frame<'_>]) -> Option<(us
 }
 
 /// How much of a frame another one does not show already, from 0 to 1.
-fn news(stage: &Stage<'_>, one: &Frame<'_>, other: &Frame<'_>) -> f32 {
+fn news(stage: &Stage<'_>, places: &[(&str, f32)], one: &Frame<'_>, other: &Frame<'_>) -> f32 {
     let (from, to) = (one.chance.time.min(other.chance.time), one.chance.time.max(other.chance.time));
     if to - from < APART {
         return 0.0;
@@ -149,7 +163,9 @@ fn news(stage: &Stage<'_>, one: &Frame<'_>, other: &Frame<'_>) -> f32 {
             matches!(action, Action::Give { .. } | Action::Strike { .. } | Action::Change { .. } | Action::Open { .. });
         turns && end > from + 0.05 && end <= to + 0.05
     });
-    let after = if turned { 0.6 } else { 0.0 };
+    // Nor can the station for the crypt.
+    let elsewhere = places.iter().any(|(shot, time)| *shot == one.shot.id && *time > from + 0.05 && *time <= to + 0.05);
+    let after = if turned || elsewhere { 0.6 } else { 0.0 };
     ((to - from) / ALONE + after + layout(&one.seen, &other.seen)).min(1.0)
 }
 

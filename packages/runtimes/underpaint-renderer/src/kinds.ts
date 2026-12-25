@@ -46,7 +46,10 @@ export const crafts: Record<Craft, { icon: IconName; name: string; means: string
 export const kinds: Record<Kind, { icon: IconName; name: string }> = {
   change: { icon: "change", name: "Something changes" },
   contact: { icon: "contact", name: "Hands meet" },
+  event: { icon: "act", name: "Something happens" },
+  place: { icon: "opening", name: "New place" },
   opening: { icon: "opening", name: "New camera" },
+  entry: { icon: "arrival", name: "Somebody new" },
   answer: { icon: "line", name: "The answer" },
   line: { icon: "line", name: "A line lands" },
   act: { icon: "act", name: "A gesture" },

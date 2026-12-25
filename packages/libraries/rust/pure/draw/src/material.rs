@@ -20,7 +20,7 @@ pub(crate) fn linear(Colour(parts): Colour) -> Vec3 {
 }
 
 /// The colour that a material has when the scene names no other.
-pub(crate) const fn usual(material: Material) -> Colour {
+pub const fn usual(material: Material) -> Colour {
     Colour(match material {
         Material::Plaster => [0xc9, 0xc2, 0xb4],
         Material::Stone => [0x96, 0x92, 0x8a],

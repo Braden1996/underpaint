@@ -3,11 +3,12 @@
 use std::collections::BTreeSet;
 
 use underpaint_camera::View;
-use underpaint_facts::{camera, seen};
+use underpaint_facts::{camera, seen, whole};
 use underpaint_motion::Stage;
 use underpaint_pack::{deeds, named};
 use underpaint_schema::{Action, Performer, Scene, Shot};
 
+use crate::happening::{blank, happenings};
 use crate::keys::Kind;
 
 /// Seconds beside a cut without a key: a model plays what happens there on both sides of it.
@@ -16,6 +17,8 @@ const CLEAR: f32 = 0.25;
 const SPOKEN: f32 = 0.35;
 /// Seconds that somebody has to walk before the picture is another one.
 const WALK: f32 = 1.0;
+/// Seconds until a pose is taken, and the body is still.
+const SETTLED: f32 = 0.6;
 /// Metres that the camera has to travel before the picture is another one.
 const FAR: f32 = 1.0;
 
@@ -28,6 +31,8 @@ pub(crate) struct Chance {
     pub fixes: String,
     /// How well the people and things that it is about can be seen, from 0 to 1.
     pub clear: f32,
+    /// How much it counts among others of its kind, from 0 to 1.
+    pub weight: f32,
 }
 
 /// Every chance of one shot.
@@ -48,18 +53,19 @@ pub(crate) fn chances(stage: &Stage<'_>, shot: &Shot) -> Vec<Chance> {
         all.push(look.best(moment, format!("{} {}", deed.who, deed.does)));
     }
     all.extend(rest(&look));
+    all.extend(happenings(&look));
     all
 }
 
 /// What an action is as a picture, before anybody looks for its best frame.
-struct Moment<'a> {
-    time: f32,
-    kind: Kind,
+pub(crate) struct Moment<'a> {
+    pub time: f32,
+    pub kind: Kind,
     /// The people and things that have to be seen.
-    about: Vec<&'a str>,
-    fixes: String,
+    pub about: Vec<&'a str>,
+    pub fixes: String,
     /// Seconds before and after, in which the picture still says the same.
-    room: [f32; 2],
+    pub room: [f32; 2],
 }
 
 fn moment<'a>(scene: &Scene, person: &'a Performer, action: &'a Action) -> Option<Moment<'a>> {
@@ -115,21 +121,25 @@ fn moment<'a>(scene: &Scene, person: &'a Performer, action: &'a Action) -> Optio
             fixes: "The body and the face, which the guide leaves out".to_owned(),
             room: [0.3, 0.3],
         },
-        Action::Pose { .. } => Moment {
-            time: start + 0.6,
-            kind: Kind::Act,
-            about: vec![who],
-            fixes: "The pose, which the guide leaves out".to_owned(),
-            room: [0.1, 0.5],
-        },
+        Action::Pose { .. } => {
+            // A duck under a branch is over in a third of a second. After its end there is no pose to paint.
+            let held = (start + SETTLED).min(end);
+            Moment {
+                time: held,
+                kind: Kind::Act,
+                about: vec![who],
+                fixes: "The pose, which the guide leaves out".to_owned(),
+                room: [0.1, (end - held).min(0.5)],
+            }
+        }
         Action::Stunt { .. } => Moment {
             time: start.midpoint(end),
-            kind: Kind::Act,
+            kind: Kind::Event,
             about: vec![who],
             fixes: "What the body does, which the guide shows only as a low solid".to_owned(),
             room: [0.2, 0.2],
         },
-        Action::Walk { .. } if end - start >= WALK => Moment {
+        Action::Walk { .. } if end - start >= WALK && !goes_on(person, end) => Moment {
             time: end,
             kind: Kind::Arrival,
             about: vec![who],
@@ -138,6 +148,12 @@ fn moment<'a>(scene: &Scene, person: &'a Performer, action: &'a Action) -> Optio
         },
         Action::Walk { .. } | Action::Look { .. } | Action::Turn { .. } | Action::Hold { .. } => return None,
     })
+}
+
+/// Whether a walk is only one stretch of a longer way. Nobody has arrived at its end.
+fn goes_on(person: &Performer, end: f32) -> bool {
+    let next = |action: &Action| matches!(action, Action::Walk { .. } | Action::Stunt { .. });
+    person.actions.iter().any(|action| next(action) && (action.time().0 - end).abs() < 0.1)
 }
 
 /// Whether the line before this one is somebody else's.
@@ -192,27 +208,27 @@ fn rest(look: &Look<'_>) -> Option<Chance> {
 }
 
 /// One shot, and what can be seen in it.
-struct Look<'a> {
-    stage: &'a Stage<'a>,
-    shot: &'a Shot,
+pub(crate) struct Look<'a> {
+    pub stage: &'a Stage<'a>,
+    pub shot: &'a Shot,
 }
 
 impl<'a> Look<'a> {
-    const fn new(stage: &'a Stage<'a>, shot: &'a Shot) -> Self {
+    pub(crate) const fn new(stage: &'a Stage<'a>, shot: &'a Shot) -> Self {
         Self { stage, shot }
     }
 
     /// The nearest time that is not beside a cut.
-    fn inside(&self, time: f32) -> f32 {
+    pub(crate) fn inside(&self, time: f32) -> f32 {
         let edge = CLEAR.min(self.shot.seconds * 0.15);
         time.clamp(self.shot.from + edge, self.shot.from + self.shot.seconds - edge)
     }
 
     /// Near the moment there is often a frame in which a face is not covered and a hand not cut off. It says the same,
     /// and a model copies it better.
-    fn best(&self, moment: Moment<'_>, why: String) -> Chance {
+    pub(crate) fn best(&self, moment: Moment<'_>, why: String) -> Chance {
         let [before, after] = moment.room;
-        let steps = [0.0, 0.25, 0.5, 0.75, 1.0_f32];
+        let steps = [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0_f32];
         let times: BTreeSet<u32> = steps
             .iter()
             .map(|step| milli(self.inside((before + after).mul_add(*step, moment.time - before))))
@@ -232,17 +248,21 @@ impl<'a> Look<'a> {
                 (top, time, clear) = (worth, at, seen);
             }
         }
-        Chance { time, kind: moment.kind, why, fixes: moment.fixes, clear }
+        Chance { time, kind: moment.kind, why, fixes: moment.fixes, clear, weight: 1.0 }
     }
 
     fn clear(&self, about: &[&str], time: f32) -> f32 {
         if about.is_empty() {
-            return 0.5;
+            return if blank(self, time) { 0.0 } else { 0.5 };
         }
         let all = seen(self.stage, self.shot, time);
         let each = about.iter().map(|name| {
             all.iter().find(|one| one.name == *name).map_or(0.0, |one| {
-                if one.person { one.shown.midpoint(one.face.unwrap_or(0.0)) } else { (one.shown * 1.5).min(1.0) }
+                if one.person {
+                    return one.shown.midpoint(one.face.unwrap_or(0.0));
+                }
+                // The sides that face away from the camera are never seen.
+                (one.shown * 1.5).min(1.0).midpoint(whole(self.stage, self.shot, time, name))
             })
         });
         each.sum::<f32>() / f32::from(u16::try_from(about.len()).unwrap_or(u16::MAX))
