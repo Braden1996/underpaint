@@ -14,15 +14,30 @@ test("on a low screen the picture goes down, so that no head stands in the words
   expect(frame[1] + frame[3] * 0.17).toBeGreaterThanOrEqual(330);
 });
 
-test("on a low screen the pane rests under the words", () => {
-  const { rest, pane } = layOut(1280, 620, 330);
-  expect(rest - pane[1]).toBeGreaterThan(330);
-  expect(rest + pane[1]).toBeLessThan(620);
+test("on a low screen the largest piece of glass fits under the words", () => {
+  const { glass, room } = layOut(1280, 620, 330);
+  expect(room[1]).toBeGreaterThan(330);
+  expect(room[1] + glass * 2).toBeLessThan(room[3]);
 });
 
-test("a phone sees Red, who stands right of the middle", () => {
+test("a phone shows the part of the film where most happens", () => {
   const { frame } = layOut(390, 844, 360);
-  const red = frame[0] + frame[2] * 0.645;
-  expect(red).toBeGreaterThan(390 * 0.4);
-  expect(red).toBeLessThan(390 * 0.7);
+  for (const across of [0.4, 0.56]) {
+    const place = frame[0] + frame[2] * across;
+    expect(place).toBeGreaterThan(0);
+    expect(place).toBeLessThan(390);
+  }
+});
+
+test("from inside the glass the film fills every screen", () => {
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+    [2560, 900],
+  ] as const) {
+    const [left, top, wide, high] = layOut(width, height, 330).inside;
+    expect(Math.max(left, top)).toBeLessThanOrEqual(0);
+    expect(left + wide).toBeGreaterThanOrEqual(width);
+    expect(top + high).toBeGreaterThanOrEqual(height);
+  }
 });

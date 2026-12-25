@@ -62,7 +62,8 @@ Whoever loses the key can never update an installed app again, so keep a copy. N
 The rules for a change are in [AGENTS.md](../AGENTS.md). They are the same for people and for agents.
 
 The site shows a broken scene, what the check says about it, and its frames. After a change to `examples/gate`, a rule or the
-renderer, run `scripts/frames.sh` and look at what changed.
+renderer, run `scripts/frames.sh` and look at what changed. After a change to `examples/western/crossing.ts`, whose lane the
+editor of the site changes, run `scripts/crossing.sh`. `scripts/opening.sh` puts another film into the opening.
 
 A new rule for the linter needs three things: a scene that breaks it, a good scene that stays quiet, and a fix that
 settles the finding when somebody follows it word for word.

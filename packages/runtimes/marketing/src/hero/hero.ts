@@ -1,22 +1,15 @@
-import { HalfFloatType, PCFShadowMap, PerspectiveCamera, WebGLRenderer, WebGLRenderTarget } from "three";
-
-import { isStill } from "../lib/films.ts";
+import still from "../assets/films/opening.webp?url";
+import { isStill, play } from "../lib/films.ts";
 import { through } from "../lib/motion.ts";
+import { loadPicture, Pane } from "../lib/pane.ts";
 import { clamp, mix, smooth } from "../lib/share.ts";
-import { Glass } from "../stage/glass.ts";
-import { buildStage } from "../stage/set.ts";
-import { between, lensAt, ON_THE_MARK, TRACKS } from "../stage/walk.ts";
-import { Films } from "./films.ts";
+import { frontAt, litAt, loadWave } from "../line/line.ts";
+import { BEFORE_COPY } from "../menu/picture.ts";
+import { actionAt, openFilm } from "./film.ts";
 import { type Layout, layOut } from "./frame.ts";
-import { Drag } from "./pane.ts";
-
-/** The second of the walk at which the page opens. */
-const ENTERS = 0.9;
-/** How far each head follows the pointer, across and up. Red is the curious one. */
-const CURIOUS = [
-  { yaw: 0.5, rest: -0.02, pitch: 0.2, pace: 4.5 },
-  { yaw: 0.22, rest: 0, pitch: 0.08, pace: 2.6 },
-] as const;
+import { drawGlass, GLASS } from "./glass.ts";
+import { Pool } from "./pool.ts";
+import { Slider } from "./slider.ts";
 
 function need<Kind extends Element>(root: ParentNode, selector: string, kind: new () => Kind): Kind {
   const found = root.querySelector(selector);
@@ -26,140 +19,121 @@ function need<Kind extends Element>(root: ParentNode, selector: string, kind: ne
   return found;
 }
 
-/** Somebody breathes: the upper points of the body move by a few millimetres. */
-function breathe(moment: number[], time: number, person: number, share: number): number[] {
-  const across = Math.sin(time * 1.3 + person * 2) * 0.004 * share;
-  const up = Math.sin(time * 1.9 + person) * 0.0025 * share;
-  return moment.map((value, index) => {
-    if (index < 6) {
-      return value;
-    }
-    return value + (index % 3 === 0 ? across : 0) + (index % 3 === 2 ? up : 0);
-  });
+/** The frame of the film on the way from its place at the foot of the screen to all of the screen. */
+function nearer({ frame, inside }: Layout, grown: number): Layout["frame"] {
+  const [left, top, wide, high] = frame;
+  return [
+    mix(left, inside[0], grown),
+    mix(top, inside[1], grown),
+    mix(wide, inside[2], grown),
+    mix(high, inside[3], grown),
+  ];
 }
 
-/** Draws the opening: Red comes in and stops, and then a pane of glass shows the finished film over the stage. */
-export function openHero(hero: HTMLElement): void {
-  const canvas = need(hero, "canvas", HTMLCanvasElement);
+/** Where the action of a second is on the screen, as near as the glass may go. */
+function homeIn({ frame, room, glass }: Layout, second: number): readonly [number, number] {
+  const [left, top, wide, high] = frame;
+  const [across, down] = actionAt(second);
+  return [
+    clamp(left + wide * across, room[0] + glass, room[2] - glass),
+    clamp(top + high * down, room[1] + glass, room[3] - glass),
+  ];
+}
+
+/** Draws the opening: a film plays as its guide, and pieces of glass float over it in which the same film is finished. */
+export async function openHero(hero: HTMLElement): Promise<void> {
   const pin = need(hero, "[data-pin]", HTMLElement);
   const words = need(hero, "[data-words]", HTMLElement);
-  const button = need(hero, "[data-pane]", HTMLButtonElement);
-  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
+  const foot = need(hero, "[data-look]", HTMLElement);
+  const pane = Pane.open(need(hero, "canvas", HTMLCanvasElement), GLASS);
+  if (pane === undefined) {
+    return;
+  }
+  const [first, wave] = await Promise.all([loadPicture(still), loadWave()]);
+  pane.picture("film", first);
+  pane.picture("wave", wave);
 
-  const still = isStill();
-  const { scene, people, water, floor } = buildStage();
-  const camera = new PerspectiveCamera(30, 1, 0.1, 60);
-  camera.up.set(0, 0, 1);
-  const drawn = new WebGLRenderTarget(4, 4, { samples: 4, type: HalfFloatType });
+  const isCalm = isStill();
+  const film = isCalm ? undefined : openFilm(pin.clientWidth);
   let isStale = true;
-  const films = new Films([...hero.querySelectorAll<HTMLButtonElement>("[data-film]")], () => {
+  const use = (): void => {
     isStale = true;
-  });
-  const glass = new Glass(drawn.texture, films.first);
-  const drag = new Drag(button, () => {
-    button.dataset["used"] = "";
-    isStale = true;
-  });
+  };
+  const pool = new Pool(pane.canvas, use);
+  const slider = new Slider(foot, use);
 
-  let layout: Layout;
   const resize = (): Layout => {
     const { clientWidth: width, clientHeight: height } = pin;
     const dense = Math.min(devicePixelRatio, width < 700 ? 2 : 1.5);
     const next = layOut(width, height, words.offsetTop + words.offsetHeight);
-    const [left, top, wide, high] = next.frame;
-    renderer.setPixelRatio(dense);
-    renderer.setSize(width, height, false);
-    drawn.setSize(width * dense, height * dense);
-    water.resize(width * dense, height * dense);
-    glass.resize(width, height, next.frame);
-    camera.aspect = wide / high;
-    camera.setViewOffset(wide, high, -left, -top, width, height);
+    pool.resize(next, homeIn(next, 0));
+    [pane.canvas.width, pane.canvas.height] = [Math.round(width * dense), Math.round(height * dense)];
+    pane.set("size", width, height);
+    pane.set("frame", ...next.frame);
     isStale = true;
     return next;
   };
-  layout = resize();
+  let layout = resize();
   new ResizeObserver(() => {
     layout = resize();
   }).observe(pin);
 
-  const pointer = { x: 0, y: 0 };
-  addEventListener("pointermove", ({ clientX, clientY }) => {
-    pointer.x = (clientX / innerWidth) * 2 - 1;
-    pointer.y = (clientY / innerHeight) * 2 - 1;
-  });
   let isSeen = true;
   new IntersectionObserver(([entry]) => {
     isSeen = entry?.isIntersecting ?? true;
+    if (film !== undefined) {
+      if (isSeen) {
+        play(film);
+      } else {
+        film.pause();
+      }
+    }
   }).observe(hero);
 
-  const heads = CURIOUS.map(() => ({ yaw: 0, pitch: 0 }));
-  let begun: number | undefined;
   let last = 0;
-  let shown = 0;
-
-  const act = (second: number, time: number, passed: number): void => {
-    const { eye, at, long } = lensAt(second);
-    camera.fov = (2 * Math.atan(18 / long / camera.aspect) * 180) / Math.PI;
-    camera.position.set(...eye);
-    camera.lookAt(...at);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    const free = still ? 0 : smooth(clamp((second - 4.7) / 0.5));
-    for (const [index, person] of people.entries()) {
-      const { yaw, rest, pitch, pace } = CURIOUS[index === 0 ? 0 : 1];
-      const head = heads[index] ?? { yaw: 0, pitch: 0 };
-      head.yaw += ((pointer.x * yaw + rest) * free - head.yaw) * Math.min(1, passed * pace);
-      head.pitch += (-pointer.y * pitch * free - head.pitch) * Math.min(1, passed * 4);
-      person.pose(breathe(between(TRACKS[index]?.moments ?? [], second), time, index, free), head.yaw, head.pitch);
-    }
-  };
-
+  let shown = isCalm ? 1 : 0;
   const frame = (now: number): void => {
-    requestAnimationFrame(frame);
-    begun ??= now;
     const passed = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if ((!isSeen || still) && !isStale) {
+    if ((!isSeen || isCalm) && !isStale) {
       return;
     }
     isStale = false;
-    const time = still ? 0 : now / 1000;
-    const second = still ? ON_THE_MARK : Math.min(ON_THE_MARK, ENTERS + (now - begun) / 1000);
-    act(second, time, passed);
-
-    const grown = still ? 0 : smooth(clamp((through(hero) - 0.12) / 0.62));
-    shown = still ? 1 : shown + ((second > ON_THE_MARK - 0.1 ? 1 : 0) - shown) * Math.min(1, passed * 3.2);
-    const [x, y] = drag.move(layout, now, still ? 1 : passed, still ? 0 : 1);
-    const [left, top, wide, high] = layout.frame;
-    const size = 0.86 + 0.14 * smooth(shown);
-    const pane = {
-      x: mix(x, left + wide / 2, grown),
-      y: mix(y, top + high / 2, grown),
-      wide: mix(layout.pane[0] * size, wide / 2 + 2, grown),
-      high: mix(layout.pane[1] * size, high / 2 + 2, grown),
-      corner: mix(34, 0, grown),
-      shown: smooth(clamp(shown)),
-      grown,
-    };
-    button.toggleAttribute("data-on", shown > 0.5);
-    button.hidden = grown > 0.3;
-    button.style.width = `${pane.wide * 2}px`;
-    button.style.height = `${pane.high * 2}px`;
-    button.style.transform = `translate(${pane.x - pane.wide}px, ${pane.y - pane.high}px)`;
+    const time = isCalm ? 0 : now / 1000;
+    if (film !== undefined && film.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      pane.picture("film", film);
+      pool.follow(...homeIn(layout, film.currentTime));
+    }
+    const scrolled = isCalm ? 0 : through(hero);
+    const grown = smooth(clamp((scrolled - 0.02) / 0.46));
+    const dim = smooth(clamp((scrolled - 0.52) / 0.24));
+    const look = slider.step(passed);
+    shown += (1 - shown) * Math.min(1, passed * 3);
+    pool.move(passed, isCalm);
+    const pieces = pool.show({ grown, size: 0.6 + 0.4 * smooth(clamp(shown)) }, layout);
     words.style.opacity = String(1 - clamp(grown * 2.6));
     words.style.transform = `translateY(${-60 * grown}px)`;
     words.toggleAttribute("inert", grown > 0.4);
-    if (films.step(glass, passed, shown > 0.9 && grown < 0.5, still)) {
-      isStale = true;
-    }
-
-    water.reflect(renderer, scene, camera, [floor], time);
-    renderer.setRenderTarget(drawn);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    glass.draw(renderer, pane, time % 1);
+    foot.style.opacity = String(1 - clamp(grown * 4));
+    foot.toggleAttribute("inert", grown > 0.25);
+    drawGlass(pane, pieces, {
+      shown: smooth(clamp(shown)),
+      grown,
+      dim,
+      near: nearer(layout, grown),
+      front: frontAt(look),
+      lit: litAt(look),
+      time,
+    });
   };
-  requestAnimationFrame(frame);
+  const run = (now: number): void => {
+    requestAnimationFrame(run);
+    frame(now);
+  };
+  requestAnimationFrame(run);
+  pane.canvas.addEventListener(BEFORE_COPY, () => {
+    isStale = true;
+    frame(performance.now());
+  });
+  hero.dataset["ready"] = "";
 }

@@ -1,76 +1,402 @@
 ---
-import mark from "@underpaint/brand/logo/mark-on-dark.svg?url";
+import logo from "@underpaint/brand/logo/logo-on-dark.svg?url";
 
-import { REPOSITORY } from "../data/site.ts";
+import { REPOSITORY, source } from "../data/site.ts";
 
 interface Props {
   /** The parts of the page that it leads to, by their id. */
   parts?: readonly (readonly [string, string])[];
 }
 
+/** The mark, which is the U of the word. Its box is as tight as the letter, so that it stands in the middle of its square. */
+const MARK =
+  "M58 84C84 66 122 58 158 64C168 66 172 74 171 86C167 150 159 214 159 266C159 292 163 312 173 326C185 304 208 292 232 288C241 286 244 279 240 271C223 257 212 234 212 208C212 177 231 156 257 156C283 156 302 177 302 208C302 234 291 257 274 271C270 279 273 286 282 288C306 292 329 304 341 326C351 312 355 292 355 266C355 196 348 120 344 62C343 48 350 41 364 39C396 35 428 37 456 44C452 110 452 176 452 248C452 376 374 456 256 456C138 456 60 376 60 248C60 190 62 138 58 84Z";
 const { parts = [] } = Astro.props;
+const items = [
+  ...parts.map(([id, label]) => ({ href: `#${id}`, label })),
+  { href: source("README.md"), label: "Guide" },
+  { href: REPOSITORY, label: "GitHub" },
+];
 ---
 
-<header class="glassy">
-  <a class="logo" href="/"><img src={mark} alt="" width="26" height="26" />underpaint</a>
-  <nav aria-label="On this page">
-    {parts.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
-  </nav>
-  <a class="button" href={REPOSITORY}>GitHub</a>
+{/* Who we are, the parts of the page, and the way to the code. A narrow screen has the first parts in the bar, and the whole list in a menu of glass that pours out of the three dots. */}
+<header data-header>
+  <a class="logo glassy" href="/" aria-label="Underpaint">
+    <img src={logo} alt="" width="178" height="30" />
+    <svg viewBox="58 37 398 419" aria-hidden="true"><path d={MARK}></path></svg>
+  </a>
+  {
+    parts.length > 0 && (
+      <nav class="glassy" aria-label="On this page" data-parts>
+        <i data-mark />
+        {parts.map(([id, label]) => (
+          <a href={`#${id}`}>{label}</a>
+        ))}
+        <button class="more" type="button" aria-label="More" aria-expanded="false" data-more>
+          <span class="dots" />
+        </button>
+      </nav>
+    )
+  }
+  <a class="button code" href={REPOSITORY}>GitHub</a>
 </header>
+
+{
+  parts.length > 0 && (
+    <nav class="menu" aria-label="Menu" popover="manual" data-menu>
+      <canvas aria-hidden="true" />
+      <button class="more" type="button" aria-label="Close" data-close>
+        <span class="dots" />
+      </button>
+      <div class="sheet" data-sheet>
+        <div class="lens" aria-hidden="true" data-lens>
+          <div class="copy" data-copy-of-list>
+            {items.map(({ label }) => (
+              <span class="item">{label}</span>
+            ))}
+          </div>
+        </div>
+        <ul>
+          {items.map(({ href, label }) => (
+            <li>
+              <a class="item" href={href} draggable="false" data-item>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  )
+}
+
+<script>
+  import { startHeader } from "./header.ts";
+
+  startHeader();
+</script>
 
 <style>
   header {
     position: fixed;
     z-index: 5;
-    top: 14px;
-    left: 50%;
-    display: flex;
-    gap: 16px;
+    inset: max(14px, env(safe-area-inset-top)) var(--gutter) auto;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
     align-items: center;
-    width: min(860px, 100vw - 28px);
-    height: 56px;
-    padding: 0 8px 0 18px;
-    border-radius: 99px;
-    translate: -50% 0;
+    pointer-events: none;
+  }
+
+  .glassy {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 52px;
+    pointer-events: auto;
   }
 
   .logo {
-    display: flex;
-    gap: 9px;
-    align-items: center;
-    font: 400 17px/1 var(--wide);
-    letter-spacing: -0.02em;
-    text-decoration: none;
+    justify-self: start;
+    padding: 0 18px 0 14px;
+    border-radius: 16px 26px 26px 16px;
   }
 
-  nav {
-    display: flex;
-    gap: 2px;
-    margin: 0 auto;
+  /* The p hangs below the line, so the letters sit a little high in their box. */
+  .logo img {
+    flex: none;
+    translate: 0 2px;
   }
 
-  nav a {
-    padding: 9px 14px;
+  /* Only the mark, where the parts of the page need the room. */
+  .logo svg {
+    display: none;
+    width: 27px;
+    fill: var(--text);
+  }
+
+  header nav {
+    padding: 0 6px;
+    border-radius: 99px;
+  }
+
+  header nav a {
+    position: relative;
+    flex: none;
+    padding: 9px 15px;
     border-radius: 99px;
     font-size: 15px;
     line-height: 1.45;
     text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.3s;
   }
 
-  nav a:hover {
-    background: rgb(255 255 255 / 0.14);
+  header nav a:hover {
+    color: #fff;
   }
 
-  .button {
-    min-height: 40px;
-    padding: 0 18px;
+  header nav a[aria-current] {
+    color: var(--page);
+  }
+
+  /* A drop of light that runs to the part that somebody is at. */
+  i {
+    position: absolute;
+    left: 0;
+    height: 40px;
+    border-radius: 99px;
+    background: var(--text);
+    opacity: 0;
+    transition:
+      opacity 0.3s,
+      translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
+      width 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+
+  .more {
+    position: relative;
+    display: none;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .dots,
+  .dots::before,
+  .dots::after {
+    display: block;
+    width: 4px;
+    height: 4px;
+    border-radius: 9px;
+    background: var(--text);
+    transition:
+      translate 0.45s cubic-bezier(0.3, 1.5, 0.5, 1),
+      rotate 0.45s cubic-bezier(0.3, 1.5, 0.5, 1),
+      width 0.3s,
+      background-color 0.3s;
+  }
+
+  .dots {
+    position: relative;
+  }
+
+  .dots::before,
+  .dots::after {
+    position: absolute;
+    left: 50%;
+    margin-left: -2px;
+    content: "";
+  }
+
+  .dots::before {
+    translate: 0 -7px;
+  }
+
+  .dots::after {
+    translate: 0 7px;
+  }
+
+  [data-on] .dots,
+  [data-on] .dots::before,
+  [data-on] .dots::after {
+    background: var(--page);
+  }
+
+  /* Two of the dots grow into a cross while the menu is open. */
+  [data-shown] .dots {
+    background: transparent;
+  }
+
+  [data-shown] .dots::before,
+  [data-shown] .dots::after {
+    width: 20px;
+    height: 2px;
+    margin-left: -10px;
+    background: var(--text);
+    translate: 0 1px;
+    rotate: 45deg;
+  }
+
+  [data-shown] .dots::after {
+    rotate: -45deg;
+  }
+
+  .code {
+    grid-column: 3;
+    justify-self: end;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 22px 14px 14px 22px;
     font-size: 15px;
+    pointer-events: auto;
   }
 
-  @media (max-width: 760px) {
-    nav a {
+  .menu {
+    position: fixed;
+    inset: auto;
+    width: min(100vw - 40px, 290px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+    color: var(--text);
+    pointer-events: none;
+  }
+
+  /* Larger than what is drawn on it, so that there is room for a shadow and for a spring that goes too far. */
+  .menu canvas {
+    position: absolute;
+    top: -40px;
+    left: -40px;
+    width: calc(100% + 80px);
+    max-width: none;
+    height: calc(100% + 80px);
+  }
+
+  .menu .more {
+    display: grid;
+    margin-left: auto;
+    pointer-events: auto;
+  }
+
+  .sheet {
+    position: relative;
+    margin-top: 16px;
+    padding: 8px;
+    border-radius: 26px;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  [data-plain] .sheet {
+    background: var(--panel);
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 18px;
+    font-size: 18px;
+    font-weight: 500;
+    text-decoration: none;
+    outline-offset: -3px;
+  }
+
+  ul {
+    position: relative;
+  }
+
+  /* Stands in front of the list, and shows a larger copy of what it covers. */
+  .lens {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    right: 8px;
+    left: 8px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: linear-gradient(rgb(255 255 255 / 0.13), transparent 55%), #34363d;
+    box-shadow:
+      inset 0 1px 0.5px rgb(255 255 255 / 0.45),
+      inset 0 -1px 0.5px rgb(255 255 255 / 0.2),
+      inset 12px 0 14px -12px rgb(76 125 240 / 0.7),
+      inset -12px 0 14px -12px rgb(238 75 66 / 0.7),
+      0 6px 18px rgb(0 0 0 / 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s;
+  }
+
+  .lens[data-on] {
+    opacity: 1;
+  }
+
+  .copy {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  @media (max-width: 1080px) {
+    .logo:has(~ nav) {
+      display: grid;
+      width: 52px;
+      padding: 0;
+      border-radius: 17px;
+      place-items: center;
+    }
+
+    .logo:has(~ nav) img {
       display: none;
+    }
+
+    .logo:has(~ nav) svg {
+      display: block;
+    }
+  }
+
+  @media (max-width: 800px) {
+    header nav a:nth-of-type(n + 4) {
+      display: none;
+    }
+
+    .more {
+      display: grid;
+    }
+
+    nav ~ .code {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    header {
+      right: 12px;
+      left: 12px;
+      gap: 6px;
+    }
+
+    header:has(nav) {
+      grid-template-columns: auto 1fr;
+    }
+
+    header nav {
+      justify-content: space-between;
+    }
+
+    header nav a {
+      padding: 9px 11px;
+    }
+  }
+
+  @media (max-width: 372px) {
+    header nav a:nth-of-type(3) {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    i,
+    .dots,
+    .dots::before,
+    .dots::after {
+      transition: none;
     }
   }
 </style>

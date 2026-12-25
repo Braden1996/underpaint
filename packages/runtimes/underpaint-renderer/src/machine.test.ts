@@ -55,12 +55,12 @@ const now = (
 };
 
 describe("a press on a scene or a shot", () => {
-  test("goes to the stage from any view and plays only that", () => {
+  test("goes to the stage from any view and plays only that, at once", () => {
     const { actor, cues } = begin();
     actor.send({ type: "view", view: "brief" });
     actor.send({ type: "go", place: shot });
     expect(now(actor)).toEqual({ view: "stage", over: "nothing", windows: [], scope: "shot" });
-    expect(cues).toEqual([{ place: shot, fresh: true, runs: false }]);
+    expect(cues).toEqual([{ place: shot, fresh: true, runs: true }]);
   });
 
   test("closes the windows that lay over the stage", () => {
@@ -70,11 +70,12 @@ describe("a press on a scene or a shot", () => {
     expect(now(actor)).toEqual({ view: "stage", over: "nothing", windows: [], scope: "scene" });
   });
 
-  test("on a key frame keeps as much of the movie round it as before", () => {
-    const { actor } = begin();
+  test("on a key frame stands still and keeps as much of the movie round it as before", () => {
+    const { actor, cues } = begin();
     actor.send({ type: "scope", scope: "scene" });
     actor.send({ type: "go", place: { kind: "key", scene: "inn.ts", at: 2 } });
     expect(now(actor).scope).toBe("scene");
+    expect(cues.at(-1)?.runs).toBe(false);
   });
 });
 

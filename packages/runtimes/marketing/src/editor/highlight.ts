@@ -33,23 +33,9 @@ const THEME: ThemeRegistration = {
 };
 
 /** Splits code into lines, and each line into pieces of one kind. It runs when the site is built. */
-export async function highlight(code: string, lang: "json" | "ts"): Promise<readonly (readonly Piece[])[]> {
-  const lines = await codeToTokensBase(code, { lang, theme: THEME });
+export async function highlight(code: string): Promise<readonly (readonly Piece[])[]> {
+  const lines = await codeToTokensBase(code, { lang: "ts", theme: THEME });
   return lines.map((line) =>
     line.map(({ content, color }) => ({ text: content, kind: KINDS.get(color?.toUpperCase() ?? "") ?? "text" })),
   );
-}
-
-/** The pieces between two places of a line. */
-export function between(line: readonly Piece[], from: number, to: number): Piece[] {
-  const found: Piece[] = [];
-  let at = 0;
-  for (const { text, kind } of line) {
-    const cut = text.slice(Math.max(0, from - at), Math.max(0, to - at));
-    if (cut !== "") {
-      found.push({ text: cut, kind });
-    }
-    at += text.length;
-  }
-  return found;
 }

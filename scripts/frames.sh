@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Draws the frames that the site shows of the broken scene and of the repaired one, and writes down what the check says. Run it when either scene, the check or the renderer changes.
+# Draws the frames that the site shows of the broken scene and of the repaired one, writes down what the check says. Run it when a scene, the check or the renderer changes.
 set -euo pipefail
 
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-.sergeant/work/cargo}"
@@ -13,7 +13,7 @@ trap 'rm -rf "$drawn"' EXIT
 # The check ends with 1 because the scene is broken, which is the point of it.
 "$underpaint" check examples/gate/gate-broken.ts --json > "$site/data/findings.json" || test $? -eq 1
 
-for second in 3.3 7 8.5 11 12.4 13.2; do
+for second in 3.3 7 11 12.4 13.2; do
   "$underpaint" still examples/gate/gate-broken.ts "$second" "$drawn/broken-$second.png"
   "$underpaint" still examples/gate/gate.ts "$second" "$drawn/repaired-$second.png"
 done

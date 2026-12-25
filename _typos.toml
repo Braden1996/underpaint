@@ -4,3 +4,8 @@ extend-exclude = ["*.svg", "*.bank", "*.lock", "packages/libraries/rust/pure/dra
 
 [default]
 extend-ignore-re = ['"Zg==".*"Zm9v"']
+
+# An event of a film, and a function of the graphics card.
+[default.extend-identifiers]
+seeked = "seeked"
+textureLod = "textureLod"

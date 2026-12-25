@@ -1,4 +1,5 @@
 import type { Seat } from "@underpaint/design";
+import type { Dress } from "@underpaint/stage/scene.ts";
 import { assign, setup } from "xstate";
 
 import type { Role } from "./movie.ts";
@@ -8,8 +9,6 @@ import { isSame, type Playable, type View, type Windowed } from "./places.ts";
 export type Scope = "movie" | "scene" | "shot";
 /** From where the stage is seen: from anywhere, from behind the film camera and along with it, or through it. */
 export type Look = "orbit" | "ride" | "camera";
-/** The film for people, who need to see everything, or the one for a video model, with a solid for each person. */
-export type Dress = "animatic" | "guide";
 /** A group of tracks that can be folded into one line. */
 export type Group = Role | "sounds";
 /** What a list of things looks like: pictures beside each other, or lines. */
@@ -55,7 +54,7 @@ interface Context extends Likes {
 export type Happening =
   /** Shows the whole movie in another way. */
   | { type: "view"; view: View }
-  /** Goes to a scene, a shot or a key frame on the stage, and plays only that. */
+  /** Goes to a scene or a shot on the stage and plays only that, or stands still at a key frame. */
   | { type: "go"; place: Playable }
   /** Goes to the stage and leaves the clock alone. */
   | { type: "watch" }
@@ -145,7 +144,10 @@ export const desk = setup({
               chosen: undefined,
               scope: ({ context, event }) => (event.place.kind === "key" ? context.scope : event.place.kind),
             }),
-            { type: "cue", params: ({ event }) => ({ place: event.place, fresh: true, runs: false }) },
+            {
+              type: "cue",
+              params: ({ event: { place } }) => ({ place, fresh: true, runs: place.kind !== "key" }),
+            },
           ],
         },
       },
