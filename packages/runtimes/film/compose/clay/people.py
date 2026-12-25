@@ -1,4 +1,7 @@
-"""Red or Blue in clay, in the chair. people.py <red|blue|both> <out.png> <width> <samples>, with TURN=<degrees> and LEAN=<degrees>."""
+"""Red or Blue in clay, in the chair. people.py <red|blue|both> <out.png> <width> <samples>, with TURN=<degrees> and LEAN=<degrees>.
+
+With VOICE=<16 kHz mono .f32 of the line> it draws the person saying it, twelve pictures a second, into the folder <out.png>.
+"""
 
 import os
 import sys
@@ -80,7 +83,7 @@ def lathe(name, profile, mat, u=(0, 1.4), v=(0, 1), rough=1.0, parent=None, soft
 
 
 def person(name, x, mat, turn, tilt, shift):
-    root = bpy.data.objects.new(name, None)
+    root = bpy.data.objects.new(name + "-root", None)
     S.collection.objects.link(root)
     root.location = (x, 0, 0)
     root.rotation_euler = (np.radians(tilt), 0, np.radians(turn * 0.35))
@@ -121,9 +124,9 @@ for x in (-1.9, 1.95) if who != "both" else (-2.6, 2.6):     # flats of the set,
     rod((x, 2.9, 0), (x * 1.04, 2.9, 2.9), 0.05, grey)
     rod((x * 0.6, 2.9, 0), (x * 0.62, 2.9, 2.9), 0.05, grey)
     rod((x * 0.55, 2.9, 2.6), (x * 1.08, 2.9, 2.7), 0.05, grey)
-lamp(-1.5, 2.3, 0.9, 2.75, BLUE, 9) if who != "red" else lamp(1.75, 2.3, 0.9, 2.75, RED, 9)
+lamp(-1.75, 2.3, 0.9, 2.75, BLUE, 9) if who != "red" else lamp(1.75, 2.3, 0.9, 2.75, RED, 9)
 if who == "both":
-    lamp(1.5, 2.3, 0.9, 2.75, RED, 9)
+    lamp(1.75, 2.3, 0.9, 2.75, RED, 9)
 elif who == "red":
     lamp(-1.1, 2.4, 0.9, 2.5, (1.0, 0.30, 0.06), 5)
 area((-2.6, -1.5, 3.0), (0, 0, 1.6), 0.9, 0.9, (1, 0.93, 0.85), 125)
@@ -135,5 +138,36 @@ co.location = at
 co.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
 cam.lens, cam.dof.use_dof, cam.dof.aperture_fstop = lens, True, stop
 cam.dof.focus_distance = (Vector((0, -0.2, 1.8)) - Vector(at)).length
-S.render.filepath = PIC
-bpy.ops.render.render(write_still=True)
+
+
+def ease(t, a, b):
+    """The way a body gets from one place to another: slow, fast, slow, and a breath too far before it settles."""
+    k = np.clip((t - a) / (b - a), 0, 1)
+    return k ** 3 * (10 - 15 * k + 6 * k * k) + 0.06 * np.sin(np.pi * np.clip((t - b + 0.1 * (b - a)) / 0.5, 0, 1)) * (t > a)
+
+
+def say(voice, seconds):
+    """The head leads, the shoulders follow late, and the voice moves both a little."""
+    x = np.abs(np.fromfile(voice, np.float32))
+    x = np.convolve(x, np.ones(1600) / 1600, "same")
+    loud = lambda t: float(x[min(len(x) - 1, max(0, int(t * 16000)))] / (x.max() + 1e-6))
+    root, neck, way = bpy.data.objects[who + "-root"], bpy.data.objects[who + "-neck"], -1 if who == "red" else 1
+    for f in range(int(seconds * 12)):
+        t = f / 12
+        look = lambda s: 40 - 27 * ease(s, 0.25, 0.95) + 34 * ease(s, 2.75, 3.45)
+        breath = np.sin(t * 2 * np.pi / 3.4)
+        dip = 5.5 * loud(t - 0.06 - 0.35) - 3.0 * np.sin(np.pi * np.clip((t - 0.25) / 0.7, 0, 1)) - 3.5 * np.sin(np.pi * np.clip((t - 2.75) / 0.7, 0, 1))
+        root.rotation_euler = (np.radians(2.2 + 0.5 * breath + 1.4 * loud(t - 0.12 - 0.35) + 2.0 * ease(t, 0.5, 1.4)), np.radians(1.4 * way * (ease(t, 0.4, 1.3) - ease(t, 2.9, 3.7))), np.radians(way * look(t - 0.16) * 0.36))
+        neck.rotation_euler = (np.radians(1.0 - dip * -1), np.radians(way * (4.5 * ease(t, 0.35, 1.1) - 6.5 * ease(t, 2.8, 3.5))), np.radians(way * (look(t) - look(t - 0.16) * 0.36)))
+        S.render.filepath = f"{PIC}/{f:03d}.png"
+        if not os.path.exists(S.render.filepath):
+            bpy.ops.render.render(write_still=True)
+
+
+if os.environ.get("VOICE"):
+    os.makedirs(PIC, exist_ok=True)
+    S.render.use_persistent_data = True
+    say(os.environ["VOICE"], float(os.environ.get("SECONDS", "4")))
+else:
+    S.render.filepath = PIC
+    bpy.ops.render.render(write_still=True)
