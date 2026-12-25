@@ -1,5 +1,5 @@
 diff --git a/packages/underpaint_cli/src/film.rs b/packages/underpaint_cli/src/film.rs
-index 7beda5c..9dea03a 100644
+index 7beda5c..4e4db03 100644
 --- a/packages/underpaint_cli/src/film.rs
 +++ b/packages/underpaint_cli/src/film.rs
 @@ -97,7 +97,7 @@ pub(crate) fn film(scenes: &[Scene], to: &str, who: For, sound: Option<&Path>) -
@@ -11,6 +11,22 @@ index 7beda5c..9dea03a 100644
          done += shoot(scene, &mut write, done, who, captions.as_ref())?;
      }
      write.finish()?;
+@@ -137,6 +137,15 @@ fn shoot(
+         due.extend(times(scene, shot).map(|time| Due { shot, time, starts }));
+         starts += shot.seconds;
+     }
++    // SPAN=0-6,16.6-23.2 draws only those seconds.
++    if let Ok(span) = std::env::var("SPAN") {
++        let spans: Vec<Vec<f32>> =
++            span.split(',').map(|one| one.split('-').filter_map(|edge| edge.parse().ok()).collect()).collect();
++        due.retain(|due| {
++            let film = due.starts + due.time + 0.001;
++            spans.iter().any(|one| one.first().is_some_and(|a| film >= *a) && one.get(1).is_some_and(|b| film < *b))
++        });
++    }
+     let before = f32::from(u16::try_from(done).unwrap_or(u16::MAX)) / f32::from(scene.fps.max(1));
+     let draw = |Due { shot, time, starts }: &Due<'_>| -> Result<Picture, Fault> {
+         let picture = film_frame(&stage, shot, shot.from + time, who)?;
 diff --git a/packages/underpaint_cli/src/pack.rs b/packages/underpaint_cli/src/pack.rs
 index 72e6059..8cce3c9 100644
 --- a/packages/underpaint_cli/src/pack.rs
@@ -25,16 +41,19 @@ index 72e6059..8cce3c9 100644
      }
      let mut pack = underpaint_pack::pack(scene, options.guide).map_err(|refused| refused.join("\n"))?;
 diff --git a/packages/underpaint_draw/src/frame.rs b/packages/underpaint_draw/src/frame.rs
-index a3dd684..5d2bc20 100644
+index a3dd684..c69db38 100644
 --- a/packages/underpaint_draw/src/frame.rs
 +++ b/packages/underpaint_draw/src/frame.rs
-@@ -58,10 +58,17 @@ pub(crate) struct Set<'a> {
+@@ -58,10 +58,20 @@ pub(crate) struct Set<'a> {
  
  /// Draws what this camera sees.
  pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height: usize, detail: Detail) -> Picture {
 +    let layer = std::env::var("LAYER").unwrap_or_default();
 +    if layer == "aov" {
 +        return aov(scene, moment, view, width, height);
++    }
++    if layer == "clay" {
++        return crate::clay::clay(moment, view, width, height, crate::clay::Guide::Plain);
 +    }
 +    let wet: f32 = std::env::var("WET").ok().and_then(|wet| wet.parse().ok()).unwrap_or(0.0);
 +    let detail = if std::env::var("FINE").is_ok() { Detail::Fine } else { detail };
@@ -46,7 +65,7 @@ index a3dd684..5d2bc20 100644
      let mut light = vec![Vec3::ZERO; w * h];
      light.par_chunks_exact_mut(w).enumerate().for_each(|(row, line)| {
          let up = 1.0 - (real(row) + 0.5) / real(h) * 2.0;
-@@ -70,7 +77,21 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height:
+@@ -70,7 +80,21 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height:
              let ray = view.ray(across, up);
              // Corners get a little less light, as behind a real lens.
              let edge = 1.0 - 0.13 * (across * across + up * up);
@@ -69,7 +88,7 @@ index a3dd684..5d2bc20 100644
          }
      });
      let light = if detail == Detail::Fine { halve(&light, width, height) } else { light };
-@@ -84,6 +105,48 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height:
+@@ -84,6 +108,48 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height:
      Picture { width, height, rgb: rgb.collect() }
  }
  
@@ -118,7 +137,7 @@ index a3dd684..5d2bc20 100644
  /// Bright light rolls off to white, as on film.
  pub(crate) fn develop(light: Vec3) -> Vec3 {
      let above = light * (light * 2.51 + Vec3::splat(0.03));
-@@ -100,9 +163,16 @@ pub(crate) fn curve() -> Vec<u8> {
+@@ -100,9 +166,16 @@ pub(crate) fn curve() -> Vec<u8> {
  
  impl<'a> Set<'a> {
      pub(crate) fn new(scene: &'a Scene, moment: &'a Moment, view: &View, width: f32) -> Self {
