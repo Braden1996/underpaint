@@ -1,0 +1,77 @@
+<!doctype html><meta charset="utf-8" />
+<style>
+  @font-face { font-family: Mono; src: url(../fonts/mono.ttf); font-weight: 100 800; font-stretch: 75% 112% }
+  @font-face { font-family: Sans; src: url(../fonts/sg.ttf); font-weight: 400 700; font-stretch: 100% 112% }
+  body { margin: 0; background: transparent }
+  #panel { position: relative; width: 1060px; height: 420px; overflow: hidden; color: #f2f1ee; font: 400 25px/44px Mono; font-stretch: 87% }
+  #panel > * { position: absolute; white-space: pre; box-sizing: border-box }
+  .tab { left: 18px; top: 14px; height: 44px; padding: 0 20px 0 12px; display: flex; align-items: center; gap: 11px; border-radius: 13px; background: #ffffff17; font-size: 21px }
+  .tab svg { width: 26px; height: 26px }
+  .line { left: 0; right: 0; padding-left: 92px; height: 44px }
+  .line i { position: absolute; left: 34px; width: 34px; text-align: right; font-style: normal; color: #ffffff4d }
+  .hit { background: linear-gradient(90deg, #ff6f5e3d, #ff6f5e0a 80%) }
+  .hit::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #ff7a68 }
+  .fixed { background: linear-gradient(90deg, #6fdca02b, #6fdca000 80%) }
+  .k { color: #c6a0f6 } .f { color: #8aadf4 } .s { color: #a6da95 } .n { color: #f5a97f } .p { color: #ffffff80 }
+  .wave { text-decoration: underline wavy #ff7a68 2px; text-underline-offset: 8px }
+  .note { left: 92px; right: 40px; display: grid; grid-template-columns: 30px 1fr; column-gap: 14px; font: 500 25px/34px Sans }
+  .note svg { width: 27px; height: 27px; margin-top: 3px } .note b { font-weight: 600; color: #ffb0a4 }
+  .note span { grid-column: 2; font-weight: 400; color: #ffffffa6; font-size: 23px }
+  .rule { left: 0; right: 0; height: 1px; background: #ffffff1f }
+  .foot { left: 34px; right: 34px; bottom: 0; height: 66px; display: flex; align-items: baseline; justify-content: space-between; font: 400 22px/66px Mono; font-stretch: 87%; color: #ffffff8c }
+  .foot em { font-style: normal; display: inline-flex; align-items: baseline; gap: 11px } .foot svg { width: 20px; height: 20px; align-self: center }
+</style>
+<div id="panel"></div>
+<script>
+  // The file icon is from Catppuccin Icons, MIT, copyright 2023 Catppuccin and thang-nm.
+  const TS = `<svg viewBox="0 0 16 16" fill="none" stroke="#8aadf4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.5h8A2.5 2.5 0 0114.5 4v8a2.5 2.5 0 01-2.5 2.5H4A2.5 2.5 0 011.5 12V4A2.5 2.5 0 014 1.5"/><path d="M12.5 8.75c0-.69-.54-1.25-1.2-1.25h-.6c-.66 0-1.2.56-1.2 1.25S10.04 10 10.7 10h.6c.66 0 1.2.56 1.2 1.25s-.54 1.25-1.2 1.25h-.6c-.66 0-1.2-.56-1.2-1.25m-3-3.75v5M5 7.5h3"/></svg>`;
+  const BAD = `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#ff7a68"/><path d="M6.8 6.8l6.4 6.4m0-6.4l-6.4 6.4" stroke="#2a0f0c" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  const GOOD = `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#8fe0ad"/><path d="M6 10.4l2.8 2.8L14.2 7.4" fill="none" stroke="#0d2616" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const PANELS = {
+    tower: {
+      file: "train.ts", at: 31, row: 1,
+      lines: [
+        ["k:const ", "horse ", "p:= ", "f:beast", "p:(", 's:"horse"', "p:, { ", "tall: ", "n:1.6", "p: });"],
+        ["k:const ", "tower ", "p:= ", "f:prop", "p:(", 's:"water-tower"', "p:, { ", "at: ", "p:[", "n:38.6", "p:, ", "FIX", "p:] });"],
+      ],
+      was: "-2.55", now: "-7.5", what: "Blue is inside the water tower", more: "3.5 seconds in, by 0.20 m. Move the tower.", count: "1 error",
+    },
+    wall: {
+      file: "house.ts", at: 46, row: 1,
+      lines: [
+        ["k:const ", "front ", "p:= ", "f:prop", "p:(", 's:"front"', "p:, { ", "size: ", "p:[", "n:9", "p:, ", "n:0.24", "p:] });"],
+        ["k:const ", "red ", "p:= ", "f:actor", "p:(", 's:"red"', "p:, { ", "at: ", "p:[", "FIX", "p:, ", "n:-3.9", "p:] });"],
+      ],
+      was: "1.45", now: "0", what: "Red is inside the wall", more: "3.8 seconds in, by 0.12 m. Stand one step to the left.", count: "1 error",
+    },
+  };
+  const ease = (u) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
+  // Every letter comes into focus just after the one before it.
+  const type = (text, look, t, at, rate) => [...text].map((c, i) => { const u = ease((t - at - i / rate) / 0.3); return `<span class="${look}" style="opacity:${u};filter:blur(${((1 - u) * 6).toFixed(1)}px)">${c}</span>`; }).join("");
+  // `t` counts from when the panel comes. `bad` is when the check finds the fault, `fix` when it goes.
+  window.draw = (name, t, bad, fix) => {
+    const p = PANELS[name], wrong = t >= bad && t < fix + 0.08, right = t >= fix + 0.08;
+    let n = 0;
+    const rows = p.lines.map((line, i) => {
+      const body = line.map((piece) => {
+        const [, look, text] = /^(?:([kfsnp]):)?([\s\S]*)$/.exec(piece);
+        if (text === "FIX") {
+          if (right) return type(p.now, "n", t, fix + 0.1, 30);
+          const out = 1 - ease((t - fix + 0.1) / 0.18), html = `<span class="${wrong ? "wave" : ""}" style="opacity:${out}">${type(p.was, "n", t, 0.1 + n / 150, 150)}</span>`;
+          n += p.was.length;
+          return html;
+        }
+        const html = type(text, look ?? "", t, 0.1 + n / 150, 150);
+        n += text.length;
+        return html;
+      }).join("");
+      const mark = i === p.row ? (wrong ? "hit" : right && t < fix + 1.6 ? "fixed" : "") : "";
+      return `<div class="line ${mark}" style="top:${86 + i * 46}px"><i>${p.at + i}</i>${body}</div>`;
+    }).join("");
+    const u = ease((t - bad) / 0.28) * (1 - ease((t - fix + 0.05) / 0.2));
+    const note = u > 0 ? `<div class="note" style="top:${196 + (1 - u) * 8}px;opacity:${u};filter:blur(${((1 - u) * 6).toFixed(1)}px)">${BAD}<b>${p.what}</b><span>${p.more}</span></div>` : "";
+    const g = ease((t - fix - 0.45) / 0.3);
+    const sum = right ? `<em style="opacity:${g};color:#8fe0ad">${GOOD}0 errors</em>` : `<em style="opacity:${ease((t - bad) / 0.2)};color:#ff9c8d">${BAD}${p.count}</em>`;
+    document.getElementById("panel").innerHTML = `<div class="tab">${TS}${p.file}</div><div class="rule" style="top:72px"></div>${rows}${note}<div class="rule" style="bottom:66px"></div><div class="foot"><span>underpaint check</span>${sum}</div>`;
+  };
+</script>

@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8" /><canvas id="c" width="1920" height="804"></canvas>
+<script>
+  // A sheet of glass over the film. Its flat middle is dark and soft, so that words can be read. Its round edge bends what is
+  // behind it, blue more than red, and mirrors a little of the film beside it: there is no white line of its own.
+  const FRAGMENT = `#version 300 es
+  precision highp float;
+  uniform sampler2D film, ink; uniform vec4 box_; uniform float seen; uniform vec3 tone; out vec4 color;
+  const vec2 S = vec2(1920., 804.); const float R = 36., BEVEL = 32., THICK = 54.;
+  float box(vec2 q) { q = abs(q) - box_.zw + R; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - R; }
+  vec3 at(vec2 p, float blur) {
+    vec3 s = vec3(0.);
+    for (int i = 0; i < 20; i++) { float a = float(i) * 2.39996, f = sqrt((float(i) + .5) / 20.) * blur; s += textureLod(film, (p + vec2(cos(a), sin(a)) * f) / S, log2(max(1., blur * .4))).rgb; }
+    return s / 20.;
+  }
+  void main() {
+    vec2 p = vec2(gl_FragCoord.x, S.y - gl_FragCoord.y), q = p - box_.xy; float d = box(q);
+    vec3 col = texture(film, p / S).rgb;
+    col *= 1. - .5 * seen * exp(-max(0., box(q - vec2(0., 18.)) + 6.) / 28.);
+    if (d < 1.) {
+      vec2 e = vec2(.75, 0.), n = normalize(vec2(box(q + e.xy) - box(q - e.xy), box(q + e.yx) - box(q - e.yx)) + 1e-6);
+      float inward = clamp(-d / BEVEL, 0., 1.), rim = 1. - inward, r4 = rim * rim * rim * rim;
+      float an = atan(min(3., rim * rim * rim / pow(max(1. - r4, .02), .75))), bend = tan(an - asin(sin(an) / 1.5)) * THICK, blur = mix(1.2, 17., smoothstep(.15, .95, inward));
+      vec3 g = inward < .985 ? vec3(at(p - n * bend * .84, blur).r, at(p - n * bend, blur).g, at(p - n * bend * 1.16, blur).b) : at(p, blur);
+      g = mix(g * 1.06, g * .22 + vec3(.017, .019, .026), smoothstep(0., .75, inward) * .96);
+      g = mix(g, at(p + n * 90., 46.) * 1.2, pow(sin(an), 4.) * .5);
+      g += (max(-n.x, 0.) * vec3(.04, .15, .36) + max(n.x, 0.) * vec3(.10, .26, .20)) * pow(rim, 2.6) * .42;
+      g += exp(-pow((d + 1.1) / .8, 2.)) * (.03 + .26 * pow(max(dot(n, normalize(vec2(-.5, -.86))), 0.), 2.));
+      g += tone * pow(rim, 3.) * .12;
+      vec4 k = texture(ink, (q + box_.zw) / (2. * box_.zw)); g = g * (1. - k.a) + k.rgb;
+      col = mix(col, g, clamp(.5 - d, 0., 1.) * seen);
+    }
+    color = vec4(col, 1.);
+  }`;
+  const gl = c.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }), program = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, "#version 300 es\nvoid main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2. - 1., 0, 1); }"], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
+    const shader = gl.createShader(kind); gl.shaderSource(shader, text); gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program); gl.useProgram(program);
+  const at = (name) => gl.getUniformLocation(program, name);
+  const pictures = ["film", "ink"].map((name, unit) => {
+    const picture = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, picture); gl.uniform1i(at(name), unit);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return picture;
+  });
+  const give = async (unit, url) => {
+    const image = new Image(); image.src = url; await image.decode();
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, unit === 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
+  };
+  window.compose = async ({ film, ink, box, seen, tone }) => {
+    await give(0, film); await give(1, ink);
+    gl.uniform4f(at("box_"), ...box); gl.uniform1f(at("seen"), seen); gl.uniform3f(at("tone"), ...tone);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return c.toDataURL("image/jpeg", 0.95);
+  };
+</script>

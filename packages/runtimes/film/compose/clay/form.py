@@ -1,4 +1,7 @@
-"""One frame of the logo being made. form.py <clay|glass> logo <out.png> <width> <samples>, with T=<seconds> in the environment."""
+"""One frame of the logo being made. form.py <clay|glass> logo <out.png> <width> <samples>, with T=<seconds> in the environment.
+
+SIGN=<0 to 1> adds the address under the name, and says how much it shines.
+"""
 import os, sys, re
 T = float(os.environ.get("T", "9"))
 HERE = os.environ.get("HERE", "/root/icons")
@@ -219,5 +222,36 @@ else:
         x += (min(T, 9) - 5.5) * 0.7; area((x, 1.9, 6.4), (x * 0.45, 0, 0.2), 0.16 if what == "logo" else 0.26, 6, (0.92, 0.96, 1), 16 if what == "logo" else 26); pane = S.collection.objects[-1]; pane.rotation_euler.rotate_axis("Z", 0.55); pane.light_linking.receiver_collection = only
     area((-4.2, -0.5, 1.3), (0, 0, 0.1), 0.5, 3, (0.10, 0.26, 1), 120); area((4.2, -0.5, 1.3), (0, 0, 0.1), 0.5, 3, (1, 0.12, 0.07), 100)
     area((0, -3.5, 1.4), (0, 0, 0.1), 5, 0.25, (0.8, 0.85, 1), 35)
+
+
+def sign(k):
+    """The address and the source under the name: letters of clear acrylic set into the table, lit from below."""
+    def lit(colour, power):
+        m = bpy.data.materials.new("lit"); m.use_nodes = True; t = m.node_tree; t.nodes.clear()
+        e, o = t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeOutputMaterial")
+        e.inputs[0].default_value, e.inputs[1].default_value = (*colour, 1), power
+        t.links.new(e.outputs[0], o.inputs[0]); return m
+
+    def words(text, size, x, y, colour, power):
+        c = bpy.data.curves.new(text, "FONT"); c.body, c.size, c.align_x, c.align_y = text, size, "LEFT", "CENTER"
+        c.font = bpy.data.fonts.load(os.environ.get("FONT", HERE + "/../../fonts/sg.ttf")); c.extrude, c.bevel_depth, c.offset = 0.008, 0.0, 0.0
+        o = bpy.data.objects.new(text, c); S.collection.objects.link(o); c.materials.append(lit(colour, power * k)); o.location = (x, y, 0.004)
+        bpy.context.view_layer.update(); return o
+
+    main = words("https://underpaint.xyz", 0.175, 0, -0.76, (1.0, 0.66, 0.36), 2.1); main.location.x = -main.dimensions.x / 2
+    more = words("Source on GitHub", 0.088, 0, -1.03, (0.45, 0.62, 1.0), 1.5); w = more.dimensions.x + 0.13; more.location.x = -w / 2 + 0.13
+    pic = bpy.data.images.load(HERE + "/../marks/github.png"); m = lit((0.45, 0.62, 1.0), 1.5 * k); t = m.node_tree
+    i, c, x = t.nodes.new("ShaderNodeTexImage"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader"); i.image = pic
+    e, o = t.nodes["Emission"], t.nodes["Material Output"]
+    t.links.new(i.outputs[1], x.inputs[0]); t.links.new(c.outputs[0], x.inputs[1]); t.links.new(e.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs[0])
+    bpy.ops.mesh.primitive_plane_add(size=0.092, location=(-w / 2 + 0.046, -1.03, 0.012)); bpy.context.object.data.materials.append(m)
+
+
+# TALL=1.25 draws a quarter more below the picture, for the camera to move down into.
+tall_ = float(os.environ.get("TALL", "1"))
+cam.shift_y -= (tall_ - 1) * S.render.resolution_y / width / 2
+S.render.resolution_y = int(S.render.resolution_y * tall_)
+if os.environ.get("SIGN"):
+    sign(float(os.environ["SIGN"]))
 S.render.filepath = out
 bpy.ops.render.render(write_still=True)

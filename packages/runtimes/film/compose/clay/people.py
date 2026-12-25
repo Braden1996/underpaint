@@ -126,9 +126,10 @@ for x in (-1.9, 1.95) if who != "both" else (-2.6, 2.6):     # flats of the set,
     rod((x, 2.9, 0), (x * 1.04, 2.9, 2.9), 0.05, grey)
     rod((x * 0.6, 2.9, 0), (x * 0.62, 2.9, 2.9), 0.05, grey)
     rod((x * 0.55, 2.9, 2.6), (x * 1.08, 2.9, 2.7), 0.05, grey)
-lamp(-1.75, 2.3, 0.9, 2.75, BLUE, 9) if who != "red" else lamp(1.75, 2.3, 0.9, 2.75, RED, 9)
+edge = 2.35 if who == "both" else 1.75
+lamp(-edge, 2.3, 0.9, 2.75, BLUE, 9) if who != "red" else lamp(1.75, 2.3, 0.9, 2.75, RED, 9)
 if who == "both":
-    lamp(1.75, 2.3, 0.9, 2.75, RED, 9)
+    lamp(edge, 2.3, 0.9, 2.75, RED, 9)
 elif who == "red":
     lamp(-1.1, 2.4, 0.9, 2.5, (1.0, 0.30, 0.06), 5)
 area((-2.6, -1.5, 3.0), (0, 0, 1.6), 0.9, 0.9, (1, 0.93, 0.85), 125)
