@@ -4,6 +4,10 @@ import { actor, beast, cut, keys, part, prop, scene, soft, sound, way } from "./
 // The change: somebody who was chasing a train is on it, face to face with who they were after.
 const END = 8;
 const V = 11;
+// FAIL=1 draws the first try, in which nobody has looked at what stands beside the track.
+const fail = Boolean((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.FAIL);
+const TOWER = 38.6;
+const HIT = 3.46;
 const train = prop("deck", {
   at: [0, 0], lift: 0.95, size: [11, 2.7, 0.3], material: "wood", look: "An open flat car, bare boards", colour: "#8a6a4a",
   moves: keys(0, END, (time) => ({ at: [V * time, 0] as [number, number], lift: 0.95 + 0.012 * Math.sin(time * 17) })),
@@ -21,7 +25,7 @@ const car = (id: string, x: number, long: number, tall: number) => [
 const cars = [...car("front", 12.2, 12, 2.5), ...car("back", -11.7, 11.4, 2.5), ...car("last", -24.2, 12, 2.5), ...car("lead", 25.2, 12, 2.5),
   ...[-0.33, 0.33].map((u, i) => bit(`deck-bogie-${i}`, [u * 11, 0], -0.85, [1.9, 2.0, 0.85], { colour: "#2a2324" })),
   bit("crate-a", [-3.9, 0.55], 0.3, [1.1, 1.1, 1.0]), bit("crate-b", [-4.2, -0.6], 0.3, [0.9, 0.9, 0.7])];
-const poles = Array.from({ length: 13 }, (_, i) => [
+const poles = Array.from({ length: 13 }, (_, i) => fail && i === 4 ? [] : [
   prop(`pole-${i}`, { at: [i * 13 - 14, -5.3], size: [0.2, 0.2, 6.5], shape: "cylinder", colour: "#3c2a1e", material: "wood" }),
   prop(`arm-${i}`, { at: [i * 13 - 14, -5.3], lift: 5.7, size: [0.12, 1.6, 0.12], colour: "#3c2a1e", material: "wood" }),
 ]).flat();
@@ -40,6 +44,11 @@ const horse = beast("horse", {
 const seat = prop("seat", {
   guide: [], at: [-7.5, -2.75], size: [0.02, 0.02, 0.01],
   moves: keys(0, END, (time) => {
+    if (fail && time >= HIT) {
+      const s = time - HIT;
+      const drop = Math.max(0, s - 0.75);
+      return { at: [V * HIT + gain(HIT), -2.75] as [number, number], lift: Math.max(0.02, 1.62 - 4.9 * drop * drop), tilt: [0, -4 * Math.exp(-s * 6) * Math.cos(s * 40)] as [number, number] };
+    }
     const u = Math.min(1, Math.max(0, (time - LEAP) / (LAND - LEAP)));
     const slide = 0.9 * (1 - Math.exp(-Math.max(0, time - LAND) * 5));
     const bob = u === 0 ? 0.11 * Math.abs(Math.sin(time * 7.8)) : 0;
@@ -57,12 +66,18 @@ const roof = prop("roof-spot", {
 });
 const red = actor("red", { height: 1.74, at: [0, 0], facing: 90, on: "seat", look: "A sheriff in a long dust coat", wears: { cut: "coat", top: "#b3835a", legs: "#3a2c24", hair: "#5a3520" } });
 const blue = actor("blue", { height: 1.84, at: [0, 0], facing: 270, on: "roof-spot", look: "An outlaw in a dark blue jacket", wears: { cut: "coat", top: "#1f3560", legs: "#17171c", hair: "#121014" } });
-red.act("stands up on the back of the galloping horse, arms out, picks the moment, and throws everything into the jump", 3.4);
-red.at(LAND - 0.05).pose("crouch", 1.2);
-red.at(6.0).look(blue);
+if (!fail) red.act("stands up on the back of the galloping horse, arms out, picks the moment, and throws everything into the jump", 3.4);
+if (!fail) red.at(LAND - 0.05).pose("crouch", 1.2);
+if (!fail) red.at(6.0).look(blue);
 blue.look(red);
 blue.at(5.3).pose("crouch", 0.6);
 
+const timber = { colour: "#5b4330", material: "wood" as const };
+const tower = !fail ? [] : [
+  prop("water-tower", { at: [TOWER, -2.55], lift: 2.35, size: [2.6, 1.9, 2.3], shape: "cylinder", look: "A wooden water tower beside the track", ...timber, colour: "#7a5a3c" }),
+  prop("tower-lid", { at: [TOWER, -2.55], lift: 4.65, size: [2.9, 2.2, 0.35], shape: "cylinder", ...timber }),
+  ...[[-1, -3.5], [1, -3.5], [-1, -1.62], [1, -1.62]].map(([x, y], i) => prop(`tower-leg-${i}`, { at: [TOWER + x!, y!], size: [0.18, 0.18, 2.4], ...timber })),
+];
 const hats = [["red", "#c9a077"], ["blue", "#15151a"]].flatMap(([on, colour]) => [
   prop(`${on}-brim`, { guide: [], on: on!, spot: "head", at: [0, 0], lift: 0.075, size: [0.42, 0.46, 0.025], shape: "cylinder", colour: colour! }),
   prop(`${on}-hat`, { guide: [], on: on!, spot: "head", at: [0, 0], lift: 0.085, size: [0.2, 0.24, 0.15], shape: "cylinder", colour: colour! })]);
@@ -75,12 +90,14 @@ const story: Scene = scene({
   light: { sky: "golden", haze: 0.2, sun: [318, 9] },
   picture: [1920, 804],
   ground: { material: "sand", colour: "#a8683c" },
-  props: [...hats, ...scrub, ...mesas, train, ...cars, ...poles, ...rails, ...rocks, ...hill, ...horse.props, seat, roof],
+  props: [...tower, ...hats, ...scrub, ...mesas, train, ...cars, ...poles, ...rails, ...rocks, ...hill, ...horse.props, seat, roof],
   cast: [red, blue],
   shots: cut({
     id: "jumps", of: red, until: END, size: "wide", lens: 35,
     path: way(0, END, (time) => {
-      const x = V * time - 6.2 + 7.0 * soft(time, 0, 4.4) + 1.1 * soft(time, 5, 8);
+      const late = Math.max(0, time - HIT);
+      if (fail && late > 0) time = HIT + 0.3 * (1 - Math.exp(-late / 0.3));
+      const x = V * time - 6.2 + 7.0 * soft(time, 0, 4.4) + 1.1 * soft(time, 5, 8) - (fail ? 3.6 * soft(late, 0.25, 1.1) : 0);
       const up = soft(time, 2.8, 4.7);
       const close = soft(time, 4.6, 7.2);
       return { eye: [x - 1.5 * (1 - up) + 0.4 * close, -11.2 + 3.6 * close, 0.75 + 1.75 * up - 0.55 * close + 0.03 * Math.sin(time * 14)], at: [x + 1.2 * (1 - up) + 0.4 * close, 0, 1.95 + 0.5 * up - 0.2 * close], lens: 31 + 12 * close };

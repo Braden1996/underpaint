@@ -59,7 +59,7 @@ const door = (side: number) =>
 const belt = (id: string, y0: number, stop: number) =>
   prop(id, {
     guide: [], at: [0, y0], size: [0.02, 0.02, 0.01],
-    moves: keys(0, END, (time) => ({ at: [0, y0 - 6 * Math.min(time, stop) + (time > stop ? -0.9 * (1 - Math.exp(-(time - stop) * 4)) : 0)] as [number, number], lift: time < stop ? 0.07 * Math.abs(Math.sin(time * 9.4)) : 0 })),
+    moves: keys(0, END, (time) => ({ at: [0, y0 - 2.6 * Math.min(time, stop) + (time > stop ? -0.9 * (1 - Math.exp(-(time - stop) * 4)) : 0)] as [number, number], lift: 0 })),
   });
 const blueBelt = belt("blue-belt", 27.4, 4.95);
 const redDive = 4.75;
@@ -68,14 +68,14 @@ const redBelt = prop("red-belt", {
   moves: keys(0, END, (time) => {
     const s = Math.max(0, time - redDive);
     const hop = s > 0 && s < 0.5 ? 0.55 * Math.sin((s / 0.5) * Math.PI) : 0;
-    return { at: [0, 29.6 - 6 * Math.min(time, redDive) - 3.7 * (1 - Math.exp(-s * 1.9))] as [number, number], lift: s > 0 ? hop : 0.07 * Math.abs(Math.sin(time * 9.4 + 1)) };
+    return { at: [0, 29.6 - 2.6 * Math.min(time, redDive) - 3.7 * (1 - Math.exp(-s * 1.9))] as [number, number], lift: s > 0 ? hop : 0 };
   }),
 });
 const red = actor("red", { height: 1.72, at: [0.35, 0], facing: 180, on: "red-belt", look: "An engineer in a worn white pressure suit, helmet off", wears: { top: "#d8d2c4", legs: "#c9c2b3", hair: "#7a3b1e" } });
 const blue = actor("blue", { height: 1.84, at: [-0.95, 0], facing: 180, on: "blue-belt", look: "An officer in a dark blue flight suit", wears: { top: "#1c3a74", legs: "#1b2c52", hair: "#14100e" } });
-red.act("runs flat out, arms pumping, glances back once and wishes they had not", 3);
+red.at(0).go("run", [0.35, -3.4 * (redDive - 0.15)]).how("runs flat out, arms pumping, glances back once and wishes they had not");
 red.at(redDive - 0.15).pose("lie", 3.0);
-blue.act("runs flat out, half a length ahead, yells back over a shoulder", 3);
+blue.at(0).go("run", [-0.95, -3.4 * 4.95]).how("runs flat out, half a length ahead, yells back over a shoulder");
 blue.at(5.7).look(red);
 
 // Lamps for the people who watch the plan. The guide leaves them out.

@@ -4,6 +4,8 @@ import { actor, cut, keys, part, prop, scene, sound } from "./underpaint.ts";
 // The change: a house front comes down on somebody, and where they stood is the only thing that saved them.
 const END = 8;
 const wrong = Boolean((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.WRONG);
+// VIEW=1 to 4 watches the same fall from somewhere else.
+const view = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VIEW ?? 0);
 const FROM = 2.3;
 const FALL = 1.55;
 const D = 3.9;
@@ -62,7 +64,13 @@ const story: Scene = scene({
   cast: [red, blue],
   shots: cut({
     id: "falls", of: red, until: END, size: "wide", lens: 32, operator: "locked",
-    path: [ { time: 0, eye: [0, -14.6, 1.7], at: [0, 0, 2.45], lens: 30 }, { time: 4.6, eye: [0, -14.4, 1.7], at: [0, 0, 2.45], lens: 30 }, { time: 8, eye: [0, -11.4, 1.6], at: [0, 0, 1.5], lens: 34 } ],
+    path: ([
+      [ { time: 0, eye: [0, -14.6, 1.7], at: [0, 0, 2.45], lens: 30 }, { time: 4.6, eye: [0, -14.4, 1.7], at: [0, 0, 2.45], lens: 30 }, { time: 8, eye: [0, -11.4, 1.6], at: [0, 0, 1.5], lens: 34 } ],
+      [{ time: 0, eye: [-9.5, -4.2, 1.4], at: [0, -2.6, 2.2], lens: 28 }, { time: 8, eye: [-8.4, -4.2, 1.4], at: [0, -2.6, 1.6], lens: 28 }],
+      [{ time: 0, eye: [1.2, -9.5, 9.5], at: [0.4, -3, 0], lens: 34 }, { time: 8, eye: [1.2, -8.6, 9.0], at: [0.4, -3, 0], lens: 34 }],
+      [{ time: 0, eye: [3.4, -8.2, 0.35], at: [0.9, -2, 2.6], lens: 24 }, { time: 8, eye: [3.2, -7.8, 0.35], at: [1.0, -2.6, 1.4], lens: 24 }],
+      [{ time: 0, eye: [7.5, -9.5, 2.6], at: [0.6, -2.4, 1.8], lens: 40 }, { time: 8, eye: [6.8, -8.8, 2.4], at: [0.9, -3.0, 1.2], lens: 40 }],
+    ] as { time: number; eye: [number, number, number]; at: [number, number, number]; lens: number }[][])[view]!,
   }),
   sounds: [sound("wind", { start: 0, level: "bed", like: ["wind"] })],
 });
