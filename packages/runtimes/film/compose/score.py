@@ -106,7 +106,7 @@ said = np.clip(np.interp(np.arange(N), np.arange(len(said)) * 48, said) * 16, 0,
 mix = talk + hits * (1 - 0.35 * said) + music * (1 - 0.62 * said)
 mix = mix[: int(END * SR)]
 # After the wall there is nothing at all.
-gate = np.interp(tt[: len(mix)], [0, 56.5, 57.0, 57.3, 57.31, 200], [1, 1, 0, 0, 1, 1])
+gate = np.interp(tt[: len(mix)], [0, 55.9, 56.4, 57.3, 57.31, 200], [1, 1, 0, 0, 1, 1])
 mix *= gate[:, None]
 mix[-int(0.6 * SR):] *= np.linspace(1, 0, int(0.6 * SR))[:, None]
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-i", "-", "-af", "loudnorm=I=-15:TP=-1.2:LRA=15", "-ar", "48000", OUT],
