@@ -1,0 +1,15 @@
+{
+  "name": "@underpaint/overpaint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What lies over a film, written as code: captions, titles, notes, letters and code panels, and the check of it. Under ./take, a recording of a page that somebody uses. It draws nothing.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./take": "./src/take/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  },
+  "sideEffects": false
+}

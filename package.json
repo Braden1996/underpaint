@@ -6,10 +6,12 @@
   "packageManager": "bun@1.4.5",
   "workspaces": {
     "packages": [
+      "packages/libraries/typescript/pure/*",
       "packages/libraries/typescript/dom/*",
       "packages/runtimes/underpaint-main",
       "packages/runtimes/underpaint-renderer",
-      "packages/runtimes/marketing"
+      "packages/runtimes/marketing",
+      "packages/runtimes/overpaint"
     ],
     "catalog": {
       "@base-ui/react": "1.10.0",
@@ -32,7 +34,8 @@
       "vite": "8.4.5",
       "@types/node": "^24.0.0",
       "astro": "7.5.3",
-      "shiki": "4.8.2"
+      "shiki": "4.8.2",
+      "playwright-core": "1.63.0"
     }
   },
   "devDependencies": {
