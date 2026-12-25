@@ -54,7 +54,8 @@ pub(crate) fn places(scene: &Scene, picture: &impl Fn(Of<'_>) -> Option<usize>) 
     let all = scene.scenery.iter().enumerate().filter_map(|(index, one)| {
         let look = one.look.as_deref().map(short);
         let image = picture(Of::Scenery(index)).map(|number| format!("as in image {number}"));
-        let told: Vec<String> = [look, image].into_iter().flatten().collect();
+        let sky = picture(Of::Above(index)).map(|number| format!("under the sky of image {number}"));
+        let told: Vec<String> = [look, image, sky].into_iter().flatten().collect();
         let start = from(scene, one.end);
         let start = match start.is_empty() {
             true if scene.scenery.len() == 1 => "The place: ".to_owned(),
@@ -200,5 +201,22 @@ mod tests {
         let (images, words) = files(shot.from + 1.8);
         assert_eq!(images, ["gown.jpg"]);
         assert!(words.contains("ballroom") && !words.contains("tavern, "), "{words}");
+    }
+
+    #[test]
+    fn a_place_has_a_sky_of_its_own() {
+        let mut scene = changing();
+        scene.sky = Some("dusk.jpg".to_owned());
+        scene.scenery[1].sky = Some("night.jpg".to_owned());
+        let words = prompt(&scene, Guide::Plain);
+        assert!(words.contains("gilt and mirrors, under the sky of image "), "{words}");
+        assert!(words.contains("is the sky where no other is named"), "{words}");
+        let shot = scene.shots.iter().find(|shot| shot.id == "enters").unwrap();
+        let has = |time: f32, file: &str| {
+            let one = paint(&scene, shot, time, &NANO_BANANA_3, false).unwrap();
+            one.medias.iter().any(|media| media.file == file)
+        };
+        assert!(has(shot.from + 0.1, "dusk.jpg") && !has(shot.from + 0.1, "night.jpg"));
+        assert!(has(shot.from + 1.8, "night.jpg") && !has(shot.from + 1.8, "dusk.jpg"));
     }
 }

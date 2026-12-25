@@ -20,6 +20,7 @@ use crate::beside::judge;
 use crate::gate::{self, ANSWERS};
 use crate::movie::Movie;
 use crate::shelf::{Shelf, stem};
+use crate::stretch::split;
 use crate::takes;
 
 const AGREED: &str = "agreed.json";
@@ -169,6 +170,22 @@ fn frames(
         let run = vec![format!("underpaint frames {path} {} --model MODEL", into.display())];
         return Ok(Some(step("write the requests for the key frames", "paint-key-frames", why, run)));
     }
+    // `frames` writes down the plan only when nothing is left to say about the moment.
+    let mut open = there.iter().filter(|one| one.painted.is_none());
+    let plan = fingerprint(scene)?;
+    let written = |one: &gate::Folder| fs::read_to_string(one.path.join(PLAN)).is_ok_and(|text| text.trim() == plan);
+    if let Some(unready) = open.find(|one| !written(one)) {
+        let folder = unready.path.display();
+        let why = format!(
+            "{folder} is from another plan, or `frames` found something that is not said. What it names has to be in the scene \
+             first"
+        );
+        let run = vec![
+            format!("underpaint frames {path} {} --at {} --model MODEL", into.display(), unready.time),
+            format!("say in the scene what it names, or take {folder} away if this moment is gone"),
+        ];
+        return Ok(Some(step("write the request for a key frame again", "paint-key-frames", why, run)));
+    }
     let bare: Vec<String> =
         there.iter().filter(|one| one.painted.is_none()).map(|one| one.path.display().to_string()).collect();
     if !bare.is_empty() {
@@ -229,13 +246,15 @@ impl Options {
     }
 }
 
-/// Writes the plan's number into a pack, so that a changed plan is seen.
+/// Writes the plan's number into a pack or the folder of a key frame, so that a changed plan is seen.
 pub(crate) fn packed(scene: &Scene, to: &Path) -> Result<(), Fault> {
     Ok(fs::write(to.join(PLAN), fingerprint(scene)? + "\n")?)
 }
 
 /// Says the first open step of a scene, or of all scenes in a folder. Every plan is settled before the first money goes into any of them.
 pub(crate) fn tell(path: &str, how: &Options, out: &mut impl io::Write) -> Result<(), Fault> {
+    // The steps of a scene are one row, and a stretch waits for the one before it. So a stretch asks for its scene.
+    let (path, _) = split(path);
     let file = Path::new(path);
     let mut open: Vec<Step> = Vec::new();
     if file.is_file() {
@@ -290,7 +309,7 @@ mod tests {
     use underpaint_pack::SEEDANCE_2_5;
     use underpaint_schema::{Scene, from_json};
 
-    use super::{agree, next, packed, work};
+    use super::{Options, agree, next, packed, tell, work};
 
     fn letter() -> Scene {
         from_json(&fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
@@ -312,12 +331,24 @@ mod tests {
         // A picture is no other plan. Another lens is.
         scene.cast.iter_mut().for_each(|person| person.image = Some("one.png".to_owned()));
         assert_eq!(step(&scene), Some(("write the requests for the key frames", false)));
-        fs::create_dir_all(work(path).join("frames/2.00-enters")).unwrap();
+        let frame = work(path).join("frames/2.00-enters");
+        fs::create_dir_all(&frame).unwrap();
+        assert_eq!(step(&scene), Some(("write the request for a key frame again", false)));
+        packed(&scene, &frame).unwrap();
         assert_eq!(step(&scene), Some(("paint the key frames", true)));
         fs::remove_dir_all(work(path).join("frames")).unwrap();
         scene.shots[0].lens += 1.0;
         assert_eq!(step(&scene), Some(("look at the plan, show it, and get a yes", false)));
         fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn a_stretch_asks_for_its_scene() {
+        let mut out = Vec::new();
+        let how = Options { json: false, model: SEEDANCE_2_5 };
+        tell("../../../examples/letter.scene.json@0-5", &how, &mut out).unwrap();
+        let said = String::from_utf8(out).unwrap();
+        assert!(said.starts_with("../../../examples/letter.scene.json: ") && !said.contains("first scene"), "{said}");
     }
 
     #[test]

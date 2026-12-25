@@ -187,6 +187,8 @@ fn for_models(words: &[&str], out: &mut impl io::Write) -> Outcome {
             Ok(ExitCode::SUCCESS)
         }
         ["agree", path, said] => {
+            // `next` asks for a yes to the whole scene.
+            let (path, _) = stretch::split(path);
             next::agree(&read(path)?, path, said, out)?;
             Ok(ExitCode::SUCCESS)
         }

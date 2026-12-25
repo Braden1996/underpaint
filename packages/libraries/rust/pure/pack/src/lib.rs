@@ -127,6 +127,8 @@ enum Of<'a> {
     Outfit(&'a str, usize),
     /// One of the places that the scene goes through, from 0 on.
     Scenery(usize),
+    /// The sky over that place.
+    Above(usize),
     /// The place from the camera of a shot.
     Shot(&'a str),
 }
@@ -140,7 +142,10 @@ fn pictures(scene: &Scene) -> Vec<(Of<'_>, &str)> {
     });
     let props = scene.props.iter().map(|prop| (Of::One(prop.id.as_str()), prop.image.as_deref()));
     let shots = scene.shots.iter().map(|shot| (Of::Shot(shot.id.as_str()), shot.image.as_deref()));
-    let places = scene.scenery.iter().enumerate().map(|(index, one)| (Of::Scenery(index), one.image.as_deref()));
+    let places =
+        scene.scenery.iter().enumerate().flat_map(|(index, one)| {
+            [(Of::Scenery(index), one.image.as_deref()), (Of::Above(index), one.sky.as_deref())]
+        });
     let all = cast
         .chain(props)
         .chain(places)

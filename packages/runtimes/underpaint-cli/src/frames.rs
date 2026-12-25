@@ -12,6 +12,7 @@ use underpaint_schema::Scene;
 use crate::Fault;
 use crate::beside::at;
 use crate::film::camera;
+use crate::next;
 use crate::pack::copy;
 
 /// Which frames, for whom, and whether people are soft in the plan.
@@ -94,6 +95,13 @@ pub(crate) fn frames(
         writeln!(out, "{}: {count} words, {images} pictures, people {kind} in the plan", into.display())?;
         for gone in &request.left_out {
             writeln!(out, "  left out: \"{gone}\". Blur belongs in the guide film")?;
+        }
+        // `next` lets nobody pay for a request without this.
+        let ready = into.join(next::PLAN);
+        if request.unsaid.is_empty() {
+            next::packed(scene, &into)?;
+        } else if ready.exists() {
+            fs::remove_file(ready)?;
         }
         for one in &request.unsaid {
             writeln!(out, "  before you pay: {one}")?;

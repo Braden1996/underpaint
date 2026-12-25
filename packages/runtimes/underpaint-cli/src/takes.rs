@@ -36,7 +36,7 @@ struct Take<'a> {
 /// The first step that is open between the key frames in `to` and the film.
 pub(crate) fn film(scene: &Scene, path: &str, to: &Path, model: &Video) -> Result<Option<Step>, Fault> {
     let whole = last(path);
-    let save = folder(path).join("takes").join(format!("{}-1.mp4", name(path)));
+    let save = free(&folder(path).join("takes"), &name(path));
     let stretches = takes(scene, Guide::default(), model);
     if stretches.len() == 1 {
         let take = Take { scene, path: path.to_owned(), to: to.to_owned(), film: whole, save, after: None };
@@ -49,7 +49,7 @@ pub(crate) fn film(scene: &Scene, path: &str, to: &Path, model: &Video) -> Resul
         let take = Take {
             scene: &part(scene, *stretch),
             path: stretch::join(path, *stretch),
-            save: own.join("take-1.mp4"),
+            save: free(&own, "take"),
             film: film.clone(),
             to: own,
             after: films.last().cloned(),
@@ -87,13 +87,18 @@ impl Take<'_> {
                 vec!["underpaint models".to_owned(), run],
             )));
         }
-        let Some(film) = &self.film else {
-            let why = "the pack is ready. Ask the service for the price of exactly this request, and a person for a yes to it";
+        // A film that is older than the pack was made from another one.
+        let Some(film) = self.film.as_ref().filter(|film| when(film) >= when(&pack.join(PLAN))) else {
+            let mut why = "the pack is ready. Ask the service for the price of exactly this request, and a person for a yes to it"
+                .to_owned();
+            if let Some(old) = &self.film {
+                why = format!("{why}. {} is older than the pack, so it does not show this plan", old.display());
+            }
             let run = vec![
                 format!("underpaint ready {path} {0}/clay.mp4 {0}/prompt.txt", pack.display()),
                 format!("send {}/request.json, and save the film as {}", pack.display(), self.save.display()),
             ];
-            return Ok(Some(Step { pays: true, ..step(path, "send it to the video model", why.to_owned(), run) }));
+            return Ok(Some(Step { pays: true, ..step(path, "send it to the video model", why, run) }));
         };
         look(path, &self.to, film)
     }
@@ -130,6 +135,18 @@ fn look(path: &str, to: &Path, take: &Path) -> Result<Option<Step>, Fault> {
         return Ok(Some(step(path, "settle what is wrong with the take", why, run)));
     }
     Ok(None)
+}
+
+/// The first name that no film in the folder has: "take-2.mp4". A take that was paid for is never written over.
+fn free(of: &Path, name: &str) -> PathBuf {
+    let mut number = 1;
+    loop {
+        let file = of.join(format!("{name}-{number}.mp4"));
+        if !file.exists() {
+            return file;
+        }
+        number += 1;
+    }
 }
 
 /// Joins takes of which each begins with the last frame of the one before. That frame is shown once.
@@ -170,6 +187,7 @@ fn last(path: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::time::Duration;
 
     use underpaint_pack::SEEDANCE_2_5;
     use underpaint_schema::from_json;
@@ -207,6 +225,13 @@ mod tests {
         fs::write(review.join("accepted.md"), "x").unwrap();
         let second = step();
         assert!(second.run[1].contains("--after") && second.scene != first.scene, "{second:?}");
+        // Another pack: what was good about the old take says nothing about it.
+        let packed_at = fs::metadata(&take).unwrap().modified().unwrap() + Duration::from_secs(5);
+        let plan = fs::File::options().write(true).open(own.join("pack/plan.txt")).unwrap();
+        plan.set_modified(packed_at).unwrap();
+        let again = step();
+        assert!(again.pays && again.scene == first.scene && again.why.contains("older than the pack"), "{again:?}");
+        assert!(again.run[1].ends_with("take-2.mp4"), "{again:?}");
         fs::remove_dir_all(&folder).unwrap();
     }
 }

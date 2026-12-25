@@ -70,9 +70,11 @@ pub fn paint(scene: &Scene, shot: &Shot, time: f32, model: &Image, soft: bool) -
             Of::One(id) => here(id) && worn(scene, id, time).contains(&0),
             Of::Face(id) => here(id),
             Of::Outfit(id, number) => here(id) && worn(scene, id, time).contains(number),
-            Of::Scenery(index) => around(scene, time).contains(index),
+            Of::Scenery(index) | Of::Above(index) => around(scene, time).contains(index),
             Of::Shot(id) => *id == shot.id,
-            Of::Place | Of::Sky => true,
+            Of::Place => true,
+            // A place with a sky of its own is not under the one of the scene.
+            Of::Sky => !around(scene, time).iter().any(|index| scene.scenery[*index].sky.is_some()),
         })
         .collect();
     let mut refused = Vec::new();
@@ -240,7 +242,9 @@ impl Moment<'_> {
         let told = |one: &Scenery| {
             let index = scene.scenery.iter().position(|other| other == one);
             let image = index.and_then(|index| self.image(Of::Scenery(index))).map(|number| format!("image {number}"));
-            [one.look.as_deref().map(short), image].into_iter().flatten().collect::<Vec<_>>().join(", ")
+            let sky = index.and_then(|index| self.image(Of::Above(index)));
+            let sky = sky.map(|number| format!("under the sky of image {number}"));
+            [one.look.as_deref().map(short), image, sky].into_iter().flatten().collect::<Vec<_>>().join(", ")
         };
         if let Some(change) = scene.moving_on(self.time) {
             let from = change.from.map_or_else(String::new, told);

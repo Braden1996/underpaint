@@ -204,7 +204,8 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String
         lines.push(format!("Image {number} is the place, with its light."));
     }
     if let Some(number) = picture(Of::Sky) {
-        lines.push(format!("Image {number} is the sky."));
+        let own = scene.scenery.iter().any(|one| one.sky.is_some());
+        lines.push(format!("Image {number} is the sky{}.", if own { " where no other is named" } else { "" }));
     }
     lines.extend(turning::places(scene, &picture));
     // What no shot shows is left out, because the model then puts it somewhere.
