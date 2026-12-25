@@ -148,13 +148,16 @@ export class Set3D {
     };
     const sought = only === undefined ? undefined : find(only);
     const plan = this.scene.scene.shots.find(({ id }) => id === this.shot);
+    const shown = new Set(this.scene.shots.find(({ id }) => id === this.shot)?.sights.map(({ of }) => of));
     const deep = reach(eye, ahead, 12) ?? 5;
     const middle = {
       at: eye.clone().addScaledVector(ahead, deep).toArray() as Triple,
       tall: Math.max(0.6, deep * 0.3),
       weight: 1,
     };
-    const all = sought ? [sought] : about(people, { eye: eye.toArray() as Triple, of: plan && find(plan.of), middle });
+    const all = sought
+      ? [sought]
+      : about(people, { eye: eye.toArray() as Triple, of: plan && find(plan.of), shown, middle });
     const most = Math.max(...all.map(({ weight }) => weight));
     // A face in the crowd far behind would make everybody small.
     const points: Point[] = all

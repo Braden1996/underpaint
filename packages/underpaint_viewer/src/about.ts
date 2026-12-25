@@ -3,7 +3,7 @@ import type { Point } from "./framing.ts";
 
 /** Whoever fills less of the picture than this is not large enough to say what a shot is about. */
 const LARGE = 0.45;
-/** Metres. Of a hill or a ship only this much has to fit into the picture. */
+/** Metres. Nobody can take in more than this from near, so of a tower only this much has to fit into the picture. */
 const TALLEST = 4;
 
 /** Somebody on the stage, or the thing that a shot is about. */
@@ -16,6 +16,8 @@ export interface Ahead {
   eye: Triple;
   /** Whom or what the script says that the shot is about, when it is on the stage. */
   of: Found | undefined;
+  /** Everybody whom the shot shows, now or later. */
+  shown: ReadonlySet<string>;
   /** Whatever is in the middle of the picture. */
   middle: Point;
 }
@@ -25,11 +27,15 @@ const between = (one: Triple, other: Triple): number =>
 
 /**
  * What a shot is about: the people who are large in its picture. In a wide shot nobody is, and then it is whom or what
- * the script names, and only without that whatever the camera points at. A wide shot of a pier may begin on the rock in
- * front of it, and a viewer of the stage wants to see the pier.
+ * the script names, and only without that whatever the camera points at. A shot of a ship may begin at a plank of its
+ * hull and fall back to the fight on the pier. A viewer of the stage wants to see the fight, not the inside of the ship.
  */
-export const about = (people: readonly Found[], { eye, of, middle }: Ahead): Point[] => {
+export const about = (people: readonly Found[], { eye, of, shown, middle }: Ahead): Point[] => {
   if (people.some(({ weight }) => weight >= LARGE)) return [...people];
+  if (of && of.tall > TALLEST) {
+    const cast = people.filter(({ id }) => shown.has(id));
+    if (cast.length > 0) return cast.map((one) => ({ ...one, weight: LARGE }));
+  }
   const main: Point = of
     ? { at: of.at, tall: Math.min(TALLEST, of.tall), weight: LARGE }
     : { ...middle, weight: LARGE };
