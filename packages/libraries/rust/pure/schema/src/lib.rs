@@ -6,6 +6,7 @@
 //! Distances are metres and times are seconds. A place on the ground is `[east, north]`. A
 //! bearing is in degrees, clockwise from north.
 
+mod blur;
 mod expect;
 mod manner;
 mod moved;
@@ -15,7 +16,9 @@ mod shot;
 mod sound;
 mod stage;
 mod store;
+mod stunt;
 
+pub use blur::Blur;
 pub use expect::{Expect, Way};
 pub use manner::{Hand, Manner, Pace, Pose};
 pub use moved::{Build, Key, Stand};
@@ -25,6 +28,7 @@ pub use shot::{Angle, Move, Operator, Shot, Side, Size};
 pub use sound::{Level, Noise, Reader, Sound, Voice};
 pub use stage::{Action, Form, Front, Grip, Ground, Performer, Prop, Spot};
 pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
+pub use stunt::{Event, Stunt};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -73,6 +77,9 @@ pub struct Scene {
     /// What is heard besides the spoken lines.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<Sound>,
+    /// Where the guide film goes soft. Ordinary moments need none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blurs: Vec<Blur>,
     /// What must be true when the scene is filmed. `check` proves each one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expect: Vec<Expect>,

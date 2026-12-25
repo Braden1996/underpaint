@@ -10,7 +10,9 @@ mod library;
 mod movie;
 mod open;
 mod pack;
+mod ready;
 mod review;
+mod runs;
 mod script;
 mod shelf;
 mod voice;
@@ -23,6 +25,8 @@ use std::{env, error, fs, path::Path};
 use underpaint_draw::Guide;
 use underpaint_lint::{Finding, Severity, lint};
 use underpaint_schema::{Movie, Scene, from_json, from_msgpack, to_json, to_msgpack};
+
+use crate::runs::Runs;
 
 const HELP: &str = "\
 underpaint init <folder>                      typed helpers and a first scene, in TypeScript
@@ -44,6 +48,7 @@ underpaint brief <scene or folder>            the whole movie in words, worked o
 underpaint open <scene or folder>             the desk: play the movie, look round, compare takes. Follows every change
 underpaint desk <scene or folder> <to> [<take>...]
                                               the same as files, for a page that needs no server
+underpaint ready <scene> <video> <prompt.txt>  the film and the words that you are about to pay for: is it the right film?
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
@@ -117,12 +122,8 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             write!(out, "{}", underpaint_desk::brief(&movie.title, &movie.read()?))?;
             Ok(ExitCode::SUCCESS)
         }
-        ["open", path] => {
-            open::open(path, None, out)?;
-            Ok(ExitCode::SUCCESS)
-        }
-        ["open", path, "--app", app] => {
-            open::open(path, Some(app), out)?;
+        ["open", path, how @ ..] if let Some((app, runs)) = Runs::read(how) => {
+            open::open(path, app, runs, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["keys", path] | ["keys", path, "--json"] => {
@@ -135,6 +136,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["review", path, video, to] => {
             let good = review::review(&read(path)?, video, to, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
+        }
+        ["ready", path, video, words] => {
+            let good = ready::ready(&read(path)?, video, words, out)?;
             Ok(ExitCode::from(u8::from(!good)))
         }
         ["schema"] => {

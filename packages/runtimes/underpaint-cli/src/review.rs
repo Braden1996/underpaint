@@ -43,15 +43,6 @@ struct Take {
 
 impl Take {
     fn read(scene: &Scene, video: &str) -> Result<Self, Fault> {
-        let (width, height) = (FRAME, FRAME * usize::from(scene.picture[1]) / usize::from(scene.picture[0].max(1)));
-        let mut child = Command::new("ffmpeg")
-            .args(["-loglevel", "error", "-i", video, "-an", "-r", &scene.fps.to_string()])
-            // The whole frame stays visible, also when the model changed the shape a little.
-            .args(["-vf", &format!("scale={width}:{height}"), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
-            .stdout(Stdio::piped())
-            .spawn()
-            .map_err(|error| format!("ffmpeg did not start ({error})"))?;
-        let mut pipe = child.stdout.take().ok_or("ffmpeg gave no output")?;
         let mut wanted = Vec::new();
         let mut start = 0.0;
         for shot in &scene.shots {
@@ -63,20 +54,44 @@ impl Take {
         let frame = 1.0 / f32::from(scene.fps.max(1));
         let (mut kept, mut changes, mut now) = (Vec::new(), Vec::new(), 0.0);
         let mut last: Option<Vec<u8>> = None;
-        let mut rgb = vec![0; width * height * 3];
-        while pipe.read_exact(&mut rgb).is_ok() {
-            changes.push(last.as_ref().map_or(0.0, |last| change(last, &rgb)));
+        let [width, height] = size(scene);
+        watch(scene, video, |rgb| {
+            changes.push(last.as_ref().map_or(0.0, |last| change(last, rgb)));
             while wanted.get(kept.len()).is_some_and(|time| *time < now + frame) {
-                kept.push(Picture { width, height, rgb: rgb.clone() });
+                kept.push(Picture { width, height, rgb: rgb.to_vec() });
             }
-            last = Some(rgb.clone());
+            last = Some(rgb.to_vec());
             now += frame;
-        }
-        if !child.wait()?.success() || changes.is_empty() {
-            return Err(format!("{video}: ffmpeg could not read it").into());
-        }
+        })?;
         Ok(Self { kept, changes })
     }
+}
+
+fn size(scene: &Scene) -> [usize; 2] {
+    [FRAME, FRAME * usize::from(scene.picture[1]) / usize::from(scene.picture[0].max(1))]
+}
+
+/// Shows every frame of a video, small and at the pace of the scene. The answer is the size of a frame.
+pub(crate) fn watch(scene: &Scene, video: &str, mut see: impl FnMut(&[u8])) -> Result<[usize; 2], Fault> {
+    let [width, height] = size(scene);
+    let mut child = Command::new("ffmpeg")
+        .args(["-loglevel", "error", "-i", video, "-an", "-r", &scene.fps.to_string()])
+        // The whole frame stays visible, also when the model changed the shape a little.
+        .args(["-vf", &format!("scale={width}:{height}"), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("ffmpeg did not start ({error})"))?;
+    let mut pipe = child.stdout.take().ok_or("ffmpeg gave no output")?;
+    let mut rgb = vec![0; width * height * 3];
+    let mut any = false;
+    while pipe.read_exact(&mut rgb).is_ok() {
+        see(&rgb);
+        any = true;
+    }
+    if !child.wait()?.success() || !any {
+        return Err(format!("{video}: ffmpeg could not read it").into());
+    }
+    Ok([width, height])
 }
 
 /// How much two frames differ, from 0 to 1.

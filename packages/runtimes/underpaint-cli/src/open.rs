@@ -20,6 +20,7 @@ use crate::desk::{Contents, Drawn, Film, Picture, Sheet, images, sheet, sounds};
 use crate::film::still_of;
 use crate::http::{Answer, bytes, decoded, encoded, field, header, json, part, words};
 use crate::movie::Movie;
+use crate::runs::Runs;
 use crate::shelf::Shelf;
 use crate::{Fault, book, library, voice};
 
@@ -74,11 +75,11 @@ struct Voices {
     reader: Mutex<()>,
 }
 
-/// Serves `path`, a scene or a folder, with the built page, until somebody stops it.
-pub(crate) fn open(path: &str, app: Option<&str>, out: &mut impl io::Write) -> Result<(), Fault> {
+/// Serves `path`, a scene or a folder, with the built page.
+pub(crate) fn open(path: &str, app: Option<&str>, runs: Runs, out: &mut impl io::Write) -> Result<(), Fault> {
     // The next free door, when another desk is open.
     let server = (PORT..PORT + 20).find_map(|port| Server::http(("127.0.0.1", port)).ok());
-    serve(path, page(app)?, server.ok_or("no free port between 4400 and 4419")?, out)
+    serve(path, page(app)?, server.ok_or("no free port between 4400 and 4419")?, runs, out)
 }
 
 /// What Sergeant starts beside the page while somebody works on Underpaint. Vite serves the page, and this its movie:
@@ -87,10 +88,10 @@ pub(crate) fn develop(port: &str, out: &mut impl io::Write) -> Result<(), Fault>
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let movie = env::var("UNDERPAINT_MOVIE").unwrap_or_else(|_| here.join("../../../examples").display().to_string());
     let server = Server::http(("127.0.0.1", port.parse()?)).map_err(|error| format!("port {port}: {error}"))?;
-    serve(&movie, here.join("../../../.sergeant/out/underpaint/renderer"), server, out)
+    serve(&movie, here.join("../../../.sergeant/out/underpaint/renderer"), server, Runs::On, out)
 }
 
-fn serve(path: &str, app: PathBuf, server: Server, out: &mut impl io::Write) -> Result<(), Fault> {
+fn serve(path: &str, app: PathBuf, server: Server, runs: Runs, out: &mut impl io::Write) -> Result<(), Fault> {
     let path = Path::new(path);
     let asked = Movie::open(path)?;
     // One scene is opened in the movie that it belongs to.
@@ -114,6 +115,13 @@ fn serve(path: &str, app: PathBuf, server: Server, out: &mut impl io::Write) -> 
     let server = Arc::new(server);
     writeln!(out, "http://{}", server.server_addr())?;
     out.flush()?;
+    if runs == Runs::Leashed {
+        let server = Arc::clone(&server);
+        thread::spawn(move || {
+            drop(io::copy(&mut io::stdin(), &mut io::sink()));
+            (0..HANDS).for_each(|_| server.unblock());
+        });
+    }
     let hands: Vec<_> = (0..HANDS)
         .map(|_| {
             let (server, desk) = (Arc::clone(&server), Arc::clone(&desk));

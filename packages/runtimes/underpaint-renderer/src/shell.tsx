@@ -8,6 +8,7 @@ import { Commands } from "./commands.tsx";
 import { Contents } from "./contents.tsx";
 import { useHotkeys } from "./hotkeys.ts";
 import { things } from "./kinds.ts";
+import { Safe } from "./safe.tsx";
 import { Sheet } from "./pages/sheet.tsx";
 import { Windows } from "./pages/windows.tsx";
 import { VIEWS } from "./places.ts";
@@ -31,44 +32,73 @@ const styles = stylex.create({
 
 /** The desk: the contents, the ways to see the movie, one of them, and the clock under it. Nothing of it scrolls away. */
 export const Shell = (): ReactElement => {
-  const { sidebar, show } = useStudio();
-  const [width, widen] = useState(244);
+  const { sidebar, show, view, finding, windows, isCinema } = useStudio();
+  const [width, widen] = useState(Frame.WIDTH);
   const narrow = useNarrow();
   const fold = (): void => {
     show({ sidebar: false });
   };
+  const contents = (
+    <Safe name="The sidebar">
+      <Contents />
+    </Safe>
+  );
   useHotkeys();
   useTwice();
   return (
     <Frame.Root
-      side={sidebar && !narrow ? <Contents /> : undefined}
+      side={sidebar && !narrow ? contents : undefined}
       width={width}
       onWidth={widen}
       onFold={fold}
+      fold={<Fold />}
       strip={<Strip />}
     >
       <Docked>
-        <Sheet />
+        <Safe key={view} name="This page">
+          <Sheet />
+        </Safe>
       </Docked>
       {sidebar && narrow ? (
         <div {...stylex.props(styles.over)}>
-          <div {...stylex.props(styles.drawer)}>
-            <Contents />
-          </div>
+          <div {...stylex.props(styles.drawer)}>{contents}</div>
           <button type="button" aria-label="Close the contents" onClick={fold} {...stylex.props(styles.back)} />
         </div>
       ) : undefined}
-      <Commands />
-      <Windows />
-      <Watch />
-      <Speakers />
+      {/* None of these is needed to go on, and each comes back with the next change. */}
+      <Safe key={String(finding)} name="The search" instead={null}>
+        <Commands />
+      </Safe>
+      <Safe key={windows.length} name="A window" instead={null}>
+        <Windows />
+      </Safe>
+      <Safe key={String(isCinema)} name="The film" instead={null}>
+        <Watch />
+      </Safe>
+      <Safe name="The sound" instead={null}>
+        <Speakers />
+      </Safe>
     </Frame.Root>
+  );
+};
+
+const Fold = (): ReactElement => {
+  const { sidebar, show } = useStudio();
+  return (
+    <IconButton
+      icon="sidebar"
+      label={sidebar ? "Fold the sidebar away" : "Show the sidebar"}
+      hotkey="["
+      onClick={() => {
+        show({ sidebar: !sidebar });
+      }}
+    />
   );
 };
 
 /** The ways to see the movie. They are always here, and nothing else opens beside them. */
 const Strip = (): ReactElement => {
-  const { movie, faults, view, sidebar, show, send } = useStudio();
+  const { movie, faults, view, send } = useStudio();
   const problems = movie.scenes.reduce(
     (sum, { findings }) => sum + findings.length,
     faults.size + (movie.library?.faults.length ?? 0),
@@ -76,14 +106,6 @@ const Strip = (): ReactElement => {
   const views = VIEWS.filter((one) => one !== "problems" || problems > 0 || view === "problems");
   return (
     <>
-      <IconButton
-        icon="sidebar"
-        label={sidebar ? "Fold the sidebar away" : "Show the sidebar"}
-        hotkey="["
-        onClick={() => {
-          show({ sidebar: !sidebar });
-        }}
-      />
       <div {...stylex.props(styles.tabs)}>
         <Switcher
           label="Ways to see the movie"
@@ -128,7 +150,11 @@ const Docked = ({ children }: { children: ReactNode }): ReactElement => {
             id: "time",
             size: Math.min(250 + groups.length * 31, innerHeight * 0.42),
             least: 120,
-            content: <Timeline />,
+            content: (
+              <Safe name="The timeline">
+                <Timeline />
+              </Safe>
+            ),
           },
         ]}
       />

@@ -45,6 +45,24 @@ Do not write the same thing twice. A model that reads it twice plays it twice.
 One main thing in each shot, with at most two small ones round it, and about a second for each. Three small true things are better than eight. The whole
 prompt stays under 400 words: `underpaint prompt` counts them.
 
+## Somebody who runs for their life
+
+A run that is told in one line comes back as a loop. Give every two to four seconds one thing that happens, with its cause:
+
+- A look back: `mara.glance(wolf.trunk).how("because of the breath behind them; it costs half a step")`.
+- A corner: a palm off the wall, a foot that slides out. Build the way with corners, and not as one straight hall.
+- Something in the way: `stumble(...)`, a shoulder that clips a door frame.
+- A way down that is a choice: `roll(...)`, `slide(...)`, `dive(...)`. **Never `lie` after a run**: it is a body that is let go, and a model films it flat on the back.
+- The block in the guide only says where a slide is, so the words carry all of it. Say the speed first, then the feet, then how far back they lean, then how they get up:
+  `slide(...).how("still at full speed, grit and water spraying off the boots, the coat dragging behind")`. Our first paid slide said "drops onto one hip, lower leg folded under, one hand on the
+  floor, chest and head up", and came back as exactly that: a crouch on one knee. Leave out what a crouch has too.
+  Give it at least 1.3 seconds and 5 metres, and let the camera stand still, so that they cross the picture. A camera that goes along hides the speed.
+- A moment that no solid can show, such as a room that turns over or a wall that bursts: `blur([mara, tom], 4.8, 6.8, "they run upright along the wall, boots on the panelling")` in `blurs`. Then one
+  for the things that fall, and `blur("all", …, { amount: 0.4 })` for its worst half second. Leave the moments before and after sharp, because they keep the place.
+- What happens to the place is an event of the shot: `events: [{ time: 10.2, what: "The door hits the floor, and dust bursts out from under it" }]`.
+
+Two runners never do the same thing in the same second. [`examples/under-the-door.ts`](../../../../examples/under-the-door.ts) has all of it.
+
 ## Words that go wrong
 
 A video model takes a word at its word. In our own takes, "outstretched hand" gave an arm like a plank for two seconds.

@@ -1,0 +1,16 @@
+{
+  "name": "@underpaint/bridge",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The one way in which a page and the desktop app talk.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

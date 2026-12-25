@@ -31,7 +31,8 @@ pub(crate) fn field(name: &str, value: &str) -> Header {
 
 pub(crate) fn bytes(body: Vec<u8>, kind: &str) -> Answer {
     let size = body.len();
-    let head = vec![field("Content-Type", kind), field("Cache-Control", "no-cache")];
+    // Everything here can change while the page is open, and WebKit keeps a script that it was only told to look at again.
+    let head = vec![field("Content-Type", kind), field("Cache-Control", "no-store")];
     Response::new(StatusCode(200), head, Box::new(io::Cursor::new(body)), Some(size), None)
 }
 

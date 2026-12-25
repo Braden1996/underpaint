@@ -5,8 +5,9 @@ use std::collections::BTreeSet;
 use glam::Vec2;
 use serde::Serialize;
 use underpaint_motion::Stage;
-use underpaint_schema::{Action, Hand, Pace, Performer, Pose, Prop, Scene, Shot, Spot};
+use underpaint_schema::{Action, Hand, Pace, Performer, Prop, Scene, Shot, Spot};
 
+use crate::phrases::{behind, corner, goes, poses, rests, tumbles};
 use crate::words::{clock, named, owned, plain, subject, visible};
 
 /// Metres from the end of a walk to what somebody walked to.
@@ -28,7 +29,7 @@ pub enum Craft {
 impl Craft {
     const fn of(action: &Action) -> Self {
         match action {
-            Action::Walk { .. } | Action::Turn { .. } | Action::Pose { .. } => Self::Blocking,
+            Action::Walk { .. } | Action::Stunt { .. } | Action::Turn { .. } | Action::Pose { .. } => Self::Blocking,
             Action::Hold { .. }
             | Action::Reach { .. }
             | Action::Give { .. }
@@ -78,6 +79,7 @@ pub fn thing(action: &Action) -> Option<&str> {
         | Action::Change { prop, .. } => Some(prop),
         Action::Reach { at, .. } => Some(at),
         Action::Walk { .. }
+        | Action::Stunt { .. }
         | Action::Look { .. }
         | Action::Turn { .. }
         | Action::Strike { .. }
@@ -181,11 +183,15 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
                     Some(format!("says, outside the picture: \"{line}\""))
                 }
                 _ if !shown.contains(&person.id) => None,
-                Action::Look { at, how, .. } if scene.cast.iter().any(|one| one.id == *at) && !shown.contains(at) => {
+                Action::Look { at, end, how, .. }
+                    if scene.cast.iter().any(|one| one.id == *at) && !shown.contains(at) =>
+                {
                     let how = how.as_ref().map_or_else(String::new, |how| format!(", {how}"));
-                    Some(format!("looks at somebody outside the picture{how}"))
+                    let looks = if end.is_some() { "glances" } else { "looks" };
+                    Some(format!("{looks} at somebody outside the picture{how}"))
                 }
                 Action::Walk { .. }
+                | Action::Stunt { .. }
                 | Action::Look { .. }
                 | Action::Turn { .. }
                 | Action::Hold { .. }
@@ -237,11 +243,20 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
             let how = how.map_or_else(String::new, |how| format!(", {how}"));
             return Some(format!("says{how}: \"{line}\""));
         }
+        Action::Walk { to, pace: Pace::Run, start, end, .. } if corner(person, *start, *to).is_some() => {
+            let way = corner(person, *start, *to).unwrap_or_default();
+            format!("takes the corner to the {way} and runs on{}", goal(stage, person, Vec2::from(*to), *end))
+        }
+        Action::Stunt { stunt, .. } => tumbles(*stunt).to_owned(),
         Action::Walk { to, pace, end, .. } => format!("{}{}", goes(*pace), goal(stage, person, Vec2::from(*to), *end)),
         Action::Reach { at, spot, hand, .. } => {
             format!("puts the {} hand on {}", side(*hand), spot_of(scene, at, *spot))
         }
         Action::Open { prop, .. } => format!("swings the {} open by hand", plain(prop)),
+        Action::Look { at, end: Some(_), start, .. } => {
+            let back = if behind(stage, person, at, *start) { "looks back over one shoulder" } else { "glances" };
+            format!("{back} at {}", subject(scene, at))
+        }
         Action::Look { at, .. } => format!("looks at {}", subject(scene, at)),
         Action::Turn { .. } => "turns round".to_owned(),
         Action::Give { prop, to, .. } => format!("hands the {} to {}", plain(prop), named(to)),
@@ -299,37 +314,6 @@ fn spot_of(scene: &Scene, at: &str, spot: Spot) -> String {
         Spot::Hand => "hand",
     };
     format!("the {spot} of {}", named(at))
-}
-
-const fn poses(pose: Pose) -> &'static str {
-    match pose {
-        Pose::Bow => "bows",
-        Pose::Crouch => "crouches down",
-        Pose::Kneel => "goes down on both knees",
-        Pose::Sit => "sits down",
-        Pose::Ride => "gets on and rides",
-        Pose::Lie => "falls and lies on their back",
-    }
-}
-
-/// The same poses, for somebody who is in them when the shot starts.
-const fn rests(pose: Pose) -> &'static str {
-    match pose {
-        Pose::Bow => "stands bowed",
-        Pose::Crouch => "crouches",
-        Pose::Kneel => "kneels",
-        Pose::Sit => "sits",
-        Pose::Ride => "rides",
-        Pose::Lie => "lies on their back",
-    }
-}
-
-const fn goes(pace: Pace) -> &'static str {
-    match pace {
-        Pace::Stroll => "strolls",
-        Pace::Walk => "walks",
-        Pace::Run => "runs",
-    }
 }
 
 /// A walk that starts where the last one ended, in this shot.

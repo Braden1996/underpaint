@@ -6,6 +6,7 @@ use glam::Vec3;
 use underpaint_motion::{Figure, Guise, Moment, Part as Limb, Solid};
 use underpaint_schema::{Scene, Shape};
 
+use crate::melt::melt;
 use crate::num::real;
 
 /// Corners round a limb, and rings on each of its round ends.
@@ -71,12 +72,14 @@ impl Mesh {
     }
 
     /// A tall solid with a ball on it for each person.
-    pub(crate) fn shapes(moment: &Moment) -> Self {
+    pub(crate) fn shapes(moment: &Moment, skip: &[Owner]) -> Self {
         let mut mesh = Self::default();
         for (index, person) in moment.people.iter().enumerate() {
-            mesh.shape(index, person);
+            if !skip.contains(&Owner::Person(index)) {
+                mesh.shape(index, person);
+            }
         }
-        mesh.unheld(moment);
+        mesh.unheld(moment, skip);
         mesh
     }
 
@@ -90,28 +93,57 @@ impl Mesh {
         let neck = person.marks.chest.lerp(person.marks.shoulders, 0.4);
         self.part(Owner::Person(index), Skin::Top);
         let broad = tall * person.wide;
+        let (base, first) = (self.corners.len(), self.faces.len());
         self.limb(ground, hips, 0.085 * broad, 0.095 * broad);
         self.limb(hips, neck, 0.095 * broad, 0.105 * broad);
+        // The long sides of a limb are flat, and a block needs corners there.
+        if person.loose.is_some() {
+            self.finer(first);
+            self.finer(first);
+        }
         // The head shows which way they look.
         for bone in person.bones.iter().filter(|bone| matches!(bone.part, Limb::Head | Limb::Nose | Limb::Neck)) {
             self.limb(bone.from, bone.to, bone.from_radius, bone.to_radius);
         }
+        if let Some(loose) = &person.loose {
+            melt(&mut self.corners[base..], loose);
+        }
+    }
+
+    /// Cuts every face from here on into four, without a change of its form.
+    fn finer(&mut self, first: usize) {
+        for face in self.faces.split_off(first) {
+            let [a, b, c] = face.corners;
+            let base = self.corners.len();
+            for (one, other) in [(a, b), (b, c), (c, a)] {
+                let (one, other) = (self.corners[one], self.corners[other]);
+                let normal = (one.normal + other.normal).normalize_or(one.normal);
+                self.corners.push(Corner { place: one.place.midpoint(other.place), normal });
+            }
+            let [ab, bc, ca] = [base, base + 1, base + 2];
+            for corners in [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]] {
+                self.faces.push(Face { corners, part: face.part });
+            }
+        }
     }
 
     /// The place, without people or what is in their hands.
-    pub(crate) fn empty(moment: &Moment) -> Self {
+    pub(crate) fn empty(moment: &Moment, skip: &[Owner]) -> Self {
         let mut mesh = Self::default();
-        mesh.unheld(moment);
+        mesh.unheld(moment, skip);
         mesh
     }
 
     /// Everything but the small things in a hand. Without the hand they would float, and a model films them so.
-    fn unheld(&mut self, moment: &Moment) {
+    fn unheld(&mut self, moment: &Moment, skip: &[Owner]) {
         let hands = moment.people.iter().flat_map(|person| &person.bones).filter(|bone| bone.part == Limb::Hand);
         let hands: Vec<Vec3> = hands.map(|bone| bone.to).collect();
         let shown =
             |prop: &Solid| prop.size.max_element() > 0.6 || hands.iter().all(|hand| hand.distance(prop.centre) > 0.3);
         for (index, prop) in moment.props.iter().enumerate() {
+            if skip.contains(&Owner::Prop(index)) {
+                continue;
+            }
             match &prop.guise {
                 Guise::Covered => {}
                 Guise::Itself if !shown(prop) => {}

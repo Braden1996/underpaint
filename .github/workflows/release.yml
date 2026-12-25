@@ -30,7 +30,8 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install && rustup target add "$TARGET"
-      - run: cargo test --workspace --locked
+      # The desktop app is released by itself, from a Mac.
+      - run: cargo test --workspace --exclude underpaint_main --locked
       - run: cargo build --release --locked --package underpaint_cli --target "$TARGET"
       - name: Build the desk
         run: |

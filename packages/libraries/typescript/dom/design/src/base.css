@@ -21,6 +21,19 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* In a window of the desktop app words are not picked up by accident, and a page does not bounce. */
+  [data-system] body {
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+  }
+
+  [data-system] :is(input, textarea) {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
   :is(h1, h2, h3, p, ul, ol, figure) {
     margin: 0;
     padding: 0;

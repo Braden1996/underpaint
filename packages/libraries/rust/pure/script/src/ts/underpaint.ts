@@ -1,5 +1,5 @@
 import { Actor } from "./actor.ts";
-import type { Expect, Performer, Prop, Scene, Shot, Side, Sound } from "./schema.ts";
+import type { Blur, Expect, Performer, Prop, Scene, Shot, Side, Sound } from "./schema.ts";
 import { nameOf, round } from "./stage.ts";
 import type { Named } from "./stage.ts";
 
@@ -85,6 +85,23 @@ export function between(one: Named, other: Named, side: "left" | "right" = "righ
 export function sound(caption: string, how: Omit<Sound, "caption" | "of"> & { of?: Named }): Sound {
   const { of, ...rest } = how;
   return { caption, ...rest, ...(of && { of: nameOf(of) }) };
+}
+
+/**
+ * A moment that the guide film shows out of focus, so that the video model works out the detail from `does`. Name the
+ * people and props that go soft as one group, or take `"all"` for the whole picture. Layers may overlap:
+ * `blur([mara, tom], 4.8, 6.8, "they run along the wall, feet on the wallpaper")`, and
+ * `blur("all", 5.3, 5.9, "the corridor turns on its side", { amount: 0.4 })`.
+ */
+export function blur(
+  of: Named | Named[],
+  start: number,
+  end: number,
+  does: string,
+  how: Pick<Blur, "amount" | "ease"> = {},
+): Blur {
+  const names = of === "all" ? [] : [of].flat().map(nameOf);
+  return { ...(names.length > 0 && { of: names }), start: round(start), end: round(end), does, ...how };
 }
 
 /** Everything that a scene can hold. Lists may hold lists, so that `...wall(…)` needs no dots. */

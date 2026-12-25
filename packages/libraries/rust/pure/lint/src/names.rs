@@ -34,6 +34,7 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
         for action in &person.actions {
             match action {
                 Action::Walk { .. }
+                | Action::Stunt { .. }
                 | Action::Turn { .. }
                 | Action::Say { .. }
                 | Action::Act { .. }
@@ -50,6 +51,11 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
                     point(&person.id, *start, to);
                 }
             }
+        }
+    }
+    for blur in &scene.blurs {
+        for name in &blur.of {
+            point("blurs", blur.start, name);
         }
     }
     for sound in &scene.sounds {

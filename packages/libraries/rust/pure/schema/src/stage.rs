@@ -7,6 +7,7 @@ use crate::manner::{Hand, Manner, Pace, Pose};
 use crate::moved::{Build, Key};
 use crate::paint::{Colour, Glow, Material, Shape, Wears};
 use crate::sound::Voice;
+use crate::stunt::Stunt;
 
 /// A place on the ground, `[east, north]`, in metres.
 pub type Ground = [f32; 2];
@@ -156,10 +157,23 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         how: Option<String>,
     },
+    /// Go to a place with the whole body: roll, slide, dive or stumble. It starts from the run or the walk before it.
+    Stunt {
+        stunt: Stunt,
+        to: Ground,
+        start: f32,
+        end: f32,
+        /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        how: Option<String>,
+    },
     /// Turn the head, and then the body, to a person or a prop.
     Look {
         at: String,
         start: f32,
+        /// When the eyes go back to where they were: a glance. Without it, they stay until the next look.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        end: Option<f32>,
         /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         how: Option<String>,
@@ -283,6 +297,7 @@ impl Action {
     pub const fn time(&self) -> (f32, f32) {
         match self {
             Self::Walk { start, end, .. }
+            | Self::Stunt { start, end, .. }
             | Self::Hold { start, end, .. }
             | Self::Reach { start, end, .. }
             | Self::Open { start, end, .. }
@@ -302,6 +317,7 @@ impl Action {
         match self {
             Self::Act { does, .. } | Self::Change { does, .. } => Some(does),
             Self::Walk { how, .. }
+            | Self::Stunt { how, .. }
             | Self::Look { how, .. }
             | Self::Turn { how, .. }
             | Self::Hold { how, .. }
