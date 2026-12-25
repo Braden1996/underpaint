@@ -11,17 +11,10 @@
           "description": "The first window. Its page is a part of the app.",
           "windows": ["home"],
           "permissions": [
-            "core:default",
             "core:window:allow-start-dragging",
             "core:window:allow-internal-toggle-maximize",
-            "allow-about",
-            "allow-copy-words",
-            "allow-create",
-            "allow-example",
-            "allow-forget",
-            "allow-open",
-            "allow-pick",
-            "allow-update"
+            "allow-home",
+            "allow-page"
           ]
         },
         {
@@ -31,13 +24,13 @@
           "permissions": [
             "core:window:allow-start-dragging",
             "core:window:allow-internal-toggle-maximize",
-            "allow-begin",
-            "allow-leave"
+            "allow-opening",
+            "allow-page"
           ]
         },
         {
           "identifier": "desk",
-          "description": "A movie. Its page comes from the command, on this computer only. It may move its window and tell the theme, and nothing else.",
+          "description": "A movie. Its page comes from the command, on this computer only. It may move its window, tell the theme and say how it is, and nothing else.",
           "windows": ["desk-*"],
           "local": false,
           "remote": {
@@ -46,7 +39,8 @@
           "permissions": [
             "core:window:allow-start-dragging",
             "core:window:allow-internal-toggle-maximize",
-            "allow-wear"
+            "allow-desk",
+            "allow-page"
           ]
         }
       ]

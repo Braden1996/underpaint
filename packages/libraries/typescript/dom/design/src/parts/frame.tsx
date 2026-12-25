@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
+import { hello } from "@underpaint/bridge";
 import { type PointerEvent, type ReactElement, type ReactNode, useRef } from "react";
-
-import { native } from "../native.ts";
 
 import { color, control, corner, motion, space } from "../tokens.stylex.ts";
 import { Hotkey } from "./hotkey.tsx";
@@ -91,7 +90,7 @@ interface Props {
  * have a row over the sidebar, in one line with the strip.
  */
 export const Root = ({ side, fold, strip, width = WIDTH, onWidth, onFold, children }: Props): ReactElement => {
-  const isMac = native()?.system === "macos";
+  const isMac = hello()?.system === "macos";
   return (
     <div {...stylex.props(styles.root)}>
       {side ? (

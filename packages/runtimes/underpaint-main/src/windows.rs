@@ -5,22 +5,19 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::{fs, thread};
 
-use base64::Engine as _;
-use base64::prelude::BASE64_STANDARD;
-use serde::Serialize;
-use serde_json::json;
 use tauri::plugin::TauriPlugin;
 use tauri::utils::config::Color;
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{
-    AppHandle, Emitter as _, Manager as _, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
-};
+use tauri::{AppHandle, Manager as _, Runtime, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_opener::OpenerExt as _;
 use tauri_plugin_window_state::StateFlags;
+use underpaint_bridge::{OpeningAnswer, Tell, Theme};
 
 use crate::engine::{self, Engine};
 use crate::parts::Parts;
-use crate::recent::{Shelf, Theme};
+use crate::pulse::{self, Pulses};
+use crate::recent::Shelf;
+use crate::say::{self, Before};
 use crate::{Fault, home, menu, pages, trust};
 
 const DESK: &str = "desk-";
@@ -110,27 +107,16 @@ pub(crate) fn open(app: &AppHandle, movie: &Path) -> Result<(), Fault> {
     window.on_window_event(move |event| {
         if matches!(event, WindowEvent::Destroyed) {
             closed.state::<Desks>().close(closed.label());
+            closed.state::<Pulses>().forget(closed.label());
         } else if matches!(event, WindowEvent::Resized(_)) {
-            // The buttons of the window go away on the whole screen, and the page takes their room.
-            let full = closed.is_fullscreen().unwrap_or_default();
-            // A window that is closing shows nothing.
-            drop(closed.eval(format!("document.documentElement.toggleAttribute('data-full', {full})")));
+            tell_full(&closed);
         }
     });
     Ok(())
 }
 
-/// What became of a movie that a window asked for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Began {
-    Runs,
-    /// Its scenes are programs, and nobody said yet that they may run.
-    Asks,
-}
-
-/// Starts the command for a window that waits, and shows its desk there. `trusted` is the answer to `Began::Asks`.
-pub(crate) fn begin(window: &WebviewWindow, trusted: bool) -> Result<Began, Fault> {
+/// Starts the command for a window that waits, and shows its desk there. `trusted` is the answer to `OpeningAnswer::Asks`.
+pub(crate) fn begin(window: &WebviewWindow, trusted: bool) -> Result<OpeningAnswer, Fault> {
     let (desks, shelf) = (window.state::<Desks>(), window.state::<Shelf>());
     let asked = desks
         .open()
@@ -140,7 +126,7 @@ pub(crate) fn begin(window: &WebviewWindow, trusted: bool) -> Result<Began, Faul
     let (folder, movie) = asked.ok_or("this window has no movie")?;
     if trust::runs(&folder) && !shelf.trusts(&folder) {
         if !trusted {
-            return Ok(Began::Asks);
+            return Ok(OpeningAnswer::Asks);
         }
         shelf.trust(&folder)?;
     }
@@ -150,10 +136,10 @@ pub(crate) fn begin(window: &WebviewWindow, trusted: bool) -> Result<Began, Faul
     if let Some(desk) = desks.open().iter_mut().find(|desk| desk.label == window.label()) {
         desk.engine = Some(engine);
     } else {
-        return Ok(Began::Runs);
+        return Ok(OpeningAnswer::Runs);
     }
     window.navigate(url)?;
-    Ok(Began::Runs)
+    Ok(OpeningAnswer::Runs)
 }
 
 /// Closes a window whose movie nobody wants to open, and leaves another one to go on with.
@@ -177,14 +163,20 @@ fn remember(window: WebviewWindow, desk: Url, folder: PathBuf) {
         drop(window.set_title(&about.title));
         if app.state::<Shelf>().remember(&folder, about).is_ok() {
             drop(menu::refresh(app));
-            drop(app.emit_to(home::LABEL, "movies", ()));
+            home::changed(app);
         }
     });
+}
+
+/// The buttons of the window go away on the whole screen, and the page takes their room.
+fn tell_full(window: &WebviewWindow) {
+    say::tell(window, Tell::Full { full: window.is_fullscreen().unwrap_or_default() });
 }
 
 /// A page is there. Until now its window was hidden, so that nobody saw it empty.
 fn arrived(window: &WebviewWindow, page: &Url) {
     let app = window.app_handle();
+    tell_full(window);
     let served = app.state::<Desks>().served(window.label());
     if let Some((url, folder)) = served.filter(|(url, _)| is_same(url, page)) {
         remember(window.clone(), url, folder);
@@ -214,13 +206,6 @@ pub(crate) fn front(window: &WebviewWindow) -> Result<(), Fault> {
 
 type Builder<'a> = WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
-/// What a window shows before its page has anything to show.
-pub(crate) struct Before<'a> {
-    pub title: &'a str,
-    /// A small PNG of the film.
-    pub glimpse: Option<&'a [u8]>,
-}
-
 /// A window in the theme of this person, which shows its own pages and nothing else.
 pub(crate) fn dressed<'a>(
     app: &'a AppHandle,
@@ -233,13 +218,12 @@ pub(crate) fn dressed<'a>(
     let (leaves, opens, name) = (app.clone(), app.clone(), label.to_owned());
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::CustomProtocol(own.clone()))
         .visible(false)
-        .initialization_script(told(theme, before))
+        .initialization_script(say::hello(theme, before)?)
         .background_color(ground(theme))
         .theme(Some(native(theme)))
-        .on_page_load(|window, page| {
-            if matches!(page.event(), PageLoadEvent::Finished) {
-                arrived(&window, page.url());
-            }
+        .on_page_load(|window, page| match page.event() {
+            PageLoadEvent::Started => pulse::expect(&window),
+            PageLoadEvent::Finished => arrived(&window, page.url()),
         })
         .on_navigation(move |url| {
             let served = || leaves.state::<Desks>().served(&name);
@@ -279,28 +263,6 @@ fn browse(app: &AppHandle, url: &Url) {
     }
 }
 
-/// What a page knows about its window before it draws anything. The outline in `index.html` is made of it.
-fn told(theme: Theme, before: &Before<'_>) -> String {
-    let theme = match theme {
-        Theme::Dark => "dark",
-        Theme::Light => "light",
-    };
-    // It becomes a string in CSS, where these would end it.
-    let title: String = before.title.chars().filter(|sign| !sign.is_control() && !matches!(sign, '"' | '\\')).collect();
-    let glimpse = before.glimpse.map_or_else(
-        || "none".to_owned(),
-        |picture| format!("url(data:image/png;base64,{})", BASE64_STANDARD.encode(picture)),
-    );
-    let look = json!({ "--title": format!("\"{title}\""), "--glimpse": glimpse });
-    let system = std::env::consts::OS;
-    format!(
-        "globalThis.underpaint = Object.freeze({{ system: '{system}', theme: '{theme}' }});\n\
-         {{ const page = document.documentElement;\n\
-         Object.assign(page.dataset, globalThis.underpaint);\n\
-         for (const [name, value] of Object.entries({look})) page.style.setProperty(name, value); }}"
-    )
-}
-
 pub(crate) const fn native(theme: Theme) -> tauri::Theme {
     match theme {
         Theme::Dark => tauri::Theme::Dark,
@@ -322,8 +284,7 @@ mod tests {
 
     use tauri::Url;
 
-    use super::{Before, called, folder_of, is_same, kind, told};
-    use crate::recent::Theme;
+    use super::{called, folder_of, is_same, kind};
 
     #[test]
     fn a_scene_opens_its_whole_movie() {
@@ -351,12 +312,5 @@ mod tests {
     #[test]
     fn every_desk_shares_one_place_on_the_screen() {
         assert_eq!((kind("desk-0"), kind("desk-7"), kind("home")), ("desk", "desk", "home"));
-    }
-
-    #[test]
-    fn a_page_is_told_its_theme() {
-        let told = |title| told(Theme::Light, &Before { title, glimpse: Some(b"png") });
-        assert!(told("Gate").contains("theme: 'light'") && told("Gate").contains("base64,cG5n"));
-        assert!(told("a\"; }\\").contains(r#""--title":"\"a; }\"""#));
     }
 }

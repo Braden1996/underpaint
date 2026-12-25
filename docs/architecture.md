@@ -21,6 +21,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | Layer | Crate                 | Owns                                                                                                                                           |
 | ----- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1     | `underpaint_schema`   | Every type an agent can write, JSON and MessagePack, the JSON Schema                                                                           |
+| 1     | `underpaint_bridge`   | Every message between the desktop app and its pages, and their TypeScript, printed into `@underpaint/bridge`                                   |
 | 2     | `underpaint_bank`     | Recordings of a real person who stands, walks, turns and runs, and how they are stored                                                         |
 | 3     | `underpaint_motion`   | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                                                    |
 | 3     | `underpaint_script`   | The TypeScript types, printed from the schema, and the helpers beside them                                                                     |
@@ -86,10 +87,17 @@ browser, and a film that works with the command works in the app. `underpaint-ma
 - **No window is ever empty.** A window opens hidden and shows with its first frame, which is the outline in the renderer's `index.html`: the ground, the title, and a small picture of the film out of focus. The page then calls
   `begin`, and the native side starts the command and sends the window to it. The desk has the same outline, and `curtain.tsx` lifts it when the stage has its first scene. A movie that does not open says so there.
 - **On a Mac the buttons of the window stand in the row of the tabs.** `windows.rs` puts them there and `frame.tsx` leaves the room. The two numbers belong together, and so does the size of the row in `index.html`.
-- **A page can do little.** The first window may call the commands in `commands.rs`. A desk may only move its window and say which theme is worn. Every other address opens in the browser. `tauri.conf.json` lists both.
+- **There is one interface between the two halves.** `underpaint_bridge` says in Rust what every message is, and prints the TypeScript types and a check for whatever a page receives. `@underpaint/bridge` is the only
+  code of a page that knows about the app: a page calls `home.open(folder)`, and never Tauri. Both sides refuse what they do not know. A test fails when the printed types are old. The messages are JSON: they are
+  few and small, and what is large comes from the command.
+- **A page can do little.** There is one command for each kind of page (`home`, `opening`, `desk`), with asks of its own, and `page` for all. A desk may only move its window, say which theme is worn and say how it is. Every
+  other address opens in the browser. `tauri.conf.json` lists who may call what.
+- **No fault of a page reaches the app.** `entry.effect.ts` is the first script, and loads the rest inside a net, so a file that throws while it loads ends in words and a button. `Safe` keeps a fault in one part of the
+  desk from the others. A page says `up` when it stands. When one stays silent, or its process dies on a Mac, `pulse.rs` asks with a window of the system. `scripts/broken.effect.ts` breaks a real app in both ways.
+- **Updates need no page.** `update.rs` begins to look before any window opens, even when parts of the app are missing. It asks with a window of the system and installs by itself. A page that breaks makes it look at once.
 - **Scripts are asked about once.** A movie with TypeScript scenes is a program, so its window asks before a folder is opened for the first time. A folder of `.json` scenes opens at once.
 - **It keeps one file**, `desk.json`, with the movies, the theme and the folders that were allowed, and one picture for each movie.
-- **A page knows where it is** from `native()` in the design. In a browser it is `undefined`. The desk leaves room for the buttons of a Mac window and remembers its theme in the app.
+- **A page knows where it is** from `hello()` in the bridge. In a browser it is `undefined`. The desk leaves room for the buttons of a Mac window and remembers its theme in the app.
 
 ### Every kind of thing has one look
 

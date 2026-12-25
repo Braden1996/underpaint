@@ -1,34 +1,43 @@
 //! New versions of the app, from the releases on GitHub. Each is signed, and the app installs no other.
+//!
+//! No page has a part in this. The app begins to look before it opens any window, asks with a window of the system, and
+//! installs by itself. So a version whose pages are broken can still be left behind.
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter as _, Manager as _, async_runtime};
+use tauri::{AppHandle, Manager as _, async_runtime};
 use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons};
 use tauri_plugin_updater::{Update, UpdaterExt as _};
 
 use crate::windows::Desks;
-use crate::{Fault, ask, home};
+use crate::{Fault, ask, home, menu, note};
 
 /// Between two looks for a new version.
 const PAUSE: Duration = Duration::from_hours(6);
 
 /// The newer version that was found.
 #[derive(Default)]
-pub(crate) struct Offer(Mutex<Option<Update>>);
+pub(crate) struct Offer {
+    found: Mutex<Option<Update>>,
+    /// Whether a page broke already, and the person was asked. Once is enough.
+    rescued: AtomicBool,
+}
 
 impl Offer {
     pub(crate) fn version(&self) -> Option<String> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(|update| update.version.clone())
+        self.found.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(|update| update.version.clone())
     }
 
     fn take(&self) -> Option<Update> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+        self.found.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     fn put(&self, update: Option<Update>) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = update;
+        *self.found.lock().unwrap_or_else(PoisonError::into_inner) = update;
     }
 }
 
@@ -38,7 +47,7 @@ fn has_key(app: &AppHandle) -> bool {
     key.is_some_and(|key| !key.is_empty())
 }
 
-/// Looks now and then, and tells the first window. It never stands in the way.
+/// Looks now and then, and tells the menu and the first window. It never stands in the way, and nothing ends it.
 pub(crate) fn watch(app: &AppHandle) {
     if !has_key(app) {
         return;
@@ -46,13 +55,38 @@ pub(crate) fn watch(app: &AppHandle) {
     let app = app.clone();
     thread::spawn(move || -> ! {
         loop {
-            // Without a network there is nothing to say.
-            if async_runtime::block_on(find(&app)).is_ok_and(|version| version.is_some()) {
-                drop(app.emit_to(home::LABEL, "movies", ()));
+            // Without a network there is nothing to say. A fault in one look must not end all others.
+            let looked = catch_unwind(AssertUnwindSafe(|| async_runtime::block_on(find(&app))));
+            if looked.is_ok_and(|found| found.is_ok_and(|version| version.is_some())) {
+                // The next look tells again.
+                drop(menu::refresh(&app));
+                home::changed(&app);
             }
             thread::sleep(PAUSE);
         }
     });
+}
+
+/// Looks at once, because a page broke, and says nothing when there is no newer version.
+pub(crate) fn rescue(app: &AppHandle) {
+    if !has_key(app) || app.state::<Offer>().rescued.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let app = app.clone();
+    thread::spawn(move || match async_runtime::block_on(find(&app)) {
+        Ok(Some(version)) => offer(&app, &version),
+        Ok(None) => note("there is no newer version"),
+        Err(error) => note(&format!("no version could be found: {error}")),
+    });
+}
+
+/// Asks whether to install a version. It must not run on the main thread, which shows the question.
+fn offer(app: &AppHandle, version: &str) {
+    let ways = MessageDialogButtons::OkCancelCustom("Install and Restart".to_owned(), "Later".to_owned());
+    let words = format!("Underpaint {version} is ready to install.");
+    if app.dialog().message(words).title("A new version").buttons(ways).blocking_show() {
+        install(app);
+    }
 }
 
 async fn find(app: &AppHandle) -> Result<Option<String>, Fault> {
@@ -72,13 +106,7 @@ pub(crate) fn look(app: &AppHandle) {
     thread::spawn(move || match async_runtime::block_on(find(&app)) {
         Err(error) => ask::tell(&app, "No version could be found", &error),
         Ok(None) => app.dialog().message("You have the newest version.").title("Underpaint").show(|_| {}),
-        Ok(Some(version)) => {
-            let install = MessageDialogButtons::OkCancelCustom("Install and Restart".to_owned(), "Later".to_owned());
-            let words = format!("Underpaint {version} is here..");
-            if app.dialog().message(words).title("A new version").buttons(install).blocking_show() {
-                self::install(&app);
-            }
-        }
+        Ok(Some(version)) => offer(&app, &version),
     });
 }
 

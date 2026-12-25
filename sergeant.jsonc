@@ -98,7 +98,8 @@
   "boundaries": {
     "noUnitCycles": true,
     "layers": [
-      ["@underpaint/schema"],
+      ["@underpaint/schema", "@underpaint/messages"],
+      ["@underpaint/bridge"],
       ["@underpaint/bank"],
       ["@underpaint/motion", "@underpaint/script"],
       ["@underpaint/camera"],

@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 underpaint_bank = { path = "packages/libraries/rust/pure/bank" }
+underpaint_bridge = { path = "packages/libraries/rust/pure/bridge" }
 underpaint_camera = { path = "packages/libraries/rust/pure/camera" }
 underpaint_desk = { path = "packages/libraries/rust/pure/desk" }
 underpaint_draw = { path = "packages/libraries/rust/pure/draw" }

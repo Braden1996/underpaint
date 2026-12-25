@@ -3,7 +3,7 @@ import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
-import { app, type Movie } from "../native.ts";
+import { home, type Movie } from "@underpaint/bridge";
 import { count, near } from "./words.ts";
 
 const styles = stylex.create({
@@ -57,7 +57,7 @@ const Poster = ({ movie, attempt }: { movie: Movie } & Pick<Props, "attempt">): 
   return (
     <Menu.Context
       menu={
-        <Menu.Item icon="close" onClick={() => attempt(app.forget(folder))}>
+        <Menu.Item icon="close" onClick={() => attempt(home.forget(folder))}>
           Take off this list
         </Menu.Item>
       }
@@ -72,7 +72,7 @@ const Poster = ({ movie, attempt }: { movie: Movie } & Pick<Props, "attempt">): 
             <Tile.Picture src={`/posters/${poster}`} shape={2.39} />
           )}
           <Tile.Words>
-            <Tile.Title onClick={() => attempt(app.open(folder))}>{title}</Tile.Title>
+            <Tile.Title onClick={() => attempt(home.open(folder))}>{title}</Tile.Title>
             <Tile.Meta>
               <span title={folder}>{near(folder)}</span>
               <span>{count(scenes)}</span>

@@ -2,10 +2,10 @@ import "@fontsource-variable/inter/opsz.css";
 
 import { Tooltip } from "@base-ui/react/tooltip";
 import * as stylex from "@stylexjs/stylex";
+import { hello } from "@underpaint/bridge";
 import type { ReactElement, ReactNode } from "react";
 
 import { light } from "./light.ts";
-import { native } from "./native.ts";
 import { color, leading, size, type } from "./tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -31,7 +31,7 @@ const classesOf = (name: ThemeName): string =>
 /** Dresses the whole page, so that menus outside the tree of the desk wear the same. It also says in whose window it stands. */
 export const dress = (page: HTMLElement, name: ThemeName): void => {
   page.className = classesOf(name);
-  const { system } = native() ?? {};
+  const { system } = hello() ?? {};
   if (system === undefined) return;
   page.dataset["system"] = system;
   page.dataset["theme"] = name;
@@ -39,7 +39,7 @@ export const dress = (page: HTMLElement, name: ThemeName): void => {
 
 /** Lets a page in the desktop app behave as an app does. In a browser it changes nothing. */
 export const settle = (page: HTMLElement): void => {
-  if (native() === undefined) return;
+  if (hello() === undefined) return;
   const look = (): void => {
     page.toggleAttribute("data-idle", !document.hasFocus());
   };

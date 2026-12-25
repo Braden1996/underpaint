@@ -1,95 +1,105 @@
-//! What a page can ask the app to do. `capabilities` says which window may ask for what.
+//! What a page can ask the app to do. `underpaint_bridge` says what each ask is. There is one command for each kind of page,
+//! and `capabilities` says which window may call which.
 
 #![expect(clippy::needless_pass_by_value, reason = "Tauri hands every argument over")]
 
 use std::env;
-use std::path::{Path, PathBuf};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::Path;
 
-use serde::Serialize;
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{AppHandle, Manager as _, WebviewWindow};
 use tauri_plugin_clipboard_manager::ClipboardExt as _;
+use underpaint_bridge::{About, DeskAsk, HomeAnswer, HomeAsk, OpeningAnswer, OpeningAsk, PageAsk};
 
 use crate::parts::Parts;
-use crate::recent::{Recent, Shelf, Theme};
+use crate::pulse::Pulses;
+use crate::recent::Shelf;
 use crate::update::{self, Offer};
-use crate::windows::Began;
-use crate::{Fault, ask, menu, windows};
-
-/// What the first page shows.
-#[derive(Debug, Serialize)]
-pub(crate) struct About {
-    version: String,
-    movies: Vec<Recent>,
-    /// The version that can be installed, when there is a newer one.
-    update: Option<String>,
-}
+use crate::{Fault, ask, menu, note, windows};
 
 type Answer<What> = Result<What, String>;
 
-fn words(error: Fault) -> String {
-    error.to_string()
+/// Answers a page, whatever happens. Without this a fault of ours would leave the page waiting for ever.
+fn answer<What>(work: impl FnOnce() -> Result<What, Fault>) -> Answer<What> {
+    match catch_unwind(AssertUnwindSafe(work)) {
+        Ok(done) => done.map_err(|error| error.to_string()),
+        Err(_) => Err("Underpaint made a mistake here. Try it again.".to_owned()),
+    }
 }
 
+/// Any page, about itself.
 #[tauri::command(async)]
-pub(crate) fn about(app: AppHandle, shelf: State<'_, Shelf>, offer: State<'_, Offer>) -> About {
-    About { version: app.package_info().version.to_string(), movies: shelf.movies(), update: offer.version() }
+pub(crate) fn page(window: WebviewWindow, ask: PageAsk) -> Answer<()> {
+    answer(|| {
+        let app = window.app_handle();
+        match ask {
+            PageAsk::Up => window.state::<Pulses>().up(window.label()),
+            PageAsk::Broke { words } => {
+                note(&format!("the page of {} broke: {words}", window.label()));
+                window.state::<Pulses>().up(window.label());
+                update::rescue(app);
+            }
+            PageAsk::Update => update::look(app),
+        }
+        Ok(())
+    })
 }
 
+/// The first window.
 #[tauri::command(async)]
-pub(crate) fn open(app: AppHandle, folder: PathBuf) {
-    ask::open(&app, folder);
+pub(crate) fn home(app: AppHandle, ask: HomeAsk) -> Answer<HomeAnswer> {
+    answer(|| {
+        match ask {
+            HomeAsk::About => return Ok(HomeAnswer::About { about: about(&app) }),
+            HomeAsk::Open { folder } => ask::open(&app, folder),
+            HomeAsk::Pick => ask::pick(&app),
+            HomeAsk::Create => ask::create(&app),
+            HomeAsk::Example => ask::example(&app),
+            HomeAsk::Forget { folder } => {
+                app.state::<Shelf>().forget(&folder)?;
+                menu::refresh(&app)?;
+            }
+            HomeAsk::CopyWords => copy_words(&app)?,
+            HomeAsk::Install => update::install(&app),
+        }
+        Ok(HomeAnswer::Done)
+    })
 }
 
-/// Starts the movie of a window that waits for it. The page asks, so that it is there to say what went wrong, and can ask again.
+/// A window whose movie is on its way.
 #[tauri::command(async)]
-pub(crate) fn begin(window: WebviewWindow, trusted: bool) -> Answer<Began> {
-    windows::begin(&window, trusted).map_err(words)
+pub(crate) fn opening(window: WebviewWindow, ask: OpeningAsk) -> Answer<OpeningAnswer> {
+    answer(|| match ask {
+        OpeningAsk::Begin { trusted } => windows::begin(&window, trusted),
+        OpeningAsk::Leave => windows::leave(&window).map(|()| OpeningAnswer::Done),
+    })
 }
 
+/// The desk of a movie. Its page comes from the command, so it can do the least.
 #[tauri::command(async)]
-pub(crate) fn leave(window: WebviewWindow) -> Answer<()> {
-    windows::leave(&window).map_err(words)
+pub(crate) fn desk(window: WebviewWindow, ask: DeskAsk) -> Answer<()> {
+    answer(|| match ask {
+        DeskAsk::Wear { theme } => {
+            window.state::<Shelf>().wear(theme)?;
+            Ok(window.set_theme(Some(windows::native(theme)))?)
+        }
+    })
 }
 
-#[tauri::command(async)]
-pub(crate) fn pick(app: AppHandle) {
-    ask::pick(&app);
-}
-
-#[tauri::command(async)]
-pub(crate) fn create(app: AppHandle) {
-    ask::create(&app);
-}
-
-#[tauri::command(async)]
-pub(crate) fn example(app: AppHandle) {
-    ask::example(&app);
-}
-
-#[tauri::command(async)]
-pub(crate) fn forget(app: AppHandle, shelf: State<'_, Shelf>, folder: PathBuf) -> Answer<()> {
-    shelf.forget(&folder).and_then(|()| menu::refresh(&app)).map_err(words)
-}
-
-#[tauri::command(async)]
-pub(crate) fn update(app: AppHandle) {
-    update::install(&app);
-}
-
-/// Remembers the theme, and puts it on the frame of every window.
-#[tauri::command(async)]
-pub(crate) fn wear(window: WebviewWindow, shelf: State<'_, Shelf>, theme: Theme) -> Answer<()> {
-    shelf.wear(theme).map_err(words)?;
-    window.set_theme(Some(windows::native(theme))).map_err(|error| error.to_string())
+fn about(app: &AppHandle) -> About {
+    About {
+        version: app.package_info().version.to_string(),
+        movies: app.state::<Shelf>().movies(),
+        update: app.state::<Offer>().version(),
+    }
 }
 
 /// Puts the words for an agent on the clipboard.
-#[tauri::command(async)]
-pub(crate) fn copy_words(app: AppHandle, parts: State<'_, Parts>) -> Answer<()> {
+fn copy_words(app: &AppHandle) -> Result<(), Fault> {
     // An AppImage lies in a folder that is gone once the app is closed.
     let lasts = env::var_os("APPIMAGE").is_none();
-    let words = for_agent(lasts.then_some(parts.command.as_path()));
-    app.clipboard().write_text(words).map_err(|error| error.to_string())
+    let words = for_agent(lasts.then_some(app.state::<Parts>().command.as_path()));
+    Ok(app.clipboard().write_text(words)?)
 }
 
 fn for_agent(command: Option<&Path>) -> String {
@@ -110,11 +120,18 @@ fn for_agent(command: Option<&Path>) -> String {
 mod tests {
     use std::path::Path;
 
-    use super::for_agent;
+    use super::{answer, for_agent};
 
     #[test]
     fn an_agent_is_told_where_the_command_is() {
         assert!(for_agent(Some(Path::new("/Apps/My Apps/underpaint"))).contains("at \"/Apps/My Apps/underpaint\""));
         assert!(for_agent(None).contains("releases"));
+    }
+
+    #[test]
+    fn a_page_is_answered_even_when_the_app_is_wrong() {
+        assert_eq!(answer(|| Ok(1)), Ok(1));
+        assert_eq!(answer::<()>(|| Err("no".into())), Err("no".to_owned()));
+        assert!(answer::<()>(|| panic!("a fault")).unwrap_err().contains("mistake"));
     }
 }

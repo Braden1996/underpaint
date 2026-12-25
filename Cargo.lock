@@ -4599,6 +4599,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "underpaint_bridge"
+version = "0.0.0"
+dependencies = [
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "underpaint_camera"
 version = "0.0.0"
 dependencies = [
@@ -4699,6 +4708,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tauri-plugin-window-state",
+ "underpaint_bridge",
  "ureq",
 ]
 

@@ -351,6 +351,12 @@
           "markdownDescription": "Enables the about command without any pre-configured scope."
         },
         {
+          "description": "Enables the begin command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-begin",
+          "markdownDescription": "Enables the begin command without any pre-configured scope."
+        },
+        {
           "description": "Enables the copy_words command without any pre-configured scope.",
           "type": "string",
           "const": "allow-copy-words",
@@ -361,6 +367,12 @@
           "type": "string",
           "const": "allow-create",
           "markdownDescription": "Enables the create command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the desk command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-desk",
+          "markdownDescription": "Enables the desk command without any pre-configured scope."
         },
         {
           "description": "Enables the example command without any pre-configured scope.",
@@ -375,10 +387,34 @@
           "markdownDescription": "Enables the forget command without any pre-configured scope."
         },
         {
+          "description": "Enables the home command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-home",
+          "markdownDescription": "Enables the home command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the leave command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-leave",
+          "markdownDescription": "Enables the leave command without any pre-configured scope."
+        },
+        {
           "description": "Enables the open command without any pre-configured scope.",
           "type": "string",
           "const": "allow-open",
           "markdownDescription": "Enables the open command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the opening command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-opening",
+          "markdownDescription": "Enables the opening command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the page command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-page",
+          "markdownDescription": "Enables the page command without any pre-configured scope."
         },
         {
           "description": "Enables the pick command without any pre-configured scope.",
@@ -405,6 +441,12 @@
           "markdownDescription": "Denies the about command without any pre-configured scope."
         },
         {
+          "description": "Denies the begin command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-begin",
+          "markdownDescription": "Denies the begin command without any pre-configured scope."
+        },
+        {
           "description": "Denies the copy_words command without any pre-configured scope.",
           "type": "string",
           "const": "deny-copy-words",
@@ -415,6 +457,12 @@
           "type": "string",
           "const": "deny-create",
           "markdownDescription": "Denies the create command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the desk command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-desk",
+          "markdownDescription": "Denies the desk command without any pre-configured scope."
         },
         {
           "description": "Denies the example command without any pre-configured scope.",
@@ -429,10 +477,34 @@
           "markdownDescription": "Denies the forget command without any pre-configured scope."
         },
         {
+          "description": "Denies the home command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-home",
+          "markdownDescription": "Denies the home command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the leave command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-leave",
+          "markdownDescription": "Denies the leave command without any pre-configured scope."
+        },
+        {
           "description": "Denies the open command without any pre-configured scope.",
           "type": "string",
           "const": "deny-open",
           "markdownDescription": "Denies the open command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the opening command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-opening",
+          "markdownDescription": "Denies the opening command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the page command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-page",
+          "markdownDescription": "Denies the page command without any pre-configured scope."
         },
         {
           "description": "Denies the pick command without any pre-configured scope.",

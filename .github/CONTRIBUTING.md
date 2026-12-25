@@ -72,3 +72,9 @@ After a change to the scene format, print its TypeScript types again, and then r
 ```console
 cargo run -p underpaint_script --example types > packages/libraries/rust/pure/script/src/ts/schema.ts
 ```
+
+A message between the desktop app and its pages is changed in `packages/libraries/rust/pure/bridge`. Then do the same:
+
+```console
+cargo run -p underpaint_bridge --example types > packages/libraries/typescript/dom/bridge/src/messages.ts
+```

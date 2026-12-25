@@ -1,6 +1,7 @@
 {
   "name": "@underpaint/main",
   "kind": "rust:bin",
+  "dependencies": ["@underpaint/messages"],
   // It starts the command and shows two pages. It links none of them, so `sgt build` makes all four in any order.
   "commands": {
     "bundle": {

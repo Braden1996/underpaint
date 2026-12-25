@@ -1,0 +1,6 @@
+{
+  "name": "@underpaint/messages",
+  "kind": "rust:lib",
+  // A test holds the printed TypeScript to these types.
+  "test": { "reads": ["//packages/libraries/typescript/dom/bridge/src/messages.ts"] },
+}

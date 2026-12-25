@@ -2,7 +2,7 @@ import { Button } from "@underpaint/design";
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 
 import { begin } from "../begin.ts";
-import { app } from "../native.ts";
+import { opening } from "@underpaint/bridge";
 import { Notice, Waiting } from "../waiting.tsx";
 
 /** A window whose movie is on its way. When the command serves it, the native side sends this window there. */
@@ -10,7 +10,7 @@ export const Opening = (): ReactElement => {
   const [fault, fail] = useState<string>();
   const [asks, wonder] = useState(false);
   const start = useCallback((trusted: boolean) => {
-    app
+    opening
       .begin(trusted)
       .then((began) => {
         wonder(began === "asks");
@@ -25,7 +25,7 @@ export const Opening = (): ReactElement => {
   const leave = (
     <Button
       onClick={() => {
-        begin(app.leave());
+        begin(opening.leave());
       }}
     >
       {asks ? "Cancel" : "Close"}

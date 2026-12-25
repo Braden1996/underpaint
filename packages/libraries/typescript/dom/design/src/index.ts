@@ -1,7 +1,6 @@
 export { FileIcon, Icon, Mark } from "./icons/icon.tsx";
 export type { IconName } from "./icons/shapes.ts";
 export { type Progress, Ring, Status, Weight } from "./icons/status.tsx";
-export { native } from "./native.ts";
 export { Voice } from "./icons/voice.tsx";
 export { type Adorned, Adornment } from "./parts/adornment.tsx";
 export { Avatar, Avatars, type Badge, BadgeIcon, type Face, Shot } from "./parts/avatar.tsx";

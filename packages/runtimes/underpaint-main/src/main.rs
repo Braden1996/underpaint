@@ -12,7 +12,9 @@ mod menu;
 mod pages;
 mod parts;
 mod path;
+mod pulse;
 mod recent;
+mod say;
 mod trust;
 mod update;
 mod windows;
@@ -24,8 +26,10 @@ use std::process::ExitCode;
 use std::{env, io};
 
 use tauri::{AppHandle, DragDropEvent, Manager as _, RunEvent, WindowEvent};
+use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons, MessageDialogKind};
 
 use crate::parts::Parts;
+use crate::pulse::Pulses;
 use crate::recent::Shelf;
 use crate::update::Offer;
 use crate::windows::Desks;
@@ -36,15 +40,27 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            // Nothing is left to report to when standard error is closed.
-            drop(writeln!(io::stderr(), "{error}"));
+            note(&error.to_string());
             ExitCode::FAILURE
         }
     }
 }
 
+/// Writes down what went wrong where no person has to see it.
+fn note(words: &str) {
+    // Nothing is left to report to when standard error is closed.
+    drop(writeln!(io::stderr(), "underpaint: {words}"));
+}
+
 fn run() -> Result<(), Fault> {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_web_content_process_terminate(|page| {
+        if let Some(window) = page.app_handle().get_webview_window(page.label()) {
+            pulse::died(&window);
+        }
+    });
+    let app = builder
         .plugin(tauri_plugin_single_instance::init(|app, words, folder| {
             start(app, words, Path::new(&folder));
         }))
@@ -64,47 +80,64 @@ fn run() -> Result<(), Fault> {
         })
         .menu(menu::menu)
         .on_menu_event(|app, event| menu::chosen(app, event.id().as_ref()))
-        .invoke_handler(tauri::generate_handler![
-            commands::about,
-            commands::begin,
-            commands::copy_words,
-            commands::create,
-            commands::example,
-            commands::forget,
-            commands::leave,
-            commands::open,
-            commands::pick,
-            commands::update,
-            commands::wear,
-        ])
+        .invoke_handler(tauri::generate_handler![commands::desk, commands::home, commands::opening, commands::page,])
         .setup(|app| prepare(app.handle()).map_err(|error| -> Box<dyn Error> { error }))
         .build(tauri::generate_context!())?;
     app.run(|app, event| match event {
         // macOS leaves an app running without a window. A click on it in the Dock asks for one.
         #[cfg(target_os = "macos")]
-        RunEvent::Reopen { has_visible_windows: false, .. } => home::show(app),
+        RunEvent::Reopen { has_visible_windows: false, .. } => start(app, Vec::new(), Path::new("")),
         #[cfg(target_os = "macos")]
         RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
-        RunEvent::Exit => app.state::<Desks>().close_all(),
+        RunEvent::Exit => {
+            if let Some(desks) = app.try_state::<Desks>() {
+                desks.close_all();
+            }
+        }
         _ => {}
     });
     Ok(())
 }
 
-/// Finds what the app needs, and shows the first window.
+/// Looks for a newer version first, so that no fault after it can keep the app from one. Then it opens the first window.
 fn prepare(app: &AppHandle) -> Result<(), Fault> {
+    app.manage(Offer::default());
+    app.manage(Pulses::default());
+    update::watch(app);
+    if let Err(error) = stand(app) {
+        note(&error.to_string());
+        broken(app, &error);
+        return Ok(());
+    }
+    start(app, env::args().collect(), &env::current_dir()?);
+    Ok(())
+}
+
+/// Finds everything that a window needs. `Desks` comes last: where it is, the rest is there too.
+fn stand(app: &AppHandle) -> Result<(), Fault> {
     app.manage(Parts::find(app)?);
     app.manage(Shelf::open(app.path().app_data_dir()?));
     app.manage(Desks::default());
-    app.manage(Offer::default());
-    menu::refresh(app)?;
-    start(app, env::args().collect(), &env::current_dir()?);
-    update::watch(app);
-    Ok(())
+    menu::refresh(app)
+}
+
+/// Says that this copy of the app cannot open anything, and offers a whole one.
+fn broken(app: &AppHandle, error: &Fault) {
+    update::rescue(app);
+    let quits = app.clone();
+    app.dialog()
+        .message(error.to_string())
+        .title("Underpaint did not start")
+        .kind(MessageDialogKind::Error)
+        .buttons(MessageDialogButtons::OkCancelCustom("Check for Updates".to_owned(), "Quit".to_owned()))
+        .show(move |looks| if looks { update::look(&quits) } else { quits.exit(1) });
 }
 
 /// Opens the movie that the app was started with, or its first window.
 fn start(app: &AppHandle, words: Vec<String>, folder: &Path) {
+    if app.try_state::<Desks>().is_none() {
+        return;
+    }
     match asked(words, folder) {
         Some(movie) => ask::open(app, movie),
         None => home::show(app),

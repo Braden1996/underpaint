@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde::{Deserialize, Serialize};
+use underpaint_bridge::{Movie, Theme};
 
 use crate::Fault;
 use crate::engine::About;
@@ -15,28 +16,11 @@ const MOST: usize = 24;
 const FILE: &str = "desk.json";
 const POSTERS: &str = "posters";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Recent {
-    pub folder: PathBuf,
-    pub title: String,
-    pub scenes: usize,
-    /// The file of its picture, among the posters.
-    pub poster: Option<String>,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Theme {
-    #[default]
-    Dark,
-    Light,
-}
-
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Kept {
     theme: Theme,
-    movies: Vec<Recent>,
+    movies: Vec<Movie>,
     /// Folders whose scripts this person let run.
     trusted: Vec<PathBuf>,
 }
@@ -67,7 +51,7 @@ impl Shelf {
     }
 
     /// The movies whose folders are there. One on a disk that is not connected comes back with it.
-    pub(crate) fn movies(&self) -> Vec<Recent> {
+    pub(crate) fn movies(&self) -> Vec<Movie> {
         self.kept().movies.iter().filter(|movie| movie.folder.exists()).cloned().collect()
     }
 
@@ -98,7 +82,7 @@ impl Shelf {
             let old = kept.movies.iter().position(|movie| movie.folder == folder).map(|at| kept.movies.remove(at));
             // A script that does not run today keeps the picture of yesterday.
             let poster = about.poster.map(|_| name).or_else(|| old?.poster);
-            let movie = Recent { folder: folder.to_owned(), title: about.title, scenes: about.scenes, poster };
+            let movie = Movie { folder: folder.to_owned(), title: about.title, scenes: about.scenes, poster };
             kept.movies.insert(0, movie);
             kept.movies.truncate(MOST);
         })
@@ -155,7 +139,9 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::{env, fs, process};
 
-    use super::{Shelf, Theme};
+    use underpaint_bridge::Theme;
+
+    use super::Shelf;
     use crate::engine::About;
 
     /// A folder of its own for each test, gone after it.

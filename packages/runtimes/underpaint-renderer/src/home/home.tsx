@@ -3,7 +3,7 @@ import { color, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useCallback, useEffect, useState } from "react";
 
-import { type About, app } from "../native.ts";
+import { type About, hear, home } from "@underpaint/bridge";
 import { useReady } from "../outline.ts";
 import { Begin } from "./begin.tsx";
 import { Movies } from "./movies.tsx";
@@ -23,7 +23,7 @@ const useAbout = (): {
   const [about, tell] = useState<About>();
   const [fault, fail] = useState<string>();
   const ask = useCallback(() => {
-    app
+    home
       .about()
       .then(tell)
       .catch((error: unknown) => {
@@ -32,14 +32,7 @@ const useAbout = (): {
   }, []);
   useEffect(() => {
     ask();
-    const watching = app.watch(ask);
-    return () => {
-      watching
-        .then((stop) => {
-          stop();
-        })
-        .catch(() => undefined);
-    };
+    return hear("changed", ask);
   }, [ask]);
   const attempt = useCallback(
     (what: Promise<void>) => {

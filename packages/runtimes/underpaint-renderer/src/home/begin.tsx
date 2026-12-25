@@ -1,9 +1,9 @@
-import { Button, Hotkey, Mark, native, Row, Sidebar, Text } from "@underpaint/design";
+import { Button, Hotkey, Mark, Row, Sidebar, Text } from "@underpaint/design";
 import { color, corner, space } from "@underpaint/design/tokens.stylex.ts";
 import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useEffect, useState } from "react";
 
-import { type About, app } from "../native.ts";
+import { type About, hello, home } from "@underpaint/bridge";
 
 const styles = stylex.create({
   /** It stands where the name of a movie stands on its desk. */
@@ -35,7 +35,7 @@ interface Props {
 }
 
 /** The keys of the menus, as this system writes them. */
-const keyed = (letter: string): string => (native()?.system === "macos" ? `⌘ ${letter}` : `Ctrl ${letter}`);
+const keyed = (letter: string): string => (hello()?.system === "macos" ? `⌘ ${letter}` : `Ctrl ${letter}`);
 
 /** What a person can begin with. */
 export const Begin = ({ about, attempt }: Props): ReactElement => (
@@ -50,9 +50,9 @@ export const Begin = ({ about, attempt }: Props): ReactElement => (
     </Sidebar.Head>
     <div {...stylex.props(styles.body)}>
       <Sidebar.Links>
-        <Way icon="scene" name="Open a movie" hotkey={keyed("O")} onClick={() => attempt(app.pick())} />
-        <Way icon="plus" name="New movie" hotkey={keyed("N")} onClick={() => attempt(app.create())} />
-        <Way icon="take" name="See the examples" onClick={() => attempt(app.example())} />
+        <Way icon="scene" name="Open a movie" hotkey={keyed("O")} onClick={() => attempt(home.pick())} />
+        <Way icon="plus" name="New movie" hotkey={keyed("N")} onClick={() => attempt(home.create())} />
+        <Way icon="take" name="See the examples" onClick={() => attempt(home.example())} />
       </Sidebar.Links>
       <span {...stylex.props(styles.gap)} />
       <Agent attempt={attempt} />
@@ -63,7 +63,7 @@ export const Begin = ({ about, attempt }: Props): ReactElement => (
           {about === undefined || about.version === "0.0.0" ? "" : `Version ${about.version}`}
         </Text>
         {typeof about?.update === "string" ? (
-          <Button look="filled" small onClick={() => attempt(app.update())}>
+          <Button look="filled" small onClick={() => attempt(home.install())}>
             {`Install ${about.update}`}
           </Button>
         ) : undefined}
@@ -112,7 +112,7 @@ const Agent = ({ attempt }: Pick<Props, "attempt">): ReactElement => {
       <Button
         icon={copied ? "check" : "copy"}
         onClick={() => {
-          attempt(app.copyWords());
+          attempt(home.copyWords());
           mark(true);
         }}
       >

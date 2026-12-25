@@ -7,6 +7,8 @@ use tauri::{AppHandle, Manager as _, Wry};
 use tauri_plugin_opener::OpenerExt as _;
 
 use crate::recent::Shelf;
+use crate::update::Offer;
+use crate::windows::Desks;
 use crate::{Fault, ask, home, update};
 
 /// Movies in the menu. The first window shows all of them.
@@ -19,6 +21,8 @@ pub(crate) fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let item = |id: &str, name: &str, key: &str| MenuItemBuilder::with_id(id, name).accelerator(key).build(app);
     // The shelf is there a moment after the first menu.
     let movies = app.try_state::<Shelf>().map_or_default(|shelf| shelf.movies());
+    let found = app.try_state::<Offer>().and_then(|offer| offer.version());
+    let newer = found.map_or_else(|| "Check for Updates…".to_owned(), |version| format!("Install Version {version}…"));
     let mut recent = SubmenuBuilder::new(app, "Open Recent").enabled(!movies.is_empty());
     for movie in movies.iter().take(MOST) {
         recent = recent.text(format!("{RECENT}{}", movie.folder.display()), &movie.title);
@@ -38,13 +42,13 @@ pub(crate) fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let window = SubmenuBuilder::new(app, "Window").minimize().maximize().build()?;
     let help = SubmenuBuilder::new(app, "Help").text("guide", "Read the Guide").text("faults", "Report a Fault");
     #[cfg(not(target_os = "macos"))]
-    let help = help.separator().text("update", "Check for Updates…");
+    let help = help.separator().text("update", newer);
     let all = MenuBuilder::new(app);
     #[cfg(target_os = "macos")]
     let all = all.item(
         &SubmenuBuilder::new(app, "Underpaint")
             .about(None)
-            .text("update", "Check for Updates…")
+            .text("update", newer)
             .separator()
             .services()
             .separator()
@@ -65,6 +69,10 @@ pub(crate) fn refresh(app: &AppHandle) -> Result<(), Fault> {
 }
 
 pub(crate) fn chosen(app: &AppHandle, id: &str) {
+    // An app whose parts are missing can still look for a whole one.
+    if id != "update" && app.try_state::<Desks>().is_none() {
+        return;
+    }
     match id {
         "new" => ask::create(app),
         "open" => ask::pick(app),
