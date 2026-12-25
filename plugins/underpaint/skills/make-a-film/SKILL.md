@@ -47,4 +47,4 @@ Answer these for the whole film, in the scene, while it is free. Each one has sp
 ## The other skills
 
 `find-the-look` and `fill-the-library` come first in a new film: how it is photographed, and who and what is in it. Then `write-a-scene`, `direct-the-acting`, `direct-the-shots` and `fix-findings` for the plan, `paint-key-frames` for the
-pictures, and `pack-and-review` for the takes. `next` names the one that you need now.
+pictures, `pack-and-review` for the takes, and `finish-the-film` for the film. `next` names the one that you need now.

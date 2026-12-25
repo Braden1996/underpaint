@@ -37,7 +37,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                                 |
 | 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                                 |
 | 10    | `underpaint_stage`    | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it                                  |
-| 10    | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here                                 |
+| 10    | `overpaint`           | A film made of takes and what lies over it, written as code, and the check of both. It draws nothing and depends on nothing here                   |
 | 11    | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn                                       |
 | 11    | `takes`               | The recordings of our own app for the site, each one a file                                                                                        |
 | 12    | `overlays`            | The overlays of our own films, in the look of the brand                                                                                            |
@@ -199,7 +199,7 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
 
 ## What lies over a film
 
-Overpaint puts captions, titles, notes, letters and code panels over a finished film. It is a system of its own: it knows nothing about scenes, and it can move to a repository of
+Overpaint makes one film of several takes, and puts captions, titles, notes, letters and code panels over it. It is a system of its own: it knows nothing about scenes, and it can move to a repository of
 its own without a change to its code. The [README of the package](../packages/libraries/typescript/pure/overpaint/README.md) shows how to write one.
 
 It has the same halves as the rest of the repository. `overpaint` is a description and its check, which run anywhere in a few milliseconds. `overpaint-stage` draws the description, and only a browser
@@ -209,6 +209,8 @@ can do that. So an overlay can be checked on each change, and nobody waits for p
   check refuses a cut that falls on one.
 - **The second decides everything.** Every letter, colour and edge follows from the second alone. Nothing runs on a clock of its own, so a slow computer makes the same film as a fast one, and one picture
   can be drawn without those before it. Fire is the one thing that has a past: the stage works out the frames before by itself.
+- **A film made of takes counts pictures, not seconds.** `place.ts` gives every clip its first picture and its number, and the check and ffmpeg use the same list. So a join is where the check looked, and
+  a take that goes on from the one before shares exactly one picture with it.
 - **An overlay is a page.** Chrome draws the elements of a panel into a WebGL canvas, and a shader puts them behind glass that bends, blurs and mirrors the picture of the film below. That needs Chrome 157
   or later, and no other browser can do it yet.
 - **A line of code turns into another.** `change.ts` keeps the letters that both lines have, and a wave of focus runs over those that come and go.
