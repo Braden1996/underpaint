@@ -23,14 +23,15 @@ LINES = [
     ("blue", "So. What will they make us do next?", 0.95),
     ("red", "Something with a werewolf.", 0.9),
 ]
-# The line whose last word may cross a cut: "jump" is said on the jump.
+# The line that may cross a cut, before its last word: "jump" is said on the jump.
 SPILL = {4}
 RUN, SLAM = 16.4, 15.1
 
 
 def plan(folder):
     """The shots, [name, from, to, facts], and the lines, [index, from, to]."""
-    long = [x["long"] for x in json.loads(pathlib.Path(folder, "lines.json").read_text())]
+    lines = json.loads(pathlib.Path(folder, "lines.json").read_text())
+    long = [x["long"] for x in lines]
     shots, says, now = [], [], 0.0
 
     def say(i, at):
@@ -54,7 +55,7 @@ def plan(folder):
     end = say(3, now + 0.35)
     fix = end + 0.35
     end = say(4, fix)
-    shot("check-tower", end - 0.42, bad=begin + 0.9, fix=fix + 0.75)
+    shot("check-tower", end - lines[4].get("last", 0.42), bad=begin + 0.9, fix=fix + 0.75)
     shot("leap", now + 3.9)
     end = say(5, now + 0.3)
     shot("wrong", end + 2.0, hit=end + 0.4)

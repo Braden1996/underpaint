@@ -25,6 +25,7 @@ W, H, FPS = 1920, 804, 24
 SHOTS, SAYS = plan(KIT / "lines")
 AT = {name: (a, b, facts) for name, a, b, facts in SHOTS}
 END = SHOTS[-1][2]
+FILMED = (KIT / "run.mp4").exists()  # until then the run is the grey plan
 IMPACT = 3.85  # when the wall lands, in the time of its scene
 TRIES = 4
 
@@ -114,7 +115,7 @@ def picture(name, t):
     a, b, facts = AT[name]
     s = t - a
     if name == "run":
-        return shake(frame("journey", int(t * FPS + 1e-3)), t - SLAM, 20)
+        return take("run", t) if FILMED else shake(frame("journey", int(t * FPS + 1e-3)), t - SLAM, 20)
     if name == "title":
         return cv2.convertScaleAbs(frame("title", int(s * 12)), alpha=soft(s, 0, 0.12))
     if name in ("blue-1", "red-1", "both"):
