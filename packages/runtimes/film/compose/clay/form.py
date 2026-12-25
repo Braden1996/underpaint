@@ -166,7 +166,7 @@ def look(at, to, lens, stop):
     from mathutils import Matrix
     co.rotation_euler = Matrix((right, up, back)).transposed().to_euler(); cam.lens = lens
     cam.dof.use_dof = True; cam.dof.focus_distance = (Vector(to) - Vector(at)).length; cam.dof.aperture_fstop = stop
-if what == "logo": look((-0.35, -2.5, 8.4), (0, -0.02, 0.2), 73, 0.35)
+if what == "logo": look((-0.35, -2.5, 8.4), (0, -0.02, 0.2), 61, 0.35)
 else: look((-0.3, -1.7, 6.35), (0, -0.02, 0.25), 86, 0.4)
 if crop:
     S.render.use_border = S.render.use_crop_to_border = True; S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = crop
