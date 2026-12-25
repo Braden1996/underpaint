@@ -125,6 +125,9 @@ pub(crate) fn pack(
     writeln!(out, "{} for {}: {} s, {frames} frames", to.display(), request.model, request.duration)?;
     let words = Words { text: request.prompt.clone(), left_out: pack.left_out.clone() };
     count(&words, &options.model, out)?;
+    for line in crate::tries::before(path)? {
+        writeln!(out, "before: {line}")?;
+    }
     for line in &pack.unsaid {
         writeln!(out, "the model will make up: {line}")?;
     }

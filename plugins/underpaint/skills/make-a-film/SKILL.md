@@ -19,6 +19,8 @@ Do that one step, and ask again. Do not skip one because you know how the film g
 - **It says that it costs money**: ask the service for the price of exactly this request, tell the person, and wait for a yes. A yes to a film is not a yes to its price.
 - **It asks for a stranger**: start a fresh agent with only the files that it names. You know what was meant, so you see it even where it is not.
 - **A command refuses**: change the scene, not the request. A word that you correct in `prompt.txt` is wrong again next time.
+- **The person has seen a take**: write down what they said, in their words, with `underpaint record`. Then look for the cause and write that down too. `next` does not go on from a take that somebody turned down, and says what
+  was wrong before you pay again. In a folder that is new to you, read `underpaint tries` first.
 - **The person says yes to the plan**: write their words down, with `underpaint agree <scene> "..."`. It counts until people, cameras or times change.
 
 ## What you settle before the first picture

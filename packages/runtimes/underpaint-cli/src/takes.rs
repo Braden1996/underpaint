@@ -14,10 +14,9 @@ use crate::gate::{self, ANSWERS};
 use crate::next::{PLAN, Step, fingerprint, folder, name};
 use crate::shelf::Shelf;
 use crate::stretch;
+use crate::tries;
 
 const SKILL: &str = "pack-and-review";
-/// Why somebody takes a film as it is, although it is not as planned.
-const ACCEPTED: &str = "accepted.md";
 
 /// One take to be made.
 struct Take<'a> {
@@ -94,6 +93,9 @@ impl Take<'_> {
             if let Some(old) = &self.film {
                 why = format!("{why}. {} is older than the pack, so it does not show this plan", old.display());
             }
+            for told in tries::before(path)? {
+                why = why + ".\n       " + &told;
+            }
             let run = vec![
                 format!("underpaint ready {path} {0}/clay.mp4 {0}/prompt.txt", pack.display()),
                 format!("send {}/request.json, and save the film as {}", pack.display(), self.save.display()),
@@ -121,18 +123,39 @@ fn look(path: &str, to: &Path, take: &Path) -> Result<Option<Step>, Fault> {
         )];
         return Ok(Some(step(path, "ask a stranger what the take shows", why, run)));
     }
-    let said: serde_json::Value = serde_json::from_slice(&fs::read(&measured)?)?;
-    if said["good"] == false && !review.join(ACCEPTED).is_file() {
-        let why = format!("{} is not as planned, and what comes after it would go on from the fault", take.display());
+    let Some(said) = tries::about(path, take)? else {
+        let measured: serde_json::Value = serde_json::from_slice(&fs::read(&measured)?)?;
+        let first = if measured["good"] == false {
+            "It is not as planned, so say first what is wrong"
+        } else {
+            "What was measured is as planned. That does not say that it is good"
+        };
+        let why = format!("no person has said what they think of {}. {first}", take.display());
         let run = vec![
-            again,
+            format!("show them the film, and {}/review.png", review.display()),
             format!(
-                "find the cause in the scene, the key frames or the words, and film it again. Or write into {}/{ACCEPTED} why a \
-                 person takes it as it is",
-                review.display()
+                "underpaint record {path} {} good | bad \"their words\" --model MODEL --credits PRICE",
+                take.display()
             ),
         ];
-        return Ok(Some(step(path, "settle what is wrong with the take", why, run)));
+        return Ok(Some(step(path, "show the take, and write down what they say", why, run)));
+    };
+    if !said.good {
+        let cause = said.cause.as_ref().map_or_else(
+            || "Nobody has written down what caused it, and the same request mostly brings the same fault".to_owned(),
+            |cause| format!("The cause: {cause}"),
+        );
+        let why = format!("{} was turned down: \"{}\". {cause}", take.display(), said.said);
+        let run = vec![
+            format!(
+                "underpaint record {path} {} bad \"{}\" --cause \"what in the scene, the pictures or the words did it\"",
+                take.display(),
+                said.said.replace('"', "'")
+            ),
+            "change that, and run `underpaint next` again. When only chance did it, pack the same scene again"
+                .to_owned(),
+        ];
+        return Ok(Some(step(path, "change what caused it", why, run)));
     }
     Ok(None)
 }
@@ -194,6 +217,7 @@ mod tests {
 
     use super::{film, look};
     use crate::next::packed;
+    use crate::tries::{Options, record};
 
     #[test]
     fn a_full_scene_goes_on_from_a_good_take_only() {
@@ -221,8 +245,14 @@ mod tests {
         fs::create_dir_all(&review).unwrap();
         fs::write(review.join("review.json"), "{ \"good\": false }").unwrap();
         fs::write(review.join("answers.md"), "x").unwrap();
-        assert_eq!(open(), Some("settle what is wrong with the take"));
-        fs::write(review.join("accepted.md"), "x").unwrap();
+        assert_eq!(open(), Some("show the take, and write down what they say"));
+        let say = |good| {
+            let said = (take.to_str().unwrap(), good, "their words");
+            record(&scene, path, said, Options::default(), &mut Vec::new()).unwrap();
+        };
+        say(false);
+        assert_eq!(open(), Some("change what caused it"));
+        say(true);
         let second = step();
         assert!(second.run[1].contains("--after") && second.scene != first.scene, "{second:?}");
         // Another pack: what was good about the old take says nothing about it.
