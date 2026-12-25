@@ -103,7 +103,7 @@
       ["@underpaint/pack"],
       ["@underpaint/desk"],
       ["@underpaint/cli"],
-      ["@underpaint/design", "@underpaint/brand"],
+      ["@underpaint/design", "@underpaint/brand", "@underpaint/stage"],
       ["@underpaint/renderer", "@underpaint/marketing"],
     ],
   },

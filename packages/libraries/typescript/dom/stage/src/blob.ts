@@ -1,6 +1,6 @@
 import { Group, Mesh, Quaternion, Vector3 } from "three";
 
-import type { Performer } from "./desk.ts";
+import type { Performer } from "./scene.ts";
 import { limb } from "./forms.ts";
 import type { Surface } from "./surface.ts";
 

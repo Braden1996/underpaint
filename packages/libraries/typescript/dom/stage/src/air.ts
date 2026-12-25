@@ -11,7 +11,7 @@ import {
   Vector3,
 } from "three";
 
-import type { Air, Triple } from "./desk.ts";
+import type { Air, Triple } from "./scene.ts";
 import { AIR, type Around, FULL } from "./around.ts";
 
 const linear = (light: Triple): Color => new Color().setRGB(...light);

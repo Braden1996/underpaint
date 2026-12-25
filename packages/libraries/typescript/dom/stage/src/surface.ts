@@ -6,7 +6,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from "three";
 
-import type { Prop } from "./desk.ts";
+import type { Prop } from "./scene.ts";
 import { AIR, type Around, NEAR, PEOPLE } from "./around.ts";
 
 /** The number of each pattern in the code below. */

@@ -1,7 +1,7 @@
 import { type BufferGeometry, Color, Mesh, MeshDistanceMaterial, PointLight, type Scene, Vector3, Line3 } from "three";
 
 import { type Around, FULL, lightOf } from "./around.ts";
-import type { Prop, Triple } from "./desk.ts";
+import type { Prop, Triple } from "./scene.ts";
 import { form, ring, usual } from "./forms.ts";
 import { Surface } from "./surface.ts";
 

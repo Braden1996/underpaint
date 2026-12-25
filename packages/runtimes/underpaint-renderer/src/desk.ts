@@ -1,20 +1,6 @@
 /** What `underpaint open` answers and `underpaint desk` writes. All times are seconds of the finished film, and all places are metres. */
 
-export type Triple = [number, number, number];
-
-export interface Frame {
-  /** Eye, the way it looks, its up, and the lens in millimetres. */
-  camera: number[];
-  /** For each person, eight numbers for each part of the body, the face and the clothes. */
-  people: number[][];
-  /** For each person the skirt of their coat or robe: the way to their right, and five numbers for each ring. */
-  skirts: number[][];
-  /**
-   * For each prop its middle, and the ways of its width, depth and height. A prop that changes has its size and the
-   * share of its glow after them.
-   */
-  props: number[][];
-}
+import type { Air, Performer, Prop, Triple } from "@underpaint/stage/scene.ts";
 
 /** What people of the theatre call it. */
 export type Craft = "blocking" | "business" | "performance" | "dialogue";
@@ -61,13 +47,6 @@ export interface Shot {
   sights: Sight[];
 }
 
-/** Where everybody and everything is during one shot. */
-export interface Track {
-  /** The names of the parts of each body. */
-  parts: string[][];
-  frames: Frame[];
-}
-
 /** What happens at a key frame. */
 export type Kind = "change" | "contact" | "opening" | "answer" | "line" | "act" | "arrival";
 
@@ -95,39 +74,6 @@ interface Finding {
   fix: string;
 }
 
-export interface Prop {
-  id: string;
-  size: Triple;
-  shape?: "block" | "cylinder" | "ball" | "cone" | "ring" | "roof";
-  material?: string;
-  colour?: string;
-  look?: string;
-  /** What it belongs to: a person who wears it, or a thing that it is a part of. */
-  on?: string;
-  /** With a reach of 0 it shines and lights nothing. */
-  glow?: { colour: string; reach: number };
-  /** What stands for it, and for all that is on it, in the guide film. */
-  guide?: Form[];
-}
-
-/** A plain form of the guide film, measured from the middle of the base of its prop. */
-export interface Form {
-  at: [number, number];
-  lift: number;
-  size: Triple;
-  shape: NonNullable<Prop["shape"]>;
-  /** Degrees that its top leans: forward, and to its right. */
-  tilt?: [number, number];
-}
-
-export interface Performer {
-  id: string;
-  height: number;
-  look?: string;
-  build?: { head?: number; wide?: number };
-  wears?: { cut?: string; head?: string; top?: string; legs?: string; hair?: string; skin?: string };
-}
-
 export interface Plan {
   id: string;
   /** The person or thing that the shot is about. */
@@ -141,21 +87,6 @@ export interface Plan {
   without?: string[];
   /** The way of a camera that goes from place to place. It has no angle and no side. */
   path?: { time: number; lens?: number }[];
-}
-
-/** The light of the scene, as the film has it. Colours are linear. */
-export interface Air {
-  /** The way to the sun, and its light. */
-  sun: Triple;
-  beam: Triple;
-  /** The sky overhead, and at the horizon. */
-  top: Triple;
-  low: Triple;
-  /** Light on what faces up, and on what faces down. */
-  above: Triple;
-  below: Triple;
-  haze: number;
-  exposure: number;
 }
 
 /** One scene, with its own clock. */
@@ -213,9 +144,6 @@ export const short = (time: number): string =>
 
 /** "2.5 s", or "1:12" from a minute on. */
 export const lasting = (time: number): string => (time < 59.95 ? `${Number(time.toFixed(1))} s` : short(time));
-
-export const css = ([red, green, blue]: Triple): string =>
-  `rgb(${[red, green, blue].map((part) => Math.round(part * 255)).join(" ")})`;
 
 export const pictureOf = (desk: Desk, of: string): string | undefined =>
   desk.pictures.find((picture) => picture.of === of)?.file;

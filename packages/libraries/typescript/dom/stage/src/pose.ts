@@ -1,10 +1,10 @@
-import type { Frame, Shot, Track } from "./desk.ts";
+import type { Frame, Take, Track } from "./scene.ts";
 
 const between = (from: number[], to: number[], share: number): number[] =>
   from.map((value, index) => value + ((to[index] ?? value) - value) * share);
 
 /** Where everything is at one second of the film: evenly between the two frames beside it, and never over a cut. */
-export const poseAt = (shot: Shot, { frames }: Track, time: number): Frame => {
+export const poseAt = (shot: Take, { frames }: Track, time: number): Frame => {
   const share = Math.min(1, Math.max(0, (time - shot.start) / (shot.end - shot.start)));
   const place = share * (frames.length - 1);
   const from = frames[Math.floor(place)];

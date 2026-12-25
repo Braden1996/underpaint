@@ -1,6 +1,6 @@
 import { BackSide, BufferGeometry, Float32BufferAttribute, Group, Mesh, Quaternion, type Scene, Vector3 } from "three";
 
-import type { Performer } from "./desk.ts";
+import type { Performer } from "./scene.ts";
 import { Blob } from "./blob.ts";
 import type { Around } from "./around.ts";
 import { cap, cloth, limb } from "./forms.ts";

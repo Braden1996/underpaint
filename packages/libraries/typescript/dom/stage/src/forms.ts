@@ -11,7 +11,7 @@ import {
 } from "three";
 
 import { paintOf } from "./paint.ts";
-import type { Performer, Prop, Triple } from "./desk.ts";
+import type { Performer, Prop, Triple } from "./scene.ts";
 
 /** The colour that a thing is drawn in. */
 export const usual = (material?: string, colour?: string): Color => {

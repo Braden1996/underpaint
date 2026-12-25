@@ -1,4 +1,4 @@
-import type { Triple } from "./desk.ts";
+import type { Triple } from "./scene.ts";
 
 /** Somebody or something that the viewer should see. */
 export interface Point {

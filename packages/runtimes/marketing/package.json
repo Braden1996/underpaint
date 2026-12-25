@@ -6,6 +6,7 @@
   "type": "module",
   "dependencies": {
     "@underpaint/brand": "workspace:*",
+    "@underpaint/stage": "workspace:*",
     "astro": "catalog:",
     "shiki": "catalog:",
     "three": "catalog:"

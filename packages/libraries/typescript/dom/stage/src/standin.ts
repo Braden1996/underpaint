@@ -1,7 +1,7 @@
 import { Matrix4, type Mesh, Quaternion, type Scene, Vector3 } from "three";
 
 import type { Around } from "./around.ts";
-import type { Form, Prop } from "./desk.ts";
+import type { Form, Prop } from "./scene.ts";
 import { Thing } from "./things.ts";
 import { form } from "./forms.ts";
 

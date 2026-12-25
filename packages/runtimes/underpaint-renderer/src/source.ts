@@ -1,4 +1,5 @@
-import type { Desk, Track } from "./desk.ts";
+import type { Track } from "@underpaint/stage/scene.ts";
+import type { Desk } from "./desk.ts";
 import { underpaintCli } from "./needs.ts";
 
 /** The movie that this page can show, and where its files are. */

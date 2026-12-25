@@ -14,14 +14,12 @@ import {
 import { about, type Found } from "./about.ts";
 import { Weather } from "./air.ts";
 import { Around } from "./around.ts";
-import { css, type Frame, type Prop, type Shot, type Track } from "./desk.ts";
+import { css, type Frame, type Prop, type Dress, type Staged, type Take, type Track } from "./scene.ts";
 import { usual } from "./forms.ts";
 import type { Point, Subject } from "./framing.ts";
 import type { Rig } from "./ride.ts";
-import type { Scene } from "./movie.ts";
 import { undeveloped } from "./lens.ts";
 import { Body } from "./people.ts";
-import type { Dress } from "./machine.ts";
 import { StandIn } from "./standin.ts";
 import { Surface } from "./surface.ts";
 import { shadowed, type Thing, things } from "./things.ts";
@@ -51,7 +49,7 @@ const filmed = (lens: PerspectiveCamera, place: Vector3, crown: Vector3): number
 
 /** One scene in three dimensions, in the light of the film. It works nothing out itself: the tracks say it all. */
 export class Set3D {
-  readonly scene: Scene;
+  readonly scene: Staged;
   readonly #graph = new Graph();
   readonly #around: Around;
   readonly #film: PerspectiveCamera;
@@ -71,7 +69,7 @@ export class Set3D {
   /** What somebody took off the stage. */
   #hidden: ReadonlySet<string> = new Set();
 
-  constructor(scene: Scene, tracks: Track[]) {
+  constructor(scene: Staged, tracks: Track[]) {
     this.scene = scene;
     const [first] = tracks;
     const [wide, high] = scene.scene.picture;
@@ -205,7 +203,7 @@ export class Set3D {
   }
 
   /** Puts everything where it is in this frame. */
-  pose(frame: Frame, shot: Shot, chosen: string | undefined): void {
+  pose(frame: Frame, shot: Take, chosen: string | undefined): void {
     this.#posed = true;
     this.#frame = frame;
     this.shot = shot.id;

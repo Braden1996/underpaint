@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { about, type Found } from "./about.ts";
-import type { Triple } from "./desk.ts";
+import type { Triple } from "./scene.ts";
 
 const eye: Triple = [0, 0, 2];
 const found = (id: string, at: Triple, weight: number): Found => ({ id, at, tall: 1.7, weight });

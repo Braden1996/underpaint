@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { Triple } from "./desk.ts";
+import type { Triple } from "./scene.ts";
 import { type Free, frame, type Lens, type Subject, worth } from "./framing.ts";
 
 const lens: Lens = { across: 0.62, up: 0.36, free: [-1, 1, -1, 1] };

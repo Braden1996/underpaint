@@ -1,4 +1,5 @@
 import type { Seat } from "@underpaint/design";
+import type { Dress } from "@underpaint/stage/scene.ts";
 import { assign, setup } from "xstate";
 
 import type { Role } from "./movie.ts";
@@ -8,8 +9,6 @@ import { isSame, type Playable, type View, type Windowed } from "./places.ts";
 export type Scope = "movie" | "scene" | "shot";
 /** From where the stage is seen: from anywhere, from behind the film camera and along with it, or through it. */
 export type Look = "orbit" | "ride" | "camera";
-/** The film for people, who need to see everything, or the one for a video model, with a solid for each person. */
-export type Dress = "animatic" | "guide";
 /** A group of tracks that can be folded into one line. */
 export type Group = Role | "sounds";
 /** What a list of things looks like: pictures beside each other, or lines. */

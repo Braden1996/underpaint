@@ -1,4 +1,4 @@
-import type { Triple } from "./desk.ts";
+import type { Triple } from "./scene.ts";
 import type { Point } from "./framing.ts";
 
 /** Whoever fills less of the picture than this is not large enough to say what a shot is about. */

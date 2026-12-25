@@ -1,7 +1,7 @@
 import { Vector2, Vector3, Vector4 } from "three";
 
 import { SQUEEZE } from "./lens.ts";
-import type { Air, Triple } from "./desk.ts";
+import type { Air, Triple } from "./scene.ts";
 
 /** The film counts light that falls straight on a surface as one. three spreads it over half a ball. */
 export const FULL: number = Math.PI;
@@ -80,7 +80,7 @@ export class Around {
 }
 
 /** The sky and the glow round lamps, as `sky.rs` and `lamp.rs` work them out for the film. */
-export const AIR = `${SQUEEZE}
+export const AIR: string = `${SQUEEZE}
 uniform vec3 top, low, sun, beam;
 uniform float haze;
 uniform vec3 lampAt[${LAMPS}], lampLight[${LAMPS}];
