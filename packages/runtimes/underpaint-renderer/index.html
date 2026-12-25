@@ -5,15 +5,164 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Underpaint</title>
     <style>
-      @layer base {
-        html {
-          background: #09090a;
+      /* The outline of every window, there with the first frame. `outline.ts` takes it away. The colours are those of the design,
+         and the desktop app adds the title and a small picture of the film. */
+      html {
+        --ground: #09090a;
+        --sheet: #121213;
+        --ink: #fff;
+        --edge: rgb(255 255 255 / 0.1);
+        background: var(--ground);
+      }
+      html[data-theme="light"] {
+        --ground: #f2f2f4;
+        --sheet: #fff;
+        --ink: #121213;
+        --edge: rgb(20 21 32 / 0.15);
+      }
+      #outline {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        pointer-events: none;
+        background: var(--ground);
+        transition:
+          opacity 260ms cubic-bezier(0.2, 0, 0, 1),
+          visibility 0s 260ms;
+      }
+      html[data-ready] #outline {
+        opacity: 0;
+        visibility: hidden;
+      }
+      #outline::before {
+        content: var(--title, "");
+        position: absolute;
+        top: 12px;
+        left: 42px;
+        color: var(--ink);
+        font: 500 12px/20px "Inter Variable", Inter, -apple-system, system-ui, sans-serif;
+        letter-spacing: -0.006em;
+      }
+      html[data-system="macos"] #outline::before {
+        top: 56px;
+      }
+      /* Three rows, where the sidebar will have some. */
+      #outline::after {
+        content: "";
+        position: absolute;
+        top: 54px;
+        left: 20px;
+        width: 132px;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--edge);
+        box-shadow:
+          0 29px var(--edge),
+          0 58px var(--edge);
+        opacity: 0.6;
+      }
+      html[data-system="macos"] #outline::after {
+        top: 98px;
+      }
+      #outline i {
+        position: absolute;
+        inset: 44px 8px 8px 244px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: var(--sheet);
+        box-shadow: 0 0 0 0.5px var(--edge);
+      }
+      #outline i::before {
+        content: "";
+        position: absolute;
+        inset: -48px;
+        background: var(--glimpse, none) center / cover;
+        filter: blur(28px) saturate(1.1);
+        opacity: 0.4;
+      }
+      #broken:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 102;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        color: var(--ink);
+        font: 400 13px/20px "Inter Variable", Inter, -apple-system, system-ui, sans-serif;
+      }
+      #broken > div {
+        box-sizing: border-box;
+        width: min(440px, 100%);
+        padding: 24px;
+        border-radius: 12px;
+        background: var(--sheet);
+        box-shadow:
+          0 0 0 0.5px var(--edge),
+          0 16px 48px rgb(0 0 0 / 0.32);
+      }
+      #broken h1 {
+        margin: 0;
+        font: inherit;
+        font-weight: 600;
+      }
+      #broken p {
+        max-height: 50vh;
+        margin: 8px 0 20px;
+        overflow-y: auto;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        opacity: 0.72;
+        user-select: text;
+      }
+      #broken span {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      #broken button {
+        height: 28px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--edge);
+        color: inherit;
+        font: inherit;
+        font-weight: 500;
+      }
+      #broken button:last-child {
+        background: var(--ink);
+        color: var(--ground);
+      }
+      @media (max-width: 900px) {
+        #outline::before,
+        #outline::after {
+          content: none;
+        }
+        #outline i {
+          left: 8px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #outline {
+          transition: none;
         }
       }
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="./src/main.tsx"></script>
+    <div id="outline" aria-hidden="true"><i></i></div>
+    <!-- What `entry.effect.ts` shows when the page cannot. It needs no other file. -->
+    <div id="broken" role="alert" data-tauri-drag-region="deep" hidden>
+      <div>
+        <h1>This window did not open</h1>
+        <p></p>
+        <span
+          ><button type="button" name="update">Check for updates</button
+          ><button type="button" name="again">Try again</button></span
+        >
+      </div>
+    </div>
+    <script type="module" src="./src/entry.effect.ts"></script>
   </body>
 </html>

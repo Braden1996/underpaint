@@ -372,10 +372,14 @@ sgt providers install --frozen
 # While you work on it: the page changes as you edit it, and the server starts again.
 UNDERPAINT_MOVIE=~/films/my-movie sgt dev underpaint-renderer
 
-# The finished app: the command and its page, in .sergeant/out/underpaint/
+# The finished parts: the command, the desk and the desktop app, in .sergeant/out/underpaint/
 sgt build
 .sergeant/out/underpaint/cli/underpaint-cli open ~/films/my-movie
+.sergeant/out/underpaint/main/underpaint-main
 ```
+
+The desktop app has the same desk in a window of its own. It remembers your movies, and opens a folder that you drop on it. There is no download yet: the first one will be for the Mac.
+[Contributing](.github/CONTRIBUTING.md) lists what Linux needs to build it, and how to pack it.
 
 Without `UNDERPAINT_MOVIE` it shows the examples.
 

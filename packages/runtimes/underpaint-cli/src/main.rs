@@ -21,6 +21,8 @@ use underpaint_draw::Guide;
 use underpaint_lint::{Finding, Severity, lint};
 use underpaint_schema::{Scene, from_json, from_msgpack, to_json, to_msgpack};
 
+use crate::open::Runs;
+
 const HELP: &str = "\
 underpaint init <folder>                      typed helpers and a first scene, in TypeScript
 underpaint check <scene> [--json]             find what is wrong, and how to fix it
@@ -119,12 +121,8 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             write!(out, "{}", underpaint_desk::brief(&movie.title, &movie.read()?))?;
             Ok(ExitCode::SUCCESS)
         }
-        ["open", path] => {
-            open::open(path, None, out)?;
-            Ok(ExitCode::SUCCESS)
-        }
-        ["open", path, "--app", app] => {
-            open::open(path, Some(app), out)?;
+        ["open", path, how @ ..] if let Some((app, runs)) = Runs::read(how) => {
+            open::open(path, app, runs, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["keys", path] | ["keys", path, "--json"] => {
