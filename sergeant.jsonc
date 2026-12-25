@@ -91,6 +91,9 @@
       // Started by hand: the program that lays an overlay over a film, and the overlays it is given.
       "packages/runtimes/overpaint/src/main.effect.ts",
       "packages/libraries/typescript/dom/overlays/src/*.ts",
+      "packages/libraries/typescript/pure/takes/src/*.ts",
+      // `overpaint record` bundles these two for the pages that it opens.
+      "packages/libraries/typescript/dom/overpaint-stage/src/screen/{clock.effect,play}.ts",
     ],
     // A function may be exported so that its test can reach it.
     "rules": { "testOnly": "off" },
@@ -113,7 +116,7 @@
       ["@underpaint/desk"],
       ["@underpaint/cli"],
       ["@underpaint/design", "@underpaint/brand", "@underpaint/stage", "@underpaint/overpaint"],
-      ["@underpaint/overpaint-stage"],
+      ["@underpaint/overpaint-stage", "@underpaint/takes"],
       ["@underpaint/overlays"],
       ["@underpaint/renderer", "@underpaint/marketing", "@underpaint/overpaint-render"],
     ],

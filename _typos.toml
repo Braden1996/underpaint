@@ -2,10 +2,6 @@
 [files]
 extend-exclude = ["*.svg", "*.bank", "*.lock", "packages/libraries/rust/pure/draw/src/font/OFL.txt"]
 
-[default.extend-identifiers]
-# A function of GLSL.
-textureLod = "textureLod"
-
 [default]
 extend-ignore-re = ['"Zg==".*"Zm9v"']
 

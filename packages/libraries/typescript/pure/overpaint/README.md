@@ -57,3 +57,55 @@ A feeling (`danger`, `anger`, `love`, `sorrow`, `gain`, `name`) gives a word its
 | `out-of-order`   | The steps of a panel are not in the order in which they happen                      |
 
 The check knows no typefaces, so the width of lettering is an estimate. Look at a still before you render.
+
+## A recording of a page
+
+A take films a page that somebody uses, in a window on a backdrop: the cursor moves as a hand does, the camera goes to what matters and back, and what moves fast is blurred as in a film. It is written against the real page, so a recording is never older than the app. Import it from `@underpaint/overpaint/take`.
+
+```ts
+import { button, css, look, press, rest, type Take, take } from "@underpaint/overpaint/take";
+
+const play: Take = take(
+  {
+    page: "dist", // a folder with a built page, or the address of one that runs
+    ready: button("Play"),
+    formats: [
+      { name: "play", size: [1600, 1000], margin: 52 },
+      { name: "play-tall", size: [1080, 1350], margin: 52, whole: { at: css("canvas"), fill: 1 } },
+    ],
+    loops: true,
+  },
+  press(button("Play")),
+  look(css("canvas"), { fill: 0.95, pace: "slow" }),
+  rest(4),
+);
+
+export default play;
+```
+
+| Action   | What it does                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| `press`  | Goes to a button, and presses it                                                                          |
+| `move`   | Goes there and stays, for what a page shows under a cursor                                                |
+| `drag`   | Takes hold of something, and pulls it                                                                     |
+| `scroll` | Scrolls what is under the cursor                                                                          |
+| `write`  | Writes into what has the focus, letter by letter                                                          |
+| `keys`   | Presses a key, or several at once                                                                         |
+| `look`   | Turns the camera to something, or back to `"all"`. The next action begins at once, while the camera moves |
+| `rest`   | Lets the page go on                                                                                       |
+
+`overpaint record play.ts <folder>` writes an MP4 and its first picture for each format, and films all formats at once. `--draft` does it in a tenth of the time. A page is not filmed as it runs: its clock stands still while a picture is drawn, so a slow computer makes the same film as a fast one. That holds for timers, CSS, smooth scrolling and films in the page. It does not hold for a worker or a frame with a page of its own. A take has no sound.
+
+The result is a film like any other, so an overlay can lie over it: `overpaint render`.
+
+`overpaint check play.ts` plays a take without a camera:
+
+| Rule          | What it finds                                                           |
+| ------------- | ----------------------------------------------------------------------- |
+| `not-there`   | Nobody can see this button at that second                               |
+| `covered`     | Something lies over it, so a press would not reach it                   |
+| `several`     | The page has more than one of that name                                 |
+| `restless`    | The camera turns away before it has arrived                             |
+| `not-close`   | The camera can't come that close, because the window has no more pixels |
+| `odd-size`    | A film can't have a side with an odd number of pixels                   |
+| `broken-page` | The page threw an error, or did not open                                |

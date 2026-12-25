@@ -20,8 +20,8 @@ export type Rule =
   | "too-long";
 
 /** What a rule reports. It has the fields of a finding of `underpaint check`, so one program can read both. */
-export interface Finding {
-  readonly rule: Rule;
+export interface Finding<Name extends string = Rule> {
+  readonly rule: Name;
   readonly severity: "error" | "warning";
   readonly who: string;
   readonly at: Second;

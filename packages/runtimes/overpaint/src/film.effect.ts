@@ -17,12 +17,17 @@ export type Draw = (picture: number, pixels: Uint8Array, time: number) => Promis
 
 const QUIET = ["-v", "error", "-nostdin"];
 
+/** Every player reads the colours of a film with these marks in the same way. */
+export const COLOUR = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
+export const MARKS: readonly string[] = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
+
 const secondsOf = (rate: string): number => {
   const [top = 24, under = 1] = rate.split("/").map(Number);
   return under / top;
 };
 
-async function ended(program: string, child: { readonly exited: Promise<number> }): Promise<void> {
+/** Waits for a program, and fails when it did. */
+export async function ended(program: string, child: { readonly exited: Promise<number> }): Promise<void> {
   const code = await child.exited;
   if (code !== 0) {
     throw new Error(`${program} stopped with ${code}`);
@@ -105,8 +110,11 @@ async function* pictures(
   }
 }
 
-/** Starts an ffmpeg that takes pictures as the page gives them: from the bottom up. */
-const encoder = ({ width, height, rate }: Film, rest: readonly string[]): Bun.Subprocess<"pipe", "ignore", "inherit"> =>
+/** Starts an ffmpeg that takes pictures as they are drawn, four bytes for each pixel. */
+export const encoder = (
+  { width, height, rate }: Omit<Film, "path">,
+  rest: readonly string[],
+): Bun.Subprocess<"pipe", "ignore", "inherit"> =>
   Bun.spawn(
     [
       "ffmpeg",
@@ -152,11 +160,9 @@ export async function writeStill(
 /** Draws every picture of a film, and writes them with the sound of the film. */
 export async function writeFilm(film: Film, { from, output }: Plan, draw: Draw): Promise<void> {
   const long = secondsOf(film.rate);
-  const colour = "vflip,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
-  const marks = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
   const sound = ["-map", "0:v", "-map", "1:a?", "-c:a", "copy"];
   const video = ["-c:v", "libx264", "-crf", "14", "-preset", "slow", "-movflags", "+faststart"];
-  const child = encoder(film, ["-i", film.path, ...sound, "-vf", colour, ...marks, ...video, output]);
+  const child = encoder(film, ["-i", film.path, ...sound, "-vf", `vflip,${COLOUR}`, ...MARKS, ...video, output]);
   try {
     let picture = 0;
     for await (const pixels of pictures(film, 0, [])) {

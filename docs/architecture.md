@@ -5,12 +5,12 @@ the same bytes.
 
 ## Folders
 
-| Folder                              | Holds                                                                              |
-| ----------------------------------- | ---------------------------------------------------------------------------------- |
-| `packages/runtimes`                 | What runs: the command, the desk and the public site. Nothing depends on a runtime |
-| `packages/libraries/rust/pure`      | The engine. None of these crates prints, ends the process or knows of a page       |
-| `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, the brand, the stage and Overpaint    |
-| `scripts`                           | What `sgt ci run` starts and Sergeant has no plugin for                            |
+| Folder                              | Holds                                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- |
+| `packages/runtimes`                 | What runs: the command, the desk and the public site. Nothing depends on a runtime        |
+| `packages/libraries/rust/pure`      | The engine. None of these crates prints, ends the process or knows of a page              |
+| `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, the brand, the stage and Overpaint |
+| `scripts`                           | What `sgt ci run` starts and Sergeant has no plugin for                                   |
 
 A folder has the short name of its package. A crate keeps `underpaint_` before it, so `packages/libraries/rust/pure/camera` holds `underpaint_camera`.
 
@@ -34,13 +34,14 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                         |
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                 |
 | 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                 |
-| 10    | `underpaint_stage`    | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it |
+| 10    | `underpaint_stage`    | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it  |
 | 10    | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here |
 | 11    | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn       |
+| 11    | `takes`               | The recordings of our own app for the site, each one a file                                                        |
 | 12    | `overlays`            | The overlays of our own films, in the look of the brand                                                            |
 | 13    | `underpaint-renderer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene    |
 | 13    | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                            |
-| 13    | `overpaint-render`    | The program `overpaint`: check an overlay, draw one picture, or draw the whole film                                |
+| 13    | `overpaint-render`    | The program `overpaint`: check an overlay, draw one picture or the whole film, and film a page that somebody uses  |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.

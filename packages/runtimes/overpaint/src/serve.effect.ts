@@ -10,14 +10,40 @@ export interface Host {
 const PAGE =
   '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/overlay.css"><script type="module" src="/overlay.js"></script>';
 
-/** Builds an overlay, and serves it to this computer alone. */
-export async function serve(overlay: string): Promise<Host> {
-  // The page is written here, so that the file of an overlay only says what lies over the film. The stage is the one that the overlay has.
+/** The page that draws an overlay. It is written here, so that the file of an overlay only says what lies over the film. */
+export function overlayPage(overlay: string): string {
   const written = resolve(overlay);
-  const entry = resolve(import.meta.dir, "page.ts");
-  const page = `import overlay from ${JSON.stringify(written)};
+  // The stage is the one that the overlay has.
+  return `import overlay from ${JSON.stringify(written)};
 import { play } from ${JSON.stringify(Bun.resolveSync("@underpaint/overpaint-stage/play", dirname(written)))};
 await play(overlay);`;
+}
+
+/** The files of the stage that a take needs. They are for a browser, so this program only bundles them. */
+const SCREEN = resolve(import.meta.dir, "../../../libraries/typescript/dom/overpaint-stage/src/screen");
+
+/** The page that draws a take. */
+export const takePage = (): string =>
+  `import { play } from ${JSON.stringify(resolve(SCREEN, "play.ts"))};
+play();`;
+
+/** The clock of a page that is filmed, as one script that runs before those of the page. */
+export async function clockScript(): Promise<string> {
+  const built = await Bun.build({
+    entrypoints: [resolve(SCREEN, "clock.effect.ts")],
+    target: "browser",
+    format: "iife",
+  });
+  const [script] = built.outputs;
+  if (script === undefined) {
+    throw new Error("The clock of a take could not be built");
+  }
+  return script.text();
+}
+
+/** Builds a page, and serves it to this computer alone. */
+export async function serve(page: string): Promise<Host> {
+  const entry = resolve(import.meta.dir, "page.ts");
   const built = await Bun.build({
     entrypoints: [entry],
     files: { [entry]: page },

@@ -71,6 +71,13 @@
         "@types/bun": "catalog:",
       },
     },
+    "packages/libraries/typescript/pure/takes": {
+      "name": "@underpaint/takes",
+      "version": "0.0.0",
+      "dependencies": {
+        "@underpaint/overpaint": "workspace:*",
+      },
+    },
     "packages/runtimes/marketing": {
       "name": "@underpaint/marketing",
       "version": "0.0.0",
@@ -517,6 +524,8 @@
     "@underpaint/renderer": ["@underpaint/renderer@workspace:packages/runtimes/underpaint-renderer"],
 
     "@underpaint/stage": ["@underpaint/stage@workspace:packages/libraries/typescript/dom/stage"],
+
+    "@underpaint/takes": ["@underpaint/takes@workspace:packages/libraries/typescript/pure/takes"],
 
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.1", "", {}, "sha512-Xbfi8Fb8nlnv2fxnjYiTB2lBaeXxMK6v7n+mQsSAZ6F1I8GA8Bv5j01/rjIPswXU2tRL34ZdWBqMYDpGxPpNcA=="],
 
