@@ -9,12 +9,11 @@ export interface Film {
 interface Plan {
   /** The second of the overlay at which the film starts. */
   readonly from: number;
-  /** Seconds of which a PNG is written, in place of the film. */
-  readonly stills: readonly number[];
   readonly output: string;
 }
 
-type Draw = (picture: number, pixels: Uint8Array, time: number) => Promise<Uint8Array>;
+/** Gives one picture of the film to the page, and gets it back with the overlay on it. */
+export type Draw = (picture: number, pixels: Uint8Array, time: number) => Promise<Uint8Array>;
 
 const QUIET = ["-v", "error", "-nostdin"];
 
@@ -31,7 +30,7 @@ async function ended(program: string, child: { readonly exited: Promise<number> 
 }
 
 /** Asks a film how many pictures it has in a second. */
-export async function filmOf(path: string, width: number, height: number): Promise<Film> {
+export async function filmOf(path: string, [width, height]: readonly [number, number]): Promise<Film> {
   const child = Bun.spawn(
     [
       "ffprobe",
@@ -53,12 +52,18 @@ export async function filmOf(path: string, width: number, height: number): Promi
 }
 
 /** The pictures of a film one after the other, each four bytes for a pixel, without keeping more than one. */
-async function* pictures({ path, width, height, rate }: Film, limit: readonly string[]): AsyncGenerator<Uint8Array> {
+async function* pictures(
+  { path, width, height, rate }: Film,
+  at: number,
+  limit: readonly string[],
+): AsyncGenerator<Uint8Array, undefined> {
   const cover = `scale=${width}:${height}:force_original_aspect_ratio=increase:flags=lanczos:in_color_matrix=bt709,crop=${width}:${height}`;
   const child = Bun.spawn(
     [
       "ffmpeg",
       ...QUIET,
+      "-ss",
+      String(at),
       "-i",
       path,
       "-an",
@@ -94,6 +99,7 @@ async function* pictures({ path, width, height, rate }: Film, limit: readonly st
       }
     }
     await ended("ffmpeg", child);
+    return undefined;
   } finally {
     child.kill();
   }
@@ -122,35 +128,46 @@ const encoder = ({ width, height, rate }: Film, rest: readonly string[]): Bun.Su
     { stdin: "pipe", stdout: "ignore", stderr: "inherit" },
   );
 
-/** Draws every picture of a film and writes them with the sound of the film, or writes some of them as stills. */
-export async function writeFilm(film: Film, { from, stills, output }: Plan, draw: Draw): Promise<void> {
+/** Draws the picture of one second of the overlay, and writes it as a PNG. */
+export async function writeStill(
+  film: Film,
+  { from, second, output }: Plan & { readonly second: number },
+  draw: Draw,
+): Promise<void> {
+  // Half a picture earlier, so that the one that begins at this second is the first that ffmpeg gives.
+  const start = Math.max(0, second - from - secondsOf(film.rate) / 2);
+  const one = pictures(film, start, ["-frames:v", "1"]);
+  const { value: pixels } = await one.next();
+  await one.return(undefined);
+  if (pixels === undefined) {
+    throw new Error(`${film.path} has no picture at ${second - from} s`);
+  }
+  const made = await draw(0, pixels, second);
+  const child = encoder(film, ["-vf", "vflip", "-frames:v", "1", output]);
+  await child.stdin.write(made);
+  await child.stdin.end();
+  await ended("ffmpeg", child);
+}
+
+/** Draws every picture of a film, and writes them with the sound of the film. */
+export async function writeFilm(film: Film, { from, output }: Plan, draw: Draw): Promise<void> {
   const long = secondsOf(film.rate);
-  const wanted = new Map(stills.map((second) => [Math.round((second - from) / long), second]));
   const colour = "vflip,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
   const marks = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
   const sound = ["-map", "0:v", "-map", "1:a?", "-c:a", "copy"];
   const video = ["-c:v", "libx264", "-crf", "14", "-preset", "slow", "-movflags", "+faststart"];
-  const whole =
-    wanted.size > 0 ? undefined : encoder(film, ["-i", film.path, ...sound, "-vf", colour, ...marks, ...video, output]);
-  const limit = wanted.size > 0 ? ["-frames:v", String(Math.max(...wanted.keys()) + 1)] : [];
-  let picture = 0;
-  for await (const pixels of pictures(film, limit)) {
-    const second = wanted.get(picture);
-    if (whole !== undefined || second !== undefined) {
-      const made = await draw(picture, pixels, from + picture * long);
-      const child =
-        whole ?? encoder(film, ["-vf", "vflip", "-frames:v", "1", output.replace(/(?=\.\w+$)/u, `-${second}`)]);
-      await child.stdin.write(made);
+  const child = encoder(film, ["-i", film.path, ...sound, "-vf", colour, ...marks, ...video, output]);
+  try {
+    let picture = 0;
+    for await (const pixels of pictures(film, 0, [])) {
+      await child.stdin.write(await draw(picture, pixels, from + picture * long));
       await child.stdin.flush();
-      if (whole === undefined) {
-        await child.stdin.end();
-        await ended("ffmpeg", child);
-      }
+      picture += 1;
     }
-    picture += 1;
-  }
-  if (whole !== undefined) {
-    await whole.stdin.end();
-    await ended("ffmpeg", whole);
+    await child.stdin.end();
+    await ended("ffmpeg", child);
+  } finally {
+    // It waits for pictures for ever when the page has failed.
+    child.kill();
   }
 }

@@ -6,7 +6,8 @@
   "type": "module",
   "dependencies": {
     "@underpaint/brand": "workspace:*",
-    "@underpaint/overpaint": "workspace:*"
+    "@underpaint/overpaint": "workspace:*",
+    "@underpaint/overpaint-stage": "workspace:*"
   },
-  "sideEffects": true
+  "sideEffects": ["*.css"]
 }

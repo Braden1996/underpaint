@@ -1,5 +1,5 @@
 @import "@underpaint/brand/fonts.css";
-@import "@underpaint/overpaint/panel.css";
+@import "@underpaint/overpaint-stage/panel.css";
 
 :root {
   --overpaint-code: "Martian Mono";

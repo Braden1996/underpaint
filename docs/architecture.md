@@ -18,27 +18,28 @@ A folder has the short name of its package. A crate keeps `underpaint_` before i
 
 A crate may depend only on layers above it. `sgt check` enforces the list in `sergeant.jsonc`.
 
-| Layer | Crate                 | Owns                                                                                                                 |
-| ----- | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 1     | `underpaint_schema`   | Every type an agent can write, JSON and MessagePack, the JSON Schema                                                 |
-| 2     | `underpaint_bank`     | Recordings of a real person who stands, walks, turns and runs, and how they are stored                               |
-| 3     | `underpaint_motion`   | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                          |
-| 3     | `underpaint_script`   | The TypeScript types, printed from the schema, and the helpers beside them                                           |
-| 4     | `underpaint_camera`   | From "medium, over his shoulder" to a camera, and how it follows                                                     |
-| 5     | `underpaint_facts`    | What a shot shows, in numbers and words: place, size, distance, how much is hidden                                   |
-| 5     | `underpaint_draw`     | The animatic, the three guides, contact sheets and overhead plans                                                    |
-| 5     | `underpaint_sound`    | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                               |
-| 6     | `underpaint_lint`     | The rules, the expectations, and the search for a camera that works                                                  |
-| 7     | `underpaint_pack`     | Prompt and request for one video model, its limits, and the review of what comes back                                |
-| 8     | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief      |
-| 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                           |
-| 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                   |
-| 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                   |
-| 10    | `overpaint`           | What lies over a finished film: glass that bends it, and code that comes into focus. It depends on nothing else here |
-| 11    | `overlays`            | The overlays of our own films, in the look of the brand                                                              |
-| 12    | `underpaint-renderer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene      |
-| 12    | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                              |
-| 12    | `overpaint-render`    | The program that lays an overlay over a film, picture by picture                                                     |
+| Layer | Crate                 | Owns                                                                                                               |
+| ----- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1     | `underpaint_schema`   | Every type an agent can write, JSON and MessagePack, the JSON Schema                                               |
+| 2     | `underpaint_bank`     | Recordings of a real person who stands, walks, turns and runs, and how they are stored                             |
+| 3     | `underpaint_motion`   | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                        |
+| 3     | `underpaint_script`   | The TypeScript types, printed from the schema, and the helpers beside them                                         |
+| 4     | `underpaint_camera`   | From "medium, over his shoulder" to a camera, and how it follows                                                   |
+| 5     | `underpaint_facts`    | What a shot shows, in numbers and words: place, size, distance, how much is hidden                                 |
+| 5     | `underpaint_draw`     | The animatic, the three guides, contact sheets and overhead plans                                                  |
+| 5     | `underpaint_sound`    | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                             |
+| 6     | `underpaint_lint`     | The rules, the expectations, and the search for a camera that works                                                |
+| 7     | `underpaint_pack`     | Prompt and request for one video model, its limits, and the review of what comes back                              |
+| 8     | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief    |
+| 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                         |
+| 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                 |
+| 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                 |
+| 10    | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here |
+| 11    | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn       |
+| 12    | `overlays`            | The overlays of our own films, in the look of the brand                                                            |
+| 13    | `underpaint-renderer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene    |
+| 13    | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                            |
+| 13    | `overpaint-render`    | The program `overpaint`: check an overlay, draw one picture, or draw the whole film                                |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.
@@ -166,22 +167,32 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
 
 ## What lies over a film
 
-Overpaint puts HTML, CSS and shaders over a finished film. It is a system of its own: it knows nothing about scenes, and it can move to a repository of
-its own without a change to its code.
+Overpaint puts captions, titles, notes, letters and code panels over a finished film. It is a system of its own: it knows nothing about scenes, and it can move to a repository of
+its own without a change to its code. The [README of the package](../packages/libraries/typescript/pure/overpaint/README.md) shows how to write one.
 
-- **An overlay is a page.** Chrome draws its elements into a WebGL canvas, and a shader puts them behind glass that bends, blurs and mirrors the picture of the film below.
-  That needs Chrome 157 or later, and no other browser can do it yet.
-- **The second decides everything.** `draw(time)` works out every letter, colour and edge from the second alone. Nothing runs on a clock of its own, so a slow computer
-  makes the same film as a fast one, and one picture can be drawn without those before it.
+It has the same halves as the rest of the repository. `overpaint` is a description and its check, which run anywhere in a few milliseconds. `overpaint-stage` draws the description, and only a browser
+can do that. So an overlay can be checked on each change, and nobody waits for pictures to learn that a caption is too long.
+
+- **An overlay follows the voice.** `underpaint words` says when each word is spoken, captions take their times from it, and `said(voice, "the wall falls").start` starts anything else on a word. The
+  check refuses a cut that falls on one.
+- **The second decides everything.** Every letter, colour and edge follows from the second alone. Nothing runs on a clock of its own, so a slow computer makes the same film as a fast one, and one picture
+  can be drawn without those before it. Fire is the one thing that has a past: the stage works out the frames before by itself.
+- **An overlay is a page.** Chrome draws the elements of a panel into a WebGL canvas, and a shader puts them behind glass that bends, blurs and mirrors the picture of the film below. That needs Chrome 157
+  or later, and no other browser can do it yet.
 - **A line of code turns into another.** `change.ts` keeps the letters that both lines have, and a wave of focus runs over those that come and go.
 - **Colour starts where the answer is.** An error is a wave that leaves the wrong letters and runs through the edge of the glass, red ahead of blue, as light in a prism.
+- **A project brings what is only its own.** `own(name, { at, until, open })` is a layer with a canvas, and anything that a canvas can do. A look, a game or a client stays out of Overpaint this way.
 
 ```sh
 cd packages/runtimes/overpaint
-bun src/render.effect.ts ../../libraries/typescript/dom/overlays/src/house.effect.ts film.mp4 out.mp4
+bun src/main.effect.ts check ../../libraries/typescript/dom/overlays/src/first-light.ts
+bun src/main.effect.ts still ../../libraries/typescript/dom/overlays/src/first-light.ts film.mp4 5.2 still.png
+bun src/main.effect.ts render ../../libraries/typescript/dom/overlays/src/first-light.ts film.mp4 out.mp4
 ```
 
-`--from` says at which second of the overlay the film starts, and `--still 2.9` writes one picture in place of the film. `OVERPAINT_CHROME` names a Chrome other than the installed one. It needs `ffmpeg`.
+`render` refuses an overlay with an error. `--from` says at which second of the overlay the film starts, and `OVERPAINT_CHROME` names a Chrome other than the installed one. It needs `ffmpeg`.
+
+Lettering and letters come from Fizzwick Studios, where they were made for vertical films. What belongs to its game stayed there: tooltips, quest signs, maps and the fonts of the client.
 
 ## The stage and the acting
 

@@ -6,6 +6,7 @@
   "packageManager": "bun@1.4.5",
   "workspaces": {
     "packages": [
+      "packages/libraries/typescript/pure/*",
       "packages/libraries/typescript/dom/*",
       "packages/runtimes/underpaint-renderer",
       "packages/runtimes/marketing",

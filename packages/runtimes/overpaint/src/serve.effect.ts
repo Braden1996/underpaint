@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 
 export interface Host {
   readonly address: string;
@@ -12,12 +12,19 @@ const PAGE =
 
 /** Builds an overlay, and serves it to this computer alone. */
 export async function serve(overlay: string): Promise<Host> {
+  // The page is written here, so that the file of an overlay only says what lies over the film. The stage is the one that the overlay has.
+  const written = resolve(overlay);
+  const entry = resolve(import.meta.dir, "page.ts");
+  const page = `import overlay from ${JSON.stringify(written)};
+import { play } from ${JSON.stringify(Bun.resolveSync("@underpaint/overpaint-stage/play", dirname(written)))};
+await play(overlay);`;
   const built = await Bun.build({
-    entrypoints: [resolve(overlay)],
+    entrypoints: [entry],
+    files: { [entry]: page },
     target: "browser",
     naming: { entry: "overlay.[ext]", asset: "[name]-[hash].[ext]" },
     publicPath: "/",
-    loader: { ".woff2": "file" },
+    loader: { ".webp": "file", ".woff2": "file" },
   });
   const files = new Map(built.outputs.map((file) => [file.path.replace(/^\.?\/?/u, "/"), file]));
   const waiting = new Map<string, { readonly pixels: Uint8Array; readonly done: (made: Uint8Array) => void }>();

@@ -40,9 +40,20 @@
       "dependencies": {
         "@underpaint/brand": "workspace:*",
         "@underpaint/overpaint": "workspace:*",
+        "@underpaint/overpaint-stage": "workspace:*",
       },
     },
-    "packages/libraries/typescript/dom/overpaint": {
+    "packages/libraries/typescript/dom/overpaint-stage": {
+      "name": "@underpaint/overpaint-stage",
+      "version": "0.0.0",
+      "dependencies": {
+        "@underpaint/overpaint": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
+    "packages/libraries/typescript/pure/overpaint": {
       "name": "@underpaint/overpaint",
       "version": "0.0.0",
       "devDependencies": {
@@ -67,7 +78,11 @@
     "packages/runtimes/overpaint": {
       "name": "@underpaint/overpaint-render",
       "version": "0.0.0",
+      "bin": {
+        "overpaint": "./src/main.effect.ts",
+      },
       "dependencies": {
+        "@underpaint/overpaint": "workspace:*",
         "playwright-core": "catalog:",
       },
       "devDependencies": {
@@ -480,9 +495,11 @@
 
     "@underpaint/overlays": ["@underpaint/overlays@workspace:packages/libraries/typescript/dom/overlays"],
 
-    "@underpaint/overpaint": ["@underpaint/overpaint@workspace:packages/libraries/typescript/dom/overpaint"],
+    "@underpaint/overpaint": ["@underpaint/overpaint@workspace:packages/libraries/typescript/pure/overpaint"],
 
     "@underpaint/overpaint-render": ["@underpaint/overpaint-render@workspace:packages/runtimes/overpaint"],
+
+    "@underpaint/overpaint-stage": ["@underpaint/overpaint-stage@workspace:packages/libraries/typescript/dom/overpaint-stage"],
 
     "@underpaint/renderer": ["@underpaint/renderer@workspace:packages/runtimes/underpaint-renderer"],
 

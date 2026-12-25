@@ -173,6 +173,8 @@ The first film with a spoken line loads the model and what runs it, once: about 
 When a real voice is recorded, `underpaint words take.mp3 script.txt --cuts 4.4,9.2` says when each word is spoken and names every cut that falls on one, with the nearest pause. The
 [Montreal Forced Aligner](https://montreal-forced-aligner.readthedocs.io) finds the words, also on your own computer: thirty seconds of speech take about three on four processor cores.
 
+Captions, titles, letters and code panels go over the finished film with [Overpaint](packages/libraries/typescript/pure/overpaint/README.md): written as code, timed by the voice, and checked like a scene.
+
 ### Check it
 
 Underpaint reads a scene the way a script supervisor would. This is

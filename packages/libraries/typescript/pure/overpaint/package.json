@@ -1,0 +1,12 @@
+{
+  "name": "@underpaint/overpaint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What lies over a film, written as code: captions, titles, notes, letters and code panels, and the check of it. It draws nothing.",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  },
+  "sideEffects": false
+}
