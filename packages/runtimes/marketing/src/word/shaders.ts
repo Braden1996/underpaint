@@ -10,12 +10,12 @@ void main(){place=position;facing=normal;gl_Position=projectionMatrix*viewMatrix
  * What both materials need. The letters stand on a table at z = 0 and are `HIGH` high. All pictures lie over them in one flat
  * projection, and `shape` holds how far each place is from the edge of a letter: below 0 is inside.
  */
-const COMMON = `precision highp float;
+export const COMMON = `precision highp float;
 in vec3 place;in vec3 facing;out vec4 paint;
 uniform vec3 cameraPosition;uniform sampler2D shape;uniform float time;
 const float PI=3.14159265,HIGH=.149,UNIT=.62;
 vec2 flat_(vec2 p){return vec2((p.x+2.3)/4.6,(p.y+.95)/1.9);}
-float edgeAt(vec2 p){float e=texture(shape,flat_(p)).r*2.-1.;return sign(e)*e*e*.3;}
+float edgeAt(vec2 p){float e=textureLod(shape,flat_(p),0.).r*2.-1.;return sign(e)*e*e*.3;}
 float chance(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float grain(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=0.;
  for(int k=0;k<8;k++){vec3 o=vec3(k&1,(k>>1)&1,k>>2);vec3 w=mix(1.-f,f,o);a+=w.x*w.y*w.z*chance(i.xy+o.xy+(i.z+o.z)*17.13);}return a;}
@@ -39,15 +39,18 @@ float freeOf(vec3 p,vec3 m,float wide){vec3 to=normalize(m-p);float open=1.;
  open=clamp(open,0.,1.);return open*open*(3.-2.*open);}
 `;
 
-/** The clay, with every thumb and tool that was in it, and the table under it. */
-export const CLAY = `${COMMON}
-uniform sampler2D marks,tone,rough,sky;
+/**
+ * The clay, with every thumb and tool that was in it, and the table under it. Whoever uses it says how much of a lamp and
+ * of the sky a place sees (`openAt`, `skyAt`), and where the marks of the hand lie (`marksAt`).
+ */
+export const CLAY_LOOK = `
+uniform sampler2D marks,tone,rough;
 uniform float isTable;uniform vec2 key;
 uniform vec3 middle[4],right[4],up[4],glow[4];
 float ggx(float a,float h){float d=h*h*(a*a-1.)+1.;return a*a/(PI*d*d);}
-void main(){
- vec2 uv=flat_(place.xy);vec3 n=normalize(facing),v=normalize(cameraPosition-place);
- vec3 colour;float r,free=texture(sky,uv).r;
+vec3 clayAt(vec3 place,vec3 n){
+ vec2 uv=marksAt(place);vec3 v=normalize(cameraPosition-place);
+ vec3 colour;float r,free=skyAt(place,n);
  if(isTable>.5){
   // The skin of the table: fine leather.
   vec2 q=place.xy*vec2(98.,112.);float e=.6;
@@ -70,7 +73,7 @@ void main(){
  vec3 seen=vec3(0.);float a=r*r,nv=max(dot(n,v),.02);
  for(int i=0;i<4;i++){
   vec3 m=middle[i];if(i==0)m.xy+=key;
-  float open=i==1?mix(1.,free,.7):freeOf(place+n*.012,m,i==0?.34:.26);
+  float open=i==1?mix(1.,free,.7):openAt(place+n*.012,m,i==0?.34:.26);
   float all=reaches(place,n,m,right[i],up[i]);
   // Clay lets a little light through at its edges.
   float round_=isTable>.5?0.:.09*max(0.,dot(normalize(m-place),n)*.5+.5);
@@ -90,7 +93,16 @@ void main(){
  seen+=colour*vec3(.05,.055,.07)*.6*free;
  float room=1.;
  if(isTable>.5){seen*=mix(.35,1.,free);vec2 q=place.xy/vec2(2.5,1.12);room=smoothstep(1.,.05,length(q));}
- paint=vec4(seen*room*1.12,isTable>.5?0.:1.);}`;
+ return seen*room*1.12;}`;
+
+/** The word once it is made. */
+export const CLAY = `${COMMON}
+uniform sampler2D sky;
+float openAt(vec3 p,vec3 m,float wide){return freeOf(p,m,wide);}
+float skyAt(vec3 p,vec3 n){return texture(sky,flat_(p.xy)).r;}
+vec2 marksAt(vec3 p){return flat_(p.xy);}
+${CLAY_LOOK}
+void main(){paint=vec4(clayAt(place,normalize(facing)),isTable>.5?0.:1.);}`;
 
 /**
  * Glass, with paint inside it that never stands still. A look goes into the glass, bends, and walks on until it meets the
@@ -204,6 +216,8 @@ void main(){
  vec2 room=smoothstep(vec2(0.),vec2(.1,.32),at)*smoothstep(vec2(1.),vec2(.9,.68),at);
  float solid=mix(a.a,b.a,gone);
  c*=mix(room.x*room.y,1.,step(.99,solid));
+ // What is thrown in from below comes out of the dark, and not over the edge of the canvas.
+ float near_=smoothstep(1.,.86,at.y);c*=near_;solid*=near_;
  c=pow(max(c,vec3(0.)),vec3(1./2.2));
  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
  solid=clamp(max(solid,max(c.r,max(c.g,c.b))),0.,1.);

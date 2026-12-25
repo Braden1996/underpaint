@@ -1,8 +1,10 @@
 import {
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   GLSL3,
   HalfFloatType,
+  InstancedBufferGeometry,
   type IUniform,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -15,6 +17,7 @@ import {
   Scene,
   Texture,
   Vector2,
+  Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
@@ -29,11 +32,14 @@ import waveTwo from "../assets/word3d/glass-wave-2.webp?url";
 import flowOne from "../assets/word3d/paint-flow-1.webp?url";
 import flowTwo from "../assets/word3d/paint-flow-2.webp?url";
 import streaks from "../assets/word3d/paint-streak.webp?url";
+import pieces from "../assets/word3d/pieces.webp?url";
 import shape from "../assets/word3d/shape.webp?url";
 import model from "../assets/word3d/word.bin?url";
 import { loadPicture } from "../lib/pane.ts";
 import { mix } from "../lib/share.ts";
 import { hang, ON_CLAY, ON_GLASS } from "./lights.ts";
+import { LUMP, LUMP_PLACE, LUMP_TABLE } from "./lumps.ts";
+import { MADE, noLumps, PIECES, throwLumps } from "./pieces.ts";
 import { CLAY, FILM, GLASS, PLACE } from "./shaders.ts";
 import { type Solid, unpack } from "./unpack.ts";
 
@@ -44,6 +50,8 @@ const FAR = 9.37;
 /** How one frame of it looks. */
 export interface Frame {
   readonly time: number;
+  /** Seconds since the first lump of clay was thrown. */
+  readonly made: number;
   /** From 0, where the camera comes from below, to 1, where the word faces us. */
   readonly risen: number;
   readonly front: number;
@@ -101,9 +109,44 @@ function setOf(letters: BufferGeometry, look: string, uniforms: Uniforms): Scene
   return scene;
 }
 
+/** The lumps that the letters are made of, and the table that they land on. */
+function lumpsOn(uniforms: Uniforms): Scene {
+  const box = new BoxGeometry();
+  const boxes = new InstancedBufferGeometry();
+  boxes.setAttribute("position", box.getAttribute("position"));
+  boxes.setIndex(box.getIndex());
+  boxes.instanceCount = PIECES.length;
+  const lumps = new Mesh(
+    boxes,
+    new RawShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: LUMP_PLACE,
+      fragmentShader: LUMP,
+      uniforms: Object.assign({ isTable: { value: 0 } }, uniforms),
+      alphaToCoverage: true,
+    }),
+  );
+  // The program puts the boxes where they are, so nobody else knows where that is.
+  lumps.frustumCulled = false;
+  const table = new Mesh(
+    new PlaneGeometry(7, 4),
+    new RawShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: PLACE,
+      fragmentShader: LUMP_TABLE,
+      uniforms: Object.assign({ isTable: { value: 1 } }, uniforms),
+    }),
+  );
+  table.renderOrder = 1;
+  const scene = new Scene();
+  scene.add(lumps, table);
+  return scene;
+}
+
 /** The word as a real thing, in clay and in glass. */
 export class Word {
   readonly #renderer: WebGLRenderer;
+  readonly #lumps: Scene;
   readonly #clay: Scene;
   readonly #glass: Scene;
   readonly #film = new Scene();
@@ -111,6 +154,9 @@ export class Word {
   readonly #camera = new PerspectiveCamera(26, 2, 1, 20);
   readonly #seen = [this.#target(), this.#target()] as const;
   readonly #time = { value: 0 };
+  /** How wide a dot of the screen is at a distance of 1. */
+  readonly #fine = { value: 0.001 };
+  readonly #thrown = noLumps();
   readonly #key = { value: new Vector2() };
   readonly #uniforms: Record<"front" | "here" | "high" | "lit" | "past_", IUniform<number>> = {
     front: { value: 0 },
@@ -127,10 +173,25 @@ export class Word {
     this.#renderer = renderer;
     const map = (index: number): IUniform<unknown> => ({ value: maps[index] });
     const both: Uniforms = { shape: map(0), time: this.#time, key: this.#key };
-    this.#clay = setOf(
-      clay,
-      CLAY,
-      Object.assign({ marks: map(1), tone: map(2), rough: map(3), sky: map(4) }, both, hang(ON_CLAY)),
+    const skin: Uniforms = Object.assign(
+      { marks: map(1), tone: map(2), rough: map(3), sky: map(4) },
+      both,
+      hang(ON_CLAY),
+    );
+    this.#clay = setOf(clay, CLAY, skin);
+    const letters = PIECES.map(([x, y, , wide, high]) => new Vector4(x, y, wide, high));
+    const { balls, forms } = this.#thrown;
+    this.#lumps = lumpsOn(
+      Object.assign(
+        {
+          pieces: map(11),
+          fine: this.#fine,
+          letters: { value: letters },
+          balls: { value: balls },
+          forms: { value: forms },
+        },
+        skin,
+      ),
     );
     const paint: Uniforms = { flowOne: map(5), flowTwo: map(6), streaks: map(7), waveOne: map(8), waveTwo: map(9) };
     this.#glass = setOf(glass, GLASS, Object.assign(paint, both, hang(ON_GLASS)));
@@ -154,10 +215,11 @@ export class Word {
     const renderer = new WebGLRenderer({ canvas, alpha: true, powerPreference: "high-performance" });
     const [meshes, ...maps] = await Promise.all([
       solids(),
-      ...[shape, marks, tone, rough, ao, flowOne, flowTwo, streaks, waveOne, waveTwo, wave].map(pictureOf),
+      ...[shape, marks, tone, rough, ao, flowOne, flowTwo, streaks, waveOne, waveTwo, wave, pieces].map(pictureOf),
     ]);
     const word = new Word(renderer, meshes.map(meshOf), maps);
     // The programs are ready before anybody sees the first frame.
+    await renderer.compileAsync(word.#lumps, word.#camera);
     await renderer.compileAsync(word.#clay, word.#camera);
     await renderer.compileAsync(word.#glass, word.#camera);
     return word;
@@ -182,9 +244,10 @@ export class Word {
     this.#camera.aspect = width / height;
     this.#camera.fov = (Math.atan((WIDE / 2 / (FAR - 0.15)) * (height / width)) * 360) / Math.PI;
     this.#camera.updateProjectionMatrix();
+    this.#fine.value = WIDE / (FAR - 0.15) / width;
   }
 
-  draw({ time, risen, front, lit, turned, here, look: [x, y] }: Frame): void {
+  draw({ time, made, risen, front, lit, turned, here, look: [x, y] }: Frame): void {
     const sway = [0.16 * Math.sin(time * 0.31), 0.1 * Math.sin(time * 0.23 + 1)] as const;
     this.#camera.position.set(
       mix(-0.7, 0, risen) + x * 0.7 + sway[0],
@@ -197,7 +260,8 @@ export class Word {
     const [clay, glass] = this.#seen;
     if (turned < 1) {
       this.#renderer.setRenderTarget(clay);
-      this.#renderer.render(this.#clay, this.#camera);
+      throwLumps(this.#thrown, made);
+      this.#renderer.render(made < MADE ? this.#lumps : this.#clay, this.#camera);
     }
     if (turned > 0) {
       this.#renderer.setRenderTarget(glass);
