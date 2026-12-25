@@ -96,14 +96,16 @@ const Fold = (): ReactElement => {
   );
 };
 
+const counted = (count: number, what: string): string => `${count} ${what}${count === 1 ? "" : "s"}`;
+
 /** The ways to see the movie. They are always here, and nothing else opens beside them. */
 const Strip = (): ReactElement => {
   const { movie, faults, view, send } = useStudio();
-  const problems = movie.scenes.reduce(
-    (sum, { findings }) => sum + findings.length,
-    faults.size + (movie.library?.faults.length ?? 0),
-  );
-  const views = VIEWS.filter((one) => one !== "problems" || problems > 0 || view === "problems");
+  const found = movie.scenes.flatMap(({ findings }) => findings);
+  const ideas = found.filter(({ severity }) => severity === "suggestion").length;
+  const problems = faults.size + (movie.library?.faults.length ?? 0) + found.length - ideas;
+  const views = VIEWS.filter((one) => one !== "problems" || problems + ideas > 0 || view === "problems");
+  const count = problems === 0 && ideas > 0 ? counted(ideas, "suggestion") : counted(problems, "problem");
   return (
     <>
       <div {...stylex.props(styles.tabs)}>
@@ -111,7 +113,7 @@ const Strip = (): ReactElement => {
           label="Ways to see the movie"
           of={views.map((one) => ({
             value: one,
-            name: one === "problems" ? `${problems} ${problems === 1 ? "problem" : "problems"}` : things[one].name,
+            name: one === "problems" ? count : things[one].name,
             icon: things[one].icon,
           }))}
           value={view}

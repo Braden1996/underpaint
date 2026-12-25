@@ -133,6 +133,10 @@ with the speed and the boots. That version has not been filmed yet.
 whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk
 shows it with the blobs, by the film camera and from anywhere else. Its light is still that of the scene, and not the even light of the guide film.
 
+**An action score.** `hard-moment` scores how much happens to each person, each thing and the whole picture, and suggests a blur from 0.5 on. Its limits were set on that run of 17 seconds, where it finds
+the gravity turn, the falling beam, the wolf and a duck, much as they had been blurred by hand. In the 18 scenes of another film it is quiet in 11, and speaks up in the charge, the flight and the fights.
+Whether a video model does better with these amounts has not been measured: no take has been paid for with them.
+
 ## Known gaps
 
 - Sitting down, kneeling, falling and blows are computed, and look plainer than the walks. A fall is the weakest.

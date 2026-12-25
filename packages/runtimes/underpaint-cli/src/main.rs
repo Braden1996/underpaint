@@ -242,11 +242,16 @@ fn report(found: &[Finding], out: &mut impl io::Write) -> io::Result<()> {
         let mark = match finding.severity {
             Severity::Error => "error",
             Severity::Warning => "warning",
+            Severity::Suggestion => "suggest",
         };
         writeln!(out, "{mark:<8}{:<15}{} at {:.1} s", finding.rule.name(), finding.who, finding.at)?;
         writeln!(out, "        {}", finding.message)?;
         writeln!(out, "        fix: {}\n", finding.fix)?;
     }
-    let errors = found.iter().filter(|finding| finding.severity == Severity::Error).count();
-    writeln!(out, "{errors} errors, {} warnings", found.len() - errors)
+    let count = |severity| found.iter().filter(|finding| finding.severity == severity).count();
+    write!(out, "{} errors, {} warnings", count(Severity::Error), count(Severity::Warning))?;
+    match count(Severity::Suggestion) {
+        0 => writeln!(out),
+        some => writeln!(out, ", {some} suggestions"),
+    }
 }

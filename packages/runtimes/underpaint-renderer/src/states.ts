@@ -38,7 +38,8 @@ export const facesIn = (scene: Scene, shot: Shot): string[] =>
 
 /** Read from what is really there: the findings of the checks, the takes, and the pictures of the room and the people. */
 export const stateOf = (scene: Scene, shot: Shot): State => {
-  const isFaulty = scene.findings.some(({ at }) => {
+  const isFaulty = scene.findings.some(({ at, severity }) => {
+    if (severity === "suggestion") return false;
     const film = filmed(scene, at);
     return film >= shot.start && film < shot.end;
   });
