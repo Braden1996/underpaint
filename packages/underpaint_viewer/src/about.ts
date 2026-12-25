@@ -34,7 +34,7 @@ export const about = (people: readonly Found[], { eye, of, shown, middle }: Ahea
   if (people.some(({ weight }) => weight >= LARGE)) return [...people];
   if (of && of.tall > TALLEST) {
     const cast = people.filter(({ id }) => shown.has(id));
-    if (cast.length > 0) return cast.map((one) => ({ ...one, weight: LARGE }));
+    if (cast.length > 0) return cast.map(({ at, tall }) => ({ at, tall, weight: LARGE }));
   }
   const main: Point = of
     ? { at: of.at, tall: Math.min(TALLEST, of.tall), weight: LARGE }
