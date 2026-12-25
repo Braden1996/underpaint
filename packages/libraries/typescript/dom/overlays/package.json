@@ -1,0 +1,13 @@
+{
+  "name": "@underpaint/overlays",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The overlays of our own films, in the look of the brand. Each file is one overlay.",
+  "type": "module",
+  "dependencies": {
+    "@underpaint/brand": "workspace:*",
+    "@underpaint/overpaint": "workspace:*",
+    "@underpaint/overpaint-stage": "workspace:*"
+  },
+  "sideEffects": ["*.css"]
+}

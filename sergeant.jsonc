@@ -17,7 +17,12 @@
     "secrets",
     "lychee",
   ],
-  "packages": ["packages/libraries/rust/pure/*", "packages/libraries/typescript/dom/*", "packages/runtimes/*"],
+  "packages": [
+    "packages/libraries/rust/pure/*",
+    "packages/libraries/typescript/pure/*",
+    "packages/libraries/typescript/dom/*",
+    "packages/runtimes/*",
+  ],
   "ci": {
     "profiles": {
       // While you work: only what a change can reach.
@@ -71,6 +76,8 @@
   },
   // A sealed test cannot follow what these load: a package with entry points of its own, the clock of a page, or a highlighter. They run every time.
   "cache": {
+    // `overpaint` opens the overlay that somebody names, so no file graph can know it.
+    "untrackable": "degrade",
     "uncached": [
       "packages/runtimes/underpaint-renderer/src/machine.test.ts",
       "packages/runtimes/underpaint-renderer/src/player.test.ts",
@@ -86,6 +93,12 @@
       "examples/*.ts",
       "examples/*/*.ts",
       "**/*.effect.mjs",
+      // Started by hand: the program that lays an overlay over a film, and the overlays it is given.
+      "packages/runtimes/overpaint/src/main.effect.ts",
+      "packages/libraries/typescript/dom/overlays/src/*.ts",
+      "packages/libraries/typescript/pure/takes/src/*.ts",
+      // `overpaint record` bundles these two for the pages that it opens.
+      "packages/libraries/typescript/dom/overpaint-stage/src/screen/{clock.effect,play}.ts",
     ],
     // A function may be exported so that its test can reach it.
     "rules": { "testOnly": "off" },
@@ -108,8 +121,10 @@
       ["@underpaint/pack"],
       ["@underpaint/desk", "@underpaint/library"],
       ["@underpaint/cli"],
-      ["@underpaint/design", "@underpaint/brand", "@underpaint/stage"],
-      ["@underpaint/renderer", "@underpaint/marketing"],
+      ["@underpaint/design", "@underpaint/brand", "@underpaint/stage", "@underpaint/overpaint"],
+      ["@underpaint/overpaint-stage", "@underpaint/takes"],
+      ["@underpaint/overlays"],
+      ["@underpaint/renderer", "@underpaint/marketing", "@underpaint/overpaint-render"],
       ["@underpaint/main"],
     ],
   },

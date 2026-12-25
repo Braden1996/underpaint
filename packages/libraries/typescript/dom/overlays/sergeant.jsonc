@@ -1,0 +1,5 @@
+{
+  "name": "@underpaint/overlays",
+  "kind": "ts:dom",
+  "dependencies": ["@underpaint/overpaint"],
+}

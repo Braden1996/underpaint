@@ -16,6 +16,7 @@ mod runs;
 mod script;
 mod shelf;
 mod voice;
+mod words;
 
 use std::ffi::OsStr;
 use std::io::{self, Write as _};
@@ -50,6 +51,8 @@ underpaint desk <scene or folder> <to> [<take>...]
                                               the same as files, for a page that needs no server
 underpaint ready <scene> <video> <prompt.txt>  the film and the words that you are about to pay for: is it the right film?
 underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
+underpaint words <recording> <script.txt> [--cuts <second>,...] [--json]
+                                              when each word is said, and which cuts of the film fall on one
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
 ";
@@ -136,6 +139,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["review", path, video, to] => {
             let good = review::review(&read(path)?, video, to, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
+        }
+        ["words", recording, script, how @ ..] => {
+            let good = words::words(recording, script, words::Options::read(how)?, out)?;
             Ok(ExitCode::from(u8::from(!good)))
         }
         ["ready", path, video, words] => {

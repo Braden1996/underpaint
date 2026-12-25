@@ -5,12 +5,12 @@ the same bytes.
 
 ## Folders
 
-| Folder                              | Holds                                                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `packages/runtimes`                 | What runs: the command, the desk, the desktop app and the public site. Nothing depends on a runtime    |
-| `packages/libraries/rust/pure`      | The engine. None of these crates prints, ends the process or knows of a page                           |
-| `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, the brand, the stage, and the bridge to the app |
-| `scripts`                           | What `sgt ci run` starts and Sergeant has no plugin for                                                |
+| Folder                              | Holds                                                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `packages/runtimes`                 | What runs: the command, the desk, the desktop app and the public site. Nothing depends on a runtime               |
+| `packages/libraries/rust/pure`      | The engine. None of these crates prints, ends the process or knows of a page                                      |
+| `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, the brand, the stage, Overpaint, and the bridge to the app |
+| `scripts`                           | What `sgt ci run` starts and Sergeant has no plugin for                                                           |
 
 A folder has the short name of its package. A crate keeps `underpaint_` before it, so `packages/libraries/rust/pure/camera` holds `underpaint_camera`.
 
@@ -37,9 +37,14 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                             |
 | 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                             |
 | 10    | `underpaint_stage`    | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it                              |
-| 11    | `underpaint-renderer` | Every window, a page in React and three.js: the desk, and the first window of the app. It draws what the command answers and works nothing out |
-| 11    | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                                                        |
-| 12    | `underpaint-main`     | The native side of the desktop app, in Tauri: windows, menus, what was opened, and one command for each movie                                  |
+| 10    | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here                             |
+| 11    | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn                                   |
+| 11    | `takes`               | The recordings of our own app for the site, each one a file                                                                                    |
+| 12    | `overlays`            | The overlays of our own films, in the look of the brand                                                                                        |
+| 13    | `underpaint-renderer` | Every window, a page in React and three.js: the desk, and the first window of the app. It draws what the command answers and works nothing out |
+| 13    | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                                                        |
+| 13    | `overpaint-render`    | The program `overpaint`: check an overlay, draw one picture or the whole film, and film a page that somebody uses                              |
+| 14    | `underpaint-main`     | The native side of the desktop app, in Tauri: windows, menus, what was opened, and one command for each movie                                  |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.
@@ -182,9 +187,41 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
   says from which side a sound comes and how far off it is. Everything goes down while somebody speaks, and a limiter stands at the end.
 - **The voices come from `voice.rs` in `underpaint_cli`**: Kokoro, in Node or Bun, on this computer. It is installed once into the user's cache, and each line is kept there under a hash of its words, its reader and its
   length. A line fits the seconds that the script gives it, because the mouth and the cut follow the script.
+- **No word is broken off.** Where two shots do not follow each other, a voice finishes its word over the next picture, at most 0.4 s, and a word that began before that shot is left out.
+- **The words of a real recording come from `words.rs`** in the same crate. It starts the Montreal Forced Aligner, which Pixi installs once into the user's cache. `underpaint_sound::broken` then finds the
+  cuts that fall on a word.
 - **Nothing waits for a voice.** `underpaint open` shows the desk at once, reads the lines one scene after the other, and tells the page when they are there. When it cannot, everything else works and the
   desk says why.
 - **On the desk the pictures follow the sound.** `speakers.tsx` plays one file for each scene, and `player.ts` takes its time from it. On a slow computer pictures are left out, and the sound has no gaps.
+
+## What lies over a film
+
+Overpaint puts captions, titles, notes, letters and code panels over a finished film. It is a system of its own: it knows nothing about scenes, and it can move to a repository of
+its own without a change to its code. The [README of the package](../packages/libraries/typescript/pure/overpaint/README.md) shows how to write one.
+
+It has the same halves as the rest of the repository. `overpaint` is a description and its check, which run anywhere in a few milliseconds. `overpaint-stage` draws the description, and only a browser
+can do that. So an overlay can be checked on each change, and nobody waits for pictures to learn that a caption is too long.
+
+- **An overlay follows the voice.** `underpaint words` says when each word is spoken, captions take their times from it, and `said(voice, "the wall falls").start` starts anything else on a word. The
+  check refuses a cut that falls on one.
+- **The second decides everything.** Every letter, colour and edge follows from the second alone. Nothing runs on a clock of its own, so a slow computer makes the same film as a fast one, and one picture
+  can be drawn without those before it. Fire is the one thing that has a past: the stage works out the frames before by itself.
+- **An overlay is a page.** Chrome draws the elements of a panel into a WebGL canvas, and a shader puts them behind glass that bends, blurs and mirrors the picture of the film below. That needs Chrome 157
+  or later, and no other browser can do it yet.
+- **A line of code turns into another.** `change.ts` keeps the letters that both lines have, and a wave of focus runs over those that come and go.
+- **Colour starts where the answer is.** An error is a wave that leaves the wrong letters and runs through the edge of the glass, red ahead of blue, as light in a prism.
+- **A project brings what is only its own.** `own(name, { at, until, open })` is a layer with a canvas, and anything that a canvas can do. A look, a game or a client stays out of Overpaint this way.
+
+```sh
+cd packages/runtimes/overpaint
+bun src/main.effect.ts check ../../libraries/typescript/dom/overlays/src/first-light.ts
+bun src/main.effect.ts still ../../libraries/typescript/dom/overlays/src/first-light.ts film.mp4 5.2 still.png
+bun src/main.effect.ts render ../../libraries/typescript/dom/overlays/src/first-light.ts film.mp4 out.mp4
+```
+
+`render` refuses an overlay with an error. `--from` says at which second of the overlay the film starts, and `OVERPAINT_CHROME` names a Chrome other than the installed one. It needs `ffmpeg`.
+
+Lettering and letters come from Fizzwick Studios, where they were made for vertical films. What belongs to its game stayed there: tooltips, quest signs, maps and the fonts of the client.
 
 ## The stage and the acting
 

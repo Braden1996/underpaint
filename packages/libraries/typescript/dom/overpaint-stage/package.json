@@ -1,0 +1,22 @@
+{
+  "name": "@underpaint/overpaint-stage",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Draws an overlay over a film: glass that bends it, code that comes into focus, lettering that lights up, and letters that burn.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./play": "./src/play.ts",
+    "./panel.css": "./src/glass/panel.css"
+  },
+  "imports": {
+    "#art/*": "./public/*"
+  },
+  "dependencies": {
+    "@underpaint/overpaint": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  },
+  "sideEffects": ["*.css"]
+}

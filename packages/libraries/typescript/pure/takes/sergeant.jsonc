@@ -1,0 +1,5 @@
+{
+  "name": "@underpaint/takes",
+  "kind": "ts:pure",
+  "dependencies": ["@underpaint/overpaint"],
+}

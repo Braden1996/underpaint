@@ -17,6 +17,10 @@ use crate::tool::{Chance, Filter, RATE_F, count, ease, second};
 const LOOK: f32 = 0.125;
 /// How much of the other sounds is left while somebody speaks.
 const UNDER: f32 = 0.42;
+/// The longest that a voice goes on after a cut to finish its word, in seconds.
+const SPILL: f32 = 0.4;
+/// How weak a voice is between two words, beside its loudest moment near the cut.
+const WEAK: f32 = 0.12;
 
 /// Sounds from files, by the path that the scene gives.
 pub type Recordings = BTreeMap<String, Vec<f32>>;
@@ -75,13 +79,13 @@ pub fn mix(scene: &Scene, lines: &[Spoken], recordings: &Recordings) -> Stereo {
     noise.last(f64::from(film_of(scene)));
     let mut speech = noise.clone();
     for (of, samples) in &sounds {
-        cut(scene, &looks, *of, samples, 0.65, &mut noise);
+        cut(scene, &looks, *of, samples, Kind::Noise, &mut noise);
     }
     for line in lines {
         let mut samples = vec![0.0; long];
         lay_at(&mut samples, line.start, &loudness(line.samples.clone(), 0.13));
         // A voice stays near the middle, where people listen for it.
-        cut(scene, &looks, Some(&line.who), &samples, 0.3, &mut speech);
+        cut(scene, &looks, Some(&line.who), &samples, Kind::Voice, &mut speech);
     }
     let room = [echo(&noise.left, 0.0), echo(&noise.right, 0.0007)];
     let mut under = 1.0;
@@ -212,8 +216,29 @@ fn heard(look: &Look, of: &str, wide: f32) -> Option<(f32, f32)> {
     Some((side.clamp(-1.0, 1.0) * wide, libm::sqrtf(4.0 / far.max(4.0)).max(0.3)))
 }
 
+/// Samples from one place in a voice to the end of the word that is being said there, as far as its strength shows it.
+fn finish(samples: &[f32], from: usize) -> usize {
+    let (most, step) = (count(SPILL), count(0.01));
+    let near = samples.get(from.saturating_sub(most)..samples.len().min(from + most)).unwrap_or_default();
+    let top = |part: &[f32]| part.iter().fold(0.0_f32, |top, one| top.max(one.abs()));
+    let quiet = top(near) * WEAK;
+    let steps = near.get(most.min(from)..).unwrap_or_default().chunks(step).map(top);
+    let strengths: Vec<f32> = steps.collect();
+    let first = strengths.iter().position(|one| *one <= quiet);
+    let weakest = || strengths.iter().enumerate().min_by(|one, other| one.1.total_cmp(other.1)).map(|(index, _)| index);
+    first.or_else(weakest).unwrap_or(0) * step
+}
+
+/// A voice is not broken off in a word. Any other sound is.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Noise,
+    Voice,
+}
+
 /// Cuts one sound of the scene's clock together as the shots are cut, and adds it to the film.
-fn cut(scene: &Scene, looks: &[Vec<Look>], of: Option<&str>, samples: &[f32], wide: f32, out: &mut Stereo) {
+fn cut(scene: &Scene, looks: &[Vec<Look>], of: Option<&str>, samples: &[f32], kind: Kind, out: &mut Stereo) {
+    let wide = if kind == Kind::Voice { 0.3 } else { 0.65 };
     let mut film = 0.0;
     for (index, (shot, looks)) in scene.shots.iter().zip(looks).enumerate() {
         let places: Vec<(f32, f32)> = of
@@ -228,13 +253,17 @@ fn cut(scene: &Scene, looks: &[Vec<Look>], of: Option<&str>, samples: &[f32], wi
         let (starts, ends) = (jumps(before, false), jumps(scene.shots.get(index + 1), true));
         let (from, first) = (count(shot.from), count(film));
         let long = count(film + shot.seconds) - first;
-        for step in 0..long {
+        // Where the clock jumps, a voice finishes its word over the next picture, and a word that began before is left out.
+        let word = |jumps: bool, place: usize| if jumps && kind == Kind::Voice { finish(samples, place) } else { 0 };
+        let skip = word(starts && before.is_some(), from);
+        let spill = word(ends && index + 1 < scene.shots.len(), from + long);
+        for step in skip..long + spill {
             let Some(sample) = samples.get(from + step).filter(|sample| **sample != 0.0) else { continue };
             let time = second(step);
             let (side, loud) = between(&places, time / LOOK);
             // The two halves of a second that do not follow each other would click.
-            let start = if starts { (time / 0.008).min(1.0) } else { 1.0 };
-            let end = if ends { ((shot.seconds - time) / 0.008).clamp(0.0, 1.0) } else { 1.0 };
+            let start = if starts { (second(step - skip) / 0.008).min(1.0) } else { 1.0 };
+            let end = if ends { (second(long + spill - step) / 0.008).min(1.0) } else { 1.0 };
             let sample = sample * loud * start * end;
             let (right, left) = libm::sincosf((side + 1.0) * core::f32::consts::FRAC_PI_4);
             if let (Some(to_left), Some(to_right)) = (out.left.get_mut(first + step), out.right.get_mut(first + step)) {
@@ -316,6 +345,22 @@ mod tests {
         let out = played(&scene);
         let long = count(scene.shots[0].seconds);
         assert!(strength(&out.left[long..]) > 1.0 && strength(&out.left[..long]) > 1.0);
+    }
+
+    #[test]
+    fn a_voice_finishes_its_word_when_the_clock_jumps() {
+        let mut scene = silent();
+        scene.shots.truncate(2);
+        scene.shots[0].seconds = 2.0;
+        scene.shots[1].from = scene.shots[0].from + 5.0;
+        // One word that ends 0.2 s after the cut, and another one after a pause.
+        let start = scene.shots[0].from + 1.0;
+        let word = |at: usize| if (count(1.2)..count(1.4)).contains(&at) { 0.0 } else { [0.5, -0.5][at % 2] };
+        let who = scene.cast[0].id.clone();
+        let line = Spoken { who, start, samples: (0..count(2.0)).map(word).collect() };
+        let out = mix(&scene, &[line], &Recordings::new());
+        assert!(strength(&out.left[count(2.1)..count(2.19)]) > 1.0, "the word goes on over the cut");
+        assert_eq!(strength(&out.left[count(2.22)..]), 0.0, "and the next one does not start");
     }
 
     #[test]
