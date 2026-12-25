@@ -1,15 +1,18 @@
 //! The `underpaint` command. Reports go to standard output, as text or as JSON.
 
 mod animatic;
+mod beside;
 mod book;
 mod desk;
 mod facts;
 mod film;
 mod http;
 mod library;
+mod local;
 mod movie;
 mod open;
 mod pack;
+mod people;
 mod ready;
 mod review;
 mod runs;
@@ -50,7 +53,9 @@ underpaint open <scene or folder>             the desk: play the movie, look rou
 underpaint desk <scene or folder> <to> [<take>...]
                                               the same as files, for a page that needs no server
 underpaint ready <scene> <video> <prompt.txt>  the film and the words that you are about to pay for: is it the right film?
-underpaint review <scene> <video> <folder>    the finished video beside its plan, item by item
+underpaint match <scene> <seconds> <picture> <folder> [--json]
+                                              a painted key frame beside its plan: the size and place of everybody in it
+underpaint review <scene> <video> <folder>    the finished video beside its plan, moment by moment
 underpaint words <recording> <script.txt> [--cuts <second>,...] [--json]
                                               when each word is said, and which cuts of the film fall on one
 underpaint convert <from> <to>                turn .json into .msgpack, or back
@@ -98,12 +103,9 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             film::plan(&read(path)?, to)?;
             Ok(ExitCode::SUCCESS)
         }
-        ["still", path, seconds, to] => {
-            fs::write(to, film::still(&read(path)?, seconds.parse()?, None)?)?;
-            Ok(ExitCode::SUCCESS)
-        }
-        ["still", path, seconds, to, "--guide", name] => {
-            fs::write(to, film::still(&read(path)?, seconds.parse()?, Some(guide(name)?))?)?;
+        ["still", path, seconds, to] | ["still", path, seconds, to, "--guide", _] => {
+            let guide = words.get(5).map(|name| guide(name)).transpose()?;
+            fs::write(to, film::still(&read(path)?, seconds.parse()?, guide)?)?;
             Ok(ExitCode::SUCCESS)
         }
         ["animatic", paths @ .., to] if !paths.is_empty() => {
@@ -136,6 +138,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         ["desk", path, to, takes @ ..] => {
             desk::write(path, to, takes, out)?;
             Ok(ExitCode::SUCCESS)
+        }
+        ["match", path, seconds, picture, to, how @ ..] if matches!(how, [] | ["--json"]) => {
+            let good = beside::beside(&read(path)?, seconds.parse()?, picture, to, !how.is_empty(), out)?;
+            Ok(ExitCode::from(u8::from(!good)))
         }
         ["review", path, video, to] => {
             let good = review::review(&read(path)?, video, to, out)?;

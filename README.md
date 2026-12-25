@@ -252,8 +252,10 @@ denies, 8.5 to 10.3 s of the film
 then, shot by shot, the camera, who is on which side, what is behind them, which side of the letter we see, what they do and how they play it. It counts its own words, because a model drops
 things from a long one. `--guide` chooses `plain`, `empty` or `jointed`: one scene, three films. `--blur 6` takes the guide out of focus by six pixels.
 
-`underpaint review` takes the finished video. It measures its length and finds its cuts, puts plan and take
-side by side on one page, and prints a short list for each shot that is answered with yes or no.
+`underpaint match` takes a painted key frame and the second it is for. It finds the people in it and compares them with the plan: too
+large, in the wrong place, missing, or one too many. `underpaint review` does the same for a finished video at every key moment. It also measures the length, finds the cuts,
+puts plan and take side by side on one page, and prints a short list for each shot that is answered with yes or no. Both write questions for somebody who has not
+read the script, because whoever made a picture sees in it what they asked for. The model that finds people runs on your own computer.
 
 ### Keep one look
 
@@ -316,11 +318,11 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Animatic**     | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                                     | Works                                                                   |
 | **Sound**        | 42 sound effects made in code, 28 English voices from a model on your own computer, captions of both, all in place and in balance                                 | Works, as a stand-in. Not a finished mix                                |
 | **Guides**       | One plain solid for each person and each animal, nobody at all, or jointed bodies. Each with its own prompt and request                                           | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
-| **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                                                   | Works. People are not yet found in a video                              |
+| **Review**       | People, length and cuts measured in pictures and videos, plan above take, a list for each shot, questions for a stranger                                          | Works for sizes and places. Not yet: who is who, or if it looks filmed  |
 | **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                                          | Works, for looking. Scenes are changed in their script                  |
 | **Library**      | One `movie.ts` with the style, and every character, prop, set and sky described and pictured once. It says which pictures are still missing                       | Works. Pictures are made elsewhere                                      |
 | **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                                                 | Works. Not yet tried against other choices in paid takes                |
-| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing, and for the look, the library and the key frames. For Claude, ChatGPT and Codex                    | Works, 8 skills                                                         |
+| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing, and for the look, the library and the key frames. For Claude, ChatGPT and Codex                    | Works, 8 skills, and 1 for a style                                      |
 | **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                                        | Works                                                                   |
 | **Physics**      | Cloth, ropes and things that knock each other over                                                                                                                | Designed                                                                |
 
@@ -352,6 +354,8 @@ To install the skills in Claude Code:
 /plugin marketplace add Braden1996/underpaint
 /plugin install underpaint@underpaint
 ```
+
+No skill leads on art style. For somebody who asks for a certain look there are optional [style skills](docs/style-skills.md): the first is photoreal CGI.
 
 The same folder, [`plugins/underpaint`](plugins/underpaint), carries the manifest that ChatGPT and Codex read.
 

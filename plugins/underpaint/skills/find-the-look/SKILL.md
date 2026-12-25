@@ -15,6 +15,9 @@ and never fill an empty field with your taste. A question may not carry its answ
 Read the script, the brief and the messages. Look at every picture that they gave you, and say what you see in it: where the light comes from, how near the camera is,
 which colours there are. Ask whether that is what they like about it. A picture is liked for one thing and has twenty.
 
+**When they name a look themselves**, such as "photoreal, like a game cinematic", see whether one of the optional `style-` skills is about it. It has starting words for the fields below, and the person still decides on each. When they name none,
+do not mention these skills.
+
 ## 2. Ask what is missing
 
 One question at a time, and only about what changes the pictures.
