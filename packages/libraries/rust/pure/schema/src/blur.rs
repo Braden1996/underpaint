@@ -1,0 +1,45 @@
+//! Where the guide film goes soft, because more happens there than a grey solid can show.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// Seconds in which some things, or the whole picture, are out of focus in the guide film. A video model copies what is
+/// sharp and works out what is soft, so this is for the moments with the most action. The animatic stays sharp.
+///
+/// Several can overlap: two people as one group, the things that fall round them as another, and a little of the
+/// whole picture over both.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Blur {
+    /// The people and props that go soft together, as one group. A prop takes along what is on it. Without any name it
+    /// is the whole picture.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub of: Vec<String>,
+    /// The scene's clock. It is at its softest from `start` to `end`.
+    pub start: f32,
+    pub end: f32,
+    /// Seconds in which it comes before `start`, and goes after `end`.
+    #[serde(default = "half")]
+    pub ease: f32,
+    /// How soft, from 0 to 1. At 1 a person is a block of room without a pose.
+    #[serde(default = "most")]
+    pub amount: f32,
+    /// What really happens there. The prompt says it, because the film no longer shows it: "the corridor turns on its
+    /// side, and they run on along the wall, feet on the wallpaper".
+    pub does: String,
+}
+
+const fn half() -> f32 {
+    0.5
+}
+
+const fn most() -> f32 {
+    0.8
+}
+
+impl Blur {
+    /// The seconds at which it begins to come and has gone.
+    pub fn span(&self) -> (f32, f32) {
+        (self.start - self.ease.max(0.0), self.end + self.ease.max(0.0))
+    }
+}

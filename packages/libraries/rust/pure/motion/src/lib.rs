@@ -16,6 +16,7 @@ mod body;
 mod choose;
 mod course;
 mod handle;
+mod haze;
 mod joint;
 mod limbs;
 mod plant;
@@ -30,6 +31,7 @@ mod tumble;
 
 pub use body::{Bone, Figure, Loose, Marks, Part};
 pub use handle::State;
+pub use haze::Haze;
 pub use joint::{bearing_of, forward, right_of, turn_between};
 pub use solid::{Guise, Solid};
 pub use stage::{Held, Meeting, Moment, Stage};

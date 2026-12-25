@@ -53,6 +53,11 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
             }
         }
     }
+    for blur in &scene.blurs {
+        for name in &blur.of {
+            point("blurs", blur.start, name);
+        }
+    }
     for sound in &scene.sounds {
         if let Some(of) = &sound.of {
             point(sound.caption.as_deref().unwrap_or("sound"), sound.start, of);

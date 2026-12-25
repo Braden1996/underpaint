@@ -12,6 +12,7 @@ mod ready;
 mod review;
 mod room;
 mod setting;
+mod soft;
 mod words;
 
 pub use deeds::{Craft, Deed, deeds, thing};

@@ -95,8 +95,8 @@ pub struct Loose {
     pub size: Vec3,
     /// How high the front end is, as a share of the back. Feet that go first are low.
     pub front: f32,
-    /// The bearing of its long way.
-    pub facing: f32,
+    /// From right, ahead and up to the ways on the stage.
+    pub turn: Quat,
 }
 
 /// The ways ahead and to the right on the ground.

@@ -123,6 +123,7 @@ them, and a walk to a prop stops clear of it.
 | `cut(...shots)`                              | Fills in `from`. A shot has `seconds`, or `until`: a second of the story            |
 | `between(one, other, side)`                  | `.both`, `.over(who)` and `.single(who)`, all from one side of the line             |
 | `sound(caption, { start, of, like, … })`     | One sound for `sounds`. `of` takes the thing and not its name                       |
+| `blur(of, start, end, does, { amount })`     | One moment for `blurs`. `of` is a list of people and props, or `"all"`              |
 | `whole(second)`                              | The next whole second, which is where a clip for a video model must end             |
 | `bearing`, `toward`, `reachable`             | A bearing, a place some metres on the way, a place in front of something            |
 
@@ -220,6 +221,20 @@ Every action can have `how`: the way it is played, in a few words. It goes into 
 | `walk`   | 0.9 to 1.9         |
 | `run`    | 2.0 to 6.5         |
 
+### Soft moments
+
+A video model copies what is sharp in the guide, and works out what is soft. Most of a scene stays sharp, because that keeps the places and the camera. Where
+more happens than a grey solid can show, soften it: a floor that turns into a wall, a door that bursts, a ceiling that comes down.
+
+**Blur**, in `blurs` of the scene: `start` and `end` on the scene's clock, `does`, and optional `of`, `amount`, `ease`.
+
+- `of`: the people and props that go soft as one group. A person becomes a block of room, turned the way that they stand. A prop takes along what is on it. Without `of` it is the whole picture.
+- `does`: what really happens there. Only the prompt says it, so say where the feet are and what falls where.
+- `amount`: 0 to 1, and 0.8 without it. `ease`: the seconds in which it comes before `start` and goes after `end`, 0.5 without it.
+
+Lay them over each other: the people as one group at 0.9, what falls round them as another at 0.6, and `"all"` at 0.4 for the half second in which the room turns.
+`plain` shows all of it, `empty` only props and the whole picture, `jointed` and the animatic none. No paid take has tested the layers yet.
+
 ### Sound
 
 Only the animatic has it: the guide and the prompt never do. So it is for the person who judges the film, and costs nothing.
@@ -290,7 +305,7 @@ The grey film fixes places. Only words carry the acting, and a video model plays
 - A walk starts and stops inside its `start` and `end`, so leave about a second for that. A turn of 180 degrees takes about 1.7 seconds.
 - The head turns first and the body follows. Two walks without a pause between them are one way with a round corner.
 - A `roll`, `slide` or `dive` softens the plain solid into a low block with faded edges, and back, half a second each way. The block is the room that the move
-  takes: the prompt says that the body is somewhere in it and fills only a part. Nothing else in a scene does this. People see the body itself in the animatic.
+  takes: the prompt says that the body is somewhere in it and fills only a part. People see the body itself in the animatic. For any other hard moment, see `blurs`.
 - Hands, sitting, kneeling, falling and blows are worked out, and look plainer than the walks.
 - Recordings of walking end near 1.5 m/s and of running near 3 m/s. Faster ways are stretched.
 
@@ -336,6 +351,7 @@ conversation, `cameraHeight` for each low or high angle.
 | `forced-step`        | warning | Nobody starts, turns or stops as fast as this walk asks                                | Give the walk the seconds in `fix`                             |
 | `limp-fall`          | warning | Somebody runs and then lies flat on their back, so the model films a doll              | `roll`, `slide` or `dive`, then `crouch`                       |
 | `even-run`           | warning | More than 5 s of running in which nothing happens to them                              | A glance back, a stumble, a corner or an `act`, with its cause |
+| `copied-pose`        | warning | The ground under somebody leans more than 40 degrees, and the guide is sharp           | The entry for `blurs` in `fix`                                 |
 | `rushed-line`        | warning | More than 3.6 words a second                                                           | Move `end`, or cut words                                       |
 | `camera-blocked`     | error   | The camera is inside a wall, a prop or a person                                        | Take the `side` or `without` in `fix`                          |
 | `hidden-subject`     | error   | Something hides the subject for more than a third of the shot                          | Take the `side` or `without` in `fix`                          |

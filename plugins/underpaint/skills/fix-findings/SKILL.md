@@ -7,7 +7,7 @@ description: Settle the errors and warnings that underpaint check reports, witho
 
 1. `underpaint check <file> --json`.
 2. Settle them in this order, because the first ones cause the later ones: `duplicate-name`, `unknown-name`, `carried-in-circles`, `keys-out-of-order`,
-   `walk-through`, `walk-pace`, `forced-step`, `limp-fall`, `even-run`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `never-filmed`, `time-jump`, `camera-blocked`,
+   `walk-through`, `walk-pace`, `forced-step`, `limp-fall`, `even-run`, `copied-pose`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `never-filmed`, `time-jump`, `camera-blocked`,
    `hidden-subject`, `out-of-picture`, `unmet`, `head-cut-off`, `crosses-line`, `jump-cut`, `no-acting`, `only-a-feeling`, `literal-word`, `crowded-shot`.
 3. After a changed walk, move the actions and shots that follow it by the same number of seconds. In TypeScript this happens by itself.
 4. Check again after each group. Stop when it is quiet, or when only faults that you allowed on purpose are left.
@@ -18,6 +18,7 @@ description: Settle the errors and warnings that underpaint check reports, witho
 | `forced-step`    | Start the walk earlier. The body needs about a second to get going and one to stop          |
 | `limp-fall`      | Ask why they go down. A door that falls gives a `roll`, a gap a `slide`, a shot a `dive`    |
 | `even-run`       | Bend the way first: a corner gives the camera something too. Then one glance back           |
+| `copied-pose`    | One `blur` for everybody on that ground, one for what falls, and a little of `"all"`        |
 | `inside-prop`    | For a fall: turn the person, so that they fall where there is room                          |
 | `walk-through`   | Two walks round a corner need a point at least 0.3 m clear of the prop                      |
 | `out-of-reach`   | Move the end of the walk before it, not the time of the reach                               |

@@ -74,7 +74,13 @@ impl Tumble {
         let share = smooth((time - self.start + DOWN) / MELT) * (1.0 - smooth((time - self.end + 0.15) / MELT));
         let size = size * figure.height * Vec3::new(figure.wide, 1.0, 1.0);
         let centre = figure.place + Vec3::Z * (size.z / 2.0);
-        (share > 0.0).then_some(Loose { share, centre, size, front, facing: figure.facing })
+        (share > 0.0).then_some(Loose {
+            share,
+            centre,
+            size,
+            front,
+            turn: Quat::from_rotation_z(-figure.facing.to_radians()),
+        })
     }
 
     /// Turns the body as one piece, and puts its lowest part on the ground.

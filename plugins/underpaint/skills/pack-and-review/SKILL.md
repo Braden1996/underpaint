@@ -54,6 +54,7 @@ work with any model that takes a reference video.
 | Good places, dull acting                            | The words, not the stage. Use `direct-the-acting`                                                       |
 | Somebody is stiff, or jumps                         | `plain` in place of `jointed`. Then look for a word that is played to the letter                        |
 | A run that looks like a loop, or a fall like a doll | `even-run` and `limp-fall` say where. A `glance`, a `stumble`, a corner, and a `roll` in place of `lie` |
+| Somebody floats, or holds the pose of the solid     | A `blur` over them for those seconds, with where their feet are in `does`                               |
 | People in the wrong places                          | `plain` in place of `empty`                                                                             |
 | Something is left out                               | The clip is too full. Fewer things in the shot, or two clips                                            |
 | One shot, the rest is good                          | Pack that shot alone and replace it                                                                     |

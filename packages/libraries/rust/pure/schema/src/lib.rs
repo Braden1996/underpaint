@@ -6,6 +6,7 @@
 //! Distances are metres and times are seconds. A place on the ground is `[east, north]`. A
 //! bearing is in degrees, clockwise from north.
 
+mod blur;
 mod expect;
 mod moved;
 mod paint;
@@ -15,6 +16,7 @@ mod stage;
 mod store;
 mod stunt;
 
+pub use blur::Blur;
 pub use expect::{Expect, Way};
 pub use moved::{Build, Key, Stand};
 pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
@@ -65,6 +67,9 @@ pub struct Scene {
     /// What is heard besides the spoken lines.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<Sound>,
+    /// Where the guide film goes soft. Ordinary moments need none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blurs: Vec<Blur>,
     /// What must be true when the scene is filmed. `check` proves each one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expect: Vec<Expect>,

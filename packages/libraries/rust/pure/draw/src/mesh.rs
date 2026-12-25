@@ -72,12 +72,14 @@ impl Mesh {
     }
 
     /// A tall solid with a ball on it for each person.
-    pub(crate) fn shapes(moment: &Moment) -> Self {
+    pub(crate) fn shapes(moment: &Moment, skip: &[Owner]) -> Self {
         let mut mesh = Self::default();
         for (index, person) in moment.people.iter().enumerate() {
-            mesh.shape(index, person);
+            if !skip.contains(&Owner::Person(index)) {
+                mesh.shape(index, person);
+            }
         }
-        mesh.unheld(moment);
+        mesh.unheld(moment, skip);
         mesh
     }
 
@@ -126,19 +128,22 @@ impl Mesh {
     }
 
     /// The place, without people or what is in their hands.
-    pub(crate) fn empty(moment: &Moment) -> Self {
+    pub(crate) fn empty(moment: &Moment, skip: &[Owner]) -> Self {
         let mut mesh = Self::default();
-        mesh.unheld(moment);
+        mesh.unheld(moment, skip);
         mesh
     }
 
     /// Everything but the small things in a hand. Without the hand they would float, and a model films them so.
-    fn unheld(&mut self, moment: &Moment) {
+    fn unheld(&mut self, moment: &Moment, skip: &[Owner]) {
         let hands = moment.people.iter().flat_map(|person| &person.bones).filter(|bone| bone.part == Limb::Hand);
         let hands: Vec<Vec3> = hands.map(|bone| bone.to).collect();
         let shown =
             |prop: &Solid| prop.size.max_element() > 0.6 || hands.iter().all(|hand| hand.distance(prop.centre) > 0.3);
         for (index, prop) in moment.props.iter().enumerate() {
+            if skip.contains(&Owner::Prop(index)) {
+                continue;
+            }
             match &prop.guise {
                 Guise::Covered => {}
                 Guise::Itself if !shown(prop) => {}

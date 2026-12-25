@@ -146,6 +146,21 @@ export type Action =
 /** How high the camera stands. */
 export type Angle = "ground level" | "low angle" | "eye level" | "high angle" | "overhead" | "dutch";
 
+/** Seconds in which some things, or the whole picture, are out of focus in the guide film. A video model copies what is sharp and works out what is soft, so this is for the moments with the most action. The animatic stays sharp.  Several can overlap: two people as one group, the things that fall round them as another, and a little of the whole picture over both. */
+export interface Blur {
+  /** The scene's clock. It is at its softest from `start` to `end`. */
+  start: number;
+  end: number;
+  /** What really happens there. The prompt says it, because the film no longer shows it: "the corridor turns on its side, and they run on along the wall, feet on the wallpaper". */
+  does: string;
+  /** How soft, from 0 to 1. At 1 a person is a block of room without a pose. Without it: `0.8`. */
+  amount?: number;
+  /** Seconds in which it comes before `start`, and goes after `end`. Without it: `0.5`. */
+  ease?: number;
+  /** The people and props that go soft together, as one group. A prop takes along what is on it. Without any name it is the whole picture. */
+  of?: string[];
+}
+
 /** How somebody is built, for a gnome, a goblin or an ogre. */
 export interface Build {
   /** The size of the head: 1.8 is a gnome. The height stays the same, so a big head stands on a short body. Without it: `1`. */
@@ -804,6 +819,8 @@ export interface Scene {
   id: string;
   /** Frames in each second of the finished film. */
   fps: number;
+  /** Where the guide film goes soft. Ordinary moments need none. */
+  blurs?: Blur[];
   /** The people, and what each one does. Without it: `[]`. */
   cast?: Performer[];
   /** What must be true when the scene is filmed. `check` proves each one. */

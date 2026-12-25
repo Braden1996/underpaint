@@ -58,6 +58,8 @@ pub enum Rule {
     LimpFall,
     /// Somebody runs on for seconds and nothing happens to them, so the model films a loop.
     EvenRun,
+    /// Somebody stands on a wall or a ceiling, which a grey solid shows as a body that floats.
+    CopiedPose,
     /// A line or an act goes on after the last shot that could show it.
     NeverFilmed,
     /// A thing is turned over, opened or broken where no shot shows it, and looks different after that.
@@ -102,6 +104,7 @@ impl Rule {
             Self::CrowdedShot => "crowded-shot",
             Self::LimpFall => "limp-fall",
             Self::EvenRun => "even-run",
+            Self::CopiedPose => "copied-pose",
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",
             Self::UnknownBackground => "unknown-background",

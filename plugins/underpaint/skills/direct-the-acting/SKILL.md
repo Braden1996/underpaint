@@ -57,6 +57,8 @@ A run that is told in one line comes back as a loop. Give every two to four seco
   `slide(...).how("still at full speed, grit and water spraying off the boots, the coat dragging behind")`. Our first paid slide said "drops onto one hip, lower leg folded under, one hand on the
   floor, chest and head up", and came back as exactly that: a crouch on one knee. Leave out what a crouch has too.
   Give it at least 1.3 seconds and 5 metres, and let the camera stand still, so that they cross the picture. A camera that goes along hides the speed.
+- A moment that no solid can show, such as a room that turns over or a wall that bursts: `blur([mara, tom], 4.8, 6.8, "they run upright along the wall, boots on the panelling")` in `blurs`. Then one
+  for the things that fall, and `blur("all", …, { amount: 0.4 })` for its worst half second. Leave the moments before and after sharp, because they keep the place.
 - What happens to the place is an event of the shot: `events: [{ time: 10.2, what: "The door hits the floor, and dust bursts out from under it" }]`.
 
 Two runners never do the same thing in the same second. [`examples/under-the-door.ts`](../../../../examples/under-the-door.ts) has all of it.

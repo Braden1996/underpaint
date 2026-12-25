@@ -111,7 +111,8 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
     let stands = stands.replace(" .", ".").replace(" :", ":");
     let stands = stands + &solids(scene, guide);
     let low = if guide == Guide::Plain { crate::room::rooms(scene) } else { String::new() };
-    let stands = stands + &low;
+    let soft = if guide == Guide::Jointed { String::new() } else { crate::soft::blurs(scene, guide) };
+    let stands = stands + &low + &soft;
     let real = if scene.cast.is_empty() {
         ""
     } else {

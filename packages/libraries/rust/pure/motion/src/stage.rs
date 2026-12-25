@@ -8,6 +8,7 @@ use crate::attend::{Attention, attend};
 use crate::body::{self, Cue, Figure, trunk};
 use crate::choose::whole;
 use crate::course::{Beat, Course, beats};
+use crate::haze::{Haze, hazes, room};
 use crate::joint::{forward, right_of};
 use crate::ride::keyed;
 use crate::solid::{Solid, on_body};
@@ -19,6 +20,8 @@ use crate::track::Track;
 pub struct Moment {
     pub people: Vec<Figure>,
     pub props: Vec<Solid>,
+    /// What the guide film shows out of focus.
+    pub hazes: Vec<Haze>,
 }
 
 /// One contact that the scene asks for, and how near it comes.
@@ -119,7 +122,7 @@ impl<'a> Stage<'a> {
             people = settled.collect();
         }
         let props = self.solids(time, &people);
-        Moment { people, props }
+        Moment { people, props, hazes: hazes(self.scene, time) }
     }
 
     /// Everything on the stage as one shot films it.
@@ -200,11 +203,13 @@ impl<'a> Stage<'a> {
             Some(tumble) => tumble.turn(figure, time),
             None => figure,
         };
+        let mut figure = figure;
+        figure.loose = tumble.and_then(|tumble| tumble.loose(&figure, time));
         let mut figure = match self.raft(index, time) {
             Some(raft) => raft.carry(figure),
             None => figure,
         };
-        figure.loose = tumble.and_then(|tumble| tumble.loose(&figure, time));
+        figure.loose = figure.loose.or_else(|| room(self.scene, &figure, time));
         figure
     }
 

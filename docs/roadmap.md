@@ -113,6 +113,10 @@ nothing of the block showed. But she went under on one knee and one hand, and ha
 picture, and the words named a folded leg, a hand on the floor and a raised chest. The block of a slide is now lower and longer, with a low end for the feet, and the words begin
 with the speed and the boots. That version has not been filmed yet.
 
+**Blur in layers.** In the same run a corridor turned on its side, and for a second the two people floated level in the air, as their solids did. So `blurs` can soften people, props, groups of both and the
+whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk's own
+3D view does not show it: the guide film does.
+
 ## Known gaps
 
 - Sitting down, kneeling, falling and blows are computed, and look plainer than the walks. A fall is the weakest.
