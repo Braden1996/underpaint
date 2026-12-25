@@ -1,0 +1,42 @@
+---
+import type { Piece } from "./highlight.ts";
+
+interface Props {
+  of: readonly Piece[];
+}
+
+const { of: pieces } = Astro.props;
+---
+
+{pieces.map(({ text, kind }) => <span class={kind}>{text}</span>)}
+
+<style>
+  .text,
+  .name {
+    color: var(--text);
+  }
+
+  .quiet {
+    color: #8b8d91;
+  }
+
+  .property {
+    color: #b9bcc2;
+  }
+
+  .keyword {
+    color: #9db7ff;
+  }
+
+  .string {
+    color: #f0c98a;
+  }
+
+  .number {
+    color: #f3a59d;
+  }
+
+  .comment {
+    color: #85878b;
+  }
+</style>

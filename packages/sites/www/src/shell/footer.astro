@@ -1,0 +1,59 @@
+---
+import logo from "@underpaint/brand/logo/lockup-on-dark.svg?url";
+
+import { REPOSITORY, source } from "../data/site.ts";
+---
+
+<footer>
+  <div class="inner">
+    <div>
+      <img src={logo} alt="Underpaint" width="197" height="30" />
+      <ul>
+        <li><a href={REPOSITORY}>GitHub</a></li>
+        <li><a href={source("README.agents.md")}>For agents</a></li>
+        <li><a href={source("docs/architecture.md")}>Architecture</a></li>
+        <li><a href={source("docs/roadmap.md")}>Roadmap</a></li>
+        <li><a href={source("LICENSE")}>Licence</a></li>
+      </ul>
+    </div>
+    <p class="soft">
+      Movement comes from the <a href="https://zenodo.org/records/8127870">100STYLE</a> dataset by Ian Mason, Sebastian
+      Starke and Taku Komura, CC BY 4.0. Every picture here is output from Underpaint.
+    </p>
+  </div>
+</footer>
+
+<style>
+  footer {
+    padding: 56px var(--gutter);
+    font-size: 16px;
+  }
+
+  .inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+
+  img {
+    width: auto;
+    height: 30px;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 26px;
+    margin-top: 26px;
+  }
+
+  a {
+    color: var(--text);
+  }
+
+  @media (max-width: 860px) {
+    .inner {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

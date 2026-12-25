@@ -1,0 +1,44 @@
+---
+import Toggle from "./toggle.astro";
+
+interface Props {
+  src: string;
+  poster: string;
+  width: number;
+  height: number;
+  /** What the film shows, for people who do not see it. */
+  label: string;
+}
+
+const { src, poster, width, height, label } = Astro.props;
+---
+
+{/* A short film without sound that plays while it is on the screen. */}
+<div class="loop" data-loop>
+  <video data-src={src} poster={poster} width={width} height={height} aria-label={label} role="img" muted loop playsinline
+  ></video>
+  <div class="toggle"><Toggle data-toggle /></div>
+</div>
+
+<script>
+  import { startLoops } from "./loop.ts";
+
+  startLoops();
+</script>
+
+<style>
+  .loop {
+    position: relative;
+  }
+
+  video {
+    width: 100%;
+    height: auto;
+  }
+
+  .toggle {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+  }
+</style>

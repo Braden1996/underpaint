@@ -1,0 +1,4 @@
+{
+  "extends": "@sgt-build/tsconfig/node",
+  "include": ["types", "astro.config.ts"]
+}

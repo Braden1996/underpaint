@@ -1,6 +1,8 @@
 /target
 /.sergeant/
 *.mp4
+!/packages/sites/www/src/assets/films/*.mp4
 node_modules/
 /packages/apps/underpaint_viewer/dist
 /packages/apps/underpaint_viewer/public
+.wrangler/
