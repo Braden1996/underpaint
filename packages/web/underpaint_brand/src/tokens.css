@@ -1,0 +1,32 @@
+/* The brand, in one place: change a value here and every page follows. The build of the site holds the pairs of text and ground to their contrast. */
+:root {
+  /* A dark house, with lit grey stages in it. `stage` is the grey that Underpaint draws its guide films in. */
+  --page: #0e0f11;
+  --panel: #17181b;
+  --raised: #222326;
+  --stage: #8a8a88;
+  --line: rgb(255 255 255 / 0.1);
+  --text: #f4f4f2;
+  --soft: #a3a4a6;
+
+  /* Two people, and the one thing on a page that matters most. */
+  --red: #ee4b42;
+  --blue: #4c7df0;
+  --amber: #e3a23a;
+
+  /* What a check says. */
+  --error: #f2645b;
+  --ready: #5fbf8a;
+
+  /* Glass that lies over a stage. */
+  --glass: rgb(255 255 255 / 0.07);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-top: rgb(255 255 255 / 0.28);
+  --glass-blur: 24px;
+  --corner: 18px;
+
+  /* The wide letters are for the opening line and the wordmark only. */
+  --wide: "Special Gothic Expanded One", "Arial Black", sans-serif;
+  --sans: "Special Gothic", Arial, sans-serif;
+  --code: "Martian Mono", ui-monospace, monospace;
+}

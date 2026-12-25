@@ -1,0 +1,28 @@
+/* All four are under the SIL Open Font License, and the licences are beside them. */
+@font-face {
+  font-family: "Special Gothic Expanded One";
+  src: url("./fonts/SpecialGothicExpandedOne.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Special Gothic Condensed One";
+  src: url("./fonts/SpecialGothicCondensedOne.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Special Gothic";
+  src: url("./fonts/SpecialGothic-Variable.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Martian Mono";
+  src: url("./fonts/MartianMono-Variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-display: swap;
+}

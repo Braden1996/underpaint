@@ -1,0 +1,62 @@
+[
+  {
+    "rule": "unknown-name",
+    "severity": "error",
+    "who": "mara",
+    "at": 6.444,
+    "message": "nothing is named \"guards\"",
+    "fix": "write \"guard\""
+  },
+  {
+    "rule": "walk-through",
+    "severity": "error",
+    "who": "mara",
+    "at": 2.7775862,
+    "message": "mara walks into \"cart\"",
+    "fix": "stop before it, or add a walk that goes round \"cart\""
+  },
+  {
+    "rule": "camera-blocked",
+    "severity": "error",
+    "who": "arrival",
+    "at": 4.0625,
+    "message": "the camera is inside \"left-wall\"",
+    "fix": "film it from \"left\""
+  },
+  {
+    "rule": "hidden-subject",
+    "severity": "error",
+    "who": "lantern-light",
+    "at": 13.0625,
+    "measured": 0.5833333,
+    "limit": 0.34,
+    "message": "\"guard\" hides lantern for 58% of the shot",
+    "fix": "film it from \"front right\""
+  },
+  {
+    "rule": "crosses-line",
+    "severity": "warning",
+    "who": "mara-answers",
+    "at": 10.0,
+    "message": "the cut from \"guard-waits\" crosses the line, so the two people swap places",
+    "fix": "put the camera on the subject's other side"
+  },
+  {
+    "rule": "time-jump",
+    "severity": "warning",
+    "who": "lantern-light",
+    "at": 13.0,
+    "message": "the clock goes from 12.5 s to 13.0 s at the cut",
+    "fix": "start at 12.5 s, or allow it with a reason"
+  },
+  {
+    "rule": "unmet",
+    "severity": "error",
+    "who": "mara-answers",
+    "at": 10.0,
+    "measured": -0.9789318,
+    "limit": 0.0,
+    "message": "mara is right of guard",
+    "fix": "side \"front right\" makes everything true that is expected of this shot"
+  }
+]

@@ -1,0 +1,52 @@
+---
+import logo from "@underpaint/brand/logo/lockup-on-dark.svg?url";
+
+import { REPOSITORY } from "../data/site.ts";
+---
+
+<header>
+  <a class="logo" href="/"><img src={logo} alt="Underpaint" width="223" height="34" /></a>
+  <nav aria-label="Main">
+    <a href={REPOSITORY}>GitHub</a>
+  </nav>
+</header>
+
+<style>
+  header {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding: 22px var(--gutter);
+  }
+
+  .logo {
+    margin-right: auto;
+  }
+
+  .logo img {
+    width: auto;
+    height: 34px;
+  }
+
+  nav {
+    display: flex;
+    gap: 28px;
+  }
+
+  nav a {
+    padding: 10px 0;
+    font-size: 17px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 860px) {
+    .logo img {
+      height: 28px;
+    }
+  }
+</style>

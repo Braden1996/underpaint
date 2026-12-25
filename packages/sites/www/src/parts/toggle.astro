@@ -1,0 +1,36 @@
+---
+interface Props {
+  [data: `data-${string}`]: boolean;
+}
+---
+
+{/* Plays and pauses a film. A script gives it its label and its state. */}
+<button type="button" aria-label="Play the film" data-playing="false" {...Astro.props}>
+  <svg viewBox="0 0 18 18" width="18" height="18" fill="currentColor" aria-hidden="true">
+    <path class="plays" d="M3 1l14 8-14 8z"></path>
+    <path class="pauses" d="M2 1h5v16H2zM11 1h5v16h-5z"></path>
+  </svg>
+</button>
+
+<style>
+  button {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    min-height: 52px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--text);
+    color: var(--page);
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #fff;
+  }
+
+  [data-playing="true"] .plays,
+  [data-playing="false"] .pauses {
+    display: none;
+  }
+</style>

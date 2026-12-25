@@ -7,6 +7,7 @@
     "bun",
     "vite",
     "astro",
+    "cloudflare",
     "tauri",
     "oxlint",
     "syncpack",
@@ -43,6 +44,14 @@
     },
   },
   "commands": {
+    "site": {
+      "description": "Builds the public site, with the real desk inside it",
+      "run": ["scripts/site.sh"],
+    },
+    "deploy": {
+      "description": "Builds the public site and puts it on underpaint.xyz",
+      "run": ["scripts/deploy.sh"],
+    },
     "scenes": {
       "description": "Checks every example, and a first scene as somebody who starts gets it",
       "run": ["scripts/scenes.sh"],
@@ -60,18 +69,19 @@
       "run": ["scripts/app.sh"],
     },
   },
-  // A sealed test cannot follow what these load: a package with entry points of its own, or the clock of a page. They run every time.
+  // A sealed test cannot follow what these load: a package with entry points of its own, the clock of a page, or a highlighter. They run every time.
   "cache": {
     "uncached": [
       "packages/apps/underpaint_viewer/src/machine.test.ts",
       "packages/apps/underpaint_viewer/src/steps.test.ts",
+      "packages/sites/www/src/editor/lines.test.ts",
     ],
   },
   "lint": { "warnings": "error" },
   "unused": {
     "enabled": true,
     // `underpaint init` writes these files beside a film, and the film imports them. The script that reads lines aloud is started by the command.
-    "entries": ["packages/core/underpaint_script/src/ts/*.ts", "examples/*.ts", "**/*.effect.mjs"],
+    "entries": ["packages/core/underpaint_script/src/ts/*.ts", "examples/*.ts", "examples/*/*.ts", "**/*.effect.mjs"],
     // A function may be exported so that its test can reach it.
     "rules": { "testOnly": "off" },
   },
@@ -92,8 +102,8 @@
       ["@underpaint/pack"],
       ["@underpaint/desk"],
       ["@underpaint/cli"],
-      ["@underpaint/design"],
-      ["@underpaint/viewer", "@underpaint/home"],
+      ["@underpaint/design", "@underpaint/brand"],
+      ["@underpaint/viewer", "@underpaint/home", "@underpaint/www"],
       ["@underpaint/app"],
     ],
   },

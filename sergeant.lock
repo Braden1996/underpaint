@@ -4,6 +4,7 @@
     "actionlint",
     "astro",
     "bun",
+    "cloudflare",
     "lychee",
     "oxlint",
     "rust",
@@ -36,6 +37,13 @@
       "x86_64-apple-darwin": "f784c027d5c754ef5c8a9bc0ec3a76880f7f6b48ccda505b0e384b607a889687",
       "x86_64-pc-windows-msvc": "d2f8512bba2d3bf7418abef83e38dac9404e3638797b79cecaf3acfc5e703a8a",
       "x86_64-unknown-linux-musl": "506f345dfd2d6c6e947e150cf4d6cf493a78fdb4f3a5b42d3a01c3c9aff9b3ae"
+    },
+    "cloudflare": {
+      "aarch64-apple-darwin": "a54da3f69fbe9ab0347cdc9eb95b4c3ac7c38284ada71040804b3a21ffdd1dc3",
+      "aarch64-unknown-linux-musl": "e7c87ad8231f288216915adb1e6e37ec8224a2664d375b5bd3fea85fedb18eab",
+      "x86_64-apple-darwin": "8689d0ec31dbf406ad71c6898cec427bdab27e9627f2084e6dfc1cd031ff7088",
+      "x86_64-pc-windows-msvc": "90bf72284b04bce3e40219244302791392fb41e2f80d27eb17ae56e3fa53c99c",
+      "x86_64-unknown-linux-musl": "0fc958e8dde86af88503d4e5978b8de4ef5a57f5eef2b8d830795241d3dda84e"
     },
     "core": {
       "aarch64-apple-darwin": "1bced6a0815bdd0629beb9884cbbd984450a276f8f8655c0e589a63a491e5371",

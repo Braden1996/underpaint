@@ -6,7 +6,7 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-.sergeant/work/cargo}"
 cargo build --package underpaint_cli --locked
 underpaint="$CARGO_TARGET_DIR/debug/underpaint"
 
-for scene in gate.scene.json letter.scene.json manners.scene.json last-train.ts the-rider.ts; do
+for scene in gate.scene.json letter.scene.json manners.scene.json last-train.ts the-rider.ts gate/gate.ts; do
   echo "examples/$scene"
   "$underpaint" check "examples/$scene"
 done
