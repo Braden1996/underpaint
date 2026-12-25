@@ -384,8 +384,8 @@ def right(t):
         a, b = clay("wrong-0", 0), clay("wall-clay", 0)
         img = a * (1 - move) + b * move if 0 < move < 1 else b if move >= 1 else a
         img = zoom(img, 0.92 - 0.05 * (t - 64.6), 0.5, 0.56)
-        old = [[("c", "// house.ts")], [("w", "red."), ("n", "stand"), ("w", "({ at: ["), ("r", "1.45"), ("w", ", "), ("n", "-3.9"), ("w", "] });")]]
-        new = [[("c", "// house.ts")], [("w", "red."), ("n", "stand"), ("w", "({ at: ["), ("g", "0"), ("w", ", "), ("n", "-3.9"), ("w", "] });")]]
+        old = [[("c", "// house.ts")], [("n", "actor"), ("w", "("), ("s", '"red"'), ("w", ", { at: ["), ("r", "1.45"), ("w", ", "), ("n", "-3.9"), ("w", "] });")]]
+        new = [[("c", "// house.ts")], [("n", "actor"), ("w", "("), ("s", '"red"'), ("w", ", { at: ["), ("g", "0"), ("w", ", "), ("n", "-3.9"), ("w", "] });")]]
         img = glass(img, 90, 110, typed(new if t > 65.8 else old, 999 if t > 65.8 else (t - 64.6) * 120, 29, 720, 150), soft(t, 64.6, 64.85) * (1 - soft(t, 66.7, 66.95)),
                     edge=(0.25, 0.9, 0.5) if t > 65.8 else (1.0, 0.36, 0.28), glow=0.8)
         return bloom(img, 0.35, 0.72)
