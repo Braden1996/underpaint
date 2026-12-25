@@ -80,6 +80,18 @@ pub(crate) enum Runs {
     Leashed,
 }
 
+impl Runs {
+    /// The folder of the page and how long the desk runs, from the words after the path. The desktop app says both.
+    pub(crate) fn read<'a>(words: &[&'a str]) -> Option<(Option<&'a str>, Self)> {
+        match words {
+            [] => Some((None, Self::On)),
+            ["--app", app] => Some((Some(app), Self::On)),
+            ["--app", app, "--leashed"] => Some((Some(app), Self::Leashed)),
+            _ => None,
+        }
+    }
+}
+
 /// Serves `path`, a scene or a folder, with the built page.
 pub(crate) fn open(path: &str, app: Option<&str>, runs: Runs, out: &mut impl io::Write) -> Result<(), Fault> {
     // The next free door, when another desk is open.

@@ -119,17 +119,8 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             write!(out, "{}", underpaint_desk::brief(&movie.title, &movie.read()?))?;
             Ok(ExitCode::SUCCESS)
         }
-        ["open", path] => {
-            open::open(path, None, Runs::On, out)?;
-            Ok(ExitCode::SUCCESS)
-        }
-        ["open", path, "--app", app] => {
-            open::open(path, Some(app), Runs::On, out)?;
-            Ok(ExitCode::SUCCESS)
-        }
-        // How the desktop app starts it.
-        ["open", path, "--app", app, "--leashed"] => {
-            open::open(path, Some(app), Runs::Leashed, out)?;
+        ["open", path, how @ ..] if let Some((app, runs)) = Runs::read(how) => {
+            open::open(path, app, runs, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["keys", path] | ["keys", path, "--json"] => {
