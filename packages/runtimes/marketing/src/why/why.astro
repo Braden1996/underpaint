@@ -2,42 +2,46 @@
 const VERSIONS = [
   {
     name: "Detailed",
-    who: "For people",
-    text: "This is the animatic, with faces, light, voices and sound. You judge the film here. It stays on your computer and never goes to the model.",
+    title: "Start with everything.",
+    text: "Every prop keeps its place from one shot to the next, and the camera goes where you put it. That is the continuity and control that a prompt can’t give you. But sent to the model like this, it suggests too much: you get stiff grey actors back.",
   },
   {
     name: "With arms",
-    who: "For nobody, it turned out",
-    text: "It looks like the better guide. But the model copied what it saw, and a real actor came back with these stiff arms.",
+    title: "Take the paint off.",
+    text: "Plain figures with arms and legs, on a plain set. It still suggests too much. The model follows the joints and not the scene.",
   },
   {
     name: "Blobs",
-    who: "For the model",
-    text: "One solid for each person. It says where they stand, where they look and when they move. There is no elbow to copy, so the acting is left to the words.",
+    title: "Take the arms off.",
+    text: "One solid for each person says where they stand, which way they face and when they move. It says nothing about how, so the model has to act. This works far better.",
   },
   {
     name: "Blurred",
-    who: "For the model, softer",
-    text: "Blur takes away the last hard edge, so that nobody mistakes a blob for a costume. You choose how much when you pack the guide.",
+    title: "Then blur it.",
+    text: "Soft edges leave no outline to trace. The staging and the camera stay, the costume and the performance are the model’s to invent. Better again.",
+  },
+  {
+    name: "Finished",
+    title: "Same frame, same marks.",
+    text: "An image model painted this over the stand-ins. The two of them, the lamp and the camera are where the scene put them.",
   },
 ];
-const FIRST = 1;
+const FIRST = 0;
 ---
 
 <section class="band" id="why">
   <div class="inner">
     <div class="head">
-      <h2>Give a video model an elbow and it copies the elbow.</h2>
+      <h2>Show a model everything and it copies everything.</h2>
       <p>
-        We sent one a careful guide, with joints and hands. It gave us back a person who moves like a careful guide. So we took the
-        arms away.
+        You want the same room in every shot, and a camera that does what you say. So Underpaint builds the whole scene in detail for
+        you, and gives the model much less.
       </p>
     </div>
     <div class="dial" data-dial>
       <div class="screen">
         <canvas width="1280" height="536" role="img" aria-label="Two people in a room: Blue waits at the left, and Red comes in and stops"
         ></canvas>
-        <i data-edge></i>
       </div>
       <div class="track">
         <input
@@ -60,9 +64,9 @@ const FIRST = 1;
       </div>
       <div class="notes">
         {
-          VERSIONS.map(({ who, text }, index) => (
+          VERSIONS.map(({ title, text }, index) => (
             <div data-note hidden={index !== FIRST}>
-              <h3>{who}</h3>
+              <h3>{title}</h3>
               <p>{text}</p>
             </div>
           ))
@@ -97,17 +101,6 @@ const FIRST = 1;
     background: var(--stage);
   }
 
-  i {
-    position: absolute;
-    inset: 0 auto;
-    width: 2px;
-    background: #fff;
-    box-shadow:
-      0 0 14px 2px #ff9a90,
-      0 0 60px 10px rgb(238 75 66 / 0.55);
-    opacity: 0;
-  }
-
   .track {
     max-width: 1100px;
     margin: 28px auto 0;
@@ -116,7 +109,7 @@ const FIRST = 1;
   /* The thumb is 56 pixels wide, so the middles of the first and the last button stand where it stops. */
   input {
     display: block;
-    width: calc(75% + 56px);
+    width: calc(80% + 56px);
     height: 44px;
     margin: 0 auto;
     background: linear-gradient(var(--glass-edge), var(--glass-edge)) center / 100% 4px no-repeat;
@@ -143,7 +136,7 @@ const FIRST = 1;
 
   .stops {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 
   .stops button {
@@ -163,8 +156,8 @@ const FIRST = 1;
   }
 
   .notes {
-    max-width: 38em;
-    min-height: 150px;
+    max-width: 40em;
+    min-height: 170px;
     margin: 26px auto 0;
     text-align: center;
   }
@@ -182,11 +175,11 @@ const FIRST = 1;
 
   @media (max-width: 560px) {
     .stops button {
-      font-size: 15px;
+      font-size: 13.5px;
     }
 
     .notes {
-      min-height: 190px;
+      min-height: 230px;
     }
   }
 </style>

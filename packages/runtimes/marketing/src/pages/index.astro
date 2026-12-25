@@ -1,55 +1,48 @@
 ---
-import Check from "../check/check.astro";
-import Bits from "../desk/bits.astro";
+import Camera from "../camera/camera.astro";
+import Checks from "../checks/checks.astro";
 import { PARTS } from "../data/parts.ts";
 import Desk from "../desk/desk.astro";
-import Tour from "../faults/tour.astro";
+import Editor from "../editor/editor.astro";
 import Hero from "../hero/hero.astro";
-import Open from "../open/open.astro";
-import Rig from "../send/rig.astro";
-import Sheets from "../send/sheets.astro";
 import Header from "../shell/header.astro";
 import Page from "../shell/page.astro";
+import Departments from "../studio/departments.astro";
 import Why from "../why/why.astro";
-
-const ORDER = ["why", "check", "code", "desk", "open"];
-const parts = ORDER.flatMap((id) => PARTS.filter(([part]) => part === id));
 ---
 
-<Page title="Underpaint: get it right in grey">
-  <Header parts={parts} />
+<Page title="Underpaint: get it right in grey" long>
+  <Header parts={PARTS} />
   <main id="main">
     <Hero />
     {/* The film "The Stand-Ins" goes here once its takes are done. */}
     <Why />
-    <Sheets />
-    <Rig />
-    <Tour />
+    <Camera />
+    <Departments />
+    <Checks />
     <section class="band" id="code">
       <div class="inner">
         <div class="head">
-          <h2>A scene is a file.</h2>
+          <h2>Direct in code. See it on set.</h2>
           <p>
-            This is the scene that you just scrolled through, in the TypeScript that an agent writes. Your editor checks it and a pull
-            request can review it. Repair it here, line by line, and watch the picture change.
+            A scene is a small TypeScript file that your agent writes and you can read. Move Ruth’s mark with the slider. The
+            stage follows, and the check says when she is about to walk into the box.
           </p>
         </div>
-        <Check />
+        <Editor />
       </div>
     </section>
-    <section class="band" id="desk">
+    <section class="band" id="screening">
       <div class="inner">
         <div class="head">
-          <h2>A desk to read your movie at.</h2>
+          <h2>Your screening room.</h2>
           <p>
-            Nothing is written here. Your agent keeps the scripts, and the desk follows every change. Walk round the stage, sit in the
-            camera, and look up everybody and everything on the set. This one is real, so press it.
+            Watch the animatic with sound, walk the stage while it plays, or look through any camera. Boards, cast and timeline
+            sit beside the picture, and every one of them follows the script as your agent changes it.
           </p>
         </div>
         <Desk />
-        <Bits />
       </div>
     </section>
-    <Open />
   </main>
 </Page>

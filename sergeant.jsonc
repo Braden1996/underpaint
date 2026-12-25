@@ -68,8 +68,8 @@
   "cache": {
     "uncached": [
       "packages/runtimes/underpaint-renderer/src/machine.test.ts",
+      "packages/runtimes/underpaint-renderer/src/player.test.ts",
       "packages/runtimes/underpaint-renderer/src/steps.test.ts",
-      "packages/runtimes/marketing/src/editor/lines.test.ts",
     ],
   },
   "lint": { "warnings": "error" },
@@ -102,7 +102,7 @@
       ["@underpaint/pack"],
       ["@underpaint/desk"],
       ["@underpaint/cli"],
-      ["@underpaint/design", "@underpaint/brand"],
+      ["@underpaint/design", "@underpaint/brand", "@underpaint/stage"],
       ["@underpaint/renderer", "@underpaint/marketing"],
     ],
   },

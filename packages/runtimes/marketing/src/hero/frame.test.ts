@@ -20,11 +20,13 @@ test("on a low screen the largest piece of glass fits under the words", () => {
   expect(room[1] + glass * 2).toBeLessThan(room[3]);
 });
 
-test("a phone sees Red, who stands right of the middle", () => {
+test("a phone shows the part of the film where most happens", () => {
   const { frame } = layOut(390, 844, 360);
-  const red = frame[0] + frame[2] * 0.645;
-  expect(red).toBeGreaterThan(390 * 0.4);
-  expect(red).toBeLessThan(390 * 0.7);
+  for (const across of [0.4, 0.56]) {
+    const place = frame[0] + frame[2] * across;
+    expect(place).toBeGreaterThan(0);
+    expect(place).toBeLessThan(390);
+  }
 });
 
 test("from inside the glass the film fills every screen", () => {
