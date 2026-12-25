@@ -1,6 +1,7 @@
 """Red or Blue in clay, in the chair. people.py <red|blue|both> <out.png> <width> <samples>, with TURN=<degrees> and LEAN=<degrees>.
 
-With VOICE=<16 kHz mono .f32 of the line> it draws the person saying it, twelve pictures a second, into the folder <out.png>.
+With VOICE=<16 kHz mono .f32 of the line> it draws the person saying it, 24 pictures a second, into the folder <out.png>.
+With PANE=<ink.png> a sheet of thick glass stands in front of them, with that picture printed on it.
 """
 
 import os
@@ -140,6 +141,57 @@ cam.lens, cam.dof.use_dof, cam.dof.aperture_fstop = lens, True, stop
 cam.dof.focus_distance = (Vector((0, -0.2, 1.8)) - Vector(at)).length
 
 
+
+def pane(ink, x, z, wide, y=-1.45, turn=0.0):
+    """A thick sheet of glass with round edges. The front is polished, the back is ground, and the ink sits on the front."""
+    pic = bpy.data.images.load(ink)
+    tall, deep, edge = wide * pic.size[1] / pic.size[0], 0.055, 0.075
+    bpy.ops.mesh.primitive_plane_add(size=1)
+    o = bpy.context.object
+    o.scale = (wide, tall, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    for name, kind, width, seg in (("corners", "VERTICES", edge, 24), ("edges", "EDGES", 0.018, 6)):
+        if kind == "EDGES":
+            thick = o.modifiers.new("thick", "SOLIDIFY")
+            thick.thickness, thick.offset = deep, 0
+        b = o.modifiers.new(name, "BEVEL")
+        b.affect, b.width, b.segments, b.limit_method = kind, width, seg, "NONE" if kind == "VERTICES" else "ANGLE"
+    bpy.ops.object.shade_smooth_by_angle(angle=np.radians(35))
+    m = material("glass", (0.93, 0.96, 0.97), 0.0, trans=1.0, ior=1.47)
+    t = m.node_tree
+    geo, xyz, side = t.nodes.new("ShaderNodeTexCoord"), t.nodes.new("ShaderNodeSeparateXYZ"), t.nodes.new("ShaderNodeMapRange")
+    side.inputs[1].default_value, side.inputs[2].default_value, side.inputs[3].default_value, side.inputs[4].default_value = -deep / 2 + 0.001, -deep / 2 + 0.006, 0.34, 0.015
+    t.links.new(geo.outputs["Object"], xyz.inputs[0])
+    t.links.new(xyz.outputs[2], side.inputs[0])
+    t.links.new(side.outputs[0], t.nodes["Principled BSDF"].inputs["Roughness"])
+    o.data.materials.append(m)
+    stand = bpy.data.objects.new("pane", None)
+    S.collection.objects.link(stand)
+    stand.location, stand.rotation_euler = (x, y, z), (np.pi / 2, 0, np.radians(turn))
+    o.parent = stand
+    bpy.ops.mesh.primitive_plane_add(size=1)
+    q = bpy.context.object
+    q.scale, q.location, q.parent = (wide, tall, 1), (0, 0, deep / 2 + 0.0015), stand
+    m = bpy.data.materials.new("ink")
+    m.use_nodes = True
+    t = m.node_tree
+    t.nodes.clear()
+    i, e, c, x2, out = (t.nodes.new("ShaderNode" + n) for n in ("TexImage", "Emission", "BsdfTransparent", "MixShader", "OutputMaterial"))
+    i.image, i.interpolation = pic, "Cubic"
+    e.inputs[1].default_value = 1.15
+    for a, b in ((i.outputs[0], e.inputs[0]), (i.outputs[1], x2.inputs[0]), (c.outputs[0], x2.inputs[1]), (e.outputs[0], x2.inputs[2]), (x2.outputs[0], out.inputs[0])):
+        t.links.new(a, b)
+    q.data.materials.append(m)
+    q.visible_shadow = False
+    cam.dof.focus_distance = (Vector((x, y, z)) - Vector(at)).length
+    cam.dof.aperture_fstop = 1.4
+    area((x - 1.6, y - 1.2, z + 1.5), (x, y, z), 0.25, 1.4, (1, 1, 1), 12)
+
+
+if os.environ.get("PANE"):
+    pane(os.environ["PANE"], *(float(v) for v in os.environ.get("AT", "0.0,1.62,1.75").split(",")), turn=float(os.environ.get("PANETURN", "-7")))
+
+
 def ease(t, a, b):
     """The way a body gets from one place to another: slow, fast, slow, and a breath too far before it settles."""
     k = np.clip((t - a) / (b - a), 0, 1)
@@ -152,8 +204,8 @@ def say(voice, seconds):
     x = np.convolve(x, np.ones(1600) / 1600, "same")
     loud = lambda t: float(x[min(len(x) - 1, max(0, int(t * 16000)))] / (x.max() + 1e-6))
     root, neck, way = bpy.data.objects[who + "-root"], bpy.data.objects[who + "-neck"], -1 if who == "red" else 1
-    for f in range(int(seconds * 12)):
-        t = f / 12
+    for f in range(int(seconds * 24)):
+        t = f / 24
         look = lambda s: 40 - 27 * ease(s, 0.25, 0.95) + 34 * ease(s, 2.75, 3.45)
         breath = np.sin(t * 2 * np.pi / 3.4)
         dip = 5.5 * loud(t - 0.06 - 0.35) - 3.0 * np.sin(np.pi * np.clip((t - 0.25) / 0.7, 0, 1)) - 3.5 * np.sin(np.pi * np.clip((t - 2.75) / 0.7, 0, 1))
