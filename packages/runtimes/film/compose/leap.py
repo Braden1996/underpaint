@@ -1,4 +1,4 @@
-"""A first look at the film: the set, one stunt in all three versions, and the title.
+"""The set, the train stunt in all three versions, and the title. cut.py puts them in the film.
 
 leap.py <layers> <still> <fonts> <out.mp4 or folder> [<width>] [<from> <to>] | [@ <second>...]
 """
@@ -36,8 +36,7 @@ def light(name, index):
 
 
 def talk_frame(clock):
-    """The layers hold only 0 to 6 and 16.6 to 23.2 of the interview."""
-    return min(143, int(clock * FPS + 1e-3)) if clock < 6 else 144 + min(158, int((clock - 16.6) * FPS + 1e-3))
+    return int(clock * FPS + 1e-3)
 
 
 GX, GY = np.meshgrid(np.linspace(0, 1, W, dtype=np.float32), np.linspace(0, 1, H, dtype=np.float32))
@@ -89,8 +88,11 @@ def plan(index):
 
 
 def beam(t, index, go):
+    return wall_of_light(t, go, grey(index), plan(index), read("train-aov", index))
+
+
+def wall_of_light(t, go, a, b, aov):
     """A wall of light goes over the stunt and leaves the detailed version behind it. It bends round what is near."""
-    a, b, aov = grey(index), plan(index), read("train-aov", index)
     far = np.clip(far_of(aov), 3, 60)
     ripple = smoke(W, H, t * 3, 5)
     place = GX + 0.10 * GY + 0.20 * (1 - np.clip((far - 5) / 40, 0, 1)) ** 2 + 0.03 * ripple
@@ -329,14 +331,20 @@ def picture(t):
     return (finish(img, t, W, H) * 255 + 0.5).astype(np.uint8)
 
 
-if REST and REST[0] == "@":
-    for second in REST[1:]:
-        cv2.imwrite(f"{OUT}/{float(second):05.2f}.jpg", cv2.cvtColor(picture(float(second)), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])
-else:
-    a, b = (float(REST[0]), float(REST[1])) if len(REST) > 1 else (0, END)
-    pipe = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                             "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-pix_fmt", "yuv420p", OUT], stdin=subprocess.PIPE)
-    for f in range(round(a * FPS), round(b * FPS)):
-        pipe.stdin.write(picture(f / FPS).tobytes())
-    pipe.stdin.close()
-    sys.exit(pipe.wait())
+def run(picture, end):
+    """Draws stills at some seconds, or a run of frames into a file."""
+    if REST and REST[0] == "@":
+        for second in REST[1:]:
+            cv2.imwrite(f"{OUT}/{float(second):05.2f}.jpg", cv2.cvtColor(picture(float(second)), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    else:
+        a, b = (float(REST[0]), float(REST[1])) if len(REST) > 1 else (0, end)
+        pipe = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                                 "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-pix_fmt", "yuv420p", OUT], stdin=subprocess.PIPE)
+        for f in range(round(a * FPS), round(b * FPS)):
+            pipe.stdin.write(picture(f / FPS).tobytes())
+        pipe.stdin.close()
+        sys.exit(pipe.wait())
+
+
+if __name__ == "__main__":
+    run(picture, END)
