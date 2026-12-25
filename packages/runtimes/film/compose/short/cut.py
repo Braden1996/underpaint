@@ -28,6 +28,7 @@ END = SHOTS[-1][2]
 FILMED = (KIT / "run.mp4").exists()  # until then the run is the grey plan
 IMPACT = 3.85  # when the wall lands, in the time of its scene
 TRIES = 4
+BURST = 6.95  # when the werewolf comes through the door, in the filmed run
 
 
 def soft(t, a, b):
@@ -183,10 +184,8 @@ def fx(name, when, db, start=0.0, seconds=None, a=0.01, b=0.4, wet=0.0):
     put(hits, room(x, 2.2, wet) if wet else x, when)
 
 
-def score():
-    for i, a, _ in SAYS:  # whole files: nothing is trimmed off the end of a word
-        x = high(load(f"{KIT}/lines/{i:02d}.wav"), 60)
-        put(talk, room(level(x + 0.3 * low(x, 190), -17), 0.5, 0.05, 3800), a)
+def chase():
+    """The run in grey has no sound of its own."""
     t = 0.0
     while t < 13.4:  # the steps come faster once the wolf is there
         fx("steps", t, -23 + (3 if t > 7.4 else 0), 0, 2.2, 0.03, 0.1)
@@ -196,6 +195,21 @@ def score():
     fx("door", 7.38, -11, 0, 2.2, 0.002, 1.0); fx("boom", 7.4, -11); fx("roar", 7.55, -11, 0, None, 0.01, 0.5, 0.25)
     fx("growl", 8.9, -20, 4, 4.4, 0.2, 0.5, 0.3); fx("whoosh", 8.6, -20); fx("roar", 11.7, -17, 0, None, 0.02, 0.5, 0.5); fx("land", 9.7, -16, 0, 0.5); fx("land", 11.3, -16, 0, 0.5)
     fx("groan", 12.7, -20, 1, 2.4, 0.1, 0.2); fx("slam", SLAM, -9, 0, 1.6, 0.002, 1.0, 0.4); fx("boom", SLAM, -9); fx("roar", SLAM + 0.25, -24, 0, None, 0.02, 0.5, 0.6)
+
+
+def filmed():
+    """The filmed run brings its own steps, breath and screams. The three blows get more weight."""
+    put(hits, level(fade(load(f"{KIT}/run.mp4", 0, RUN), 0.02, 0.15), -17), 0)
+    fx("boom", 0.0, -16); fx("groan", 0.0, -28, 0.5, 3.8)
+    fx("door", BURST, -15, 0, 2.2, 0.002, 1.0); fx("boom", BURST, -12); fx("roar", BURST + 0.2, -15, 0, None, 0.02, 0.5, 0.25)
+    fx("slam", SLAM, -12, 0, 1.6, 0.002, 1.0, 0.4); fx("boom", SLAM, -10); fx("roar", SLAM + 0.3, -26, 0, None, 0.02, 0.5, 0.6)
+
+
+def score():
+    for i, a, _ in SAYS:  # whole files: nothing is trimmed off the end of a word
+        x = high(load(f"{KIT}/lines/{i:02d}.wav"), 60)
+        put(talk, room(level(x + 0.3 * low(x, 190), -17), 0.5, 0.05, 3800), a)
+    filmed() if FILMED else chase()
     a = AT["title"][0]
     for n in range(17):
         fx("land", a + 0.1 + 0.1 * n, -27, 0, 0.4)
