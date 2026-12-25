@@ -40,6 +40,8 @@ pub enum PageAsk {
     Up,
     /// Something in it broke, and it says so itself.
     Broke { words: String },
+    /// Somebody wants to try once more. The app loads the page anew, from an address that no cache knows.
+    Again,
     /// Somebody wants a newer version, perhaps because this one is broken.
     Update,
 }

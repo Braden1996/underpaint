@@ -25,7 +25,7 @@ const DESK: &str = "desk-";
 #[derive(Debug, Default)]
 pub(crate) struct Desks {
     open: Mutex<Vec<Desk>>,
-    /// Counts the windows, because each needs a name of its own.
+    /// Counts the windows and the attempts to load one, because each needs a name of its own.
     count: AtomicU32,
 }
 
@@ -142,6 +142,17 @@ pub(crate) fn begin(window: &WebviewWindow, trusted: bool) -> Result<OpeningAnsw
     Ok(OpeningAnswer::Runs)
 }
 
+/// Loads the page of a window anew. A movie begins again too, so its desk gets a new command at a new address.
+pub(crate) fn again(window: &WebviewWindow) -> Result<(), Fault> {
+    let desks = window.state::<Desks>();
+    if let Some(desk) = desks.open().iter_mut().find(|desk| desk.label == window.label()) {
+        desk.engine = None;
+    }
+    let page = if window.label() == home::LABEL { "home" } else { "opening" };
+    window.navigate(pages::address(page, desks.count.fetch_add(1, Ordering::Relaxed) + 1)?)?;
+    Ok(())
+}
+
 /// Closes a window whose movie nobody wants to open, and leaves another one to go on with.
 pub(crate) fn leave(window: &WebviewWindow) -> Result<(), Fault> {
     let app = window.app_handle();
@@ -214,7 +225,7 @@ pub(crate) fn dressed<'a>(
     before: &Before<'_>,
 ) -> Result<Builder<'a>, Fault> {
     let theme = app.state::<Shelf>().theme();
-    let own = Url::parse(&format!("{}://localhost/index.html#{page}", pages::SCHEME))?;
+    let own = pages::address(page, 0)?;
     let (leaves, opens, name) = (app.clone(), app.clone(), label.to_owned());
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::CustomProtocol(own.clone()))
         .visible(false)

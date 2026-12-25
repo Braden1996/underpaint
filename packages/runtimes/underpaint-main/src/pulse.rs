@@ -103,7 +103,7 @@ fn help(window: &WebviewWindow, why: &str) {
         .buttons(ways)
         .blocking_show();
     // A window that is gone already needs neither.
-    drop(if again { window.reload() } else { window.close() });
+    drop(if again { windows::again(window) } else { window.close().map_err(Into::into) });
 }
 
 #[cfg(test)]

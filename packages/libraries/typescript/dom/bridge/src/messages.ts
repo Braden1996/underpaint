@@ -97,6 +97,10 @@ export type PageAsk =
       ask: "broke";
       words: string;
     }
+  /** Somebody wants to try once more. The app loads the page anew, from an address that no cache knows. */
+  | {
+      ask: "again";
+    }
   /** Somebody wants a newer version, perhaps because this one is broken. */
   | {
       ask: "update";

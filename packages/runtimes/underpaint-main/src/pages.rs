@@ -5,8 +5,9 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 
 use tauri::http::{Request, Response, StatusCode, header};
-use tauri::{AppHandle, Manager as _};
+use tauri::{AppHandle, Manager as _, Url};
 
+use crate::Fault;
 use crate::parts::Parts;
 use crate::recent::Shelf;
 
@@ -25,8 +26,22 @@ const KINDS: [(&str, &str); 6] = [
     ("png", "image/png"),
 ];
 
+/// The address of a page. `WebKit` keeps the scripts of our own scheme whatever the answer says, so each try stands in a folder
+/// of its own, and everything that the page loads comes from there.
+pub(crate) fn address(page: &str, attempt: u32) -> Result<Url, Fault> {
+    // On Windows a scheme of our own is an address of the web.
+    let root = if cfg!(windows) { format!("http://{SCHEME}.localhost") } else { format!("{SCHEME}://localhost") };
+    Ok(Url::parse(&format!("{root}/{attempt}/index.html#{page}"))?)
+}
+
+/// The path of a file without the number of the attempt.
+fn bare(path: &str) -> &str {
+    let path = path.trim_start_matches('/');
+    path.split_once('/').filter(|(attempt, _)| attempt.parse::<u32>().is_ok()).map_or(path, |(_, file)| file)
+}
+
 pub(crate) fn answer(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
-    let path = request.uri().path().trim_start_matches('/');
+    let path = bare(request.uri().path());
     let found = path.strip_prefix("posters/").map_or_else(
         || inside(&app.state::<Parts>().renderer, path),
         |poster| inside(&app.state::<Shelf>().posters(), poster),
@@ -39,8 +54,7 @@ pub(crate) fn answer(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Ve
     let head = [
         (header::CONTENT_TYPE, kind),
         (header::CONTENT_SECURITY_POLICY, POLICY),
-        // A movie keeps the name of its picture when the picture changes. And WebKit would give a page that is tried again
-        // the script that broke it.
+        // A movie keeps the name of its picture when the picture changes.
         (header::CACHE_CONTROL, "no-store"),
     ];
     answer.headers_mut().extend(head.map(|(name, value)| (name, header::HeaderValue::from_static(value))));
@@ -59,7 +73,16 @@ fn inside(folder: &Path, name: &str) -> Option<(PathBuf, &'static str)> {
 mod tests {
     use std::path::Path;
 
-    use super::inside;
+    use super::{address, bare, inside};
+
+    #[test]
+    fn every_attempt_has_the_same_files_at_a_new_address() {
+        let (first, second) = (address("home", 0).unwrap(), address("home", 1).unwrap());
+        assert!(first != second && first.fragment() == Some("home"));
+        assert_eq!((bare(first.path()), bare(second.path())), ("index.html", "index.html"));
+        assert_eq!(bare("/7/assets/main.js"), "assets/main.js");
+        assert_eq!(bare("/posters/a.png"), "posters/a.png");
+    }
 
     #[test]
     fn a_page_reads_nothing_outside_its_folder() {

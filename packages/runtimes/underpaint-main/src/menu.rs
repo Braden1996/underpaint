@@ -56,7 +56,8 @@ pub(crate) fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             .hide_others()
             .show_all()
             .separator()
-            .quit()
+            // The one of the system does nothing while a window shows a question.
+            .item(&item("quit", "Quit Underpaint", "Cmd+Q")?)
             .build()?,
     );
     all.item(&file.build()?).item(&edit).item(&view).item(&window).item(&help.build()?).build()
@@ -70,7 +71,7 @@ pub(crate) fn refresh(app: &AppHandle) -> Result<(), Fault> {
 
 pub(crate) fn chosen(app: &AppHandle, id: &str) {
     // An app whose parts are missing can still look for a whole one.
-    if id != "update" && app.try_state::<Desks>().is_none() {
+    if !matches!(id, "update" | "quit") && app.try_state::<Desks>().is_none() {
         return;
     }
     match id {
@@ -78,6 +79,7 @@ pub(crate) fn chosen(app: &AppHandle, id: &str) {
         "open" => ask::pick(app),
         "home" => home::show(app),
         "update" => update::look(app),
+        "quit" => app.exit(0),
         "guide" => browse(app, GUIDE),
         "faults" => browse(app, FAULTS),
         _ => {

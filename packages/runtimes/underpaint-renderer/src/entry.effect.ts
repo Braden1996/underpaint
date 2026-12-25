@@ -30,7 +30,7 @@ document.querySelector("#broken [name=update]")?.addEventListener("click", () =>
   page.update().catch(() => undefined);
 });
 document.querySelector("#broken [name=again]")?.addEventListener("click", () => {
-  location.reload();
+  page.again().catch(() => undefined);
 });
 
 /** A fault outside of React. Once the page stands it goes on, and the app only writes the fault down. */

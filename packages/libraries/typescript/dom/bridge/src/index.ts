@@ -78,6 +78,18 @@ const say = async (ask: PageAsk): Promise<void> => {
 export const page = {
   up: (): Promise<void> => say({ ask: "up" }),
   broke: (words: string): Promise<void> => say({ ask: "broke", words }),
+  /** Loads this page anew. A browser keeps to its own address, and the app gives the page a fresh one. */
+  again: async (): Promise<void> => {
+    if (hello() === undefined) {
+      location.reload();
+      return;
+    }
+    try {
+      await send("page", { ask: "again" });
+    } catch {
+      location.reload();
+    }
+  },
   update: (): Promise<void> => say({ ask: "update" }),
 };
 

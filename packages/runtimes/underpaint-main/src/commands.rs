@@ -39,6 +39,7 @@ pub(crate) fn page(window: WebviewWindow, ask: PageAsk) -> Answer<()> {
                 window.state::<Pulses>().up(window.label());
                 update::rescue(app);
             }
+            PageAsk::Again => windows::again(&window)?,
             PageAsk::Update => update::look(app),
         }
         Ok(())
