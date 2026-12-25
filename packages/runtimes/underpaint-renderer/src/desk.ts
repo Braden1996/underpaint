@@ -66,7 +66,8 @@ export interface Key {
 
 interface Finding {
   rule: string;
-  severity: string;
+  /** A suggestion says what may look better. Nothing is wrong there. */
+  severity: "error" | "warning" | "suggestion";
   who: string;
   /** The clock of the scene, not of the film. */
   at: number;

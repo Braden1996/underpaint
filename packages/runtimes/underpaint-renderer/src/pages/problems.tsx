@@ -22,6 +22,7 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
   },
   mark: { display: "grid", color: color.fault },
+  idea: { color: color.quiet },
 });
 
 /** What stopped a script, and what the checks found in the scenes. */
@@ -45,8 +46,8 @@ export const Problems = (): ReactElement => {
         scene.findings.map((finding) => (
           <div key={`${scene.script} ${finding.rule} ${finding.who} ${finding.at}`} {...stylex.props(styles.one)}>
             <Row.Root look="list">
-              <span {...stylex.props(styles.mark)}>
-                <Row.Lead icon="fault" />
+              <span {...stylex.props(styles.mark, finding.severity === "suggestion" && styles.idea)}>
+                <Row.Lead icon={finding.severity === "suggestion" ? "lens" : "fault"} />
               </span>
               <Row.Title
                 strong

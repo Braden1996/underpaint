@@ -60,6 +60,8 @@ pub enum Rule {
     EvenRun,
     /// Somebody stands on a wall or a ceiling, which a grey solid shows as a body that floats.
     CopiedPose,
+    /// More happens to somebody or something than a grey solid can show.
+    HardMoment,
     /// A line or an act goes on after the last shot that could show it.
     NeverFilmed,
     /// A thing is turned over, opened or broken where no shot shows it, and looks different after that.
@@ -105,6 +107,7 @@ impl Rule {
             Self::LimpFall => "limp-fall",
             Self::EvenRun => "even-run",
             Self::CopiedPose => "copied-pose",
+            Self::HardMoment => "hard-moment",
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",
             Self::UnknownBackground => "unknown-background",
@@ -123,6 +126,8 @@ pub enum Severity {
     Error,
     /// The scene can be filmed, and a viewer will probably notice.
     Warning,
+    /// Nothing is wrong. This may make the finished film better.
+    Suggestion,
 }
 
 /// One fault, and one way to settle it.
