@@ -4,7 +4,7 @@ use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::Vec3;
 use underpaint_motion::{Figure, Guise, Moment, Part as Limb, Solid};
-use underpaint_schema::{Scene, Shape};
+use underpaint_schema::Shape;
 
 use crate::melt::melt;
 use crate::num::real;
@@ -168,10 +168,10 @@ impl Mesh {
     }
 
     /// Everybody in their clothes.
-    pub(crate) fn dressed(moment: &Moment, scene: &Scene) -> Self {
+    pub(crate) fn dressed(moment: &Moment) -> Self {
         let mut mesh = Self::bare(moment);
-        for (index, (figure, person)) in moment.people.iter().zip(&scene.cast).enumerate() {
-            mesh.dress(index, figure, person);
+        for (index, figure) in moment.people.iter().enumerate() {
+            mesh.dress(index, figure);
         }
         mesh
     }

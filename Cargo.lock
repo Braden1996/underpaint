@@ -4741,8 +4741,11 @@ name = "underpaint_pack"
 version = "0.0.0"
 dependencies = [
  "glam",
+ "libm",
+ "rayon",
  "serde",
  "serde_json",
+ "underpaint_camera",
  "underpaint_draw",
  "underpaint_facts",
  "underpaint_motion",

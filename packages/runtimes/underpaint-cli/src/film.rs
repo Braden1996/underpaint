@@ -165,7 +165,7 @@ fn film_frame(stage: &Stage<'_>, shot: &Shot, time: f32, who: For) -> Result<Pic
     })
 }
 
-fn camera(stage: &Stage<'_>, shot: &Shot, time: f32) -> Result<View, Fault> {
+pub(crate) fn camera(stage: &Stage<'_>, shot: &Shot, time: f32) -> Result<View, Fault> {
     let found = view(stage, shot, time, aspect(stage.scene()));
     found.ok_or_else(|| format!("{}: nothing is named \"{}\"", shot.id, shot.of).into())
 }

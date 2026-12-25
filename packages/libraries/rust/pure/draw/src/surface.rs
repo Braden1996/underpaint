@@ -137,7 +137,7 @@ mod tests {
     fn seen(props: &str) -> Vec<Option<usize>> {
         let scene = format!(r#"{{ "version": 1, "id": "s", "fps": 24, "cast": [], "props": [{props}] }}"#);
         let scene = from_json(scene.as_bytes()).unwrap();
-        let mesh = Mesh::dressed(&Stage::new(&scene).at(0.0), &scene);
+        let mesh = Mesh::dressed(&Stage::new(&scene).at(0.0));
         let view = View::new(Vec3::new(0.0, -20.0, 1.6), Vec3::new(1.5, 40.0, 0.0), 32.0, 2.0, 7.0);
         let (w, h) = (640, 320);
         let pixels = surfaces(&mesh, &view, w, h).into_iter().enumerate().map(|(index, cover)| {

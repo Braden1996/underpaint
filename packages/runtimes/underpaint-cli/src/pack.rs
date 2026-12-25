@@ -4,37 +4,64 @@ use std::ffi::OsStr;
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::process::Command;
 
 use underpaint_draw::Guide;
-use underpaint_lint::{Severity, lint};
-use underpaint_pack::{FILM, WORDS};
+use underpaint_pack::{FILM, Media, SEEDANCE_2_5, Video, Words, full, part};
 use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::film::{For, film};
+use crate::gate;
+use crate::stretch::{join, split};
 
-/// How long the prompt is, and whether that is too long.
-pub(crate) fn count(prompt: &str) -> String {
-    let words = prompt.split_whitespace().count();
-    if words > WORDS {
-        format!("{words} words, more than {WORDS}: keep the acting that matters, or film fewer shots at once")
-    } else {
-        format!("{words} words")
+/// The last frame of the take before.
+const BEFORE: &str = "before.png";
+
+/// How long the words are, what was left out of them, and whether they are still too long.
+pub(crate) fn count(words: &Words, model: &Video, out: &mut impl io::Write) -> io::Result<()> {
+    let count = words.text.split_whitespace().count();
+    writeln!(out, "{count} words for {}, which plays {}", model.name, model.words)?;
+    if !words.left_out.is_empty() {
+        writeln!(out, "left out, because the words had no room for it:")?;
+        words.left_out.iter().try_for_each(|line| writeln!(out, "  {line}"))?;
     }
+    if count > model.words {
+        writeln!(
+            out,
+            "{} words too many. What is left is the camera, who is who, and what you wrote: shorten the looks and the acts, or \
+             film fewer shots at once",
+            count - model.words
+        )?;
+    }
+    Ok(())
 }
 
-/// How the guide film is drawn.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// How the guide film is drawn, and for which model.
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Options {
     pub guide: Guide,
     /// Pixels. 0 is sharp.
     pub blur: usize,
+    pub model: Video,
+    /// The folder of the finished key frames, and the seconds of those that somebody takes as they are.
+    pub frames: Option<String>,
+    pub accept: Vec<f32>,
+    /// The take that ends where this one begins.
+    pub after: Option<String>,
 }
 
 impl Options {
-    /// From the words after the folder: `--guide empty --blur 6`.
+    /// From the words at the end: `--guide empty --blur 6 --model seedance_2_6`.
     pub(crate) fn read(words: &[&str]) -> Result<Self, Fault> {
-        let mut options = Self::default();
+        let mut options = Self {
+            guide: Guide::default(),
+            blur: 0,
+            model: SEEDANCE_2_5,
+            frames: None,
+            accept: Vec::new(),
+            after: None,
+        };
         for pair in words.chunks(2) {
             match pair {
                 ["--guide", name] => options.guide = crate::guide(name)?,
@@ -42,7 +69,17 @@ impl Options {
                     let blur = pixels.parse().ok().filter(|pixels| *pixels <= 40);
                     options.blur = blur.ok_or_else(|| format!("--blur is 0 to 40 pixels, not \"{pixels}\""))?;
                 }
-                _ => return Err(format!("I do not know \"{}\": --guide or --blur", pair.join(" ")).into()),
+                ["--model", name] => options.model = Video::named(name)?,
+                ["--frames", folder] => options.frames = Some((*folder).to_owned()),
+                ["--accept", all] => options.accept = crate::frames::seconds("--accept", all)?,
+                ["--after", take] => options.after = Some((*take).to_owned()),
+                _ => {
+                    return Err(format!(
+                        "I do not know \"{}\": --guide, --blur, --model, --frames, --accept or --after",
+                        pair.join(" ")
+                    )
+                    .into());
+                }
             }
         }
         Ok(options)
@@ -54,25 +91,26 @@ pub(crate) fn pack(
     scene: &Scene,
     path: &str,
     to: &str,
-    options: Options,
+    options: &Options,
     out: &mut impl io::Write,
 ) -> Result<(), Fault> {
-    let errors = lint(scene).iter().filter(|finding| finding.severity == Severity::Error).count();
-    if errors > 0 {
-        return Err(format!("{path}: {errors} errors. Run `underpaint check` first").into());
-    }
-    let mut pack = underpaint_pack::pack(scene, options.guide).map_err(|refused| refused.join("\n"))?;
+    gate::pass(scene, path)?;
+    fits(scene, path, options)?;
+    let mut frames = match &options.frames {
+        Some(folder) => gate::finished(scene, path, folder, &options.accept, out)?,
+        None => Vec::new(),
+    };
     let to = Path::new(to);
     fs::create_dir_all(to)?;
-    let beside = Path::new(path).parent().unwrap_or_else(|| Path::new(""));
-    let pictures = pack.request.medias.iter_mut().filter(|media| media.role == "image_references");
-    for (index, media) in pictures.enumerate() {
-        let from = beside.join(&media.file);
-        let kind = from.extension().and_then(OsStr::to_str).unwrap_or("png");
-        let name = format!("image-{}.{kind}", index + 1);
-        fs::copy(&from, to.join(&name)).map_err(|error| format!("{}: {error}", from.display()))?;
-        media.file = name;
+    if let Some(take) = &options.after {
+        let last = to.join(BEFORE);
+        end(take, &last)?;
+        frames.insert(0, (0.0, fs::canonicalize(last)?.to_string_lossy().into_owned()));
     }
+    let packed = underpaint_pack::pack(scene, options.guide, &options.model, &frames);
+    let mut pack = packed.map_err(|refused| refused.join("\n"))?;
+    let pictures = pack.request.medias.iter_mut().filter(|media| media.role == "image_references");
+    copy(pictures, path, to, 1)?;
     let video = to.join(FILM);
     let frames = film(
         std::slice::from_ref(scene),
@@ -82,11 +120,79 @@ pub(crate) fn pack(
     )?;
     fs::write(to.join("prompt.txt"), &pack.request.prompt)?;
     fs::write(to.join("request.json"), serde_json::to_string_pretty(&pack.request)? + "\n")?;
+    crate::next::packed(scene, to)?;
     let request = &pack.request;
     writeln!(out, "{} for {}: {} s, {frames} frames", to.display(), request.model, request.duration)?;
-    writeln!(out, "{}", count(&request.prompt))?;
+    let words = Words { text: request.prompt.clone(), left_out: pack.left_out.clone() };
+    count(&words, &options.model, out)?;
     for line in &pack.unsaid {
         writeln!(out, "the model will make up: {line}")?;
+    }
+    Ok(())
+}
+
+/// Refuses a scene of which the model would leave out a part that nobody chose, and says in which takes it fits. Whoever
+/// names a stretch has chosen.
+fn fits(scene: &Scene, path: &str, options: &Options) -> Result<(), Fault> {
+    let (file, None) = split(path) else { return Ok(()) };
+    let long: f32 = scene.shots.iter().map(|shot| shot.seconds).sum();
+    let full = full(scene, options.guide, &options.model);
+    if !full && long < f32::from(options.model.seconds[1]) + 0.02 {
+        return Ok(());
+    }
+    let takes = underpaint_pack::takes(scene, options.guide, &options.model);
+    let way = if takes.len() > 1 {
+        let all = takes.iter().map(|take| {
+            let text = underpaint_pack::write(&part(scene, *take), options.guide, &options.model).text;
+            let (words, most) = (text.split_whitespace().count(), options.model.words);
+            let still = if words > most { ", still too many: shorten what is in it, or move some of it" } else { "" };
+            format!("  {}  {words} words of {most}{still}", join(file, *take))
+        });
+        format!(
+            "Film it in {} takes, one after the other, each from the last frame of the one before (`--after <take>`):\n{}",
+            takes.len(),
+            all.collect::<Vec<_>>().join("\n")
+        )
+    } else {
+        "Shorten the looks and the acts.".to_owned()
+    };
+    Err(format!(
+        "{path} is too full for one take of {}: it would leave things out, and nobody could choose which.\n{way}\nOr pack {} \
+         to send all of it as it is",
+        options.model.name,
+        join(file, [0.0, long])
+    )
+    .into())
+}
+
+/// Writes the last frame of a take to a file.
+fn end(take: &str, to: &Path) -> Result<(), Fault> {
+    // The last frame that is written over all others of the last half second.
+    let done = Command::new("ffmpeg")
+        .args(["-y", "-loglevel", "error", "-sseof", "-0.5", "-i", take, "-update", "1"])
+        .arg(to)
+        .status()
+        .map_err(|error| format!("ffmpeg did not start ({error})"))?;
+    if !done.success() || !to.is_file() {
+        return Err(format!("{take}: ffmpeg could not read its last frame").into());
+    }
+    Ok(())
+}
+
+/// Copies pictures of the scene at `path` into a folder as `image-1.png` and so on, by their number in the words.
+pub(crate) fn copy<'a>(
+    pictures: impl Iterator<Item = &'a mut Media>,
+    path: &str,
+    to: &Path,
+    first: usize,
+) -> Result<(), Fault> {
+    let beside = Path::new(path).parent().unwrap_or_else(|| Path::new(""));
+    for (index, media) in pictures.enumerate() {
+        let from = beside.join(&media.file);
+        let kind = from.extension().and_then(OsStr::to_str).unwrap_or("png");
+        let name = format!("image-{}.{kind}", index + first);
+        fs::copy(&from, to.join(&name)).map_err(|error| format!("{}: {error}", from.display()))?;
+        media.file = name;
     }
     Ok(())
 }
@@ -95,18 +201,31 @@ pub(crate) fn pack(
 mod tests {
     use underpaint_draw::Guide;
 
+    use underpaint_pack::SEEDANCE_2_5;
+
     use super::Options;
 
     #[test]
     fn the_guide_is_plain_and_sharp_unless_the_words_say_otherwise() {
-        assert_eq!(Options::read(&[]).unwrap(), Options { guide: Guide::Plain, blur: 0 });
-        let asked = Options::read(&["--blur", "6", "--guide", "empty"]).unwrap();
-        assert_eq!(asked, Options { guide: Guide::Empty, blur: 6 });
+        assert_eq!(
+            Options::read(&[]).unwrap(),
+            Options {
+                guide: Guide::Plain,
+                blur: 0,
+                model: SEEDANCE_2_5,
+                frames: None,
+                accept: Vec::new(),
+                after: None
+            }
+        );
+        let asked = Options::read(&["--blur", "6", "--guide", "empty", "--model", "seedance-2.6"]).unwrap();
+        assert_eq!((asked.guide, asked.blur, asked.model.id), (Guide::Empty, 6, "seedance_2_6"));
         let refused = |words: &[&str]| Options::read(words).unwrap_err().to_string();
         for wrong in [["--blur", "much"], ["--blur", "400"]] {
             assert!(refused(&wrong).contains("0 to 40"), "{wrong:?}");
         }
         assert!(refused(&["--soft", "6"]).contains("--soft 6"));
+        assert!(refused(&["--model", "sora"]).contains("seedance_2_5, seedance_2_6"));
         assert!(refused(&["--blur"]).contains("--blur"));
     }
 }

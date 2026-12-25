@@ -17,7 +17,7 @@ const allow = { "time-jump": "Every camera films the same seconds: this is cover
 
 const film: Scene = scene({
   id: "standoff",
-  look: "A western street, late in the day",
+  look: "A western street, late in the day: sun-bleached timber fronts with crooked signs, a boardwalk with a broken plank, a water trough, hitching rails, dust and wheel tracks on the ground, long low sunlight from one end of the street",
   light: { sky: "golden", haze: 0.22, sun: [318, 27] },
   ground: { material: "sand" },
   props: [...street, ...hat(ruth, "#4a3324"), ...hat(cole, "#15161a")],

@@ -3,72 +3,16 @@
 use std::collections::BTreeSet;
 
 use glam::Vec2;
-use serde::Serialize;
 use underpaint_motion::Stage;
 use underpaint_schema::{Action, Hand, Pace, Performer, Prop, Scene, Shot, Spot};
 
+use crate::deed::{Craft, Deed, MINE, weight};
 use crate::phrases::{behind, corner, goes, poses, rests, tumbles};
-use crate::words::{clock, named, owned, plain, subject, visible};
+use crate::turning::dressing;
+use crate::words::{aim, named, owned, plain, subject, visible};
 
 /// Metres from the end of a walk to what somebody walked to.
 const NEAR: f32 = 1.3;
-
-/// What a film crew calls it. All four together are the action of a scene.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Craft {
-    /// Where somebody goes and how they stand: walks, turns, sits down.
-    Blocking,
-    /// What hands do with things and people.
-    Business,
-    /// Looks, faces and bodies.
-    Performance,
-    Dialogue,
-}
-
-impl Craft {
-    const fn of(action: &Action) -> Self {
-        match action {
-            Action::Walk { .. } | Action::Stunt { .. } | Action::Turn { .. } | Action::Pose { .. } => Self::Blocking,
-            Action::Hold { .. }
-            | Action::Reach { .. }
-            | Action::Give { .. }
-            | Action::Strike { .. }
-            | Action::Open { .. }
-            | Action::Change { .. } => Self::Business,
-            Action::Look { .. } | Action::Act { .. } => Self::Performance,
-            Action::Say { .. } => Self::Dialogue,
-        }
-    }
-}
-
-/// One thing that somebody does in the picture.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Deed {
-    /// Their name, as a reader would write it.
-    pub who: String,
-    /// "walks up to Wren, slowly": what they do, and then how.
-    pub does: String,
-    pub craft: Craft,
-    /// The words of a spoken line.
-    pub line: Option<String>,
-    /// The scene's clock. A thing that is done at once has no end.
-    pub start: f32,
-    pub end: Option<f32>,
-}
-
-impl Deed {
-    /// With the seconds of the finished film, for somebody who looks at a take.
-    pub(crate) fn timed(&self, shot: &Shot, film: f32) -> String {
-        // No earlier and no later than the shot.
-        let at = |time: f32| clock(time.clamp(shot.from, shot.from + shot.seconds) - shot.from + film);
-        let when = self.end.map_or_else(
-            || format!("At {} seconds", at(self.start)),
-            |end| format!("From {} to {} seconds", at(self.start), at(end)),
-        );
-        format!("{when} {} {}{}", self.who, self.does, stop(&self.does))
-    }
-}
 
 /// The thing that somebody uses or holds, if the action has one.
 pub fn thing(action: &Action) -> Option<&str> {
@@ -141,6 +85,8 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
                 line: None,
                 start: held.start.max(shot.from),
                 end: None,
+                weight: MINE - 3,
+                pace: None,
             });
         }
     }
@@ -206,10 +152,12 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
             };
             let end = (end > start).then_some(end);
             let line = if let Action::Say { line, .. } = action { Some(line.clone()) } else { None };
-            let craft = Craft::of(action);
-            deeds.extend(does.map(|does| Deed { who: named(&person.id), does, craft, line, start, end }));
+            let (craft, weight) = (Craft::of(action), weight(scene, action));
+            let pace = if let Action::Walk { pace, .. } = action { Some(*pace) } else { None };
+            deeds.extend(does.map(|does| Deed { who: named(&person.id), does, craft, line, start, end, weight, pace }));
         }
     }
+    deeds.extend(dressing(scene, shot, |id| shown.contains(id)));
     once(stage, &mut deeds);
     deeds.sort_by(|a, b| a.start.max(shot.from).total_cmp(&b.start.max(shot.from)));
     deeds
@@ -252,7 +200,14 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
         Action::Reach { at, spot, hand, .. } => {
             format!("puts the {} hand on {}", side(*hand), spot_of(scene, at, *spot))
         }
-        Action::Open { prop, .. } => format!("swings the {} open by hand", plain(prop)),
+        Action::Open { prop, .. } => format!("swings {} open by hand", subject(scene, prop)),
+        // A helper that gives the eyes a place to go has no name that a viewer would know.
+        Action::Look { at, start, .. } if aim(scene, at) => if behind(stage, person, at, *start) {
+            "looks back over one shoulder"
+        } else {
+            how.and(Some("looks ahead"))?
+        }
+        .to_owned(),
         Action::Look { at, end: Some(_), start, .. } => {
             let back = if behind(stage, person, at, *start) { "looks back over one shoulder" } else { "glances" };
             format!("{back} at {}", subject(scene, at))
@@ -277,7 +232,12 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
 /// What a walk ends at: the nearest person, or the nearest thing that has a look of its own.
 fn goal(stage: &Stage<'_>, walker: &Performer, to: Vec2, end: f32) -> String {
     let scene = stage.scene();
-    let people = scene.cast.iter().filter(|person| person.id != walker.id);
+    // Who runs on past a thing, or beside somebody, does not run up to them.
+    if walker.actions.iter().any(|next| goes_on(next, end, f32::INFINITY)) {
+        return String::new();
+    }
+    let still = |id: &str| Some(stage.place(id, end)?.distance(stage.place(id, end - 0.5)?) < 0.3);
+    let people = scene.cast.iter().filter(|person| person.id != walker.id && still(&person.id).unwrap_or(true));
     let people = people.filter_map(|person| Some((person.id.as_str(), stage.place(&person.id, end)?.distance(to))));
     let props = scene.props.iter().filter(|prop| prop.look.is_some() && prop.size[2] > 0.3 && prop.size[0] < 2.5);
     let props =
@@ -304,7 +264,7 @@ const fn side(hand: Hand) -> &'static str {
 
 fn spot_of(scene: &Scene, at: &str, spot: Spot) -> String {
     if !scene.cast.iter().any(|person| person.id == at) {
-        return format!("the {}", plain(at));
+        return subject(scene, at);
     }
     let spot = match spot {
         Spot::Head => "head",

@@ -51,7 +51,7 @@ impl Cutout {
 /// thing to the camera, and the sun goes round with it. The ground and the sky are left out.
 pub fn cutout(scene: &Scene, moment: &Moment, ways: &[Vec3], crop: Crop, width: usize, height: usize) -> Cutout {
     let shape = real(width) / real(height.max(1));
-    let mesh = Mesh::dressed(moment, scene);
+    let mesh = Mesh::dressed(moment);
     let middle = match crop {
         Crop::Round(at, _) => at,
         Crop::Whole => {

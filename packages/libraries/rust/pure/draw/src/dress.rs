@@ -4,7 +4,7 @@ use std::f32::consts::TAU;
 
 use glam::Vec3;
 use underpaint_motion::{Figure, Part as Limb, forward, right_of};
-use underpaint_schema::{Cut, Head, Performer};
+use underpaint_schema::{Cut, Head, Wears};
 
 use crate::mesh::{Corner, Mesh, Owner, ROUND, Skin};
 use crate::num::real;
@@ -43,9 +43,9 @@ impl Mesh {
         self.pieces(index, &eyes(figure));
     }
 
-    pub(crate) fn dress(&mut self, index: usize, figure: &Figure, person: &Performer) {
-        self.pieces(index, &worn(figure, person));
-        self.skirt(index, figure, &skirt(figure, person.wears.cut));
+    pub(crate) fn dress(&mut self, index: usize, figure: &Figure) {
+        self.pieces(index, &worn(figure, figure.wears));
+        self.skirt(index, figure, &skirt(figure, figure.wears.cut));
     }
 
     fn pieces(&mut self, index: usize, pieces: &[Piece]) {
@@ -93,13 +93,13 @@ fn eyes(figure: &Figure) -> [Piece; 3] {
 }
 
 /// Everything over the bare body but the skirt. The same person always wears the same number of pieces.
-pub fn worn(figure: &Figure, person: &Performer) -> Vec<Piece> {
-    let mut pieces = face(figure, person.wears.head);
+pub fn worn(figure: &Figure, wears: Wears) -> Vec<Piece> {
+    let mut pieces = face(figure, wears.head);
     let marks = &figure.marks;
     let tall = figure.trunk;
     let broad = tall * figure.wide;
     // Trousers go up to the belt. A coat covers them, also when its wearer bends.
-    let (skin, low, high) = match person.wears.cut {
+    let (skin, low, high) = match wears.cut {
         Cut::Plain => (Skin::Legs, 0.0805, 0.0785),
         Cut::Coat | Cut::Robe => (Skin::Top, 0.101, 0.08),
     };

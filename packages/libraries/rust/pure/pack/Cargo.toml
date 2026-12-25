@@ -9,7 +9,10 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+libm.workspace = true
+rayon.workspace = true
 serde.workspace = true
+underpaint_camera.workspace = true
 underpaint_draw.workspace = true
 underpaint_facts.workspace = true
 underpaint_motion.workspace = true

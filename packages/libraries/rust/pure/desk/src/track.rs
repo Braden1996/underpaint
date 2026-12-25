@@ -51,7 +51,7 @@ pub fn track(scene: &Scene, stage: &Stage<'_>, shot: &Shot) -> Track {
         let moment = stage.filmed(shot, time);
         let Some(view) = camera(stage, shot, time) else { break };
         let dressed: Vec<_> = moment.people.iter().zip(&scene.cast).collect();
-        let people: Vec<_> = dressed.iter().map(|(figure, person)| (*figure, worn(figure, person))).collect();
+        let people: Vec<_> = dressed.iter().map(|(figure, person)| (*figure, worn(figure, person.wears))).collect();
         parts = people.iter().map(|(figure, worn)| names(figure, worn)).collect();
         frames.push(Frame {
             camera: flat(&[view.eye, view.ahead, view.up]).chain([view.lens]).collect(),

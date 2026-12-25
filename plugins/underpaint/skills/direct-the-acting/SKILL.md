@@ -43,7 +43,8 @@ Do not write the same thing twice. A model that reads it twice plays it twice.
 ## How much
 
 One main thing in each shot, with at most two small ones round it, and about a second for each. Three small true things are better than eight. The whole
-prompt stays under 400 words: `underpaint prompt` counts them.
+prompt stays under 400 words, or 600 for Seedance 2.6. `underpaint prompt` counts them, and leaves out walks, lamps and looks when there are too many. It never leaves out what you wrote, so
+what you write has to be worth its words.
 
 ## Somebody who runs for their life
 
@@ -61,6 +62,9 @@ A run that is told in one line comes back as a loop. Give every two to four seco
   for the things that fall, and `blur("all", …, { amount: 0.4 })` for its worst half second. Leave the moments before and after sharp, because they keep the place.
   `underpaint check` suggests such moments by their action score (`hard-moment`). It cannot read an `act`, so a trip that only the words tell needs a `stumble`, or a blur of your own.
 - What happens to the place is an event of the shot: `events: [{ time: 10.2, what: "The door hits the floor, and dust bursts out from under it" }]`.
+
+**A key frame needs an `act` for its own second.** A picture shows one instant, and "runs" gives it a tidy jog. `frames` names each body that nobody has told what to do. Say which foot has hold, what the arms do, and what pulls
+or pushes: `red.at(5).meanwhile("loses the floor, stumbles onto the wall with both hands, finds hold with one boot on a door frame", 1.4)`.
 
 Two runners never do the same thing in the same second. [`examples/under-the-door.ts`](../../../../examples/under-the-door.ts) has all of it.
 

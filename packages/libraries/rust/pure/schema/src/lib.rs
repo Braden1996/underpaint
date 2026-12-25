@@ -7,6 +7,7 @@
 //! bearing is in degrees, clockwise from north.
 
 mod blur;
+mod change;
 mod expect;
 mod manner;
 mod moved;
@@ -19,6 +20,7 @@ mod store;
 mod stunt;
 
 pub use blur::Blur;
+pub use change::{Outfit, Scenery, Turning, Worn};
 pub use expect::{Expect, Way};
 pub use manner::{Hand, Manner, Pace, Pose};
 pub use moved::{Build, Key, Stand};
@@ -61,6 +63,9 @@ pub struct Scene {
     /// The set of the movie's library that the scene plays in, and its version: "shop" or "shop/night".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
+    /// The places that the scene goes through without a cut, from the first on. `look` then says only what is true of all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenery: Vec<Scenery>,
     #[serde(default)]
     pub light: Light,
     #[serde(default)]

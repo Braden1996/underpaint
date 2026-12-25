@@ -66,6 +66,12 @@ pub enum Rule {
     NeverFilmed,
     /// A thing is turned over, opened or broken where no shot shows it, and looks different after that.
     ChangesUnseen,
+    /// Clothes or a place change in a description, and nothing says when.
+    ChangesInWords,
+    /// Clothes or a place change so fast that nobody can follow.
+    ChangesAtOnce,
+    /// Hardly anything is said about a place that a shot shows, so the model films an empty room.
+    ThinPlace,
     /// Nobody says what stands behind the people of a shot, so the model makes up a room of its own.
     UnknownBackground,
     /// A sound has nothing that could be heard, or lies outside every shot.
@@ -77,6 +83,11 @@ pub enum Rule {
 }
 
 impl Rule {
+    /// Whether pictures and films made in spite of it are money lost. Each of these was paid for once.
+    pub const fn before_paying(self) -> bool {
+        matches!(self, Self::ChangesInWords | Self::ChangesAtOnce | Self::ThinPlace)
+    }
+
     /// The name in `allow` and in a report.
     pub const fn name(self) -> &'static str {
         match self {
@@ -110,6 +121,9 @@ impl Rule {
             Self::HardMoment => "hard-moment",
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",
+            Self::ChangesInWords => "changes-in-words",
+            Self::ChangesAtOnce => "changes-at-once",
+            Self::ThinPlace => "thin-place",
             Self::UnknownBackground => "unknown-background",
             Self::NeverHeard => "never-heard",
             Self::LongCaption => "long-caption",
