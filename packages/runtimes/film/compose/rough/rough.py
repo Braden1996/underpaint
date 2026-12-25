@@ -17,7 +17,7 @@ from tape import SR, fade, high, level, load, low
 from turn import Turn
 
 OLD, RUN, VOICES, FX, CLAY, FONTS, OUT = sys.argv[1:8]
-W, H, FPS, END = 1280, 536, 24, 60.0
+W, H, FOOT, FPS, END = 1280, 536, 64, 24, 60.0
 BLUE, RED, GOLD = (120, 165, 255), (255, 120, 100), (255, 206, 120)
 font = {s: ImageFont.truetype(f"{FONTS}/sg.ttf", s) for s in (18, 26, 34, 52)}
 
@@ -25,7 +25,7 @@ font = {s: ImageFont.truetype(f"{FONTS}/sg.ttf", s) for s in (18, 26, 34, 52)}
 SHOTS = [
     (0.0, 13.7, "run", 0.0, "One unbroken shot. To be filmed: hyper-real people and places"),
     (13.7, 15.6, "black", 0, ""),
-    (15.6, 18.9, "old", 35.7, "New Red, Blue and set, in real clay and light"),
+    (15.6, 18.9, "slow", 35.25, "New Red, Blue and set, in real clay and light"),
     (18.9, 20.8, "old", 39.3, "New Red, Blue and set, in real clay and light"),
     (20.8, 25.8, "worlds", 0, "Grey plan on the left, film on the right"),
     (25.8, 34.0, "check", 0, "The shot being written and checked, in a real glass panel"),
@@ -104,6 +104,8 @@ def picture(t):
         img = words(img, ["Space station", "Hotel", "Submarine"][0 if t < 4.1 else 1 if t < 8.1 else 2], (W // 2, 60), 34, anchor="ms", k=1.6 - abs((t - (0.8 if t < 4.1 else 5 if t < 8.1 else 9)) / 0.9))
     elif kind == "old":
         img = old.at(first + s)
+    elif kind == "slow":
+        img = old.at(first + s * 0.5)
     elif kind == "worlds":
         n = min(2, int(s / 1.2))
         img = run.at([1.5, 5.6, 9.6][n] + (s - 1.2 * n))
@@ -117,13 +119,13 @@ def picture(t):
     else:
         img = np.zeros((H, W, 3), np.uint8)
         img = words(img, "How did they make it?"[: int(s * 18)], (W // 2, H // 2), 52, anchor="mm")
-    img = np.ascontiguousarray(img)
+    img = np.vstack([img, np.zeros((FOOT, W, 3), np.uint8)])
     if note:
-        img = words(img, note, (24, 34), 18, GOLD)
+        img = words(img, note, (24, H + 40), 18, GOLD)
     for i, (when, frm, to, who, line) in enumerate(LINES):
         last = when + (to if frm is None else to - frm) + 0.25
         if when <= t < min(last, LINES[i + 1][0] if i + 1 < len(LINES) else 99):
-            img = words(img, line + ("  (new line)" if frm is None else ""), (W // 2, H - 32), 26, BLUE if who == "b" else RED, "ms")
+            img = words(img, line + ("  (new line)" if frm is None else ""), (W - 24, H + 42), 26, BLUE if who == "b" else RED, "rs")
     return img
 
 
@@ -162,7 +164,7 @@ for a, b, long, db in [(8.0, 0.0, 13.6, -21), (32.0, 15.6, 18.4, -27), (56.0, 34
 mix = np.tanh((talk + hits + music) * 1.1)
 wav = OUT + ".f32"
 mix[: int(END * SR)].astype(np.float32).tofile(wav)
-pipe = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", wav, "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", OUT], stdin=subprocess.PIPE)
+pipe = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H + FOOT}", "-r", str(FPS), "-i", "-", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", wav, "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", OUT], stdin=subprocess.PIPE)
 for f in range(int(END * FPS)):
     pipe.stdin.write(np.ascontiguousarray(picture(f / FPS)).tobytes())
 pipe.stdin.close()

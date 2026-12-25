@@ -46,7 +46,7 @@ class Turn:
                 light = edge * (0.25 + 1.5 * body) * (0.55 * self.tint + 0.6)
                 light = light + self.fly(t, k)
                 img = img + light + self.glow(light + self.tint * warm * body * 0.5, 0.012) * 1.1 + self.glow(light, 0.05) * 1.3
-        z = 1 + 0.05 * (1 - np.exp(-t / 3.0)) + 0.006 * t
+        z = 0.88 + 0.04 * (1 - np.exp(-t / 3.0)) + 0.005 * t
         m = np.array([[z, 0, self.w / 2 * (1 - z)], [0, z, self.h * 0.47 * (1 - z)]], np.float32)
         return np.clip(cv2.warpAffine(np.clip(img, 0, 1), m, (self.w, self.h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
 
