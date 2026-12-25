@@ -6,6 +6,7 @@
 
 mod brief;
 mod chance;
+mod happening;
 mod keys;
 mod portrait;
 mod sight;

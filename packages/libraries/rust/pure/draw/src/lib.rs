@@ -27,6 +27,7 @@ pub use clay::{COLOURS, Guide, clay};
 pub use cutout::{Crop, Cutout, cutout};
 pub use dress::{Hoop, Piece, skirt, worn};
 pub use frame::{Detail, frame, usual_top};
+pub use material::usual;
 pub use mesh::Skin;
 pub use picture::{DrawError, Picture};
 pub use plan::plan;

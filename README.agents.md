@@ -297,6 +297,7 @@ Only the animatic has it: the guide and the prompt never do. So it is for the pe
 **Sound**, in `sounds` of the scene: `start` on the scene's clock, and `caption`, `end`, `level`, `of`, `like`, `file`, `how`.
 
 - `caption`: what is heard, in a few words and at most 48 letters: "hammer hits the shield". Without it nobody reads it: for the second layer of one sound.
+  `underpaint keys` looks for a picture where a caption starts, so give one to what happens without anybody doing it.
 - `like`: what Underpaint makes for it, all at once. Places: `fire`, `crowd`, `rain`, `wind`, `water`, `birds`, `battle`, `rumble`, `grind`, `bubbles`, `drip`, `pulse`.
   What goes on: `steps`, `paws`, `hooves`, `wings`, `cloth`, `gears`, `chain`, `rope`, `scrape`, `whir`, `hum`, `rise`, `rush`, `choir`, `glass`.
   What happens once: `chime`, `bell`, `coins`, `click`, `knock`, `draw`, `clash`, `blow`, `blast`, `shot`, `shatter`, `snap`, `crack`, `roar`, `breath`.

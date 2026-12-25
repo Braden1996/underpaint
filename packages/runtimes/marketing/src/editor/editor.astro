@@ -123,6 +123,7 @@ const files = await openFiles();
   .body {
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    height: clamp(320px, 100svh - 432px, 600px);
   }
 
   .codes {
@@ -200,7 +201,6 @@ const files = await openFiles();
 
   .stage {
     position: relative;
-    min-height: 470px;
     border-left: 1px solid var(--line);
     background: #6a5240;
   }
@@ -352,17 +352,17 @@ const files = await openFiles();
 
     .body {
       grid-template-columns: minmax(0, 1fr);
+      height: auto;
     }
 
     .stage {
-      min-height: 0;
-      aspect-ratio: 1 / 0.86;
+      height: clamp(180px, 100svh - 656px, 340px);
       border: 0;
     }
 
     .codes {
       order: 0;
-      height: 206px;
+      height: 132px;
       padding-top: 12px;
     }
 
