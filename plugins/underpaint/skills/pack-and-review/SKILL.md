@@ -24,6 +24,7 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
    model, and give it to the shot as its `image`.
 5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those, one file each, and never a grid: models copy a
    grid as a collage. Three to six for one clip.
+   Then `underpaint match <scene> <seconds> <picture> <folder>` for each, with the second that `keys` names. See "When a picture is back" below.
    Offer the desk: `underpaint open <folder>` prints an address. The person plays the movie, a scene or one shot, looks round the stage and reads the storyboard. It costs nothing.
    `underpaint brief <folder>` is the whole movie in words, for a person or as context for a model. Do not keep a copy: it is worked out from the scripts.
 6. `underpaint ready <scene> <video> <prompt.txt>` on the very files that you will upload. It says which guide the film is, and stops you when it is the animatic or an older
@@ -34,9 +35,20 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 `request.json` holds the settings for Seedance 2.5. Upload `clay.mp4` as the reference video, and the pictures in the order that it lists. The same three things
 work with any model that takes a reference video.
 
+## When a picture is back
+
+A picture that is wrong makes a film that is wrong, so it is judged like a take.
+
+1. `underpaint match <scene> <seconds> <picture> <folder>`. It says who is too large, too small, in the wrong place, missing or added. Open `match.png`: the plan above, the picture below.
+2. **Let somebody judge it who has not read the script.** Start a fresh agent with nothing but the picture and `questions.md`. You know what was meant, and see it even where it is not. Compare its answers with the plan: who stands on which side,
+   what they do, how many heads tall they are, and whether a film camera could have taken it.
+3. When either fails, make it again. Repair one thing at a time, from the plan and not from the failed picture: a picture of a picture loses its texture each time.
+4. **Never show the person a picture that failed as if it were finished.** After two tries that fail in the same way, stop, and say what fails and what you would change.
+
 ## When the takes are back
 
-1. `underpaint review <scene> <video> <folder>` for each. It measures the length and the cuts. A cut that nobody planned may also be a body that jumps.
+1. `underpaint review <scene> <video> <folder>` for each. It measures the length, the cuts, and the size and place of the people at every key moment. A cut that nobody planned may also be a body that jumps.
+   Give `film.png` and `questions.md` to a fresh agent that has not read the script, before you form a view of your own.
 2. **Watch the movement**, at least 8 frames of each second. A still cannot show that somebody moves like a puppet. Ask four things of each
    person: does the weight go from foot to foot, do the hands have something to do, does the reaction come after its cause, is somebody still for longer than a person would be?
 3. Open `review.png`. The plan is above, the take is below. Answer each line of the list with yes or no. **Do not answer from memory: look at
@@ -58,6 +70,7 @@ work with any model that takes a reference video.
 | People in the wrong places                          | `plain` in place of `empty`                                                                             |
 | Something is left out                               | The clip is too full. Fewer things in the shot, or two clips                                            |
 | One shot, the rest is good                          | Pack that shot alone and replace it                                                                     |
+| People larger or smaller than planned               | `match` on every picture that went with the request, then `plain`, and a frame size in the words        |
 | The same thing in every take                        | Change the scene: a simpler action, a closer camera, a longer shot                                      |
 | The room changes at a cut                           | A `look` for the walls behind that shot, and an `image` of the place from its camera                    |
 | A thing turns round or changes in a hand            | `front` and `back` for the thing, and a `change` in the picture                                         |

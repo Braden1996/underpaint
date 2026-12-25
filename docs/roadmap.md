@@ -12,7 +12,7 @@ Each step ends in something an agent can use, and in a test that says whether to
 | **5. Code mode**    | Write scenes in TypeScript that time themselves, with acting and coverage       | Done. Open: does an agent need fewer turns than with JSON?                                                                                                                                                                                                        |
 | **6. Hand it over** | Get a guide, a prompt and a request, and review the video against its plan      | Works. Sixteen paid takes, below. **Next:** the same scene in a stronger model, and ten takes of one shot, to give a rate and not a hint                                                                                                                          |
 | **7. Bodies**       | Use recorded movement that fits the scene                                       | Walking, running, turning and standing are done, in nine manners. **Next:** recorded sitting, falling and blows. Done when people who do not know the source prefer it to a computed walk                                                                         |
-| **8. See the take** | Have people found in the finished video and compared with the plan              | Done when it finds swapped people and a wrong camera height in takes that people marked                                                                                                                                                                           |
+| **8. See the take** | Have people found in finished pictures and videos and compared with the plan    | Works for sizes, places and numbers of people: `match` and `review`. **Next:** who is who, and how large a head is. Done when it finds swapped people and a wrong camera height in takes that people marked                                                       |
 | **9. Coverage**     | Act once, film from many cameras, compare takes                                 | Works by hand: two shots may film the same seconds. Done when three edits need no change to the acting                                                                                                                                                            |
 | **10. Film desk**   | Show a person the stage, the key frames, the people and the takes on one page   | Works, for looking: `underpaint open` shows a folder of scripts as one movie and follows every change. **Next:** painted key frames beside the grey ones, and notes on a page that runs locally. Done when a person finds a fault there before a take is paid for |
 | **11. Physics**     | Cloth, ropes, and things that knock each other over                             | Done when the same scene gives the same bytes on Linux, macOS and Windows                                                                                                                                                                                         |
@@ -116,6 +116,22 @@ with the speed and the boots. That version has not been filmed yet.
 **Blur in layers.** In the same run a corridor turned on its side, and for a second the two people floated level in the air, as their solids did. So `blurs` can soften people, props, groups of both and the
 whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk
 shows it with the blobs, by the film camera and from anywhere else. Its light is still that of the scene, and not the even light of the guide film.
+
+## What measuring the people showed
+
+On 25 December 2026 a painted key frame of a leap was sent back by the person who asked for it: like a painting, and with bodies of the wrong size. The first version of
+`match` was built on that frame, and on two takes of the same run of 17 seconds.
+
+| Picture                             | Blue, share of the height | Red, share of the height | Verdict of the check                      |
+| ----------------------------------- | ------------------------- | ------------------------ | ----------------------------------------- |
+| The still that was sent back, 7.2 s | 96%, planned 64%          | 63%, planned 42%         | Sent back: the camera is too near         |
+| Second take of the run, 7.2 s       | 63%, planned 64%          | 38%, planned 42%         | As planned                                |
+| Second take, 0.1 s                  | 97%, planned 58%          | 65%, planned 41%         | Sent back. Nobody had noticed this before |
+
+- In the first take nothing was flagged in 14 frames, and in the second 2 of 15 were, both in its first two seconds. People were up to 1.32 times too large elsewhere, and nobody minded, so the limit is 1.4.
+- **The limits were set on these same pictures.** They need takes of other films before anybody trusts them.
+- Two people who are close together came back as one, a woman in the dark at 0.57 of 1, and a shadow on a wall at 0.42. The check allows for all three.
+- It says nothing about the painted look. In the second take the woman also wears her hotel gown in the space station, and no measurement of sizes finds that. The questions for a stranger ask about both.
 
 ## Known gaps
 

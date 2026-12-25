@@ -31,7 +31,7 @@ pub use material::usual;
 pub use mesh::Skin;
 pub use picture::{DrawError, Picture};
 pub use plan::plan;
-pub use sheet::{FRAME, TIMES, compare, sheet};
+pub use sheet::{Beside, Board, FRAME, Mark, TIMES, compare, sheet};
 pub use sky::Air;
 pub use slate::{Slate, slate, slate_height};
 

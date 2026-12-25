@@ -3,7 +3,9 @@
 //! The guide says where everybody is and what the camera does. The words say who they are and how
 //! they act. Both come from the same scene and cannot disagree.
 
+mod cold;
 mod deeds;
+mod fit;
 mod limits;
 mod moments;
 mod phrases;
@@ -15,11 +17,13 @@ mod setting;
 mod soft;
 mod words;
 
+pub use cold::cold;
 pub use deeds::{Craft, Deed, deeds, thing};
+pub use fit::{Found, Judged, Pair, Wrong, found, shape};
 pub use limits::{Limits, SEEDANCE_2_5};
 pub use prompt::shots;
 pub use ready::ready;
-pub use review::{Cut, Questions, Review, cuts, review};
+pub use review::{Cut, Look, Questions, Review, cuts, review};
 pub use words::{clock, named, sentence};
 
 use serde::Serialize;

@@ -30,7 +30,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 5     | `underpaint_draw`     | The animatic, the three guides, contact sheets and overhead plans                                                                              |
 | 5     | `underpaint_sound`    | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                                                         |
 | 6     | `underpaint_lint`     | The rules, the expectations, and the search for a camera that works                                                                            |
-| 7     | `underpaint_pack`     | Prompt and request for one video model, its limits, and the review of what comes back                                                          |
+| 7     | `underpaint_pack`     | Prompt and request for one video model, its limits, and the review of what comes back: cuts, and people against the plan                       |
 | 8     | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                |
 | 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                                                     |
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                             |
@@ -182,6 +182,7 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
 - **A sound has a level and no volume.** `bed`, `main` and `peak` are measured loudnesses, so that forty sounds of thirty scenes need nobody at a mixing desk. The camera of the shot
   says from which side a sound comes and how far off it is. Everything goes down while somebody speaks, and a limiter stands at the end.
 - **The voices come from `voice.rs` in `underpaint_cli`**: Kokoro, in Node or Bun, on this computer. It is installed once into the user's cache, and each line is kept there under a hash of its words, its reader and its
+- **People are found by `people.rs` in `underpaint_cli`**: YOLOX-m, in Node or Bun, on this computer, started by `local.rs` as the voices are. It answers with rectangles. What is wrong with them is decided in `fit.rs` of `underpaint_pack`, which needs no model and is tested with the numbers of real pictures. `underpaint_facts::bodies` says where the plan has everybody.
   length. A line fits the seconds that the script gives it, because the mouth and the cut follow the script.
 - **No word is broken off.** Where two shots do not follow each other, a voice finishes its word over the next picture, at most 0.4 s, and a word that began before that shot is left out.
 - **The words of a real recording come from `words.rs`** in the same crate. It starts the Montreal Forced Aligner, which Pixi installs once into the user's cache. `underpaint_sound::broken` then finds the

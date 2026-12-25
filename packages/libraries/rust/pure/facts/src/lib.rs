@@ -4,10 +4,12 @@
 //! that a face is turned away. Here the same things are numbers and plain words.
 
 mod behind;
+mod body;
 mod line;
 mod seen;
 
 pub use behind::{Behind, Lit, behind};
+pub use body::{Body, Frame, bodies};
 pub use line::{apart, hides};
 pub use seen::{Seen, metres, seen, seen_of, whole};
 
