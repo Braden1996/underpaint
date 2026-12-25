@@ -34,7 +34,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                      |
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films              |
 | 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                              |
-| 11    | `underpaint_renderer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene |
+| 11    | `underpaint-renderer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene |
 | 11    | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                         |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
@@ -73,7 +73,7 @@ when that is nearly as good, so the view does not jump about in a conversation.
 
 ### How it runs
 
-The desk is one program and one page. `underpaint open` serves both, at an address that only this computer can reach. While somebody works on it, `sgt dev underpaint_renderer` lets Vite serve the page and starts the
+The desk is one program and one page. `underpaint open` serves both, at an address that only this computer can reach. While somebody works on it, `sgt dev underpaint-renderer` lets Vite serve the page and starts the
 command beside it: `needs` in the page's `sergeant.jsonc` says so, and `source.ts` is the only file that knows where the answers come from.
 
 ### Every kind of thing has one look

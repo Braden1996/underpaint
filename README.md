@@ -370,11 +370,11 @@ bun install
 sgt providers install --frozen
 
 # While you work on it: the page changes as you edit it, and the server starts again.
-UNDERPAINT_MOVIE=~/films/my-movie sgt dev underpaint_renderer
+UNDERPAINT_MOVIE=~/films/my-movie sgt dev underpaint-renderer
 
 # The finished app: the command and its page, in .sergeant/out/underpaint/
 sgt build
-.sergeant/out/underpaint/cli/underpaint_cli open ~/films/my-movie
+.sergeant/out/underpaint/cli/underpaint-cli open ~/films/my-movie
 ```
 
 Without `UNDERPAINT_MOVIE` it shows the examples.

@@ -16,7 +16,7 @@ The first Cargo command downloads the right compiler, because `rust-toolchain.to
 | `sgt fix`                     | Formats everything                                                                             |
 | `sgt check`                   | Format, lints, types and crate layers                                                          |
 | `sgt test`                    | Every test whose inputs changed                                                                |
-| `sgt dev underpaint_renderer` | The desk with its server, both following your edits. `UNDERPAINT_MOVIE` is the folder it shows |
+| `sgt dev underpaint-renderer` | The desk with its server, both following your edits. `UNDERPAINT_MOVIE` is the folder it shows |
 | `sgt build`                   | The command and the page of the desk, in `.sergeant/out/underpaint/`                           |
 | `sgt run site`                | The public site, with the real desk inside it, in `.sergeant/out/underpaint/marketing/`        |
 | `sgt run deploy`              | The same, put on underpaint.xyz. It needs `bunx wrangler login` once                           |
