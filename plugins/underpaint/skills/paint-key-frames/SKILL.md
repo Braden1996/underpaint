@@ -26,13 +26,16 @@ This is true for every medium. A frame of a puppet movie or a drawn one is still
 
 Then read your request once more and take out everything that asks for a poster: "epic", "stunning", "masterpiece", "highly detailed", "concept art", "character design", "dramatic pose".
 
+**Never write about blur**: no "motion blur", no "shutter", nothing from `blurs`. Blur belongs in the guide video, where it leaves the video model room to move. In a picture it comes out as brush strokes. Show
+movement by the moment you choose, by weight, and by cloth, hair and dust on their way.
+
 ## 3. Is it a frame of a movie?
 
 Open the picture and answer each with yes or no. **One no is enough to throw it away.**
 
 1. Could the next frame be 1/24 of a second later, or is everybody posing?
 2. Is something under way, and can you tell what came just before?
-3. Is there one thing to look at, while the rest may be soft, dark, plain or cut off?
+3. Is there one thing to look at, while the rest may be dark, plain, out of focus or cut off?
 4. Can you point to where the light comes from, and is there a side that it does not reach?
 5. Is the camera where a camera would stand for this shot, and not where one sees the most?
 6. Do feet, hands and things have weight, and do they touch what they touch?
@@ -48,7 +51,7 @@ These questions find what is wrong. They do not say that the picture is good. Th
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Everybody poses for the camera               | Say what they are in the middle of, and where they look. Nobody looks into the lens               |
 | It looks like a painting or an advertisement | Take adjectives out. Check that `medium` is in the request, word for word                         |
-| Everything is sharp, lit and in the picture  | Say what is out of focus, in the dark or cut off by the edge                                      |
+| Everything is sharp, lit and in the picture  | Say which one thing the lens is on, and what is in the dark or cut off by the edge                |
 | Everything is clean and new                  | Say who used it, and for how long. This belongs in the `look` of the library                      |
 | A face has changed                           | Go back to the approved `face`. Never repair from the wrong picture                               |
 | People stand elsewhere than in the grey      | The grey frame goes first. Take out words that say another place                                  |
