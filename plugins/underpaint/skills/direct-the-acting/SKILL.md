@@ -60,6 +60,7 @@ A run that is told in one line comes back as a loop. Give every two to four seco
   Give it at least 1.3 seconds and 5 metres, and let the camera stand still, so that they cross the picture. A camera that goes along hides the speed.
 - A moment that no solid can show, such as a room that turns over or a wall that bursts: `blur([mara, tom], 4.8, 6.8, "they run upright along the wall, boots on the panelling")` in `blurs`. Then one
   for the things that fall, and `blur("all", …, { amount: 0.4 })` for its worst half second. Leave the moments before and after sharp, because they keep the place.
+  `underpaint check` suggests such moments by their action score (`hard-moment`). It cannot read an `act`, so a trip that only the words tell needs a `stumble`, or a blur of your own.
 - What happens to the place is an event of the shot: `events: [{ time: 10.2, what: "The door hits the floor, and dust bursts out from under it" }]`.
 
 **A key frame needs an `act` for its own second.** A picture shows one instant, and "runs" gives it a tidy jog. `frames` names each body that nobody has told what to do. Say which foot has hold, what the arms do, and what pulls

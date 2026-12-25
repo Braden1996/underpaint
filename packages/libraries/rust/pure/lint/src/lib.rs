@@ -5,6 +5,7 @@
 
 mod acting;
 mod changes;
+mod action;
 mod clip;
 mod continuity;
 mod copied;
@@ -44,6 +45,8 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(acting::check(scene));
     found.extend(running::check(scene));
     found.extend(copied::check(&stage));
+    let hard = action::check(&stage, &found);
+    found.extend(hard);
     found.extend(sound::check(scene));
     found.extend(expect::check(&stage));
     found

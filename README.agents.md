@@ -311,6 +311,11 @@ more happens than a grey solid can show, soften it: a floor that turns into a wa
 - `amount`: 0 to 1, and 0.8 without it. `ease`: the seconds in which it comes before `start` and goes after `end`, 0.5 without it.
 
 Lay them over each other: the people as one group at 0.9, what falls round them as another at 0.6, and `"all"` at 0.4 for the half second in which the room turns.
+`check` suggests where: `hard-moment` gives an **action score** from 0 to 1 for each person, each moving thing and the whole picture, with an entry for `blurs` that is ready but for its `does`.
+The score counts balance, sudden changes of speed, quick turns, fast things that come close, and a stumble or a duck by its name. An even run, a rider and a flame stay near 0. It sees bodies and
+things, and not what an `act` says in words, so soften those moments yourself. It is a suggestion and never stops a scene: change the seconds and the amount, or `allow` it. A soft person has no
+front, so say in `does` which way they face and where their hands and feet are.
+
 `plain` shows all of it, `empty` only props and the whole picture, `jointed` and the animatic none. No paid take has tested the layers yet.
 
 ### Sound
@@ -431,6 +436,7 @@ conversation, `cameraHeight` for each low or high angle.
 | `limp-fall`          | warning | Somebody runs and then lies flat on their back, so the model films a doll                                              | `roll`, `slide` or `dive`, then `crouch`                       |
 | `even-run`           | warning | More than 5 s of running in which nothing happens to them                                                              | A glance back, a stumble, a corner or an `act`, with its cause |
 | `copied-pose`        | warning | The ground under somebody leans more than 40 degrees, and the guide is sharp                                           | The entry for `blurs` in `fix`                                 |
+| `hard-moment`        | suggest | More happens than a solid can show: the action score is 0.5 or more | The entry for `blurs` in `fix` |
 | `rushed-line`        | warning | More than 3.6 words a second                                                                                           | Move `end`, or cut words                                       |
 | `camera-blocked`     | error   | The camera is inside a wall, a prop or a person                                                                        | Take the `side` or `without` in `fix`                          |
 | `hidden-subject`     | error   | Something hides the subject for more than a third of the shot                                                          | Take the `side` or `without` in `fix`                          |

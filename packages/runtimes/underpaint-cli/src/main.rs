@@ -301,23 +301,28 @@ fn report(found: &[Finding], how: Told, out: &mut impl io::Write) -> io::Result<
         let name = finding.rule.name();
         let count = seen.entry(name).or_default();
         *count += 1;
-        if how == Told::Short && finding.severity == Severity::Warning && *count > FEW {
+        if how == Told::Short && finding.severity != Severity::Error && *count > FEW {
             continue;
         }
         let mark = match finding.severity {
             Severity::Error => "error",
             Severity::Warning => "warning",
+            Severity::Suggestion => "suggest",
         };
         writeln!(out, "{mark:<8}{name:<14} {} at {:.1} s", finding.who, finding.at)?;
         writeln!(out, "        {}", finding.message)?;
         writeln!(out, "        fix: {}\n", finding.fix)?;
     }
     for (name, count) in seen {
-        let counted = found.iter().any(|one| one.rule.name() == name && one.severity == Severity::Warning);
+        let counted = found.iter().any(|one| one.rule.name() == name && one.severity != Severity::Error);
         if how == Told::Short && counted && count > FEW {
             writeln!(out, "and {} more of {name}. `--all` writes them\n", count - FEW)?;
         }
     }
-    let errors = found.iter().filter(|finding| finding.severity == Severity::Error).count();
-    writeln!(out, "{errors} errors, {} warnings", found.len() - errors)
+    let count = |severity| found.iter().filter(|finding| finding.severity == severity).count();
+    write!(out, "{} errors, {} warnings", count(Severity::Error), count(Severity::Warning))?;
+    match count(Severity::Suggestion) {
+        0 => writeln!(out),
+        some => writeln!(out, ", {some} suggestions"),
+    }
 }

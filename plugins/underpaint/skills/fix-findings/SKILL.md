@@ -1,6 +1,6 @@
 ---
 name: fix-findings
-description: Settle the errors and warnings that underpaint check reports, without breaking the story. Use when a scene fails its check, or when asked to clean up, repair or validate a scene file.
+description: Settle the errors, warnings and suggestions that underpaint check reports, without breaking the story. Use when a scene fails its check, or when asked to clean up, repair or validate a scene file.
 ---
 
 # Fix findings
@@ -11,7 +11,8 @@ description: Settle the errors and warnings that underpaint check reports, witho
    `hidden-subject`, `out-of-picture`, `unmet`, `head-cut-off`, `crosses-line`, `jump-cut`, `no-acting`, `only-a-feeling`, `literal-word`, `crowded-shot`.
    Before anybody pays: `changes-in-words`, `changes-at-once`, `thin-place`. They are warnings for a plan, and `frames` and `pack` refuse the scene until they are settled.
 3. After a changed walk, move the actions and shots that follow it by the same number of seconds. In TypeScript this happens by itself.
-4. Check again after each group. Stop when it is quiet, or when only faults that you allowed on purpose are left.
+4. Take the suggestions last: `hard-moment` gives an action score and a `blurs` entry. Write what really happens into its `does`, then look at the seconds with `still --guide plain`.
+5. Check again after each group. Stop when it is quiet, or when only faults that you allowed on purpose are left.
 
 | Finding            | Better than the plain fix                                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------- |
@@ -23,6 +24,7 @@ description: Settle the errors and warnings that underpaint check reports, witho
 | `limp-fall`        | Ask why they go down. A door that falls gives a `roll`, a gap a `slide`, a shot a `dive`    |
 | `even-run`         | Bend the way first: a corner gives the camera something too. Then one glance back           |
 | `copied-pose`      | One `blur` for everybody on that ground, one for what falls, and a little of `"all"`        |
+| `hard-moment`    | A suggestion. Write the `blur` where the story is in the move, `allow` it where the shape is |
 | `inside-prop`      | For a fall: turn the person, so that they fall where there is room                          |
 | `walk-through`     | Two walks round a corner need a point at least 0.3 m clear of the prop                      |
 | `out-of-reach`     | Move the end of the walk before it, not the time of the reach                               |
