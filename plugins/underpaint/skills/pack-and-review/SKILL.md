@@ -18,11 +18,11 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 
 3. `underpaint pack <scene> <folder>`, with `--guide empty` or `--guide jointed` if you must. Read `prompt.txt` from start to end. Open `clay.mp4`, or a
    few of its frames, and compare: every sentence has to be true.
-4. Give the scene and each person an `image`. Pictures keep the room and the faces the same in every shot. For the place, start from an
+4. Give the scene and each person an `image`, or take them from the library of `movie.ts` with `fill-the-library`: its chosen pictures then go along by themselves. Pictures keep the room and the faces the same in every shot. For the place, start from an
    empty `still` of your own scene, so that doors and fire stand where the scene has them.
    For a second angle on the same room, `underpaint plates` draws the empty place from every camera. Have each one painted with the picture of the place as its
    model, and give it to the shot as its `image`.
-5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those, one file each, and never a grid: models copy a
+5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those with `paint-key-frames`, one file each, and never a grid: models copy a
    grid as a collage. Three to six for one clip.
    Offer the desk: `underpaint open <folder>` prints an address. The person plays the movie, a scene or one shot, looks round the stage and reads the storyboard. It costs nothing.
    `underpaint brief <folder>` is the whole movie in words, for a person or as context for a model. Do not keep a copy: it is worked out from the scripts.

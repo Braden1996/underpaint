@@ -6,7 +6,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 ## Loop
 
-1. `underpaint init <folder>` writes `underpaint.ts`, `actor.ts`, `stage.ts` and `moving.ts` (helpers), `schema.ts` (every type), `scene.ts` (a finished scene to learn from) and `tsconfig.json`.
+1. `underpaint init <folder>` writes `underpaint.ts`, `actor.ts`, `stage.ts`, `moving.ts` and `library.ts` (helpers), `schema.ts` (every type), `scene.ts` (a finished scene to learn from) and `tsconfig.json`.
    Or write `<name>.scene.json` yourself.
 2. Write the stage, then the acting: where everybody is, then how they play it. Then write `expect`: what must be true for the story to be understood. Do this before you look at any picture.
 3. `underpaint check <scene> --json`. Apply each `fix`, or a better one. Repeat.
@@ -34,6 +34,8 @@ People should read [README.md](README.md) instead. To change this repository's o
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `underpaint init <folder>`                           | Types, helpers and a first scene in TypeScript                                                                                                                                                                                                                                                    |
 | `underpaint check <scene>`                           | Findings as text. `--json` for data                                                                                                                                                                                                                                                               |
+| `underpaint check <folder>`                          | Every scene of a movie, and what does not fit between them, `movie.ts` and its library. `--json`                                                                                                                                                                                                  |
+| `underpaint library <folder>`                        | Who and what the cameras see, and which pictures are missing, the most useful first. `--json`                                                                                                                                                                                                     |
 | `underpaint facts <scene>`                           | Each shot in words: camera height, and who is where, how large and how visible. `--json`                                                                                                                                                                                                          |
 | `underpaint sheet <scene> <out.png>`                 | Start, middle and end of every shot on one page. A few seconds                                                                                                                                                                                                                                    |
 | `underpaint plan <scene> <out.png>`                  | The stage from above: walks, and a numbered camera for each shot                                                                                                                                                                                                                                  |
@@ -48,7 +50,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 | `underpaint review <scene> <video> <folder>`         | Measures length and cuts. Writes `review.png` and `review.json`, prints a list to tick                                                                                                                                                                                                            |
 | `underpaint keys <scene>`                            | The key frames: the second, what happens, and what a picture settles there if it is worth one. `--json`. [Why these](docs/key-frames.md)                                                                                                                                                          |
 | `underpaint brief <scene or folder>`                 | The whole movie in words: look, cast, props, and every shot with its seconds. Worked out every time, so never keep a copy                                                                                                                                                                         |
-| `underpaint open <scene or folder>`                  | The desk in a browser, for this computer only. A folder is one movie: its scenes stand in the order of their names, or as `movie.json` says. `--app <folder>` for another build of the page                                                                                                       |
+| `underpaint open <scene or folder>`                  | The desk in a browser, for this computer only. A folder is one movie: its scenes stand in the order of their names, or as `movie.ts` says. `--app <folder>` for another build of the page                                                                                                         |
 | `underpaint desk <scene or folder> <to> [<take>...]` | The same as files, for a page without a server                                                                                                                                                                                                                                                    |
 | `underpaint convert <from> <to>`                     | `.json` to `.msgpack`, or back                                                                                                                                                                                                                                                                    |
 | `underpaint schema`                                  | JSON Schema of a scene. The final word on any field                                                                                                                                                                                                                                               |
@@ -65,6 +67,56 @@ looks good before you have opened the sheet.
 - A bearing is degrees clockwise from north: 0 north, 90 east, 180 south, 270 west.
 - Left and right belong to the person, never to the picture. Only `leftOf` and `goes` count in the picture.
 - Unknown fields are refused. Names are kebab-case and unique across `props` and `cast`.
+
+## The movie: `movie.ts`
+
+A folder of scenes is a movie. `movie.ts` beside them (or `movie.json`) says what belongs to all of them. Every part may be left out, and a folder without it works as before. [A whole one](examples/the-key/movie.ts).
+
+```ts
+import { character, chosen, extras, movie, sequence, set, thing, tried } from "./underpaint.ts";
+
+export const ada = character("ada", {
+  look: "A clockmaker of about sixty, cropped grey hair",
+  pictures: [chosen("pictures/ada-face.jpg", "face")],
+  versions: { shop: { look: "Leather apron over a blue work shirt" }, travelling: { look: "Long grey wool coat" } },
+});
+export const shop = set("shop", { look: "A narrow shop, clocks on every wall" });
+
+export default movie({
+  title: "The key",
+  style: { medium: "Live action on 16 mm film", light: "Windows and lamps that are in the picture" },
+  library: [ada, shop],
+  sequences: [
+    sequence("the-farewell", {
+      setting: { hour: "Early on a winter morning", sky: "Low even cloud" },
+      scenes: ["01-shop.ts", { file: "02-street.ts", setting: { weather: "The first snow" } }],
+    }),
+  ],
+});
+```
+
+In a scene: `actor("ada", { ...ada.as("shop"), height: 1.7, at: [0, 1] })`, `prop("key", { ...key.as(), … })`, and `place: shop.as()`. In JSON: `"is": "ada/shop"` and `"place": "shop"`.
+
+| Part        | Says                                                                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `style`     | How the movie is photographed: `medium`, `lens`, `light`, `colour`, `texture`, `avoid`, `pictures`. Ask the person. Never suggest a style |
+| `library`   | `character`, `extras`, `thing` and `set`, each with a `look`, and if needed `keep`, `avoid`, `pictures` and `versions`                    |
+| `sequences` | Scenes that share a `setting`: `place`, `hour`, `weather`, `sky`, `pictures`. They stand in the order of the movie                        |
+| `scenes`    | Scenes without a sequence. They come after the sequences                                                                                  |
+
+- The lower level wins, one field at a time: movie, then sequence, then scene. What a scene says itself, such as a `look` or an `image`, always wins.
+- A picture has one job, which is its `shows`: `face`, `whole`, `back`, `detail`, `place`, `sky` or `frame`. It is `chosen` or `tried`. Only chosen ones go to a video model, and `prompt` says what each is.
+  Sent are `whole` and `face` of a person, `whole` of a prop, `place` and `sky`. The others are for making more pictures.
+- `avoid` is for whoever makes a picture. It never goes to a video model, which often films what it is told to leave out.
+- Paths start from the folder of the movie, and may lead out of it, so several movies can share a library.
+
+| Rule               | Level   | Means                                                                         |
+| ------------------ | ------- | ----------------------------------------------------------------------------- |
+| `twice-in-library` | error   | Two entries share a name                                                      |
+| `not-in-library`   | error   | A scene takes somebody, or a version, that is not there                       |
+| `described-twice`  | warning | A scene has somebody by a name of the library, and does not take them from it |
+| `never-used`       | warning | No scene shows this                                                           |
+| `no-picture`       | warning | The file of a picture is not there                                            |
 
 ## Scene in TypeScript
 

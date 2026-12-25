@@ -255,6 +255,17 @@ things from a long one. `--guide` chooses `plain`, `empty` or `jointed`: one sce
 `underpaint review` takes the finished video. It measures its length and finds its cuts, puts plan and take
 side by side on one page, and prints a short list for each shot that is answered with yes or no.
 
+### Keep one look
+
+A movie keeps its people, things and places in `movie.ts`, each described and pictured once. A scene takes them from there: `...ada.as("shop")`. The style of the movie, and the hour, the weather and the sky
+of each sequence, go into every request too. A scene says only what is different.
+
+```sh
+underpaint library examples/the-key
+```
+
+It looks through every camera and lists which pictures are still missing, the most useful first. Underpaint has no taste of its own: it asks how your movie is photographed, and keeps the answer.
+
 ### Look round in it
 
 ```sh
@@ -263,20 +274,22 @@ underpaint open scenes/
 
 <img src="docs/brand/desk.webp" alt="The desk: every scene of a movie at the left, the stage with the film camera floating over it, and a timeline of who does and says what" width="100%">
 
-A folder is one movie, and every script in it is a scene, in the order of the file names. A `movie.json` beside them, `{ "title": "...", "scenes": ["01-inn.ts"] }`, can give
-a title and another order. Change a script, and the desk changes with it, at the same second. If a script breaks, the last good scene stays. Films in `takes/`
+A folder is one movie, and every script in it is a scene, in the order of the file names. A [`movie.ts`](examples/the-key/movie.ts) beside them can give a title,
+another order, a style and a library. Change a script, and the desk changes with it, at the same second. If a script breaks, the last good scene stays. Films in `takes/`
 play beside the stage on one clock.
 
 **Watch** (<kbd>W</kbd>) plays the whole movie on the whole screen, with its voices, sounds and captions. It looks like the film that `underpaint animatic` writes, but
 nothing has to be rendered first, so it always shows the scripts as they are now. The controls go when the pointer rests, and <kbd>Esc</kbd> goes back to the desk at that second.
 
-Almost everything happens in one place, and three views show it: the stage, the storyboard and the brief (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>).
+Almost everything happens in one place, and four views show it: the stage, the storyboard, the brief and the library (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>).
 
 - **The stage** shows the animatic, or the solids that the video model gets (<kbd>B</kbd>), with captions and sound (<kbd>M</kbd>). <kbd>C</kbd> goes from the free view to a
   seat behind the film camera, and to what that camera films. The free view finds a clear place at each cut. Turn it by hand and it stays there. <kbd>F</kbd> lets it follow again.
 - **The storyboard** has one strip as long as the movie, and under it every scene with its shots, as pictures or as a list. The film goes on in a corner. Two
   fingers on a trackpad make the strip longer and the pictures larger.
 - **The brief** is the whole movie in words, for a person or a video model. Nobody writes it. `underpaint brief scenes/` works it out from the scripts, so it cannot go stale.
+- **The library** shows the style of the movie, where and when its scenes happen, and every character, extra, prop and set in its finished pictures. What has no picture yet stands there in grey, and those that the
+  cameras need most come first.
 - **A press on a scene or a shot takes you there** and plays just that part. **A double click opens it in a window**, with everything about it underneath: who and what is seen, the action,
   the key frames and the finished takes. People and props open in windows too: how they look, when they are seen, and their references. A window that opens from another one
   lies on top of it, and <kbd>Esc</kbd> goes back one.
@@ -305,8 +318,9 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Guides**       | One plain solid for each person and each animal, nobody at all, or jointed bodies. Each with its own prompt and request                                           | Works. The request is for Seedance 2.5. Muse Video 2 was driven by hand |
 | **Review**       | Length and cuts measured, plan above take, a list for each shot                                                                                                   | Works. People are not yet found in a video                              |
 | **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                                          | Works, for looking. Scenes are changed in their script                  |
+| **Library**      | One `movie.ts` with the style, and every character, prop, set and sky described and pictured once. It says which pictures are still missing                       | Works. Pictures are made elsewhere                                      |
 | **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                                                 | Works. Not yet tried against other choices in paid takes                |
-| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing. For Claude, ChatGPT and Codex                                                                      | Works, 5 skills                                                         |
+| **Agent plugin** | Skills for writing, acting, shooting, repairing and reviewing, and for the look, the library and the key frames. For Claude, ChatGPT and Codex                    | Works, 8 skills                                                         |
 | **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                                        | Works                                                                   |
 | **Physics**      | Cloth, ropes and things that knock each other over                                                                                                                | Designed                                                                |
 

@@ -1,0 +1,59 @@
+//! The words for how somebody stands, goes and holds.
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// How a body is held.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Pose {
+    Bow,
+    Crouch,
+    Kneel,
+    Sit,
+    /// Astride a saddle or a back, right above the place where they stand, with a leg on each side.
+    Ride,
+    /// On the back. With nothing to lie on, this is also a fall.
+    Lie,
+}
+
+/// How a person goes from place to place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Pace {
+    Stroll,
+    Walk,
+    Run,
+}
+
+/// How somebody stands and walks. Each one is a recording of a real person.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Manner {
+    #[default]
+    Plain,
+    /// Broad and slow, with the arms held off a big body.
+    Heavy,
+    /// Bent forward, with quick steps.
+    Hurried,
+    /// Bent, with short and careful steps.
+    Old,
+    /// The chest out and the head high.
+    Proud,
+    /// The head down and the arms loose.
+    Sad,
+    Angry,
+    /// Unsteady, also when standing.
+    Drunk,
+    /// Spares the left leg.
+    Limping,
+}
+
+/// A hand, from the point of view of its owner.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Hand {
+    Left,
+    #[default]
+    Right,
+}

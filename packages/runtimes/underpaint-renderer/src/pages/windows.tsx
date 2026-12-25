@@ -3,10 +3,12 @@ import { type ReactElement, useMemo, useState } from "react";
 
 import { things } from "../kinds.ts";
 import { describe } from "../marks.tsx";
+import { itemOf } from "../library.ts";
 import { everything } from "../movie.ts";
 import { alike, beside, isSame, type Windowed } from "../places.ts";
 import { scopeIn, type Studio, StudioContext, useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
+import { EntryWindow } from "./entry.tsx";
 import { FilmName, FilmWindow } from "./film.tsx";
 import { SubjectWindow } from "./subject.tsx";
 import { ViewTools } from "./tools.tsx";
@@ -61,7 +63,8 @@ const One = ({ place, at, of }: OneProps): ReactElement => {
   const { name, icon } = describe(studio, place);
   const row = alike(movie, place);
   const isFilm = place.kind === "scene" || place.kind === "shot" || place.kind === "take";
-  const subject = isFilm ? undefined : everything(movie).find(({ id }) => id === place.id);
+  const item = place.kind === "entry" ? itemOf(movie, place.id) : undefined;
+  const subject = isFilm || item ? undefined : everything(movie).find(({ id }) => id === place.id);
   return (
     <StudioContext value={inside}>
       <Window.Root
@@ -113,6 +116,7 @@ const One = ({ place, at, of }: OneProps): ReactElement => {
           </Window.Tabs>
         ) : undefined}
         {isFilm ? <FilmWindow place={place} /> : undefined}
+        {item ? <EntryWindow key={item.id} of={item} /> : undefined}
         {subject ? <SubjectWindow key={subject.id} of={subject} /> : undefined}
       </Window.Root>
     </StudioContext>

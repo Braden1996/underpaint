@@ -9,6 +9,7 @@ import { useStudio } from "../studio.ts";
 import { useNarrow } from "../width.ts";
 import { Board, BoardTools } from "./board.tsx";
 import { Brief, BriefRail } from "./brief.tsx";
+import { Library, LibraryRail } from "./library.tsx";
 import { Problems } from "./problems.tsx";
 import { ViewTools } from "./tools.tsx";
 import { StageRail, Viewport } from "./viewport.tsx";
@@ -25,6 +26,7 @@ const PARTS: Record<View, Parts> = {
   stage: { page: <Viewport />, rail: <StageRail />, tools: <ViewTools /> },
   board: { page: <Board />, tools: <BoardTools /> },
   brief: { page: <Brief />, rail: <BriefRail /> },
+  library: { page: <Library />, rail: <LibraryRail /> },
   problems: { page: <Problems /> },
 };
 
@@ -33,7 +35,7 @@ const Playing = (): ReactElement => {
   const { movie, player, scope, view, send } = useStudio();
   const scene = useMoment(player, (time) => sceneAt(movie, time));
   const shot = useMoment(player, (time) => shotAt(scene, time).id);
-  const inScene = view !== "brief" && view !== "problems" && scope !== "movie";
+  const inScene = (view === "stage" || view === "board") && scope !== "movie";
   const name = `${scene.number}. ${scene.name}`;
   return (
     <>

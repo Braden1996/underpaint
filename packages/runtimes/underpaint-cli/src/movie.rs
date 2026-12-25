@@ -1,33 +1,23 @@
-//! A folder of scenes is one movie. Its scenes stand in the order of their names, unless `movie.json` says another.
+//! A folder of scenes is one movie. Its scenes stand in the order of their names, unless `movie.ts` or `movie.json` says another.
 
 use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 
 use rayon::prelude::*;
-use serde::Deserialize;
 use underpaint_desk::name_of;
 use underpaint_pack::named;
-use underpaint_schema::Scene;
+use underpaint_schema::{Movie as Book, Scene};
 
-use crate::Fault;
 use crate::shelf::Shelf;
-
-/// The file in the folder that names the movie. Nobody has to write one.
-const FILE: &str = "movie.json";
-
-#[derive(Default, Deserialize)]
-#[serde(deny_unknown_fields, default)]
-struct Named {
-    title: Option<String>,
-    /// The files of the scenes, in the order of the movie.
-    scenes: Option<Vec<String>>,
-}
+use crate::{Fault, book};
 
 pub(crate) struct Movie {
     pub shelf: Shelf,
     pub title: String,
     pub scenes: Vec<String>,
+    /// Its style, its library and its sequences.
+    pub book: Book,
 }
 
 impl Movie {
@@ -40,34 +30,29 @@ impl Movie {
         let folder = path.parent().filter(|folder| !folder.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
         let name = path.file_name().and_then(OsStr::to_str).ok_or("this file has no name")?.to_owned();
         let title = named(name_of(crate::shelf::stem(&name)));
-        Ok(Self { shelf: Shelf::new(folder)?, title, scenes: vec![name] })
+        Ok(Self { shelf: Shelf::new(folder)?, title, scenes: vec![name], book: book::read(folder)? })
     }
 
     /// Everything on a shelf.
     pub(crate) fn of(shelf: Shelf) -> Result<Self, Fault> {
-        let file = shelf.root().join(FILE);
-        let told: Named = if file.is_file() {
-            serde_json::from_slice(&fs::read(&file)?).map_err(|error| format!("{FILE}: {error}"))?
-        } else {
-            Named::default()
-        };
+        let book = book::read(shelf.root())?;
         let there = shelf.scenes()?;
-        let scenes = told.scenes.unwrap_or_else(|| there.clone());
+        let scenes = underpaint_library::order(&book).unwrap_or_else(|| there.clone());
         if let Some(name) = scenes.iter().find(|name| !there.contains(name)) {
-            return Err(format!("{FILE}: no scene is in {name}").into());
+            return Err(format!("the movie names a scene that is not there: {name}").into());
         }
         if scenes.is_empty() {
             return Err(format!("{}: no scene is in this folder", shelf.root().display()).into());
         }
         let folder = shelf.root().file_name().and_then(OsStr::to_str).unwrap_or("Movie");
-        let title = told.title.unwrap_or_else(|| named(name_of(folder)));
-        Ok(Self { shelf, title, scenes })
+        let title = book.title.clone().unwrap_or_else(|| named(name_of(folder)));
+        Ok(Self { shelf, title, scenes, book })
     }
 
-    /// Every scene of it, in order.
+    /// Every scene of it, in order, with what the movie says about each.
     pub(crate) fn read(&self) -> Result<Vec<Scene>, Fault> {
         let path = |name: &String| self.shelf.path(name).ok_or_else(|| format!("{name}: no such scene in this folder"));
-        self.scenes.par_iter().map(|name| crate::read(&path(name)?)).collect()
+        self.scenes.par_iter().map(|name| crate::dressed(&path(name)?, name, &self.book)).collect()
     }
 }
 
@@ -103,6 +88,10 @@ mod tests {
             told(r#"{ "title": "Two letters", "scenes": ["b.scene.json", "a.scene.json"] }"#).unwrap();
         assert_eq!((title.as_str(), scenes[0].as_str()), ("Two letters", "b.scene.json"));
         assert!(told(r#"{ "scenes": ["c.scene.json"] }"#).unwrap_err().to_string().contains("c.scene.json"));
+        let sequence = r#"{ "sequences": [{ "id": "one", "scenes": ["b.scene.json"] }], "scenes": ["a.scene.json"] }"#;
+        assert_eq!(told(sequence).unwrap().1, ["b.scene.json", "a.scene.json"]);
+        fs::write(folder.join("movie.ts"), "export default {};").unwrap();
+        assert!(told("{}").unwrap_err().to_string().contains("keep one of them"));
         fs::remove_dir_all(&folder).unwrap();
     }
 }

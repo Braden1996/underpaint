@@ -17,6 +17,7 @@ const nameOf = ({ movie }: Studio, place: Place): string => {
     const scripts = all.find(({ id }) => id === place.id)?.scenes.map(({ script }) => script) ?? [];
     return `${place.kind} ${place.id}, in ${scripts.join(", ")}`;
   }
+  if (place.kind === "entry") return `${place.id}, in the library of the movie`;
   if (!("scene" in place)) return movie.title;
   const scene = sceneOf(movie, place.scene);
   if (place.kind === "key") {

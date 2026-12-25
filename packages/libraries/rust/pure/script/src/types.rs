@@ -1,17 +1,20 @@
 //! TypeScript types from the JSON Schema.
 
 use serde_json::{Map, Value};
-use underpaint_schema::Scene;
+use underpaint_schema::{Movie, Scene};
 
-/// Every type of a scene, with the comments of the schema.
+/// Every type of a scene and of a movie, with the comments of the schema.
 pub fn types() -> String {
-    let schema = schemars::schema_for!(Scene).to_value();
+    let scene = schemars::schema_for!(Scene).to_value();
+    let movie = schemars::schema_for!(Movie).to_value();
     let mut text =
         "// Printed from the schema. Do not change this file: run `underpaint init` again after an update.\n"
             .to_owned();
     let none = Map::new();
-    let parts = schema.get("$defs").and_then(Value::as_object).unwrap_or(&none);
-    for (name, part) in parts.iter().chain([(&"Scene".to_owned(), &schema)]) {
+    let parts = |of: &'_ Value| of.get("$defs").and_then(Value::as_object).unwrap_or(&none).clone();
+    let (scenes, movies) = (parts(&scene), parts(&movie));
+    let whole = [("Scene".to_owned(), scene), ("Movie".to_owned(), movie)];
+    for (name, part) in scenes.iter().chain(&movies).chain(whole.iter().map(|(name, part)| (name, part))) {
         let body = written(part, "");
         let (word, sign, end) = if body.starts_with('{') { ("interface", " ", "\n") } else { ("type", " = ", ";\n") };
         text.extend(["\n", &comment(part, ""), "export ", word, " ", name, sign, &body, end]);

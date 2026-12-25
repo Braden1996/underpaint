@@ -6,6 +6,7 @@ use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::path::{Component, Path, PathBuf};
 
 use crate::Fault;
+use crate::book::is_book;
 use crate::script::is_script;
 
 /// The folder beside a scene that holds its finished films.
@@ -51,8 +52,9 @@ impl Shelf {
         if name.ends_with(".scene.json") || name.ends_with(".msgpack") {
             return true;
         }
-        // The library and other helpers export no scene.
+        // The helpers export no scene, and the movie file exports the movie.
         is_script(name)
+            && !is_book(name)
             && !name.ends_with(".d.ts")
             && fs::read_to_string(self.root.join(name)).is_ok_and(|text| text.contains("export default"))
     }
@@ -76,6 +78,13 @@ impl Shelf {
         let path = fs::canonicalize(self.root.join(name)).ok()?;
         // A link may lead out of the folder.
         (inside && path.starts_with(&self.root) && path.is_file()).then_some((path, kind))
+    }
+
+    /// A picture that the movie file names. Several movies can share a library, so it may lie outside the folder.
+    pub(crate) fn picture(&self, name: &str) -> Option<(PathBuf, &'static str)> {
+        let kind = kind(name).filter(|kind| kind.starts_with("image/"))?;
+        let path = fs::canonicalize(self.root.join(name)).ok()?;
+        path.is_file().then_some((path, kind))
     }
 
     pub(crate) fn path(&self, scene: &str) -> Option<String> {
