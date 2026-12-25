@@ -1,6 +1,6 @@
 // Reads lines aloud with Kokoro, a model that runs on this computer. `voice.rs` writes this file beside the model and starts it.
 // It gets a list of lines on standard input, and writes each one as plain 32-bit numbers, 24000 a second.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { KokoroTTS } from "kokoro-js";
 
 const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
@@ -22,7 +22,10 @@ const readLine = async (model, { text, voice, pitch, seconds, file }) => {
   let samples = await read(plain);
   const share = samples.length / RATE / pitch / seconds;
   if (share > 1.02 || share < 0.75) samples = await read(plain * Math.min(1.35, Math.max(0.85, share)));
-  writeFileSync(file, new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength));
+  // A line that is only half written must not be taken for a whole one.
+  const half = `${file}.half`;
+  writeFileSync(half, new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength));
+  renameSync(half, file);
 };
 
 /** One line after the other: a single one already keeps the whole computer busy. */

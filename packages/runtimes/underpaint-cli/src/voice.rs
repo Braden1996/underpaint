@@ -146,9 +146,6 @@ pub(crate) fn read(scenes: &[&Scene]) -> Result<(), Fault> {
     }
     fs::create_dir_all(home.join("lines"))?;
     prepare(&home)?;
-    // A line that is only half written must not be taken for a whole one.
-    let half = |line: &Line| line.file.with_extension("half");
-    let asked: Vec<Line> = all.iter().map(|line| Line { file: half(line), ..line.clone() }).collect();
     let mut child = [["node", "--no-warnings"], ["bun", "run"]]
         .into_iter()
         .find_map(|[program, option]| {
@@ -161,16 +158,19 @@ pub(crate) fn read(scenes: &[&Scene]) -> Result<(), Fault> {
         .ok_or("spoken lines need Node 22.18 or later, or Bun")?;
     if let Some(mut pipe) = child.stdin.take() {
         // A program that ended early says why itself.
-        drop(pipe.write_all(&serde_json::to_vec(&asked)?));
+        drop(pipe.write_all(&serde_json::to_vec(&all)?));
     }
     let done = child.wait_with_output()?;
-    if !done.status.success() {
-        return Err(format!("the voices could not be read: {}", reason(&done.stderr)).into());
+    all_there(&all, &done.stderr)
+}
+
+/// Whether every line was read. On some Macs the model crashes as it closes, after it wrote them all, so how the program
+/// ended says nothing.
+fn all_there(lines: &[Line], said: &[u8]) -> Result<(), Fault> {
+    if lines.iter().all(|line| line.file.is_file()) {
+        return Ok(());
     }
-    for line in &all {
-        fs::rename(half(line), &line.file)?;
-    }
-    Ok(())
+    Err(format!("the voices could not be read: {}", reason(said)).into())
 }
 
 /// Puts the program that reads into the folder, with what it needs.
@@ -228,7 +228,7 @@ fn higher(file: &[u8], pitch: f32) -> Vec<f32> {
 mod tests {
     use underpaint_schema::{Reader, Scene, Voice, from_json};
 
-    use super::{higher, lines, reason, voices};
+    use super::{all_there, higher, lines, reason, voices};
 
     fn letter() -> Scene {
         from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
@@ -265,6 +265,20 @@ mod tests {
         let (plain, high) = (higher(&file, 1.0), higher(&file, 1.25));
         assert_eq!((plain.len(), high.len()), (4800, 3840));
         assert!((plain[2401] - 1200.5 / 2400.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn lines_that_are_there_count_however_the_reader_ended() {
+        let home = std::env::temp_dir().join(format!("underpaint-lines-{}", std::process::id()));
+        std::fs::create_dir_all(home.join("lines")).unwrap();
+        let all = lines(&letter(), &home);
+        let crash = b"libc++abi: terminating due to an error: mutex lock failed";
+        assert!(all_there(&all, crash).unwrap_err().to_string().contains("mutex lock failed"));
+        for line in &all {
+            std::fs::write(&line.file, [0; 4]).unwrap();
+        }
+        all_there(&all, crash).unwrap();
+        std::fs::remove_dir_all(home).unwrap();
     }
 
     #[test]
