@@ -42,6 +42,22 @@ body, one plain solid for each person, or nobody at all. All planned cuts landed
   the names of sides, and missed it. It now measures both pictures of a cut. We do not know how many of the swaps that explains.
 - The review tool found the jumping body, as a cut that nobody planned. Nobody has listened to the sound of these takes.
 
+## What measuring the people showed
+
+On 25 December 2026 a painted key frame of a leap was sent back by the person who asked for it: like a painting, and with bodies of the wrong size. The first version of
+`match` was built on that frame, and on two takes of the same run of 17 seconds.
+
+| Picture                             | Blue, share of the height | Red, share of the height | Verdict of the check                      |
+| ----------------------------------- | ------------------------- | ------------------------ | ----------------------------------------- |
+| The still that was sent back, 7.2 s | 96%, planned 64%          | 63%, planned 42%         | Sent back: the camera is too near         |
+| Second take of the run, 7.2 s       | 63%, planned 64%          | 38%, planned 42%         | As planned                                |
+| Second take, 0.1 s                  | 97%, planned 58%          | 65%, planned 41%         | Sent back. Nobody had noticed this before |
+
+- In the first take nothing was flagged in 14 frames, and in the second 2 of 15 were, both in its first two seconds. People were up to 1.32 times too large elsewhere, and nobody minded, so the limit is 1.4.
+- **The limits were set on these same pictures.** They need takes of other films before anybody trusts them.
+- Two people who are close together came back as one, a woman in the dark at 0.57 of 1, and a shadow on a wall at 0.42. The check allows for all three.
+- It says nothing about the painted look. In the second take the woman also wears her hotel gown in the space station, and no measurement of sizes finds that. The questions for a stranger ask about both.
+
 ## What the next two takes showed
 
 The same day, the scene as `act` and `how` write it went to Muse Video 2 twice, 10 seconds for 10 credits each. Movement, faces, sides and cuts held, and the person who asked for it
@@ -116,22 +132,6 @@ with the speed and the boots. That version has not been filmed yet.
 **Blur in layers.** In the same run a corridor turned on its side, and for a second the two people floated level in the air, as their solids did. So `blurs` can soften people, props, groups of both and the
 whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk
 shows it with the blobs, by the film camera and from anywhere else. Its light is still that of the scene, and not the even light of the guide film.
-
-## What measuring the people showed
-
-On 25 December 2026 a painted key frame of a leap was sent back by the person who asked for it: like a painting, and with bodies of the wrong size. The first version of
-`match` was built on that frame, and on two takes of the same run of 17 seconds.
-
-| Picture                             | Blue, share of the height | Red, share of the height | Verdict of the check                      |
-| ----------------------------------- | ------------------------- | ------------------------ | ----------------------------------------- |
-| The still that was sent back, 7.2 s | 96%, planned 64%          | 63%, planned 42%         | Sent back: the camera is too near         |
-| Second take of the run, 7.2 s       | 63%, planned 64%          | 38%, planned 42%         | As planned                                |
-| Second take, 0.1 s                  | 97%, planned 58%          | 65%, planned 41%         | Sent back. Nobody had noticed this before |
-
-- In the first take nothing was flagged in 14 frames, and in the second 2 of 15 were, both in its first two seconds. People were up to 1.32 times too large elsewhere, and nobody minded, so the limit is 1.4.
-- **The limits were set on these same pictures.** They need takes of other films before anybody trusts them.
-- Two people who are close together came back as one, a woman in the dark at 0.57 of 1, and a shadow on a wall at 0.42. The check allows for all three.
-- It says nothing about the painted look. In the second take the woman also wears her hotel gown in the space station, and no measurement of sizes finds that. The questions for a stranger ask about both.
 
 ## Known gaps
 
