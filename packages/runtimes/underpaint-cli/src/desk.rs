@@ -16,7 +16,7 @@ use underpaint_schema::Scene;
 use crate::animatic::{save, track};
 use crate::film::still_of;
 use crate::movie::Movie;
-use crate::{Fault, voice};
+use crate::{Fault, library, voice};
 
 /// Pixels across a still that is written to a file. A page on the internet has to load all of them.
 const WIDE: usize = 832;
@@ -98,12 +98,18 @@ pub(crate) fn sounds(scene: &Scene) -> bool {
 /// Whose picture stands where, by its path in the scene.
 pub(crate) fn images(scene: &Scene) -> Vec<(String, String)> {
     let cast = scene.cast.iter().map(|person| (person.id.clone(), person.image.clone()));
-    let place = [("place".to_owned(), scene.image.clone())];
+    let faces = scene.cast.iter().map(|person| (person.id.clone(), person.face.clone()));
+    let place = [("place".to_owned(), scene.image.clone()), ("sky".to_owned(), scene.sky.clone())];
     let shots = scene.shots.iter().map(|shot| (shot.id.clone(), shot.image.clone()));
     // A thing that is called like a shot would lend that shot its picture.
     let props = scene.props.iter().filter(|prop| scene.shots.iter().all(|shot| shot.id != prop.id));
     let props = props.map(|prop| (prop.id.clone(), prop.image.clone()));
-    cast.chain(place).chain(shots).chain(props).filter_map(|(of, image)| image.map(|image| (of, image))).collect()
+    cast.chain(faces)
+        .chain(place)
+        .chain(shots)
+        .chain(props)
+        .filter_map(|(of, image)| image.map(|image| (of, image)))
+        .collect()
 }
 
 /// A movie: the scenes that a page shows, in their order.
@@ -139,6 +145,16 @@ pub(crate) fn write(path: &str, to: &str, takes: &[&str], out: &mut impl io::Wri
         };
         put(scene, name, movie.shelf.root(), &page.join(name), &found, &mut drawn, out)?;
     }
+    fs::create_dir_all(page.join("library"))?;
+    let mut kept = BTreeMap::new();
+    let library = library::page(&movie, &scenes, |file| {
+        let next = kept.len() + 1;
+        let kind = Path::new(file).extension().and_then(OsStr::to_str).unwrap_or("png");
+        let name = kept.entry(file.to_owned()).or_insert_with(|| format!("library/{next}.{kind}"));
+        copy(&movie.shelf.root().join(file), &page.join(&*name))?;
+        Ok(name.clone())
+    })?;
+    fs::write(page.join("library.json"), serde_json::to_vec(&library)?)?;
     fs::write(page.join("brief.md"), underpaint_desk::brief(&movie.title, &scenes))?;
     let first = movie.scenes.first().map_or("", String::as_str);
     let contents = Contents { title: movie.title.clone(), scenes: movie.scenes.clone(), first };
@@ -163,9 +179,10 @@ fn put(
         copy(take, &to.join(&file))?;
         sheet.takes.push(Film { name: format!("Take {}", index + 1), file });
     }
-    for (of, image) in images(scene) {
+    // Somebody can have two: all of them, and their face.
+    for (index, (of, image)) in images(scene).into_iter().enumerate() {
         let kind = Path::new(&image).extension().and_then(OsStr::to_str).unwrap_or("png");
-        let file = format!("picture-{of}.{kind}");
+        let file = format!("picture-{}-{of}.{kind}", index + 1);
         copy(&beside.join(&image), &to.join(&file))?;
         sheet.pictures.push(Picture { of, file });
     }

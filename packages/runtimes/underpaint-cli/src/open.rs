@@ -10,17 +10,18 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::{env, thread};
 
 use rayon::prelude::*;
-use serde::Serialize;
-use tiny_http::{HTTPVersion, Header, Request, Response, Server, StatusCode};
+use tiny_http::{HTTPVersion, Request, Response, Server, StatusCode};
 use underpaint_desk::{Portrait, portrait, portrayed, tracks};
-use underpaint_schema::Scene;
+use underpaint_library::references;
+use underpaint_schema::{Movie as Book, Scene};
 
 use crate::animatic::track;
 use crate::desk::{Contents, Drawn, Film, Picture, Sheet, images, sheet, sounds};
 use crate::film::still_of;
+use crate::http::{Answer, bytes, decoded, encoded, field, header, json, part, words};
 use crate::movie::Movie;
 use crate::shelf::Shelf;
-use crate::{Fault, voice};
+use crate::{Fault, book, library, voice};
 
 /// Requests at once. A film is one long request, and the pictures come while it runs.
 const HANDS: usize = 6;
@@ -29,8 +30,6 @@ const KEPT: usize = 1024;
 /// Pixels across a small still, twice what a tile takes.
 const THUMB: usize = 480;
 const PORT: u16 = 4400;
-
-type Answer = Response<Box<dyn io::Read + Send>>;
 
 /// A scene that was read.
 #[derive(Clone)]
@@ -47,6 +46,8 @@ struct Desk {
     /// The scene that the page shows first.
     first: String,
     app: PathBuf,
+    /// The style, the library and the sequences, by the state of the folder.
+    book: Mutex<Option<(u64, Arc<Book>)>>,
     /// The scenes as they are now.
     read: Mutex<HashMap<String, Known>>,
     /// What the desk shows of each scene. A change to one script leaves the others as they are.
@@ -55,6 +56,8 @@ struct Desk {
     stills: Mutex<HashMap<String, Arc<Vec<u8>>>>,
     /// The brief, and the title and the scenes that it was worked out from.
     brief: Mutex<(String, Vec<u64>, String)>,
+    /// The library, by the state of the folder.
+    library: Mutex<Option<(u64, Arc<Vec<u8>>)>>,
     voices: Voices,
 }
 
@@ -99,10 +102,12 @@ fn serve(path: &str, app: PathBuf, server: Server, out: &mut impl io::Write) -> 
         shelf: movie.shelf,
         first,
         app,
+        book: Mutex::default(),
         read: Mutex::default(),
         sheets: Mutex::default(),
         stills: Mutex::default(),
         brief: Mutex::default(),
+        library: Mutex::default(),
         voices: Voices::default(),
     };
     let desk = Arc::new(desk);
@@ -168,6 +173,7 @@ impl Desk {
             "/api/desk" => self.sheet(&asked("scene")),
             "/api/tracks" => self.scene(&asked("scene")).and_then(|known| json(&tracks(&known.scene))),
             "/api/brief" => self.brief(),
+            "/api/library" => self.library(),
             "/api/sound" => self.sound(&asked("scene")),
             "/api/still" => self.still(&asked("scene"), &asked("at"), &asked("wide")),
             "/api/portrait" => self.portrait(&asked("scene"), &asked("name"), &asked("sheet")),
@@ -228,6 +234,36 @@ impl Desk {
         Ok(words(200, &last.2))
     }
 
+    /// It is worked out from what every camera sees, which takes longer than all the rest.
+    fn library(&self) -> Result<Answer, Fault> {
+        let revision = self.shelf.revision();
+        let mut last = self.library.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = last.as_ref().filter(|(of, _)| *of == revision).map(|(_, page)| Arc::clone(page));
+        let page = if let Some(page) = known {
+            page
+        } else {
+            let movie = self.movie()?;
+            let read = |name: &String| Ok((*self.scene(name)?.scene).clone());
+            let scenes = movie.scenes.par_iter().map(read).collect::<Result<Vec<Scene>, Fault>>()?;
+            let file = |name: &str| Ok(format!("api/file?name={}&of={revision}", encoded(name)));
+            let page = Arc::new(serde_json::to_vec(&library::page(&movie, &scenes, file)?)?);
+            *last = Some((revision, Arc::clone(&page)));
+            page
+        };
+        Ok(bytes(page.to_vec(), "application/json"))
+    }
+
+    /// What the folder says about its movie, read once for each state of the folder.
+    fn book(&self, revision: u64) -> Result<Arc<Book>, Fault> {
+        let mut last = self.book.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((_, book)) = last.as_ref().filter(|(of, _)| *of == revision) {
+            return Ok(Arc::clone(book));
+        }
+        let book = Arc::new(book::read(self.shelf.root())?);
+        *last = Some((revision, Arc::clone(&book)));
+        Ok(book)
+    }
+
     /// A script takes a quarter of a second to run, and a page asks for many pictures of one scene.
     fn scene(&self, name: &str) -> Result<Known, Fault> {
         let revision = self.shelf.revision();
@@ -236,7 +272,7 @@ impl Desk {
             return Ok(known);
         }
         let path = self.shelf.path(name).ok_or_else(|| format!("{name}: no such scene in this folder"))?;
-        let scene = Arc::new(crate::read(&path)?);
+        let scene = Arc::new(crate::dressed(&path, name, &*self.book(revision)?)?);
         let mut sum = DefaultHasher::new();
         serde_json::to_vec(&*scene)?.hash(&mut sum);
         // A page reads whole numbers up to 2^53.
@@ -263,7 +299,7 @@ impl Desk {
         let file = |name: &str| format!("api/file?name={}&of={revision}", encoded(name));
         let takes = self.shelf.takes(name).into_iter().enumerate();
         sheet.takes = takes.map(|(at, name)| Film { name: format!("Take {}", at + 1), file: file(&name) }).collect();
-        let there = images(&scene).into_iter().filter(|(_, image)| self.shelf.find(image).is_some());
+        let there = images(&scene).into_iter().filter(|(_, image)| self.shelf.picture(image).is_some());
         sheet.pictures = there.map(|(of, image)| Picture { of, file: file(&image) }).collect();
         let drawn = |of: String| {
             let face = format!("api/portrait?scene={}&name={}&of={mark}", encoded(name), encoded(&of));
@@ -315,7 +351,12 @@ impl Desk {
 
     /// A take or a picture. A browser asks for a film in parts, and cannot jump in it without them.
     fn file(&self, name: &str, request: &Request) -> Result<Answer, Fault> {
-        let Some((path, kind)) = self.shelf.find(name) else { return Ok(words(404, "not here")) };
+        let shared = || {
+            let mut book = (*self.book(self.shelf.revision()).ok()?).clone();
+            let named = references(&mut book).any(|picture| picture.file == name);
+            named.then(|| self.shelf.picture(name)).flatten()
+        };
+        let Some((path, kind)) = self.shelf.find(name).or_else(shared) else { return Ok(words(404, "not here")) };
         let mut file = File::open(path)?;
         let length = file.metadata()?.len();
         let Some((from, to)) = header(request, "Range").and_then(|range| part(&range, length)) else {
@@ -335,82 +376,5 @@ impl Desk {
         let name = if path == "/" { "index.html" } else { path.trim_start_matches('/') };
         let found = Shelf::new(&self.app)?.find(name);
         found.map_or_else(|| Ok(words(404, "not here")), |(path, kind)| Ok(bytes(fs::read(path)?, kind)))
-    }
-}
-
-/// The first and the last byte of "bytes=100-", when they are in the file.
-fn part(range: &str, length: u64) -> Option<(u64, u64)> {
-    let (from, to) = range.strip_prefix("bytes=")?.split_once('-')?;
-    let last = length.checked_sub(1)?;
-    let (from, to) = if from.is_empty() {
-        (length.saturating_sub(to.parse().ok()?), last)
-    } else {
-        (from.parse().ok()?, to.parse().map_or(last, |to: u64| to.min(last)))
-    };
-    (from <= to).then_some((from, to))
-}
-
-fn header(request: &Request, name: &'static str) -> Option<String> {
-    request.headers().iter().find(|one| one.field.equiv(name)).map(|one| one.value.as_str().to_owned())
-}
-
-fn field(name: &str, value: &str) -> Header {
-    Header::from_bytes(name, value).unwrap_or_else(|()| unreachable!("every header here is plain ASCII"))
-}
-
-fn bytes(body: Vec<u8>, kind: &str) -> Answer {
-    let size = body.len();
-    let head = vec![field("Content-Type", kind), field("Cache-Control", "no-cache")];
-    Response::new(StatusCode(200), head, Box::new(io::Cursor::new(body)), Some(size), None)
-}
-
-fn words(status: u16, text: &str) -> Answer {
-    bytes(text.as_bytes().to_vec(), "text/plain; charset=utf-8").with_status_code(status)
-}
-
-fn json(value: &impl Serialize) -> Result<Answer, Fault> {
-    Ok(bytes(serde_json::to_vec(value)?, "application/json"))
-}
-
-/// Everything but letters, numbers and a few signs as `%2F`.
-fn encoded(text: &str) -> String {
-    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte);
-    text.bytes().map(|byte| if plain(byte) { char::from(byte).to_string() } else { format!("%{byte:02X}") }).collect()
-}
-
-fn decoded(text: &str) -> String {
-    let mut found = Vec::new();
-    let mut rest = text.as_bytes();
-    while let [byte, after @ ..] = rest {
-        let code = after.get(..2).and_then(|two| u8::from_str_radix(std::str::from_utf8(two).ok()?, 16).ok());
-        if let Some(code) = code.filter(|_| *byte == b'%') {
-            found.push(code);
-            rest = &after[2..];
-        } else {
-            found.push(*byte);
-            rest = after;
-        }
-    }
-    String::from_utf8_lossy(&found).into_owned()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{decoded, encoded, part};
-
-    #[test]
-    fn a_name_comes_back_as_it_was() {
-        for name in ["takes/the letter 2.mp4", "é%2F&=?.png"] {
-            assert_eq!(decoded(&encoded(name)), name);
-        }
-    }
-
-    #[test]
-    fn a_film_is_sent_in_the_part_that_was_asked_for() {
-        assert_eq!(part("bytes=0-", 100), Some((0, 99)));
-        assert_eq!(part("bytes=20-500", 100), Some((20, 99)));
-        assert_eq!(part("bytes=-10", 100), Some((90, 99)));
-        assert_eq!(part("bytes=100-", 100), None);
-        assert_eq!(part("lines=1-2", 100), None);
     }
 }

@@ -48,6 +48,10 @@ const itemsOf = (studio: Studio): Found[] => {
       [...movie.props, ...movie.dressing].map(({ id }) => ({ kind: "prop", id })),
     ),
     ...pages(
+      "Library",
+      (movie.library?.items ?? []).flatMap(({ id, known }) => (known ? [{ kind: "entry", id }] : [])),
+    ),
+    ...pages(
       "Key frames",
       movie.frames.map(({ scene, at }) => ({ kind: "key", scene: scene.script, at })),
     ),

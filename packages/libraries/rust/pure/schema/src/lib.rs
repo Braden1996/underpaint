@@ -7,7 +7,9 @@
 //! bearing is in degrees, clockwise from north.
 
 mod expect;
+mod manner;
 mod moved;
+mod movie;
 mod paint;
 mod shot;
 mod sound;
@@ -15,11 +17,13 @@ mod stage;
 mod store;
 
 pub use expect::{Expect, Way};
+pub use manner::{Hand, Manner, Pace, Pose};
 pub use moved::{Build, Key, Stand};
+pub use movie::{Entry, Kind, Made, Movie, Own, Placed, Reference, Sequence, Setting, Shows, Style, Version};
 pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
 pub use shot::{Angle, Move, Operator, Shot, Side, Size};
 pub use sound::{Level, Noise, Reader, Sound, Voice};
-pub use stage::{Action, Form, Front, Grip, Ground, Hand, Manner, Pace, Performer, Pose, Prop, Spot};
+pub use stage::{Action, Form, Front, Grip, Ground, Performer, Prop, Spot};
 pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
 
 use schemars::JsonSchema;
@@ -47,6 +51,12 @@ pub struct Scene {
     /// A finished picture of the place and the light, as a path from the scene file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
+    /// A finished picture of the sky, when `image` does not show it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sky: Option<String>,
+    /// The set of the movie's library that the scene plays in, and its version: "shop" or "shop/night".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<String>,
     #[serde(default)]
     pub light: Light,
     #[serde(default)]

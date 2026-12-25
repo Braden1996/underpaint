@@ -69,7 +69,10 @@ export const Shell = (): ReactElement => {
 /** The ways to see the movie. They are always here, and nothing else opens beside them. */
 const Strip = (): ReactElement => {
   const { movie, faults, view, sidebar, show, send } = useStudio();
-  const problems = movie.scenes.reduce((sum, { findings }) => sum + findings.length, faults.size);
+  const problems = movie.scenes.reduce(
+    (sum, { findings }) => sum + findings.length,
+    faults.size + (movie.library?.faults.length ?? 0),
+  );
   const views = VIEWS.filter((one) => one !== "problems" || problems > 0 || view === "problems");
   return (
     <>

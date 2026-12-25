@@ -526,6 +526,7 @@ dependencies = [
  "underpaint_desk",
  "underpaint_draw",
  "underpaint_facts",
+ "underpaint_library",
  "underpaint_lint",
  "underpaint_motion",
  "underpaint_pack",
@@ -574,6 +575,19 @@ dependencies = [
  "serde",
  "underpaint_camera",
  "underpaint_motion",
+ "underpaint_schema",
+]
+
+[[package]]
+name = "underpaint_library"
+version = "0.0.0"
+dependencies = [
+ "rayon",
+ "serde",
+ "serde_json",
+ "underpaint_facts",
+ "underpaint_motion",
+ "underpaint_pack",
  "underpaint_schema",
 ]
 

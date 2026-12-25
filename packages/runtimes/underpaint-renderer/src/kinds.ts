@@ -1,6 +1,7 @@
 import type { Badge, IconName } from "@underpaint/design";
 
 import type { Craft, Kind, Plan } from "./desk.ts";
+import type { EntryKind, Shows } from "./library.ts";
 import type { Role } from "./movie.ts";
 import type { Place } from "./places.ts";
 
@@ -9,11 +10,13 @@ export const things: Record<Place["kind"], { icon: IconName; name: string }> = {
   stage: { icon: "stage", name: "Stage" },
   board: { icon: "board", name: "Storyboard" },
   brief: { icon: "brief", name: "Brief" },
+  library: { icon: "image", name: "Library" },
   problems: { icon: "fault", name: "Problems" },
   scene: { icon: "scene", name: "Scene" },
   shot: { icon: "camera", name: "Shot" },
   person: { icon: "person", name: "Person" },
   prop: { icon: "prop", name: "Prop" },
+  entry: { icon: "image", name: "Library" },
   key: { icon: "diamond", name: "Key frame" },
   take: { icon: "take", name: "Take" },
 };
@@ -32,6 +35,25 @@ export const roles: Record<Role, { one: string; all: string }> = {
   extra: { one: "Extra", all: "Extras" },
   prop: { one: "Prop", all: "Props" },
   dressing: { one: "Set dressing", all: "Set dressing" },
+};
+
+/** What something in the library is: one of them, and all of them. */
+export const entries: Record<EntryKind, { icon: IconName; one: string; all: string }> = {
+  character: { icon: "person", one: "Character", all: "Characters" },
+  extras: { icon: "crowd", one: "Extras", all: "Extras" },
+  prop: { icon: "prop", one: "Prop", all: "Props" },
+  set: { icon: "stage", one: "Set", all: "Sets" },
+};
+
+/** The one job of a picture. */
+export const jobs: Record<Shows, string> = {
+  face: "Face",
+  whole: "Whole",
+  back: "Back",
+  detail: "Detail",
+  place: "Place",
+  sky: "Sky",
+  frame: "Frame of the film",
 };
 
 /** What somebody does, in the words of the theatre. */

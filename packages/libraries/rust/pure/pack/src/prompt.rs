@@ -122,6 +122,9 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String
     if let Some(number) = picture(Of::Place) {
         lines.push(format!("Image {number} is the place, with its light."));
     }
+    if let Some(number) = picture(Of::Sky) {
+        lines.push(format!("Image {number} is the sky."));
+    }
     // What no shot shows is left out, because the model then puts it somewhere.
     let shown = |prop: &&Prop| {
         let times = scene.shots.iter().flat_map(|shot| [0.05, 0.5, 0.95].map(|share| (shot, share)));
@@ -152,8 +155,11 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String
 fn cast(scene: &Scene, picture: impl Fn(Of<'_>) -> Option<usize>) -> String {
     let one = scene.cast.iter().map(|person| {
         let name = named(&person.id);
-        let mut line =
-            picture(Of::One(&person.id)).map_or_else(|| name.clone(), |image| format!("{name} is in image {image}"));
+        let mut line = match (picture(Of::One(&person.id)), picture(Of::Face(&person.id))) {
+            (Some(whole), Some(face)) => format!("{name} is in image {whole}, with the face of image {face}"),
+            (Some(image), None) | (None, Some(image)) => format!("{name} is in image {image}"),
+            (None, None) => name.clone(),
+        };
         if let Some(look) = &person.look {
             line.extend([": ", &sentence(look)]);
         } else {

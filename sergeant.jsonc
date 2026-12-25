@@ -100,7 +100,7 @@
       ["@underpaint/facts", "@underpaint/draw", "@underpaint/sound"],
       ["@underpaint/lint"],
       ["@underpaint/pack"],
-      ["@underpaint/desk"],
+      ["@underpaint/desk", "@underpaint/library"],
       ["@underpaint/cli"],
       ["@underpaint/design", "@underpaint/brand", "@underpaint/stage"],
       ["@underpaint/renderer", "@underpaint/marketing"],

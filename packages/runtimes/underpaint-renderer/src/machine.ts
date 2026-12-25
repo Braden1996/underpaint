@@ -131,8 +131,9 @@ export const desk = setup({
         view: [
           { guard: ({ event }) => event.view === "stage", target: ".stage" },
           { guard: ({ event }) => event.view === "board", target: ".board" },
-          // Nothing of the film is in sight under the next two, so it does not run on there.
+          // Nothing of the film is in sight under the next three, so it does not run on there.
           { guard: ({ event }) => event.view === "brief", target: ".brief", actions: "rest" },
+          { guard: ({ event }) => event.view === "library", target: ".library", actions: "rest" },
           { guard: ({ event }) => event.view === "problems", target: ".problems", actions: "rest" },
         ],
         watch: ".stage",
@@ -151,7 +152,7 @@ export const desk = setup({
           ],
         },
       },
-      states: { stage: {}, board: {}, brief: {}, problems: {} },
+      states: { stage: {}, board: {}, brief: {}, library: {}, problems: {} },
     },
     over: {
       initial: "nothing",
