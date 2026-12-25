@@ -1,70 +1,58 @@
 ---
 import Check from "../check/check.astro";
-import { PROMPT, REPOSITORY } from "../data/site.ts";
+import Bits from "../desk/bits.astro";
 import Desk from "../desk/desk.astro";
+import Tour from "../faults/tour.astro";
+import Hero from "../hero/hero.astro";
+import Open from "../open/open.astro";
+import Rig from "../send/rig.astro";
+import Sheets from "../send/sheets.astro";
 import Header from "../shell/header.astro";
 import Page from "../shell/page.astro";
+import Why from "../why/why.astro";
+
+const PARTS = [
+  ["why", "Why blobs"],
+  ["check", "The check"],
+  ["code", "Code"],
+  ["desk", "The desk"],
+] as const;
 ---
 
-{/* Stands here until the designed page does, so search engines leave it out. */}
-<Page title="Underpaint: get it right in grey" hidden>
-  <Header />
-  <main id="main" class="band">
-    <div class="inner">
-      <h1>Get it right<br />in grey.</h1>
-      <p class="lead">
-        Underpaint is open source previs that your agent writes as code. Settle who stands where, what the camera sees and
-        when it cuts. Then a video model paints it.
-      </p>
-      <div class="actions">
-        <button class="button" type="button" data-copy={PROMPT} data-copied="Copied. Paste it to your agent"
-          >Copy the prompt for your agent</button
-        >
-        <a class="button quiet" href={REPOSITORY}>Read the source on GitHub</a>
-      </div>
-      <section aria-label="The desk"><Desk /></section>
-      <section>
-        <h2>A scene that can fail its tests.</h2>
-        <p class="lead soft">
-          Seven things are wrong with this one. The check names each of them, and says how to repair it.
-        </p>
+<Page title="Underpaint: get it right in grey">
+  <Header parts={PARTS} />
+  <main id="main">
+    <Hero />
+    {/* The film "The Stand-Ins" goes here once its takes are done. */}
+    <Why />
+    <Sheets />
+    <Rig />
+    <Tour />
+    <section class="band" id="code">
+      <div class="inner">
+        <div class="head">
+          <h2>A scene is a file.</h2>
+          <p>
+            This is the scene that you just scrolled through, in the TypeScript that an agent writes. Your editor checks it and a pull
+            request can review it. Repair it here, line by line, and watch the picture change.
+          </p>
+        </div>
         <Check />
-      </section>
-    </div>
+      </div>
+    </section>
+    <section class="band" id="desk">
+      <div class="inner">
+        <div class="head">
+          <h2>A desk to read your movie at.</h2>
+          <p>
+            Nothing is written here. Your agent keeps the scripts, and the desk follows every change. Walk round the stage, sit in the
+            camera, and look up everybody and everything on the set. This one is real, so press it.
+          </p>
+        </div>
+        <Desk />
+        <Bits />
+      </div>
+    </section>
+    <Open />
   </main>
 </Page>
-
-<style>
-  .band {
-    padding-top: clamp(40px, 6vw, 96px);
-  }
-
-  h1 {
-    margin-left: -0.04em;
-    font: 400 clamp(43px, 7.5vw, 138px) / 0.93 var(--wide);
-    letter-spacing: -0.025em;
-  }
-
-  .lead {
-    margin-top: 24px;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 28px;
-  }
-
-  .actions button {
-    min-width: 276px;
-  }
-
-  section {
-    margin-top: clamp(56px, 8vw, 128px);
-  }
-
-  section .lead {
-    margin-bottom: 40px;
-  }
-</style>

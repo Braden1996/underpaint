@@ -41,4 +41,12 @@ const { src, poster, width, height, label } = Astro.props;
     right: 12px;
     bottom: 12px;
   }
+
+  @media (max-width: 560px) {
+    .toggle {
+      right: 0;
+      bottom: 0;
+      scale: 0.7;
+    }
+  }
 </style>

@@ -1,0 +1,93 @@
+---
+import board from "../assets/desk-board.webp?url";
+import shot from "../assets/desk-shot.webp?url";
+import tracks from "../assets/desk-tracks.webp?url";
+
+const BITS = [
+  {
+    src: tracks,
+    alt: "A timeline of three scenes. Under the shots, each person has a track with what they do.",
+    name: "Who does what, and when",
+    text: "Every line, look and walk sits on its own track, under the frames that it plays in.",
+  },
+  {
+    src: shot,
+    alt: "Everybody and everything in the shot: Mara, the guard, the lantern, the gate and the walls.",
+    name: "The whole set, by name",
+    text: "People, props and set dressing. Pick one, and see every shot that it is in.",
+  },
+  {
+    src: board,
+    alt: "A storyboard with a picture for each shot of a scene, and how long it is.",
+    name: "A storyboard that keeps up",
+    text: "The frames come from the scene, so they can’t fall behind the script.",
+  },
+];
+---
+
+<ul>
+  {
+    BITS.map(({ src, alt, name, text }) => (
+      <li>
+        <div>
+          <img src={src} alt={alt} loading="lazy" />
+        </div>
+        <h3>{name}</h3>
+        <p>{text}</p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  ul {
+    display: grid;
+    grid-template-columns: 5fr 3fr 4fr;
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  li {
+    overflow: hidden;
+    padding-bottom: 24px;
+    border-radius: var(--corner);
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  div {
+    height: 270px;
+    overflow: hidden;
+    background: #0b0c0d;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 0 0;
+  }
+
+  h3,
+  p {
+    padding: 0 24px;
+  }
+
+  h3 {
+    margin-top: 22px;
+    font: 500 21px/1.3 var(--sans);
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin-top: 4px;
+    color: var(--soft);
+    font-size: 17px;
+  }
+
+  @media (max-width: 960px) {
+    ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

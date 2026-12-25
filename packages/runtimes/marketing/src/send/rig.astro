@@ -1,0 +1,273 @@
+---
+import { picture, TAKES } from "../data/takes.ts";
+import take from "../assets/films/take.mp4?url";
+import Loop from "../parts/loop.astro";
+
+const first = TAKES[0]?.name;
+---
+
+<section class="band" id="send">
+  <div class="inner">
+    <div class="head">
+      <h2>Three things go up. A film comes back.</h2>
+      <p>
+        The blobs carry the camera, the places and the timing. Words carry the acting. Pictures carry the faces. The model puts them
+        together.
+      </p>
+    </div>
+    <div class="rig" data-rig>
+      <div class="ins">
+        <article data-in>
+          <h3>The guide</h3>
+          <canvas width="480" height="201" role="img" aria-label="The blurred blobs, moving"></canvas>
+          <p>Grey, plain, and as soft as you like. The same for all three films.</p>
+        </article>
+        <article data-in>
+          <h3>The words</h3>
+          {
+            TAKES.map(({ name, words: [red, blue, action] }) => (
+              <p class="words" data-of={name} hidden={name !== first}>
+                The <b>red</b> solid stands in for {red}, the <b class="blue">blue</b> one for {blue}. {action}
+              </p>
+            ))
+          }
+        </article>
+        <article data-in>
+          <h3>The pictures</h3>
+          {
+            TAKES.map(({ name, words: [red, blue] }) => (
+              <div class="pictures" data-of={name} hidden={name !== first}>
+                <img src={picture(`${name}-red`)} alt={`A picture of ${red}`} loading="lazy" />
+                <img src={picture(`${name}-blue`)} alt={`A picture of ${blue}`} loading="lazy" />
+                <img src={picture(`${name}-place`)} alt="A picture of the empty room" loading="lazy" />
+              </div>
+            ))
+          }
+        </article>
+      </div>
+      <svg data-wires aria-hidden="true"></svg>
+      <figure>
+        <div class="screen" data-screen>
+          {
+            TAKES.map(({ name, alt }) => (
+              <img data-of={name} hidden={name !== first} src={picture(name)} alt={alt} width="1500" height="628" loading="lazy" />
+            ))
+          }
+        </div>
+        <figcaption>
+          <span class="glassy" role="group" aria-label="Choose a film">
+            {
+              TAKES.map(({ name, label }) => (
+                <button type="button" data-choose={name} aria-pressed={name === first ? "true" : "false"}>
+                  {label}
+                </button>
+              ))
+            }
+          </span>
+          <span>These three are stills, painted to match the grey frame.</span>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="moves">
+      <div>
+        <h3>And here is one that moves.</h3>
+        <p>
+          At the left is the guide that went up. At the right is the take that Muse Video 2 sent back. It also got the words, a picture
+          of the room and one of each person.
+        </p>
+      </div>
+      <div class="screen">
+        <Loop
+          src={take}
+          poster={picture("take")}
+          width={1200}
+          height={256}
+          label="A blue solid and a red solid beside a grey hearth. Next to them is the finished shot: a heavy man in a linen shirt takes a letter from a red-haired boy by a real fire."
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startRig } from "./rig.ts";
+
+  startRig();
+</script>
+
+<style>
+  [hidden] {
+    display: none;
+  }
+
+  .rig {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+    gap: clamp(40px, 7vw, 120px);
+    align-items: center;
+  }
+
+  .ins {
+    display: grid;
+    gap: 14px;
+  }
+
+  article {
+    padding: 16px;
+    border-radius: var(--corner);
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  article h3 {
+    margin-bottom: 10px;
+    font: 500 17px/1.3 var(--sans);
+  }
+
+  article p {
+    color: var(--soft);
+    font-size: 15.5px;
+    line-height: 1.45;
+  }
+
+  canvas {
+    width: 100%;
+    height: auto;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background: var(--stage);
+  }
+
+  .words {
+    min-height: 7.3em;
+  }
+
+  .words b {
+    color: #ff8a82;
+    font-weight: 500;
+  }
+
+  .words .blue {
+    color: #93b1ff;
+  }
+
+  .pictures {
+    display: grid;
+    grid-template-columns: 1fr 1fr 2.4fr;
+    gap: 8px;
+  }
+
+  .pictures[hidden] {
+    display: none;
+  }
+
+  .pictures img {
+    width: 100%;
+    height: 92px;
+    border-radius: 10px;
+    object-fit: cover;
+    object-position: 50% 20%;
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  svg :global(path) {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.2);
+    stroke-width: 1.5;
+  }
+
+  svg :global(.run) {
+    stroke: #ffc3bb;
+    stroke-dasharray: 26 400;
+    animation: run 2.6s linear infinite;
+  }
+
+  .screen img {
+    width: 100%;
+    height: auto;
+    transition:
+      opacity 0.35s,
+      filter 0.5s;
+  }
+
+  [data-swaps] img {
+    opacity: 0.25;
+    filter: blur(18px);
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 18px;
+    color: var(--soft);
+    font-size: 16px;
+  }
+
+  figcaption button {
+    color: var(--text);
+  }
+
+  .moves {
+    display: grid;
+    gap: 28px;
+    margin-top: clamp(72px, 9vw, 140px);
+  }
+
+  .moves h3 {
+    font: 500 clamp(26px, 3vw, 44px)/1.1 var(--sans);
+    letter-spacing: -0.025em;
+  }
+
+  .moves p {
+    max-width: 44em;
+    margin-top: 12px;
+    color: var(--soft);
+  }
+
+  @keyframes run {
+    from {
+      stroke-dashoffset: 426;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .rig {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    figure {
+      order: -1;
+    }
+
+    svg {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    svg :global(.run) {
+      animation: none;
+      stroke: none;
+    }
+
+    .screen img {
+      transition: none;
+    }
+  }
+</style>

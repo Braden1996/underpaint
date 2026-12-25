@@ -13,6 +13,7 @@
 }
 
 html {
+  scroll-padding-top: 96px;
   scroll-behavior: smooth;
 }
 
@@ -67,7 +68,7 @@ button {
 }
 
 h2 {
-  font: 500 clamp(40px, 5.4vw, 84px)/1 var(--sans);
+  font: 500 clamp(36px, 5vw, 76px)/1.02 var(--sans);
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
@@ -129,6 +130,72 @@ pre {
 
 .button.quiet:hover {
   background: rgb(255 255 255 / 0.18);
+}
+
+.glassy {
+  background: rgb(20 21 24 / 0.55);
+  box-shadow:
+    inset 0 1px 0 var(--glass-top),
+    inset 0 0 0 1px var(--glass-edge),
+    0 12px 40px rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+}
+
+/* Buttons side by side, of which one is on. */
+[role="group"].glassy {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 99px;
+}
+
+[role="group"].glassy button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+[role="group"].glassy [aria-pressed="true"] {
+  background: var(--text);
+  color: var(--page);
+}
+
+/* A title at the left, and what it means at the right. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px clamp(24px, 5vw, 88px);
+  align-items: end;
+  margin-bottom: clamp(32px, 4.5vw, 64px);
+}
+
+.head p {
+  max-width: 34em;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--corner);
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 40px 120px rgb(0 0 0 / 0.5);
+}
+
+@media (max-width: 860px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .unseen {

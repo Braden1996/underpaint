@@ -1,0 +1,28 @@
+import { expect, test } from "bun:test";
+
+import { layOut } from "./frame.ts";
+
+test("a wide screen shows the whole picture at its foot", () => {
+  const { frame } = layOut(1920, 1080, 330);
+  expect(frame[0]).toBeCloseTo(0);
+  expect(frame[2]).toBe(1920);
+  expect(frame[1] + frame[3]).toBeCloseTo(1080);
+});
+
+test("on a low screen the picture goes down, so that no head stands in the words", () => {
+  const { frame } = layOut(1280, 620, 330);
+  expect(frame[1] + frame[3] * 0.17).toBeGreaterThanOrEqual(330);
+});
+
+test("on a low screen the pane rests under the words", () => {
+  const { rest, pane } = layOut(1280, 620, 330);
+  expect(rest - pane[1]).toBeGreaterThan(330);
+  expect(rest + pane[1]).toBeLessThan(620);
+});
+
+test("a phone sees Red, who stands right of the middle", () => {
+  const { frame } = layOut(390, 844, 360);
+  const red = frame[0] + frame[2] * 0.645;
+  expect(red).toBeGreaterThan(390 * 0.4);
+  expect(red).toBeLessThan(390 * 0.7);
+});

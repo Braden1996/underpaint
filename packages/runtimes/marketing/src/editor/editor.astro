@@ -210,8 +210,6 @@ const errors = findings.filter(({ severity }) => severity === "error").length;
 
   .line {
     display: flex;
-    width: max-content;
-    min-width: 100%;
     padding-right: 24px;
     transition: background-color 0.2s;
   }
@@ -257,7 +255,12 @@ const errors = findings.filter(({ severity }) => severity === "error").length;
   code {
     font: inherit;
     font-stretch: inherit;
-    white-space: pre;
+    flex: 1;
+    min-width: 0;
+    padding-left: 4ch;
+    text-indent: -4ch;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .was {

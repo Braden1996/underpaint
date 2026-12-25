@@ -1,0 +1,211 @@
+---
+import { PROMPT } from "../data/site.ts";
+import { picture, TAKES } from "../data/takes.ts";
+---
+
+{/* The opening. The stage is drawn live, and the pane of glass shows the finished film in the same frame. Scrolling grows the pane to the whole picture. */}
+<section class="hero" id="top" data-hero>
+  <div class="pin" data-pin>
+    <img class="still" src={picture("west")} alt="" width="1500" height="628" fetchpriority="high" />
+    <canvas aria-hidden="true"></canvas>
+    <div class="words" data-words>
+      <h1>Get it right in grey.</h1>
+      <div class="row">
+        <p>
+          Your agent writes the scene as code. You settle who stands where, what the camera sees and when it cuts, before
+          you pay a video model to film it.
+        </p>
+        <div class="go">
+          <button class="button" type="button" data-copy={PROMPT} data-copied="Copied. Paste it to your agent"
+            >Copy the prompt for your agent</button
+          >
+          <a class="button quiet" href="#why">See how it works</a>
+        </div>
+      </div>
+    </div>
+    <button
+      class="pane"
+      type="button"
+      data-pane
+      aria-label="A pane of glass that shows the finished film. Drag it, or move it with the arrow keys."
+      ><span>Drag the glass</span></button
+    >
+    <div class="films glassy" role="group" aria-label="The film in the glass">
+      {
+        TAKES.map(({ name, label }, index) => (
+          <button type="button" data-film={picture(name)} aria-pressed={index === 0 ? "true" : "false"}>
+            {label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  import { startCopying } from "../parts/copy.ts";
+  import { startHero } from "./start.ts";
+
+  startCopying();
+  startHero();
+</script>
+
+<style>
+  .hero {
+    height: 230svh;
+  }
+
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  canvas,
+  .still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .still {
+    inset: auto 0 0;
+    height: 68%;
+    object-fit: cover;
+    opacity: 0;
+  }
+
+  canvas {
+    opacity: 0;
+    transition: opacity 0.8s;
+  }
+
+  [data-ready] canvas {
+    opacity: 1;
+  }
+
+  .words {
+    position: absolute;
+    inset: clamp(88px, 11svh, 124px) var(--gutter) auto;
+    max-width: 1400px;
+    margin-inline: auto;
+    pointer-events: none;
+  }
+
+  h1 {
+    margin-left: -0.03em;
+    font: 400 clamp(44px, 7.1vw, 122px) / 0.92 var(--wide);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .row {
+    display: flex;
+    gap: 24px 56px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: clamp(16px, 2.4svh, 28px);
+  }
+
+  p {
+    max-width: 35em;
+    font-size: clamp(17px, 1.3vw, 20px);
+    line-height: 1.42;
+    text-wrap: pretty;
+  }
+
+  .go {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .go .button:first-child {
+    min-width: 270px;
+  }
+
+  .pane {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 0;
+    border-radius: 34px;
+    background: none;
+    opacity: 0;
+    cursor: grab;
+    touch-action: pan-y;
+    transition: opacity 0.5s;
+  }
+
+  .pane[data-on] {
+    opacity: 1;
+  }
+
+  .pane:active {
+    cursor: grabbing;
+  }
+
+  .pane span {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    padding: 7px 14px;
+    border-radius: 99px;
+    background: rgb(10 11 13 / 0.6);
+    font-size: 14px;
+    white-space: nowrap;
+    translate: -50% 0;
+    transition: opacity 0.4s;
+  }
+
+  .pane[data-used] span {
+    opacity: 0;
+  }
+
+  .films {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 24px;
+  }
+
+  @media (max-width: 1080px) {
+    .row {
+      display: block;
+    }
+
+    .go {
+      margin-top: 18px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .words {
+      top: 94px;
+    }
+
+    .go .quiet {
+      display: none;
+    }
+
+    .films {
+      right: 50%;
+      bottom: 16px;
+      width: max-content;
+      translate: 50% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero {
+      height: 100svh;
+    }
+
+    canvas,
+    .pane {
+      transition: none;
+    }
+  }
+</style>
