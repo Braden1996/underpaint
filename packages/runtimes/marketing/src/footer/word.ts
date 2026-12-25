@@ -2,6 +2,7 @@ import { isStill } from "../lib/films.ts";
 import { onScroll, through } from "../lib/motion.ts";
 import { clamp, smooth } from "../lib/share.ts";
 import { frontAt, litAt } from "../line/line.ts";
+import { MADE } from "../word/pieces.ts";
 import { Word } from "../word/scene.ts";
 
 /** No canvas gets wider than this, in dots. */
@@ -9,12 +10,22 @@ const WIDEST = 2400;
 /** A frame that takes longer than this, in seconds, is a slow one. After a few of them the canvas gets coarser. */
 const SLOW = 0.03;
 const FEW = 14;
+/** The clay is thrown when the end of the page is this near to the top of the screen, and taken away when it is that far. */
+const NEAR = 0.35;
+const AWAY = 0.95;
+/** How far the page may take the word before it is made. */
+const UNMADE = 0.25;
 
-/** Draws the word at the end of the page. It comes in clay, and the line of light turns it into glass as somebody scrolls on. */
+/**
+ * Draws the word at the end of the page. Lumps of clay land on a table and become its letters, by the clock. Then the line of
+ * light turns them into glass as somebody scrolls on.
+ */
 export async function openWord(section: HTMLElement, canvas: HTMLCanvasElement): Promise<void> {
   const word = await Word.open(canvas);
   let goal = 0;
   let now = 0;
+  let made = isStill() ? MADE : 0;
+  let isThrown = false;
   let last = 0;
   let next = 0;
   let isNear = false;
@@ -37,7 +48,9 @@ export async function openWord(section: HTMLElement, canvas: HTMLCanvasElement):
     }
     last = time;
     // The line runs after the page, so that a short turn of the wheel does not tear it.
-    now = isStill() ? goal : now + (goal - now) * Math.min(1, passed * 5);
+    made = isThrown ? Math.min(MADE, made + passed) : made;
+    const most = made < MADE ? Math.min(goal, UNMADE) : goal;
+    now = isStill() ? goal : now + (most - now) * Math.min(1, passed * 5);
     for (const side of [0, 1] as const) {
       look[side] += (aim[side] - look[side]) * Math.min(1, passed * 3);
     }
@@ -48,7 +61,8 @@ export async function openWord(section: HTMLElement, canvas: HTMLCanvasElement):
       front: frontAt(share),
       lit: litAt(share),
       turned: share,
-      here: smooth(clamp(now / 0.16)),
+      made,
+      here: isStill() ? 1 : smooth(clamp(made / 0.3)),
       look,
     });
     next = isNear && !isStill() ? requestAnimationFrame(draw) : 0;
@@ -66,6 +80,9 @@ export async function openWord(section: HTMLElement, canvas: HTMLCanvasElement):
   onScroll(section, () => {
     // A page without the long way down shows the glass at once.
     goal = section.offsetHeight > innerHeight * 1.2 ? through(section) : 1;
+    const top = section.getBoundingClientRect().top / innerHeight;
+    isThrown = top < NEAR || (isThrown && top < AWAY);
+    made = isThrown || isStill() ? made : 0;
     section.style.setProperty("--through", String(smooth(clamp((goal - 0.5) / 0.35))));
     wake();
   });
