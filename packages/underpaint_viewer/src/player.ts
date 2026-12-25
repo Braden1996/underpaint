@@ -3,6 +3,12 @@ import { useSyncExternalStore } from "react";
 /** The first and the last second of a stretch of the movie. */
 export type Stretch = readonly [number, number];
 
+/**
+ * Seconds that the pictures may fall behind the sound and still catch up with it. The first picture of a scene can take
+ * more than one, and nobody should hear those words twice.
+ */
+const LATE = 3;
+
 /** One clock for everything on the page: the stage, the films and the timeline. */
 export class Player {
   time = 0;
@@ -65,7 +71,7 @@ export class Player {
     // The frame may have begun before the press that started the clock, and time never runs back out of a shot.
     const heard = this.heard();
     const next =
-      heard !== undefined && Math.abs(heard - this.time) < 1
+      heard !== undefined && Math.abs(heard - this.time) < LATE
         ? Math.max(this.time, heard)
         : this.time + Math.min(0.1, Math.max(0, (now - this.#last) / 1000));
     this.#last = now;

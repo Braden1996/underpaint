@@ -54,7 +54,7 @@ What people do has the name that a film crew uses. The whole of it is the **acti
 
 ### Where the free view stands
 
-`framing.ts` is arithmetic and knows nothing of three.js. It is given the film camera, the people that this camera films and how much the shot is about each. It tries views round and above the
+`about.ts` says what a shot is about: whoever is large in its picture, or else whom or what the script names, and only without that whatever the camera points at. `framing.ts` is arithmetic and knows nothing of three.js. It is given the film camera, the people that this camera films and how much the shot is about each. It tries views round and above the
 camera, each as near as it can be with everything in the picture, and keeps the one with large people, nobody hidden, and the camera in sight. `theatre.ts` asks it at each cut, and stays where it is
 when that is nearly as good, so the view does not jump about in a conversation.
 
@@ -129,7 +129,7 @@ sky is.
 It draws them by the same formulas, a second time, for the graphics card. `surface.ts` is `material.rs` and `frame.rs`: the patterns, the shine, and the ground that is darker beside a wall.
 `around.ts` is `sky.rs` and `lamp.rs`: the sky, the haze and the glow round lamps. `lens.ts` is what happens to the light after that: bright things glow, the corners get
 darker, and the curve of the film. **Whoever changes one of them changes the other**, and compares a frame of the desk with `underpaint still` at the same second. Only the four lamps that light most of what the
-film camera sees throw shadows here, because each of them draws the stage six times more. If a new three.js moves a line that `surface.ts` puts something in, the stage says so and does not start.
+film camera sees throw shadows here, because each of them draws the stage six times more. If a new three.js moves a line that `surface.ts` puts something in, the stage says so and does not start. The desk adds noise smaller than one step of a colour, so that a lamp leaves no rings on a dark wall.
 
 ## What is heard
 

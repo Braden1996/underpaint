@@ -55,7 +55,7 @@ interface Context extends Likes {
 export type Happening =
   /** Shows the whole movie in another way. */
   | { type: "view"; view: View }
-  /** Goes to a scene, a shot or a key frame on the stage, and plays only that. */
+  /** Goes to a scene or a shot on the stage and plays only that, or stands still at a key frame. */
   | { type: "go"; place: Playable }
   /** Goes to the stage and leaves the clock alone. */
   | { type: "watch" }
@@ -145,7 +145,10 @@ export const desk = setup({
               chosen: undefined,
               scope: ({ context, event }) => (event.place.kind === "key" ? context.scope : event.place.kind),
             }),
-            { type: "cue", params: ({ event }) => ({ place: event.place, fresh: true, runs: false }) },
+            {
+              type: "cue",
+              params: ({ event: { place } }) => ({ place, fresh: true, runs: place.kind !== "key" }),
+            },
           ],
         },
       },

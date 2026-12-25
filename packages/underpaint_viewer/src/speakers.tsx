@@ -4,13 +4,12 @@ import { sceneAt } from "./find.ts";
 import type { Movie, Scene } from "./movie.ts";
 import type { Player } from "./player.ts";
 import { useStudio } from "./studio.ts";
+import { Tapes } from "./tapes.ts";
 
 /** Seconds that the sound may be away from the clock, after somebody moved it. */
 const OFF = 0.12;
 /** Seconds in which a sound comes and goes, so that nothing clicks. */
 const SOFT = 0.012;
-/** Scenes whose sound stays in memory. */
-const KEPT = 6;
 
 interface Voice {
   file: string;
@@ -22,18 +21,27 @@ interface Voice {
   zero: number;
 }
 
+const read = async (file: string): Promise<AudioBuffer> => {
+  const answer = await fetch(file);
+  if (!answer.ok) throw new Error(`${file} did not come: ${answer.status}`);
+  return new OfflineAudioContext(2, 1, 48_000).decodeAudioData(await answer.arrayBuffer());
+};
+
 /** Plays the sound of the scene that the clock is in. While it plays the clock keeps to it. */
 class Sound {
   /** It begins with the first press on play: before that a browser lets no page make a sound. */
   #context: AudioContext | undefined;
-  readonly #files = new Map<string, Promise<AudioBuffer | undefined>>();
-  readonly #ready = new Map<string, AudioBuffer>();
+  readonly #tapes = new Tapes(read);
+  #ran = false;
   #now: Voice | undefined;
 
   follow(movie: Movie, player: Player): void {
     const { time, playing, waiting } = player;
     const scene = sceneAt(movie, time);
-    void this.#want(scene);
+    // A server that was away may be there again when somebody presses play.
+    if (playing && !this.#ran) this.#tapes.retry();
+    this.#ran = playing;
+    this.#want(scene);
     if (!playing) {
       this.stop();
       return;
@@ -41,7 +49,7 @@ class Sound {
     this.#context ??= new AudioContext();
     if (this.#context.state === "suspended") this.#context.resume().catch(() => undefined);
     const next = movie.scenes.at(scene.number);
-    if (next && scene.end - time < 6) void this.#want(next);
+    if (next && scene.end - time < 6) this.#want(next);
     if (waiting) this.stop();
     else this.#play(scene, time - scene.start);
   }
@@ -62,7 +70,7 @@ class Sound {
 
   #play({ sound: file, start: from }: Scene, at: number): void {
     const context = this.#context;
-    const heard = file === undefined ? undefined : this.#ready.get(file);
+    const heard = file === undefined ? undefined : this.#tapes.of(file);
     if (!context || file === undefined || !heard) {
       this.stop();
       return;
@@ -79,31 +87,8 @@ class Sound {
     this.#now = { file, source, gain, from, zero: context.currentTime - at };
   }
 
-  #want({ sound: file }: Scene): Promise<AudioBuffer | undefined> | undefined {
-    if (file === undefined) return undefined;
-    const known = this.#files.get(file);
-    if (known) return known;
-    const read = this.#read(file);
-    this.#files.set(file, read);
-    const oldest = [...this.#files.keys()].at(0);
-    if (this.#files.size > KEPT && oldest !== undefined) {
-      this.#files.delete(oldest);
-      this.#ready.delete(oldest);
-    }
-    return read;
-  }
-
-  async #read(file: string): Promise<AudioBuffer | undefined> {
-    try {
-      const answer = await fetch(file);
-      if (!answer.ok) return undefined;
-      const heard = await new OfflineAudioContext(2, 1, 48_000).decodeAudioData(await answer.arrayBuffer());
-      if (this.#files.has(file)) this.#ready.set(file, heard);
-      return heard;
-    } catch {
-      // The film goes on without its sound, and its captions are still there.
-      return undefined;
-    }
+  #want({ sound: file }: Scene): void {
+    if (file !== undefined) void this.#tapes.want(file);
   }
 }
 
