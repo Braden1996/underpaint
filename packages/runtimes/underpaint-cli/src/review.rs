@@ -7,11 +7,11 @@ use std::process::{Command, Stdio};
 
 use underpaint_draw::{Beside, Board, FRAME, Picture, compare};
 use underpaint_motion::Stage;
-use underpaint_pack::{Judged, Look, Review, clock, cold, cuts, shape};
+use underpaint_pack::{Judged, Look, Review, boxes, clock, cold, flow, shape};
 use underpaint_schema::Scene;
 
 use crate::Fault;
-use crate::beside::{load, marks, tell};
+use crate::beside::{THINGS, load, marks, tell};
 use crate::film::aspect;
 use crate::people;
 
@@ -34,14 +34,21 @@ pub(crate) fn review(scene: &Scene, video: &str, to: &str, out: &mut impl io::Wr
     let take = Take::read(scene, video, &whens)?;
     let fps = f32::from(scene.fps.max(1));
     let clock = |frame: usize| f32::from(u16::try_from(frame).unwrap_or(u16::MAX)) / fps;
-    let found: Vec<f32> = cuts(&take.changes).into_iter().map(clock).collect();
-    let mut review = underpaint_pack::review(scene, clock(take.changes.len()), &found);
+    let clocks = |frames: Vec<usize>| frames.into_iter().map(clock).collect::<Vec<f32>>();
+    let flow = flow(&take.changes);
+    let mut review = underpaint_pack::review(scene, clock(take.changes.len()), &clocks(flow.cuts));
+    (review.jumps, review.repeats) = (clocks(flow.leaps), clocks(flow.repeats));
     let own = load(video, FRAME)?;
     review.shape = shape(scene.picture, [own.width, own.height]);
     let unseen = match people::find(&take.kept.iter().collect::<Vec<_>>()) {
         Ok(found) => {
-            review.looks =
-                whens.iter().zip(&found).enumerate().map(|(at, (when, found))| when.judge(&stage, at, found)).collect();
+            review.looks = whens
+                .iter()
+                .zip(&found)
+                .zip(&take.kept)
+                .enumerate()
+                .map(|(at, ((when, found), made))| when.judge(&stage, at, found, made))
+                .collect();
             None
         }
         Err(error) => Some(error.to_string()),
@@ -57,12 +64,18 @@ pub(crate) fn review(scene: &Scene, video: &str, to: &str, out: &mut impl io::Wr
         marks: review.looks.get(at).map_or_else(Vec::new, |look| marks(&look.judged)),
     });
     let pairs: Vec<Beside> = pairs.collect();
-    for (name, bare) in [("review.png", false), ("film.png", true)] {
-        let board = Board { columns: 3, width: FRAME, bare };
-        fs::write(to.join(name), compare(&stage, aspect(scene), board, &pairs)?.png()?)?;
+    let mut plainly = pairs.clone();
+    for one in &mut plainly {
+        one.marks.clear();
     }
-    fs::write(to.join("questions.md"), cold("film.png", pairs.len()))?;
-    fs::write(to.join("review.json"), serde_json::to_string_pretty(&review)? + "\n")?;
+    for (name, bare, pairs) in [("review.png", false, &pairs), ("film.png", true, &plainly), (THINGS, true, &pairs)] {
+        let board = Board { columns: 3, width: FRAME, bare };
+        fs::write(to.join(name), compare(&stage, aspect(scene), board, pairs)?.png()?)?;
+    }
+    fs::write(to.join("questions.md"), cold("film.png", pairs.len()) + &boxes(THINGS))?;
+    let mut measured = serde_json::to_value(&review)?;
+    measured["good"] = review.good().into();
+    fs::write(to.join("review.json"), serde_json::to_string_pretty(&measured)? + "\n")?;
     report(&review, unseen.as_deref(), to, out)?;
     Ok(review.good())
 }
@@ -79,11 +92,13 @@ struct When {
 }
 
 impl When {
-    fn judge(&self, stage: &Stage<'_>, at: usize, found: &[underpaint_pack::Found]) -> Look {
+    fn judge(&self, stage: &Stage<'_>, at: usize, found: &[underpaint_pack::Found], made: &Picture) -> Look {
         let shot = &stage.scene().shots[self.shot];
         let last = shot.from + shot.seconds;
         let times = LATE.map(|late| (self.time + late).clamp(shot.from, last));
-        let judged = Judged::best(stage, shot, &times, found);
+        let judged = Judged::best(stage, shot, &times, found)
+            .with_things(stage, shot, self.time)
+            .with_room(stage, shot, &times, made);
         Look { number: at + 1, shot: shot.id.clone(), film: self.film, why: self.why.clone(), judged }
     }
 }
@@ -188,6 +203,7 @@ fn report(review: &Review, unseen: Option<&str>, to: &Path, out: &mut impl io::W
     for time in &review.extra {
         writeln!(out, "error a cut at {time:.2} s that nobody planned")?;
     }
+    smooth(review, out)?;
     if let Some(shape) = &review.shape {
         writeln!(out, "error {}\n      fix: {}", shape.message, shape.fix)?;
     }
@@ -221,6 +237,29 @@ fn report(review: &Review, unseen: Option<&str>, to: &Path, out: &mut impl io::W
         for line in &shot.lines {
             writeln!(out, "  [ ] {line}")?;
         }
+    }
+    Ok(())
+}
+
+/// Where the film leaps inside a shot or stands still for a frame.
+fn smooth(review: &Review, out: &mut impl io::Write) -> io::Result<()> {
+    let list = |all: &[f32]| all.iter().map(|time| format!("{time:.2}")).collect::<Vec<_>>().join(", ");
+    if !review.jumps.is_empty() {
+        writeln!(
+            out,
+            "error the picture leaps inside a shot at {} s\n      fix: look at the two frames there. If the camera or the \
+             room changes, a key frame near it has another camera than the plan: hold it against the plan with `match`. If \
+             clothes or a place change, that change needs a start, a middle and an end of its own",
+            list(&review.jumps)
+        )?;
+    }
+    if !review.repeats.is_empty() {
+        writeln!(
+            out,
+            "error a frame stands twice at {} s, and the movement stutters\n      fix: film it again, or make one frame of the \
+             two beside it when you finish the film",
+            list(&review.repeats)
+        )?;
     }
     Ok(())
 }

@@ -8,6 +8,7 @@ use underpaint_schema::{Action, Hand, Pace, Performer, Prop, Scene, Shot, Spot};
 
 use crate::deed::{Craft, Deed, MINE, weight};
 use crate::phrases::{behind, corner, goes, poses, rests, tumbles};
+use crate::turning::dressing;
 use crate::words::{aim, named, owned, plain, subject, visible};
 
 /// Metres from the end of a walk to what somebody walked to.
@@ -156,6 +157,7 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
             deeds.extend(does.map(|does| Deed { who: named(&person.id), does, craft, line, start, end, weight, pace }));
         }
     }
+    deeds.extend(dressing(scene, shot, |id| shown.contains(id)));
     once(stage, &mut deeds);
     deeds.sort_by(|a, b| a.start.max(shot.from).total_cmp(&b.start.max(shot.from)));
     deeds

@@ -1,0 +1,212 @@
+//! From the finished key frames to a finished film, one step at a time. A scene that is too full for one take is filmed in
+//! stretches, each from the last frame of the one before, and nothing goes on from a take that is not as planned.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use underpaint_draw::Guide;
+use underpaint_pack::{Video, part, takes};
+use underpaint_schema::Scene;
+
+use crate::Fault;
+use crate::gate::{self, ANSWERS};
+use crate::next::{PLAN, Step, fingerprint, folder, name};
+use crate::shelf::Shelf;
+use crate::stretch;
+
+const SKILL: &str = "pack-and-review";
+/// Why somebody takes a film as it is, although it is not as planned.
+const ACCEPTED: &str = "accepted.md";
+
+/// One take to be made.
+struct Take<'a> {
+    scene: &'a Scene,
+    /// The scene file, with the seconds of a stretch.
+    path: String,
+    /// Where its pack and its reviews lie.
+    to: PathBuf,
+    /// The film, when it is there, and where to save it when it is not.
+    film: Option<PathBuf>,
+    save: PathBuf,
+    /// The film that ends where this one begins.
+    after: Option<PathBuf>,
+}
+
+/// The first step that is open between the key frames in `to` and the film.
+pub(crate) fn film(scene: &Scene, path: &str, to: &Path, model: &Video) -> Result<Option<Step>, Fault> {
+    let whole = last(path);
+    let save = folder(path).join("takes").join(format!("{}-1.mp4", name(path)));
+    let stretches = takes(scene, Guide::default(), model);
+    if stretches.len() == 1 {
+        let take = Take { scene, path: path.to_owned(), to: to.to_owned(), film: whole, save, after: None };
+        return take.next(to, model);
+    }
+    let mut films: Vec<PathBuf> = Vec::new();
+    for stretch in &stretches {
+        let own = to.join(stretch::name(*stretch));
+        let film = newest(gate::files(&own).unwrap_or_default());
+        let take = Take {
+            scene: &part(scene, *stretch),
+            path: stretch::join(path, *stretch),
+            save: own.join("take-1.mp4"),
+            film: film.clone(),
+            to: own,
+            after: films.last().cloned(),
+        };
+        if let Some(step) = take.next(to, model)? {
+            return Ok(Some(step));
+        }
+        films.extend(film);
+    }
+    let Some(whole) = whole.filter(|whole| when(whole) >= films.iter().filter_map(|film| when(film)).max()) else {
+        let why = format!("all {} takes are as planned, and the film is not joined", films.len());
+        return Ok(Some(step(path, "join the takes", why, vec![joined(&films, &save)])));
+    };
+    look(path, to, &whole)
+}
+
+impl Take<'_> {
+    fn next(&self, work: &Path, model: &Video) -> Result<Option<Step>, Fault> {
+        let (path, pack) = (&self.path, self.to.join("pack"));
+        let there = gate::folders(&work.join("frames")).unwrap_or_default();
+        let mut newest = there.iter().filter_map(|one| when(one.painted.as_deref()?)).max();
+        newest = newest.max(self.after.as_deref().and_then(when));
+        let plan = fingerprint(self.scene)?;
+        let packed = fs::read_to_string(pack.join(PLAN)).ok();
+        if newest > when(&pack.join(PLAN)) || packed.is_none_or(|packed| packed.trim() != plan) {
+            let frames = (!there.is_empty()).then(|| format!(" --frames {}", work.join("frames").display()));
+            let after = self.after.as_ref().map(|after| format!(" --after {}", after.display()));
+            let (frames, after) = (frames.unwrap_or_default(), after.unwrap_or_default());
+            let run = format!("underpaint pack {path} {} --model {}{frames}{after}", pack.display(), model.id);
+            let why = "every key frame is as planned, and nothing is packed for the video model".to_owned();
+            return Ok(Some(step(
+                path,
+                "pack the request for the film",
+                why,
+                vec!["underpaint models".to_owned(), run],
+            )));
+        }
+        let Some(film) = &self.film else {
+            let why = "the pack is ready. Ask the service for the price of exactly this request, and a person for a yes to it";
+            let run = vec![
+                format!("underpaint ready {path} {0}/clay.mp4 {0}/prompt.txt", pack.display()),
+                format!("send {}/request.json, and save the film as {}", pack.display(), self.save.display()),
+            ];
+            return Ok(Some(Step { pays: true, ..step(path, "send it to the video model", why.to_owned(), run) }));
+        };
+        look(path, &self.to, film)
+    }
+}
+
+/// What is open about a film that came back.
+fn look(path: &str, to: &Path, take: &Path) -> Result<Option<Step>, Fault> {
+    let review = to.join(format!("review-{}", take.file_stem().unwrap_or_default().to_string_lossy()));
+    let measured = review.join("review.json");
+    let again = format!("underpaint review {path} {} {}", take.display(), review.display());
+    if when(&measured) < when(take) {
+        let why = format!("nobody has held {} against the plan", take.display());
+        return Ok(Some(step(path, "look at the take", why, vec![again])));
+    }
+    if when(&review.join(ANSWERS)) < when(take) {
+        let why = "the machine has measured the take, and nobody who does not know the script has seen it".to_owned();
+        let run = vec![format!(
+            "give {0}/film.png, {0}/things.png and {0}/questions.md to a fresh AI, and save its answers as {0}/{ANSWERS}",
+            review.display()
+        )];
+        return Ok(Some(step(path, "ask a stranger what the take shows", why, run)));
+    }
+    let said: serde_json::Value = serde_json::from_slice(&fs::read(&measured)?)?;
+    if said["good"] == false && !review.join(ACCEPTED).is_file() {
+        let why = format!("{} is not as planned, and what comes after it would go on from the fault", take.display());
+        let run = vec![
+            again,
+            format!(
+                "find the cause in the scene, the key frames or the words, and film it again. Or write into {}/{ACCEPTED} why a \
+                 person takes it as it is",
+                review.display()
+            ),
+        ];
+        return Ok(Some(step(path, "settle what is wrong with the take", why, run)));
+    }
+    Ok(None)
+}
+
+/// Joins takes of which each begins with the last frame of the one before. That frame is shown once.
+fn joined(films: &[PathBuf], to: &Path) -> String {
+    let inputs: String = films.iter().map(|film| format!(" -i {}", film.display())).collect::<Vec<_>>().concat();
+    let trimmed = (0..films.len())
+        .map(|index| format!("[{index}:v]trim=start_frame={},setpts=PTS-STARTPTS[v{index}];", u8::from(index > 0)));
+    let trimmed = trimmed.collect::<Vec<_>>().concat();
+    let all = (0..films.len()).map(|index| format!("[v{index}]")).collect::<Vec<_>>().concat();
+    format!(
+        "ffmpeg{inputs} -filter_complex \"{trimmed}{all}concat=n={}[v]\" -map \"[v]\" -crf 14 {}",
+        films.len(),
+        to.display()
+    )
+}
+
+fn step(path: &str, what: &'static str, why: String, run: Vec<String>) -> Step {
+    Step { scene: path.to_owned(), what, why, run, skill: SKILL, pays: false }
+}
+
+fn when(file: &Path) -> Option<SystemTime> {
+    fs::metadata(file).and_then(|known| known.modified()).ok()
+}
+
+fn newest(films: Vec<PathBuf>) -> Option<PathBuf> {
+    let films = films.into_iter().filter(|file| file.extension().is_some_and(|kind| kind.eq_ignore_ascii_case("mp4")));
+    films.max_by_key(|file| (when(file), file.clone()))
+}
+
+/// The newest take of a whole scene.
+fn last(path: &str) -> Option<PathBuf> {
+    let folder = folder(path);
+    let file = Path::new(path).file_name()?.to_str()?;
+    let takes = Shelf::new(&folder).ok()?.takes(file).into_iter().map(|take| folder.join(take));
+    newest(takes.collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use underpaint_pack::SEEDANCE_2_5;
+    use underpaint_schema::from_json;
+
+    use super::{film, look};
+    use crate::next::packed;
+
+    #[test]
+    fn a_full_scene_goes_on_from_a_good_take_only() {
+        let folder = std::env::temp_dir().join(format!("underpaint-takes-{}", std::process::id()));
+        let path = folder.join("letter.scene.json");
+        let (path, work) = (path.to_str().unwrap(), folder.join("work/letter"));
+        let mut scene = from_json(&fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        scene.shots.truncate(4);
+        scene.shots[3].seconds = 1.0;
+        for shot in &mut scene.shots {
+            shot.story = Some(format!("The {} beats on the shutters. ", shot.id).repeat(40));
+        }
+        let step = || film(&scene, path, &work, &SEEDANCE_2_5).unwrap().unwrap();
+        let first = step();
+        assert!(first.what.starts_with("pack") && first.scene.contains("@0-"), "{first:?}");
+        let stretch = crate::stretch::split(&first.scene).1.unwrap();
+        let own = work.join(crate::stretch::name(stretch));
+        fs::create_dir_all(own.join("pack")).unwrap();
+        packed(&underpaint_pack::part(&scene, stretch), &own.join("pack")).unwrap();
+        let take = own.join("take-1.mp4");
+        fs::write(&take, "x").unwrap();
+        let open = || look(path, &own, &take).unwrap().map(|step| step.what);
+        assert_eq!(open(), Some("look at the take"));
+        let review = own.join("review-take-1");
+        fs::create_dir_all(&review).unwrap();
+        fs::write(review.join("review.json"), "{ \"good\": false }").unwrap();
+        fs::write(review.join("answers.md"), "x").unwrap();
+        assert_eq!(open(), Some("settle what is wrong with the take"));
+        fs::write(review.join("accepted.md"), "x").unwrap();
+        let second = step();
+        assert!(second.run[1].contains("--after") && second.scene != first.scene, "{second:?}");
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}

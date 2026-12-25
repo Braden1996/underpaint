@@ -100,7 +100,7 @@ pub(crate) fn curve() -> Vec<u8> {
 
 impl<'a> Set<'a> {
     pub(crate) fn new(scene: &'a Scene, moment: &'a Moment, view: &View, width: f32) -> Self {
-        let mesh = Mesh::dressed(moment, scene);
+        let mesh = Mesh::dressed(moment);
         let air = Air::new(&scene.light);
         let paints = mesh.parts.iter().map(|part| look(scene, moment, part.owner, part.skin)).collect();
         let glowing = scene.props.iter().zip(&moment.props).enumerate();
@@ -235,7 +235,7 @@ fn look(scene: &Scene, moment: &Moment, owner: Owner, skin: Skin) -> (Material, 
         }
         Owner::Person(index) => index,
     };
-    let wears = scene.cast[index].wears;
+    let wears = moment.people[index].wears;
     let top = wears.top.unwrap_or_else(|| usual_top(index));
     let usual_hair = match wears.head {
         Head::Helmet => usual(Material::Metal),

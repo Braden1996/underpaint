@@ -2,7 +2,7 @@
 
 use glam::Vec2;
 use underpaint_motion::{Stage, bearing_of, forward, turn_between};
-use underpaint_schema::{Action, Pace, Performer, Pose, Stunt};
+use underpaint_schema::{Action, Manner, Pace, Performer, Pose, Stunt};
 
 /// Which way somebody turns who runs on round a corner, if this is one.
 pub(crate) fn corner(person: &Performer, start: f32, to: [f32; 2]) -> Option<&'static str> {
@@ -72,5 +72,20 @@ pub(crate) const fn goes(pace: Pace) -> &'static str {
         Pace::Stroll => "strolls",
         Pace::Walk => "walks",
         Pace::Run => "runs",
+    }
+}
+
+/// How somebody carries themselves, in words.
+pub(crate) const fn carries(manner: Manner) -> Option<&'static str> {
+    match manner {
+        Manner::Plain => None,
+        Manner::Heavy => Some("moves broadly and slowly, as a big body does"),
+        Manner::Hurried => Some("leans forward and takes quick steps"),
+        Manner::Old => Some("is bent and takes short, careful steps"),
+        Manner::Proud => Some("walks with the chest out and the head high"),
+        Manner::Sad => Some("walks with the head down and the arms loose"),
+        Manner::Angry => Some("moves hard and tense, in anger"),
+        Manner::Drunk => Some("is drunk and unsteady, also when standing"),
+        Manner::Limping => Some("limps and spares the left leg"),
     }
 }

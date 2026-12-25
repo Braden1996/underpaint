@@ -66,6 +66,17 @@ pub fn dress(movie: &Movie, file: &str, scene: &mut Scene) {
         // The outfit has a picture of its own, and the face goes with every outfit.
         let face = entry.and_then(|(entry, version)| best(pictures(entry, version), &[Shows::Face]));
         person.face = person.face.take().or_else(|| face.filter(|face| person.image.as_ref() != Some(face)));
+        for one in &mut person.outfits {
+            fill(movie, one.is.as_deref(), &[Shows::Whole, Shows::Frame], &mut one.look, &mut one.image);
+        }
+    }
+    for one in &mut scene.scenery {
+        fill(movie, one.is.as_deref(), &[Shows::Place, Shows::Frame], &mut one.look, &mut one.image);
+        let set = one.is.as_deref().and_then(|is| find(movie, is)).filter(|_| one.sky.is_none());
+        one.sky = one
+            .sky
+            .take()
+            .or_else(|| best(set.into_iter().flat_map(|(set, version)| pictures(set, version)), &[Shows::Sky]));
     }
     for prop in &mut scene.props {
         fill(movie, prop.is.as_deref(), &[Shows::Whole, Shows::Detail, Shows::Frame], &mut prop.look, &mut prop.image);

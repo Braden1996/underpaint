@@ -62,6 +62,9 @@ A run that is told in one line comes back as a loop. Give every two to four seco
   for the things that fall, and `blur("all", …, { amount: 0.4 })` for its worst half second. Leave the moments before and after sharp, because they keep the place.
 - What happens to the place is an event of the shot: `events: [{ time: 10.2, what: "The door hits the floor, and dust bursts out from under it" }]`.
 
+**A key frame needs an `act` for its own second.** A picture shows one instant, and "runs" gives it a tidy jog. `frames` names each body that nobody has told what to do. Say which foot has hold, what the arms do, and what pulls
+or pushes: `red.at(5).meanwhile("loses the floor, stumbles onto the wall with both hands, finds hold with one boot on a door frame", 1.4)`.
+
 Two runners never do the same thing in the same second. [`examples/under-the-door.ts`](../../../../examples/under-the-door.ts) has all of it.
 
 ## Words that go wrong

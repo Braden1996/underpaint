@@ -8,6 +8,8 @@ use underpaint_facts::{Body, Frame, bodies};
 use underpaint_motion::Stage;
 use underpaint_schema::Shot;
 
+use crate::around::Thing;
+use crate::stand::Stood;
 use crate::words::{list, named};
 
 /// How sure the program has to be of somebody whom nobody planned. Shadows on a wall came back at up to 0.42.
@@ -54,7 +56,7 @@ pub struct Pair {
 /// One thing that is not as planned.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Wrong {
-    /// "size", "place", "missing", "extra" or "shape".
+    /// "size", "place", "missing", "extra", "shape" or "camera".
     pub kind: &'static str,
     /// Who it is about.
     pub who: Vec<String>,
@@ -70,6 +72,12 @@ pub struct Judged {
     pub extra: Vec<Frame>,
     /// Who could not be judged, because they are small, hidden, or behind somebody.
     pub unsure: Vec<String>,
+    /// What the plan has besides people, and where. No program looks for it here.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub things: Vec<Thing>,
+    /// Where the room is, beside where the plan has it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub room: Option<Stood>,
     pub wrong: Vec<Wrong>,
 }
 

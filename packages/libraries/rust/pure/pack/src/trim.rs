@@ -29,6 +29,8 @@ pub(crate) struct Part<'a> {
     pub start: f32,
     pub lines: Vec<Line>,
     pub deeds: Vec<Deed>,
+    /// What happens where the guide is soft.
+    pub hidden: Vec<(f32, String)>,
 }
 
 /// Seconds between two things that belong to one moment.

@@ -24,6 +24,24 @@ show it. Movement is now measured against a real person, in `packages/libraries/
 That was true of jointed guides. A guide without limbs has nothing to copy, and the next section shows what that changed. Recorded movement still matters,
 because people judge the animatic.
 
+## What two takes of seventeen seconds showed
+
+On 25 December 2026 one run through three places, with two changes of clothes, a wolf, a floor that turns into a wall and a slide, went to Seedance 2.6 twice, each time with nine key frames that another image model had painted. The person who asked for
+it turned down both. Each cause was there before anybody paid:
+
+| What was wrong                             | The cause                                                                                                                               | What stops it now, before a credit is spent                                               |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Clothes and places changed like a cut      | The change stood in a sentence, without a second and without a picture                                                                  | `changes-in-words`, `outfits`, `scenery`, and a key frame of the middle of each change    |
+| Four leaps                                 | For three of them, key frames whose camera was not the one of the plan. The model lands on each. The fourth, at 4.8 s, is not explained | `match` measures the camera, and `pack --frames` refuses such a picture                   |
+| A trolley came and went                    | The words of the key frame never named it                                                                                               | The words name each thing with a `look`, and `things.png` has a numbered box for it       |
+| Bare corridors                             | The scene said "a hotel corridor"                                                                                                       | `thin-place`                                                                              |
+| A tidy jog where they should have stumbled | Nothing said what the bodies do at that second                                                                                          | `frames` names each such body, and exits 1                                                |
+| Painted pictures                           | Blur in the words, and pictures painted from painted ones                                                                               | The words never name blur. That nobody repaints a repainted picture is only in the skills |
+| Everything at once, and nothing well       | 1,022 words for a model that plays 600                                                                                                  | `pack` refuses, and names the takes the scene fits in                                     |
+
+The check of the camera flags four of nine pictures of the take with the leaps, and one of nine of the other, whose horizon really is another one. The limits were set on these same pictures, so they need other films. **No paid film has been made with
+any of this yet.** The first one says whether it helps.
+
 ## What nine takes showed
 
 On 23 December 2026 one scene of 8 seconds went to two models with the same 320 words and the same pictures. Only the guide was different: a jointed

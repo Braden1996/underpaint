@@ -32,14 +32,29 @@ For all of it:
     )
 }
 
+/// What the stranger is asked about the boxes in `file`, drawn where the plan has its things.
+pub fn boxes(file: &str) -> String {
+    format!(
+        "
+Now open `{file}`. It is the same, with numbered boxes. The boxes were drawn by a program that has not seen the picture, and
+some of them may be empty.
+
+8. For each box, by its number: what stands there? Name one thing in a few words, and look past anybody who stands before it. When there is only wall, floor or dark, write
+   \"nothing\". When you see something there and are not sure what it is, say so.
+9. Does the room look lived in or built for a test? Name what a real place like it would have, and this one has not.
+"
+    )
+}
+
 #[cfg(test)]
 mod tests {
-    use super::cold;
+    use super::{boxes, cold};
 
     #[test]
     fn a_stranger_is_told_no_story() {
         let asked = cold("film.png", 7);
         assert!(asked.contains("7 numbered pictures in `film.png`") && asked.contains("three sentences"));
         assert!(cold("picture.png", 1).contains("one picture"));
+        assert!(boxes("things.png").contains("may be empty"));
     }
 }

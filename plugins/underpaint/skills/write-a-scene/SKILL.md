@@ -23,7 +23,8 @@ Write three lines before any code, and put the first one at the top of the file 
 ## 2. Cut it down
 
 Video models make 4 to 15 seconds well, with two to four shots and one main action in each. If the moment needs more, write two scenes. A
-scene that is too full comes back with things left out, and you do not choose which.
+scene that is too full comes back with things left out, and you do not choose which. One change of place, one change of clothes or one hard action is enough for a take: we once put three places, two costumes, a wolf and a
+fall into seventeen seconds, and got none of them.
 
 ## 3. Build the stage
 
@@ -33,6 +34,8 @@ scene that is too full comes back with things left out, and you do not choose wh
 - Say **relations and not numbers**: `beside(hearth, "front", 0.5)`, `walk(wren)`, `walk(table)`. They stop where a body would.
 - The most important place is `[0, 0]`. Metres, `[east, north]`.
 - Add only what somebody touches, hides behind, walks round, is lit by or is framed by. Five to ten things. Give each a `look`.
+- **Few solids are no reason for a bare room.** Everything else stands in the `look` of the place: at least five things that one could touch, what is on the walls, the floor and the ceiling, what is worn, and where the light
+  comes from. "A hotel corridor" gives an empty corridor. "Green damask over dark panelling, brass lamps, numbered doors, side tables with wilting flowers, a worn red runner" gives a hotel. `thin-place` counts.
 - Walls have a `look` too, by side: `room("tavern", …, { look: { north: "Ochre plaster", east: "Rough stone" } })`. Every shot is told what is behind it.
 - When there is a finished picture of the place already, build the stage from it: the fire, the table and the door where the picture has them.
 - In a movie with a `movie.ts`, take people, things and the place from its library: `actor("ada", { ...ada.as("shop"), … })`. Never describe them again.
@@ -48,6 +51,17 @@ Read `moving.ts`. `keys` moves a thing, `part` puts one thing on another, and `b
 - Light comes after its cause. `shine: soft(time, TURN + 0.6, TURN + 0.9)` lights a gem when the turn has ended, and not before.
 - Give a thing that comes in later a place far below the ground until then, and look at the frame before it comes.
 - A film of several scenes: one file each, what they share (people, a room, a compass) in files beside them, and `underpaint animatic a.ts b.ts film.mp4`.
+
+### What changes while the camera runs
+
+A sentence such as "later she wears a gown" puts the gown on her in the first second, or from one frame to the next.
+
+- Clothes: `red.at(4.2).wear({ look: "The same engineer in a long dark red gown", wears: { top: "#8c1424" } }, 1.2, "red silk runs down from the collar over the white suit, the hem last")`. Say where it starts, what
+  moves over what, and where it ends. In JSON it is an entry in `outfits` of the person.
+- The place: `scenery` of the scene, a list. The first has `start: 0, end: 0`. Each next one has the seconds in which it takes over, and `how`: through a door, round a corner, or before our eyes. The scene's own `look` then says
+  only what is true of all of them.
+- `keys` asks for a picture of the middle of each change. That one shows the model how it goes.
+- One change at a time, with nobody in front of it.
 
 ## 4. Write each script
 
@@ -97,5 +111,6 @@ the line, who stands on the left. Three to six of them.
 | `walk([0.1, 1.15])`, worked out by hand                | `walk(wren)`                                                                    |
 | Five people who all start at second 0                  | One starts, and the others answer                                               |
 | `story: "Osric is shocked by the letter"`              | `.act("turns the letter to the light and sees the seal, and the breath stops")` |
-| Twenty props "for detail"                              | Eight that matter. The model paints the detail                                  |
+| Twenty props "for detail"                              | Eight that matter, and the detail in the `look` of the place                    |
+| `look: "First a station, then a hotel"`                | `scenery`, with the seconds and the way from one to the other                   |
 | An expectation copied from what the scene already does | One that would catch a broken story                                             |

@@ -9,6 +9,7 @@ use underpaint_schema::{Action, Blur, Colour, Level, Material, Prop, Scene, Soun
 
 use crate::chance::{Chance, Look, Moment};
 use crate::keys::Kind;
+use crate::turning::turnings;
 
 /// Seconds between two looks at the picture.
 const STEP: f32 = 0.25;
@@ -34,6 +35,7 @@ pub(crate) fn happenings(look: &Look<'_>) -> Vec<Chance> {
     all.extend(softened(look));
     all.extend(places(look));
     all.extend(entries(look));
+    all.extend(turnings(look));
     all
 }
 

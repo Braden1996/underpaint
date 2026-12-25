@@ -187,6 +187,8 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
   says from which side a sound comes and how far off it is. Everything goes down while somebody speaks, and a limiter stands at the end.
 - **The voices come from `voice.rs` in `underpaint_cli`**: Kokoro, in Node or Bun, on this computer. It is installed once into the user's cache, and each line is kept there under a hash of its words, its reader and its
 - **People are found by `people.rs` in `underpaint_cli`**: YOLOX-m, in Node or Bun, on this computer, started by `local.rs` as the voices are. It answers with rectangles. What is wrong with them is decided in `fit.rs` of `underpaint_pack`, which needs no model and is tested with the numbers of real pictures. `underpaint_facts::bodies` says where the plan has everybody.
+- **The camera of a picture is measured without a model.** `stand.rs` compares the lines of the empty room in the plan with those of the picture, and looks for the shift and the size at which they agree best. `flow.rs` finds leaps and repeated frames in a take
+  from how much each frame differs from the one before.
   length. A line fits the seconds that the script gives it, because the mouth and the cut follow the script.
 - **No word is broken off.** Where two shots do not follow each other, a voice finishes its word over the next picture, at most 0.4 s, and a word that began before that shot is left out.
 - **The words of a real recording come from `words.rs`** in the same crate. It starts the Montreal Forced Aligner, which Pixi installs once into the user's cache. `underpaint_sound::broken` then finds the
@@ -237,6 +239,15 @@ The prompt is short on purpose. It says each thing once, also when it goes on ov
 model. What a person wrote weighs too much to go. So does whatever keeps two people apart over a cut.
 
 **A model is one file** in `models/` of `underpaint_pack`: its limits, how many words it plays, and its habits, each with the number of paid tries that showed it. A new model is a new file and a line in `models.rs`.
+
+**What changes in a scene is data** (`change.rs` of the schema): the outfits of a person and the places of a scene, each with its start, its end and how it goes. So `keys` can ask for a picture of the middle, a key frame is told both halves,
+and the prompt says the second. `changes-in-words` finds a change that only a sentence knows of.
+
+**A scene that is too full becomes several takes** (`part.rs`). `part` cuts a stretch out of a scene: everybody and the camera stay where they are at each second, and what is over before it is how things are. `takes` looks for the
+joins that cost least. A cut is free, a join in a calm moment costs a little, and one inside a change a lot. On the command line a stretch is `night.ts@5-10`, and every command takes it.
+
+**Money has a gate** (`gate.rs` and `next.rs` of `underpaint_cli`). `frames` and `pack` refuse what would be money lost. `next` works out from the files in `work/<scene>` which step is open. It keeps no state of its own: a changed plan has another
+number, and then the yes to it, the pack and the takes of the old one no longer count.
 
 **A key frame has a request of its own** (`paint.rs`). `underpaint_draw::hint` draws its plan with everybody as a soft shape in a sharp room, when the moment is lively. The words never name blur: `crisp` takes it out and says so.
 

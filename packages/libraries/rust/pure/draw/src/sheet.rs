@@ -42,6 +42,8 @@ pub struct Mark {
     pub sides: [f32; 4],
     /// Drawn in broken lines, because it is only planned.
     pub planned: bool,
+    /// Written in its corner. Somebody who should not know what was meant sees these marks only.
+    pub number: Option<usize>,
 }
 
 /// How a board is laid out.
@@ -114,7 +116,7 @@ pub fn compare(stage: &Stage<'_>, aspect: f32, board: Board, all: &[Beside]) -> 
                 page.paste(picture, left, top + LABEL);
             }
             page.paste(&one.made, left, top + LABEL + plan);
-            for mark in one.marks.iter().filter(|_| !bare) {
+            for mark in one.marks.iter().filter(|mark| bare == mark.number.is_some()) {
                 outline(&mut page, mark, [left, top + LABEL + plan], &one.made);
             }
             number += 1;
@@ -134,6 +136,9 @@ fn outline(page: &mut Page, mark: &Mark, [left, top]: [usize; 2], on: &Picture) 
     let corners = [place(from, high), place(to, high), place(to, low), place(from, low), place(from, high)];
     let (colour, dash) = if mark.planned { (PAPER, Some(7.0)) } else { (MARK, None) };
     page.line(&corners, colour, 2.5, dash);
+    if let Some(number) = mark.number {
+        page.write(&format!("{number}"), corners[0] + Vec2::new(5.0, 21.0), 22.0, colour);
+    }
 }
 
 /// Frames of the plan. Nothing stands where a shot shows nobody.

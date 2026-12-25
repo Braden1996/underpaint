@@ -6,12 +6,13 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use underpaint_facts::{Body, Seen, bodies, seen};
 use underpaint_motion::Stage;
-use underpaint_schema::{Action, Scene, Shot};
+use underpaint_schema::{Action, Performer, Scene, Scenery, Shot, Worn};
 
 use crate::deed::MINE;
 use crate::deeds::deeds;
 use crate::models::{Image, fitting};
 use crate::setting::{At, article, setting};
+use crate::turning::{around, halfway, short, worn};
 use crate::words::{capital, named, plain, sentence};
 use crate::{Media, Of, pictures};
 
@@ -23,6 +24,9 @@ const SOFT: [&str; 6] = ["blur", "out of focus", "soft focus", "bokeh", "shutter
 
 /// Things that somebody does at once. More are a list, and a picture shows one moment.
 const DOES: usize = 3;
+
+/// The share of the picture's height from which on a viewer sees what a body does.
+const LARGE: f32 = 0.2;
 
 /// The settings of one picture.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -38,6 +42,9 @@ pub struct Painting {
     /// What the scene says about blur, and the words do not.
     #[serde(skip)]
     pub left_out: Vec<String>,
+    /// What the scene does not say, and an image model then makes up.
+    #[serde(skip)]
+    pub unsaid: Vec<String>,
 }
 
 /// Whether a stiff plan would be copied: somebody runs, falls, fights or does something with the whole body. The words
@@ -59,7 +66,11 @@ pub fn paint(scene: &Scene, shot: &Shot, time: f32, model: &Image, soft: bool) -
     let shown: Vec<(Of<'_>, &str)> = pictures(scene)
         .into_iter()
         .filter(|(of, _)| match of {
-            Of::One(id) | Of::Face(id) => here(id),
+            // Whoever has changed clothes is not shown in the old ones.
+            Of::One(id) => here(id) && worn(scene, id, time).contains(&0),
+            Of::Face(id) => here(id),
+            Of::Outfit(id, number) => here(id) && worn(scene, id, time).contains(number),
+            Of::Scenery(index) => around(scene, time).contains(index),
             Of::Shot(id) => *id == shot.id,
             Of::Place | Of::Sky => true,
         })
@@ -90,6 +101,7 @@ pub fn paint(scene: &Scene, shot: &Shot, time: f32, model: &Image, soft: bool) -
         prompt: parts.collect::<Vec<_>>().join("\n\n") + "\n",
         medias: medias.map(|file| Media { role: "image_references", file: file.to_owned() }).collect(),
         left_out,
+        unsaid: moment.unsaid(&all),
     })
 }
 
@@ -126,6 +138,7 @@ impl Moment<'_> {
         let scene = self.stage.scene();
         let mut lines: Vec<String> = scene.look.as_deref().map(sentence).into_iter().collect();
         lines.extend(self.image(Of::Place).map(|number| format!("Image {number} is the place, with its light.")));
+        lines.extend(self.scenery());
         lines.extend(self.image(Of::Sky).map(|number| format!("Image {number} is the sky.")));
         let share = (self.time - self.shot.from) / self.shot.seconds.max(0.01);
         let room = setting(self.stage, self.shot, At::Share(share), self.image(Of::Shot(&self.shot.id)));
@@ -137,6 +150,9 @@ impl Moment<'_> {
         }));
         let events = self.shot.events.iter().filter(|event| (-0.1..0.5).contains(&(self.time - event.time)));
         lines.extend(events.map(|event| sentence(&capital(event.what.trim()))));
+        // What the guide hides is what this picture is for.
+        let hidden = scene.blurs.iter().filter(|blur| (blur.start - 0.1..=blur.end + 0.1).contains(&self.time));
+        lines.extend(hidden.map(|blur| sentence(&capital(blur.does.trim()))));
         lines.join(" ")
     }
 
@@ -159,19 +175,79 @@ impl Moment<'_> {
         let scene = self.stage.scene();
         let name = named(&one.name);
         let who = scene.cast.iter().find(|person| person.id == one.name);
-        let images = match (self.image(Of::One(&one.name)), self.image(Of::Face(&one.name))) {
+        let number = who.map_or(0, |person| person.worn_at(self.time).number);
+        let own = if number == 0 { Of::One(&one.name) } else { Of::Outfit(&one.name, number) };
+        let images = match (self.image(own), self.image(Of::Face(&one.name))) {
             (Some(whole), Some(face)) => format!(" of image {whole}, with the face of image {face}"),
             (Some(image), None) | (None, Some(image)) => format!(" of image {image}"),
             (None, None) => String::new(),
         };
         let look = who
-            .and_then(|person| person.look.as_deref())
+            // Somebody in the middle of a change gets both, further on.
+            .filter(|person| person.changing(self.time).is_none())
+            .and_then(|person| person.worn_at(self.time).look)
             .map_or_else(String::new, |look| format!(", {}", article(look.trim().trim_end_matches('.'))));
-        let way = one.way().map_or_else(String::new, |way| format!(", {way}"));
+        let way = facing(one);
         let head = format!("{}: {name}{images}{look}{way}{size}.", side(one.across));
         let does = self.does(&one.name);
         let does = if does.is_empty() { String::new() } else { format!(" {name} {}", sentence(&does.join(", "))) };
-        head + &does
+        head + &does + &who.map_or_else(String::new, |person| self.changing(person))
+    }
+
+    /// Whoever is large in a hard moment, while the scene only says that they run. A model paints a tidy jog.
+    fn unsaid(&self, all: &[Seen]) -> Vec<String> {
+        if !lively(self.stage.scene(), self.time) {
+            return Vec::new();
+        }
+        let people = all.iter().filter(|one| one.person && one.tall > LARGE && one.shown > 0.3);
+        let plain = people.filter(|one| self.does(&one.name).iter().all(|does| goes_only(does)));
+        plain
+            .map(|one| {
+                format!(
+                    "nothing says what the body of {} does here but go on, so it comes out as a tidy jog. Write an `act` for \
+                     this second: which foot has hold, what the arms do, what pulls or pushes the body",
+                    named(&one.name)
+                )
+            })
+            .collect()
+    }
+
+    /// Both outfits of somebody who is in the middle of a change.
+    fn changing(&self, person: &Performer) -> String {
+        let Some(change) = person.changing(self.time) else { return String::new() };
+        let told = |worn: Worn<'_>| {
+            let of = if worn.number == 0 { Of::One(&person.id) } else { Of::Outfit(&person.id, worn.number) };
+            let image = self.image(of).map(|number| format!("image {number}"));
+            let look = worn.look.map(short);
+            [look, image].into_iter().flatten().collect::<Vec<_>>().join(", ")
+        };
+        let from = change.from.map_or_else(String::new, told);
+        format!(
+            " {}",
+            halfway(
+                &format!("The clothes of {}", named(&person.id)),
+                &from,
+                &told(change.to),
+                change.share,
+                change.how
+            )
+        )
+    }
+
+    /// The place of this moment, and the one that it comes from while both are there.
+    fn scenery(&self) -> Vec<String> {
+        let scene = self.stage.scene();
+        let told = |one: &Scenery| {
+            let index = scene.scenery.iter().position(|other| other == one);
+            let image = index.and_then(|index| self.image(Of::Scenery(index))).map(|number| format!("image {number}"));
+            [one.look.as_deref().map(short), image].into_iter().flatten().collect::<Vec<_>>().join(", ")
+        };
+        if let Some(change) = scene.moving_on(self.time) {
+            let from = change.from.map_or_else(String::new, told);
+            return vec![halfway("The place", &from, &told(change.to), change.share, change.how)];
+        }
+        let here = scene.scenery_at(self.time).map(told).filter(|told| !told.is_empty());
+        here.map(|told| sentence(&format!("The place: {told}"))).into_iter().collect()
     }
 
     /// What somebody is in the middle of, with what matters most first.
@@ -181,6 +257,7 @@ impl Moment<'_> {
         let mut all: Vec<_> = deeds(self.stage, self.shot)
             .into_iter()
             // Who holds what is asked below, for this very moment.
+            .filter(|deed| !deed.does.starts_with("changes into "))
             .filter(|deed| deed.who == name && !deed.does.starts_with("holds the ") && deed.start <= self.time + 0.05)
             .collect();
         // Eyes stay where they went last, also when that was a place without a name.
@@ -212,6 +289,23 @@ impl Moment<'_> {
         }
         told
     }
+}
+
+fn goes_only(does: &str) -> bool {
+    ["runs", "walks", "still ", "takes the corner", "looks ", "glances ", "strolls"]
+        .iter()
+        .any(|word| does.starts_with(word))
+}
+
+/// Which way somebody faces. A soft shape does not show it, and an image model then picks one.
+fn facing(one: &Seen) -> String {
+    let Some(way) = one.way() else { return ", the head outside the picture or hidden".to_owned() };
+    let edge = match one.turned {
+        Some(turned) if (25.0..155.0).contains(&turned) => ", turned to the left edge of the picture",
+        Some(turned) if (25.0..155.0).contains(&-turned) => ", turned to the right edge of the picture",
+        _ => "",
+    };
+    format!(", {way}{edge}")
 }
 
 const fn side(across: f32) -> &'static str {

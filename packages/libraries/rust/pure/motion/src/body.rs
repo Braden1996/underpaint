@@ -2,7 +2,7 @@
 
 use glam::{Quat, Vec2, Vec3};
 use underpaint_bank::Joint;
-use underpaint_schema::{Grip, Performer};
+use underpaint_schema::{Grip, Performer, Wears};
 
 use crate::act::{Posture, Touch};
 use crate::attend::Attention;
@@ -80,6 +80,8 @@ pub struct Figure {
     /// How open the mouth is, from 0 to 1.
     pub jaw: f32,
     pub bones: Vec<Bone>,
+    /// The clothes at this moment.
+    pub wears: Wears,
     /// The room that a stunt takes up, while the body is somewhere in it.
     pub loose: Option<Loose>,
 }
@@ -238,6 +240,7 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
         face,
         jaw: posture.jaw,
         bones,
+        wears: person.worn_at(time).wears,
         loose: None,
     }
 }

@@ -507,6 +507,23 @@ export type Operator =
   /** A person holds it. */
   | "handheld";
 
+/** Other clothes that somebody comes to wear while the scene goes on. */
+export interface Outfit {
+  /** When the first thread changes, and when the last one has. A viewer needs most of a second to follow it. */
+  start: number;
+  end: number;
+  /** What a viewer sees of it: where it starts, what moves over what, where it ends. */
+  how?: string;
+  /** A finished picture of them in these clothes, as a path from the scene file. */
+  image?: string;
+  /** The person in this version in the movie's library: "ada/gown". The look and the pictures then come from there. */
+  is?: string;
+  /** Face, hair, build and clothes once the change is done, in the words of `look`. */
+  look?: string;
+  /** How they look in the film for people from the middle of the change on. */
+  wears?: Wears;
+}
+
 /** How a person goes from place to place. */
 export type Pace = "stroll" | "walk" | "run";
 
@@ -534,6 +551,8 @@ export interface Performer {
   manner?: Manner;
   /** How they carry themselves when they stand and walk. The prop that carries them for the whole scene: a horse, a ship. `at`, `facing` and every walk are then measured from the middle of its base, and their feet are level with that base. To ride, sit on a saddle that has the same `on`. */
   on?: string;
+  /** Other clothes that they come to wear while the camera runs, in order. */
+  outfits?: Outfit[];
   /** How they speak in the animatic. Without it they get a voice that no other person of the scene has. */
   voice?: Voice;
   /** Without it: `{"cut":"plain","head":"short"}`. */
@@ -651,6 +670,22 @@ export type Reader =
   | "jessica"
   /** American woman. */
   | "river";
+
+/** One of several places that a scene goes through without a cut. */
+export interface Scenery {
+  /** When the first of it is there, and when nothing is left of the place before. Both are 0 for the first place. */
+  start: number;
+  end: number;
+  /** How the one becomes the other: through a door, round a corner, or before our eyes. */
+  how?: string;
+  /** A finished picture of the place, as a path from the scene file. */
+  image?: string;
+  /** The set in the movie's library, and its version: "hotel/night". The look and the pictures then come from there. */
+  is?: string;
+  /** The place and its light: walls, floor, what stands about, where the light comes from. */
+  look?: string;
+  sky?: string;
+}
 
 /** The form of a prop inside its size. */
 export type Shape =
@@ -961,6 +996,8 @@ export interface Scene {
   place?: string;
   /** Walls, doors, tables and everything else that does not act. Without it: `[]`. */
   props?: Prop[];
+  /** The places that the scene goes through without a cut, from the first on. `look` then says only what is true of all. */
+  scenery?: Scenery[];
   /** The shots in the order they are cut together. Without it: `[]`. */
   shots?: Shot[];
   /** A finished picture of the sky, when `image` does not show it. */

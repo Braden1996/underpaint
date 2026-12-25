@@ -8,8 +8,8 @@ use underpaint_library::{Browsed, Fault as Wrong, Want, browse, faults, referenc
 use underpaint_lint::{Finding, Severity, lint};
 use underpaint_schema::{Kind, Scene, Shows};
 
-use crate::Fault;
 use crate::movie::Movie;
+use crate::{Fault, Told};
 
 /// Everything that is wrong with a movie, as data.
 #[derive(Serialize)]
@@ -47,19 +47,19 @@ pub(crate) fn page(
 }
 
 /// Checks the movie and every scene of it. Says whether it can be made as it is written.
-pub(crate) fn check(path: &str, json: bool, out: &mut impl io::Write) -> Result<bool, Fault> {
+pub(crate) fn check(path: &str, how: Told, out: &mut impl io::Write) -> Result<bool, Fault> {
     let movie = Movie::open(Path::new(path))?;
     let scenes = movie.read()?;
     let wrong = wrong(&movie, &scenes);
     let found: Vec<Vec<Finding>> = scenes.iter().map(lint).collect();
-    if json {
+    if how == Told::Json {
         let scenes = movie.scenes.iter().zip(&found);
         let scenes = scenes.map(|(scene, findings)| Scenes { scene, findings }).collect();
         writeln!(out, "{}", serde_json::to_string_pretty(&Checked { movie: &wrong, scenes })?)?;
     } else {
         for (name, found) in movie.scenes.iter().zip(&found) {
             writeln!(out, "{name}")?;
-            crate::report(found, out)?;
+            crate::report(found, how, out)?;
         }
         writeln!(out, "\n{}", movie.title)?;
         report(&wrong, out)?;

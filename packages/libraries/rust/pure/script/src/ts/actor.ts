@@ -1,4 +1,4 @@
-import type { Action, Hand, Pace, Performer } from "./schema.ts";
+import type { Action, Hand, Outfit, Pace, Performer } from "./schema.ts";
 import { nameOf, reachable, round } from "./stage.ts";
 import type { Named, Place, Spot } from "./stage.ts";
 
@@ -32,6 +32,7 @@ export class Actor {
   place: Place;
   readonly #person: Performer;
   readonly #actions: Action[] = [];
+  readonly #outfits: Outfit[] = [];
 
   constructor(id: string, person: Omit<Performer, "id" | "actions">) {
     this.id = id;
@@ -148,6 +149,16 @@ export class Actor {
     return this.#add({ kind: "change", prop: nameOf(prop), does, start: this.now, end, ...how }, seconds);
   }
 
+  /**
+   * Comes to wear other clothes while the camera runs, and goes on with the script meanwhile:
+   * `red.at(4.4).wear({ look: "An engineer in a long red gown" }, 1.2, "from the shoulders down, the white cloth turns to silk")`.
+   * The look says all of them again, because it takes the place of the first one.
+   */
+  wear(clothes: Omit<Outfit, "start" | "end" | "how">, seconds = 1.2, how?: string): this {
+    this.#outfits.push({ ...clothes, start: this.now, end: round(this.now + seconds), ...(how && { how }) });
+    return this;
+  }
+
   /** Lets go of a prop, which falls. */
   drop(prop: Named): this {
     const name = nameOf(prop);
@@ -195,7 +206,7 @@ export class Actor {
 
   /** What the scene file holds. */
   script(): Performer {
-    return { ...this.#person, actions: this.#actions };
+    return { ...this.#person, ...(this.#outfits.length > 0 && { outfits: this.#outfits }), actions: this.#actions };
   }
 
   #stunt(stunt: Of<"stunt", never>["stunt"], to: Spot, seconds?: number): this {

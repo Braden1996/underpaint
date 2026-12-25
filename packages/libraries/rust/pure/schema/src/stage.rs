@@ -3,6 +3,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::change::Outfit;
 use crate::manner::{Hand, Manner, Pace, Pose};
 use crate::moved::{Build, Key};
 use crate::paint::{Colour, Glow, Material, Shape, Wears};
@@ -135,6 +136,9 @@ pub struct Performer {
     /// A finished picture of the face from close by, when `image` shows all of them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face: Option<String>,
+    /// Other clothes that they come to wear while the camera runs, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outfits: Vec<Outfit>,
     /// How they speak in the animatic. Without it they get a voice that no other person of the scene has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<Voice>,

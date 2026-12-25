@@ -4,13 +4,16 @@
 use underpaint_draw::Guide;
 use underpaint_facts::{Seen, seen};
 use underpaint_motion::Stage;
-use underpaint_schema::{Action, Angle, Manner, Move, Operator, Pace, Prop, Scene, Shot, Size};
+use underpaint_schema::{Action, Angle, Move, Operator, Pace, Prop, Scene, Shot, Size};
 
 use crate::Of;
 use crate::deeds::deeds;
 use crate::moments::told;
+use crate::phrases::carries;
 use crate::setting::{At, article, setting, states, walls};
+use crate::soft::hidden;
 use crate::trim::{Line, Part, lighter, tidy};
+use crate::turning;
 use crate::words::{capital, clock, colour, list, named, plain, sentence, subject, visible};
 
 /// The words that go with the guide, and what they had no room for.
@@ -56,6 +59,9 @@ fn ending(scene: &Scene) -> String {
     let only = match scene.cast.len() {
         0 => "Nobody is in the film.",
         1 => "Only this one person.",
+        _ if scene.cast.iter().any(|person| !person.outfits.is_empty()) => {
+            "Only these people, with the same faces all the time, and other clothes only where the words change them."
+        }
         _ => "Only these people, with the same faces and clothes in every shot.",
     };
     // A scene that asks for slow motion must not be told in the last line that there is none.
@@ -75,13 +81,19 @@ fn ending(scene: &Scene) -> String {
 impl<'a> Part<'a> {
     fn new(stage: &Stage<'_>, shot: &'a Shot, number: usize, start: f32, image: Option<usize>) -> Self {
         let deeds = tidy(deeds(stage, shot));
-        Self { shot, start, lines: describe(stage, shot, number, start, image), deeds }
+        Self {
+            shot,
+            start,
+            lines: describe(stage, shot, number, start, image),
+            deeds,
+            hidden: hidden(stage.scene(), shot),
+        }
     }
 
     /// The shot, and then what people do in it.
     fn words(&self) -> String {
         let mut all: Vec<String> = self.lines.iter().map(|line| line.text.clone()).collect();
-        all.extend(told(self.shot, &self.deeds, self.start));
+        all.extend(told(self.shot, &self.deeds, &self.hidden, self.start));
         all.extend(self.shot.story.as_deref().map(sentence));
         all.join(" ")
     }
@@ -194,6 +206,7 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String
     if let Some(number) = picture(Of::Sky) {
         lines.push(format!("Image {number} is the sky."));
     }
+    lines.extend(turning::places(scene, &picture));
     // What no shot shows is left out, because the model then puts it somewhere.
     let shown = |prop: &&Prop| {
         let times = scene.shots.iter().flat_map(|shot| [0.05, 0.5, 0.95].map(|share| (shot, share)));
@@ -242,6 +255,7 @@ fn cast(scene: &Scene, picture: impl Fn(Of<'_>) -> Option<usize>) -> String {
         } else {
             line.push('.');
         }
+        line.push_str(&turning::later(scene, &person.id, &picture));
         if let Some(way) = carries(person.manner) {
             line.extend([" ", &name, " ", way, "."]);
         }
@@ -266,9 +280,10 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Op
         if shot.path.is_empty() { height(shot.angle) } else { "" },
         camera(scene, shot),
     ))];
+    lines.extend(turning::passing(scene, shot, start).into_iter().map(Line::always));
     lines.extend(places(&first, &last).map(Line::always));
     lines.extend(setting(stage, shot, At::Middle, image));
-    lines.extend(faceless(scene, &first, &last).map(Line::always));
+    lines.extend(faceless(scene, shot, &first, &last).map(Line::always));
     lines.extend(states(stage, shot).map(Line::always));
     lines
 }
@@ -292,7 +307,7 @@ fn places(first: &[Seen], last: &[Seen]) -> Option<String> {
 
 /// Who wears what, for a shot in which somebody's head is never seen. A model has put the wrong
 /// clothes on both people of such a shot.
-fn faceless(scene: &Scene, first: &[Seen], last: &[Seen]) -> Option<String> {
+fn faceless(scene: &Scene, shot: &Shot, first: &[Seen], last: &[Seen]) -> Option<String> {
     let all: Vec<&Seen> = first.iter().chain(last).collect();
     let shown = |name: &str| all.iter().any(|one| one.name == name);
     let headless = |name: &str| all.iter().all(|one| one.name != name || one.turned.is_none());
@@ -301,26 +316,11 @@ fn faceless(scene: &Scene, first: &[Seen], last: &[Seen]) -> Option<String> {
         return None;
     }
     let told = people.iter().filter(|person| headless(&person.id)).filter_map(|person| {
-        let look = person.look.as_deref()?.trim().trim_end_matches('.');
+        let look = person.worn_at(shot.seconds.mul_add(0.5, shot.from)).look?.trim().trim_end_matches('.');
         Some(format!("The hands and sleeves of {} are those of: {look}.", named(&person.id)))
     });
     let told: Vec<String> = told.collect();
     (!told.is_empty()).then(|| told.join(" "))
-}
-
-/// How somebody carries themselves, in words.
-const fn carries(manner: Manner) -> Option<&'static str> {
-    match manner {
-        Manner::Plain => None,
-        Manner::Heavy => Some("moves broadly and slowly, as a big body does"),
-        Manner::Hurried => Some("leans forward and takes quick steps"),
-        Manner::Old => Some("is bent and takes short, careful steps"),
-        Manner::Proud => Some("walks with the chest out and the head high"),
-        Manner::Sad => Some("walks with the head down and the arms loose"),
-        Manner::Angry => Some("moves hard and tense, in anger"),
-        Manner::Drunk => Some("is drunk and unsteady, also when standing"),
-        Manner::Limping => Some("limps and spares the left leg"),
-    }
 }
 
 /// The size, and what of a person it holds. "From the chest up" means nothing for a letter.

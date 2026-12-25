@@ -31,11 +31,7 @@ impl Options {
         let mut options = Self { at: Vec::new(), model, soft: None };
         for pair in words.chunks(2) {
             match pair {
-                ["--at", all] => {
-                    let seconds: Result<Vec<f32>, _> = all.split(',').map(|one| one.trim().parse()).collect();
-                    options.at =
-                        seconds.map_err(|error| format!("--at takes seconds of the film, not \"{all}\": {error}"))?;
-                }
+                ["--at", all] => options.at = seconds("--at", all)?,
                 ["--model", name] => options.model = Image::named(name)?,
                 ["--plan", "soft"] => options.soft = Some(true),
                 ["--plan", "sharp"] => options.soft = Some(false),
@@ -49,6 +45,12 @@ impl Options {
     }
 }
 
+/// Seconds of the film from the words after `name`: "0.3,5".
+pub(crate) fn seconds(name: &str, all: &str) -> Result<Vec<f32>, Fault> {
+    let seconds: Result<Vec<f32>, _> = all.split(',').map(|one| one.trim().parse()).collect();
+    Ok(seconds.map_err(|error| format!("{name} takes seconds of the film, not \"{all}\": {error}"))?)
+}
+
 /// Writes the requests of the scene at `path` to the folder `to`.
 pub(crate) fn frames(
     scene: &Scene,
@@ -56,7 +58,9 @@ pub(crate) fn frames(
     to: &str,
     options: &Options,
     out: &mut impl io::Write,
-) -> Result<(), Fault> {
+) -> Result<bool, Fault> {
+    crate::gate::pass(scene, path)?;
+    let mut good = true;
     let stage = Stage::new(scene);
     let mut wanted = options.at.clone();
     if wanted.is_empty() {
@@ -64,7 +68,7 @@ pub(crate) fn frames(
     }
     if wanted.is_empty() {
         writeln!(out, "`keys` finds no frame that is worth a picture. Name one with --at")?;
-        return Ok(());
+        return Ok(true);
     }
     let [width, height] = scene.picture.map(usize::from);
     for film in wanted {
@@ -91,12 +95,19 @@ pub(crate) fn frames(
         for gone in &request.left_out {
             writeln!(out, "  left out: \"{gone}\". Blur belongs in the guide film")?;
         }
+        for one in &request.unsaid {
+            writeln!(out, "  before you pay: {one}")?;
+            good = false;
+        }
         if count > options.model.words {
             writeln!(out, "  more than {} words: shorten the looks", options.model.words)?;
         }
-        writeln!(out, "  when it is painted: underpaint match {path} {film} PICTURE {}", into.display())?;
+        writeln!(out, "  when it is painted: underpaint match {path} {film} {}/painted.png {0}", into.display())?;
     }
-    Ok(())
+    if !good {
+        writeln!(out, "\nnot ready to be painted: say what the bodies do, and run this again")?;
+    }
+    Ok(good)
 }
 
 /// Every model, with its limits and what it is known for.
