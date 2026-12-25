@@ -3,7 +3,7 @@
   @font-face { font-family: Mono; src: url(../fonts/mono.ttf); font-weight: 100 800; font-stretch: 75% 112% }
   @font-face { font-family: Sans; src: url(../fonts/sg.ttf); font-weight: 400 700; font-stretch: 100% 112% }
   body { margin: 0; background: transparent }
-  #panel { position: relative; width: 1060px; height: 420px; overflow: hidden; color: #f2f1ee; font: 400 25px/44px Mono; font-stretch: 87% }
+  #panel { position: relative; width: 1060px; height: 286px; overflow: hidden; color: #f2f1ee; font: 400 25px/44px Mono; font-stretch: 87% }
   #panel > * { position: absolute; white-space: pre; box-sizing: border-box }
   .tab { left: 18px; top: 14px; height: 44px; padding: 0 20px 0 12px; display: flex; align-items: center; gap: 11px; border-radius: 13px; background: #ffffff17; font-size: 21px }
   .tab svg { width: 26px; height: 26px }
@@ -14,12 +14,11 @@
   .fixed { background: linear-gradient(90deg, #6fdca02b, #6fdca000 80%) }
   .k { color: #c6a0f6 } .f { color: #8aadf4 } .s { color: #a6da95 } .n { color: #f5a97f } .p { color: #ffffff80 }
   .wave { text-decoration: underline wavy #ff7a68 2px; text-underline-offset: 8px }
-  .note { left: 92px; right: 40px; display: grid; grid-template-columns: 30px 1fr; column-gap: 14px; font: 500 25px/34px Sans }
-  .note svg { width: 27px; height: 27px; margin-top: 3px } .note b { font-weight: 600; color: #ffb0a4 }
-  .note span { grid-column: 2; font-weight: 400; color: #ffffffa6; font-size: 23px }
   .rule { left: 0; right: 0; height: 1px; background: #ffffff1f }
-  .foot { left: 34px; right: 34px; bottom: 0; height: 66px; display: flex; align-items: baseline; justify-content: space-between; font: 400 22px/66px Mono; font-stretch: 87%; color: #ffffff8c }
-  .foot em { font-style: normal; display: inline-flex; align-items: baseline; gap: 11px } .foot svg { width: 20px; height: 20px; align-self: center }
+  .foot { left: 0; right: 0; bottom: 0; height: 84px; background: #00000026 }
+  .foot > div { position: absolute; inset: 0 30px 0 34px; display: flex; align-items: center; gap: 15px; font: 500 25px/34px Sans }
+  .foot svg { width: 27px; height: 27px; flex: none } .foot b { font-weight: 600; color: #ffb0a4 } .foot span { font-weight: 400; color: #ffffffa6; font-size: 23px }
+  .foot .run { justify-content: flex-end; font: 400 21px/34px Mono; font-stretch: 87%; color: #ffffff73 }
 </style>
 <div id="panel"></div>
 <script>
@@ -34,7 +33,7 @@
         ["k:const ", "horse ", "p:= ", "f:beast", "p:(", 's:"horse"', "p:, { ", "tall: ", "n:1.6", "p: });"],
         ["k:const ", "tower ", "p:= ", "f:prop", "p:(", 's:"water-tower"', "p:, { ", "at: ", "p:[", "n:38.6", "p:, ", "FIX", "p:] });"],
       ],
-      was: "-2.55", now: "-7.5", what: "Blue is inside the water tower", more: "3.5 seconds in, by 0.20 m. Move the tower.", count: "1 error",
+      was: "-2.55", now: "-7.5", what: "Blue is inside the water tower", more: "3.5 seconds in, by 0.77 m",
     },
     wall: {
       file: "house.ts", at: 46, row: 1,
@@ -42,7 +41,7 @@
         ["k:const ", "front ", "p:= ", "f:prop", "p:(", 's:"front"', "p:, { ", "size: ", "p:[", "n:9", "p:, ", "n:0.24", "p:] });"],
         ["k:const ", "red ", "p:= ", "f:actor", "p:(", 's:"red"', "p:, { ", "at: ", "p:[", "FIX", "p:, ", "n:-3.9", "p:] });"],
       ],
-      was: "1.45", now: "0", what: "Red is inside the wall", more: "3.8 seconds in, by 0.12 m. Stand one step to the left.", count: "1 error",
+      was: "1.45", now: "0", what: "Red is inside the wall", more: "3.8 seconds in, by 0.12 m",
     },
   };
   const ease = (u) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
@@ -69,9 +68,8 @@
       return `<div class="line ${mark}" style="top:${86 + i * 46}px"><i>${p.at + i}</i>${body}</div>`;
     }).join("");
     const u = ease((t - bad) / 0.28) * (1 - ease((t - fix + 0.05) / 0.2));
-    const note = u > 0 ? `<div class="note" style="top:${196 + (1 - u) * 8}px;opacity:${u};filter:blur(${((1 - u) * 6).toFixed(1)}px)">${BAD}<b>${p.what}</b><span>${p.more}</span></div>` : "";
-    const g = ease((t - fix - 0.45) / 0.3);
-    const sum = right ? `<em style="opacity:${g};color:#8fe0ad">${GOOD}0 errors</em>` : `<em style="opacity:${ease((t - bad) / 0.2)};color:#ff9c8d">${BAD}${p.count}</em>`;
-    document.getElementById("panel").innerHTML = `<div class="tab">${TS}${p.file}</div><div class="rule" style="top:72px"></div>${rows}${note}<div class="rule" style="bottom:66px"></div><div class="foot"><span>underpaint check</span>${sum}</div>`;
+    const soft = (u) => `opacity:${u};filter:blur(${((1 - u) * 6).toFixed(1)}px)`, g = ease((t - fix - 0.4) / 0.3);
+    const note = `<div style="${soft(u)}">${BAD}<b>${p.what}</b><span>${p.more}</span></div><div style="${soft(g)}">${GOOD}<b style="color:#a5e8bf">0 errors</b></div>`;
+    document.getElementById("panel").innerHTML = `<div class="tab">${TS}${p.file}</div><div class="rule" style="top:72px"></div>${rows}<div class="foot"><div class="run">underpaint check</div>${note}</div><div class="rule" style="bottom:84px"></div>`;
   };
 </script>

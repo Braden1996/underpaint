@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
-const [WIDE, TALL] = [1060, 420];
+const [WIDE, TALL] = [1060, 286];
 const soft = (u) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
 const url = (type, bytes) => `data:image/${type};base64,${bytes.toString("base64")}`;
 

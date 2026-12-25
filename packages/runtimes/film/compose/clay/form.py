@@ -71,7 +71,7 @@ def hands(turn=0):
 
 def swirl():
     """Blue and red paint pulled through each other."""
-    w = 0.35 * (T - 9); a = np.cos(w) * noise(1.3 / unit, 21, 4) + np.sin(w) * noise(1.3 / unit, 51, 4); b = np.cos(w) * noise(1.3 / unit, 22, 4) + np.sin(w) * noise(1.3 / unit, 52, 4)
+    w = 0.5 * (T - 9); a = np.cos(w) * noise(1.3 / unit, 21, 4) + np.sin(w) * noise(1.3 / unit, 51, 4); b = np.cos(w) * noise(1.3 / unit, 22, 4) + np.sin(w) * noise(1.3 / unit, 52, 4)
     x2 = (X + 0.22 * unit * a) * PX + len(XS) / 2; y2 = len(YS) / 2 - (Y + 0.22 * unit * b) * PX
     streak = cv2.remap(noise(3 / unit, 23, 5), x2.astype(np.float32), y2.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     span = 1.75 if what == "logo" else 0.72
@@ -169,7 +169,12 @@ def look(at, to, lens, stop):
     from mathutils import Matrix
     co.rotation_euler = Matrix((right, up, back)).transposed().to_euler(); cam.lens = lens
     cam.dof.use_dof = True; cam.dof.focus_distance = (Vector(to) - Vector(at)).length; cam.dof.aperture_fstop = stop
-if what == "logo": look((-0.35, -2.5, 8.4), (0, -0.02, 0.2), 61, 0.35)
+def eased(a, b):
+    k = min(1.0, max(0.0, (T - a) / (b - a))); return k * k * k * (10 - 15 * k + 6 * k * k)
+if what == "logo":     # low over the table while it is made, and then up and round until the name faces us
+    turn, near = eased(3.7, 5.7), 1 - math.exp(-T / 2.5)
+    tip, away, side = math.radians(64 * (1 - turn)), 7.6 - 0.5 * near + 2.1 * turn, math.radians((-15 + 7 * near) * (1 - turn))
+    look((away * math.sin(tip) * math.sin(side), -away * math.sin(tip) * math.cos(side), 0.12 + away * math.cos(tip)), (0, 0.0 - 0.10 * turn, 0.12), 58 + 3 * turn, 0.22 + 0.3 * turn)
 else: look((-0.3, -1.7, 6.35), (0, -0.02, 0.25), 86, 0.4)
 if crop:
     S.render.use_border = S.render.use_crop_to_border = True; S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = crop
@@ -202,7 +207,8 @@ if kind == "clay":
 else:
     paint = bpy.data.materials.new("paint"); paint.use_nodes = True; t = paint.node_tree; b = t.nodes["Principled BSDF"]; img = mapped(t, picture("swirl", swirl()))
     t.links.new(img.outputs[0], b.inputs["Base Color"]); t.links.new(img.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.15; b.inputs["Roughness"].default_value = 0.5
-    wave = 0.0010 * u * noise(3.2 / u, 41, 2)
+    # The face of the glass rolls like water that nobody touches.
+    roll = 0.9 * T; wave = 0.0013 * u * (np.cos(roll) * noise(2.6 / u, 41, 2) + np.sin(roll) * noise(2.6 / u, 61, 2) + 0.5 * np.cos(1.7 * roll + 1) * noise(5 / u, 71) + 0.5 * np.sin(1.7 * roll + 1) * noise(5 / u, 81))
     fine = np.clip(np.abs(noise(40 / u, 43, 3)), 0, 9)
     glass = material("glass", (1, 1, 1), 0.015, trans=1.0, ior=1.5); bumped(glass, picture("wave", wave))
     t = glass.node_tree; smear = np.clip(0.012 + 0.10 * np.clip(noise(2.2 / u, 44, 5) - 1.1, 0, 1), 0, 0.2)
@@ -219,7 +225,7 @@ else:
     area((-0.4, 3.4, 3.2), (0, 0, 0.1), 5.0, 0.35, (1, 0.98, 0.95), 130)
     only = bpy.data.collections.new("only the glass"); only.objects.link(bpy.data.objects["logo"])
     for x in ((-2.5, 0.35, 3.1) if what == "logo" else (0.75,)):        # tall windows, seen in the face of the glass
-        x += (min(T, 9) - 5.5) * 0.7; area((x, 1.9, 6.4), (x * 0.45, 0, 0.2), 0.16 if what == "logo" else 0.26, 6, (0.92, 0.96, 1), 16 if what == "logo" else 26); pane = S.collection.objects[-1]; pane.rotation_euler.rotate_axis("Z", 0.55); pane.light_linking.receiver_collection = only
+        x += 1.6 * math.sin(0.55 * (T - 5.5)); area((x, 1.9, 6.4), (x * 0.45, 0, 0.2), 0.16 if what == "logo" else 0.26, 6, (0.92, 0.96, 1), 16 if what == "logo" else 26); pane = S.collection.objects[-1]; pane.rotation_euler.rotate_axis("Z", 0.55); pane.light_linking.receiver_collection = only
     area((-4.2, -0.5, 1.3), (0, 0, 0.1), 0.5, 3, (0.10, 0.26, 1), 120); area((4.2, -0.5, 1.3), (0, 0, 0.1), 0.5, 3, (1, 0.12, 0.07), 100)
     area((0, -3.5, 1.4), (0, 0, 0.1), 5, 0.25, (0.8, 0.85, 1), 35)
 
@@ -238,19 +244,18 @@ def sign(k):
         o = bpy.data.objects.new(text, c); S.collection.objects.link(o); c.materials.append(lit(colour, power * k)); o.location = (x, y, 0.004)
         bpy.context.view_layer.update(); return o
 
-    main = words("https://underpaint.xyz", 0.175, 0, -0.76, (1.0, 0.66, 0.36), 2.1); main.location.x = -main.dimensions.x / 2
-    more = words("Source on GitHub", 0.088, 0, -1.03, (0.45, 0.62, 1.0), 1.5); w = more.dimensions.x + 0.13; more.location.x = -w / 2 + 0.13
-    pic = bpy.data.images.load(HERE + "/../marks/github.png"); m = lit((0.45, 0.62, 1.0), 1.5 * k); t = m.node_tree
+    # One row: the address, a gap, and the mark of GitHub with the name of the repository.
+    size, y, gap, mark_ = 0.128, -0.93, 0.42, 0.15
+    main = words("https://underpaint.xyz", size, 0, y, (1.0, 0.66, 0.36), 2.1); more = words("Braden1996/underpaint", size, 0, y, (0.45, 0.62, 1.0), 1.7)
+    left = -(main.dimensions.x + gap + mark_ + 0.05 + more.dimensions.x) / 2; at = left + main.dimensions.x + gap
+    main.location.x, more.location.x = left, at + mark_ + 0.05
+    pic = bpy.data.images.load(HERE + "/../marks/github.png"); m = lit((0.45, 0.62, 1.0), 1.7 * k); t = m.node_tree
     i, c, x = t.nodes.new("ShaderNodeTexImage"), t.nodes.new("ShaderNodeBsdfTransparent"), t.nodes.new("ShaderNodeMixShader"); i.image = pic
     e, o = t.nodes["Emission"], t.nodes["Material Output"]
     t.links.new(i.outputs[1], x.inputs[0]); t.links.new(c.outputs[0], x.inputs[1]); t.links.new(e.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs[0])
-    bpy.ops.mesh.primitive_plane_add(size=0.092, location=(-w / 2 + 0.046, -1.03, 0.012)); bpy.context.object.data.materials.append(m)
+    bpy.ops.mesh.primitive_plane_add(size=mark_, location=(at + mark_ / 2, y, 0.012)); bpy.context.object.data.materials.append(m)
 
 
-# TALL=1.25 draws a quarter more below the picture, for the camera to move down into.
-tall_ = float(os.environ.get("TALL", "1"))
-cam.shift_y -= (tall_ - 1) * S.render.resolution_y / width / 2
-S.render.resolution_y = int(S.render.resolution_y * tall_)
 if os.environ.get("SIGN"):
     sign(float(os.environ["SIGN"]))
 S.render.filepath = out
