@@ -60,6 +60,11 @@ def take(name, s):
     return cv2.imdecode(film(name)[min(len(film(name)) - 1, max(0, int(s * FPS + 1e-3)))], 1)
 
 
+def slow(name, s):
+    """As `take`, between two pictures, for a take that plays slower than it was filmed."""
+    return mix(take(name, s), take(name, s + 1 / FPS), s * FPS % 1)
+
+
 def swap(img):
     """In the plan of the train the rider is red. Here it is Blue who tells the story, so the two change colours."""
     return img[:, :, ::-1]
@@ -132,7 +137,11 @@ def picture(name, t):
         fixed = soft(t, facts["fix"] + 0.1, facts["fix"] + 0.7)
         return dim(mix(frame("wrong-0", int(3.35 * FPS)), frame("wall-clay", int((3.35 - 1.6) * FPS)), fixed), soft(s, 0, 0.3) * (1 - 0.8 * soft(t, b - 0.35, b)))
     if name == "house":
-        return shake(take("house", 2.83 - facts["hit"] + t), t - facts["hit"], 14)
+        # The take is shorter than the words over it, so the dust settles in slow motion.
+        after, rest = t - facts["hit"], b - facts["hit"]
+        left = len(film("house")) / FPS - 2.83
+        s = after if after < 1 else 1 + (left - 1.05) * (after - 1) / (rest - 1)
+        return shake(slow("house", 2.83 + s) if after >= 1 else take("house", 2.83 + s), after, 14)
     if name == "logo":
         return cv2.resize((logo.at(s) * 255).astype(np.uint8)[:, :, ::-1], (W, H), interpolation=cv2.INTER_CUBIC)
     raise KeyError(name)
@@ -217,7 +226,7 @@ def score():
     # Everything makes room for words, and a crash most of all: its tail must not cover the line after it.
     voice = np.convolve(np.abs(talk).max(1)[::100], np.ones(120) / 120, "same")
     words = np.interp(np.arange(N), np.arange(len(voice)) * 100, np.clip(voice / 0.03, 0, 1))[:, None]
-    return np.tanh((talk + hits * (1 - 0.72 * words) + music * (1 - 0.45 * words)) * 1.05) * 0.9
+    return np.tanh((talk + hits * (1 - 0.72 * words) + music * (1 - 0.45 * words)) * 1.05) * 0.66
 
 
 def main():
