@@ -65,7 +65,7 @@ class Turn:
             x = (-0.12 + 1.24 * a + (0.02 + 0.10 * c) * age) * self.w
             y = (0.30 + 0.42 * b - (0.05 + 0.16 * f) * age + 0.12 * age * age) * self.h
             col = tuple(float(v) for v in (BLUE + (RED - BLUE) * min(1.0, max(0.0, a))) * 0.6 + 0.5)
-            cv2.circle(out, (int(x * 8), int(y * 8)), max(4, int(8 * self.w * (0.0004 + 0.0008 * f))), tuple(v * fade * 1.6 for v in col), -1, cv2.LINE_AA, 3)
+            cv2.circle(out, (int(x * 8), int(y * 8)), max(4, int(8 * self.w * (0.0004 + 0.0008 * f))), tuple(float(v * fade * 1.6) for v in col), -1, cv2.LINE_AA, 3)
         return out
 
 
