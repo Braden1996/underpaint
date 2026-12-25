@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@stylexjs/stylex": "catalog:",
+    "@underpaint/bridge": "workspace:*",
     "@underpaint/design": "workspace:*",
     "@underpaint/stage": "workspace:*",
     "@xstate/react": "catalog:",

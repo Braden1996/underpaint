@@ -8,6 +8,7 @@ use glam::Vec3;
 use underpaint_camera::View;
 use underpaint_motion::{Figure, Moment};
 
+use crate::melt::{Dot, fade, groups, whole_reach};
 use crate::mesh::{Mesh, Owner, Skin};
 use crate::num::{byte, nearest, real};
 use crate::picture::Picture;
@@ -57,6 +58,20 @@ pub enum Guide {
 
 /// Draws what this camera sees, one sample for each pixel.
 pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Guide) -> Picture {
+    let mut all = dots(moment, view, width, height, guide, &[]);
+    // Whoever wants joints wants every gesture sharp.
+    if guide != Guide::Jointed {
+        for group in groups(moment) {
+            let behind = dots(moment, view, width, height, guide, &group.of);
+            fade(&mut all, &behind, &group, view, width);
+        }
+    }
+    let rgb = all.iter().flat_map(|dot| dot.rgb.to_array().map(|share| byte(share.clamp(0.0, 1.0))));
+    Picture { width, height, rgb: rgb.collect() }.blurred(whole_reach(moment, width))
+}
+
+/// The frame without its soft edges, and without whatever is in `skip`.
+fn dots(moment: &Moment, view: &View, width: usize, height: usize, guide: Guide, skip: &[Owner]) -> Vec<Dot> {
     let near = |person: &Figure| {
         let far = (person.marks.eyes - view.eye).dot(view.ahead);
         let head = person.marks.crown.distance(person.marks.chin) * view.lens * view.aspect / 36.0;
@@ -64,14 +79,14 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
     };
     let mesh = match guide {
         Guide::Jointed => Mesh::clay(moment, near),
-        Guide::Plain => Mesh::shapes(moment),
-        Guide::Empty => Mesh::empty(moment),
+        Guide::Plain => Mesh::shapes(moment, skip),
+        Guide::Empty => Mesh::empty(moment, skip),
     };
     let shadow = Shadow::new(&mesh, focus(view), SUN);
     let tones: Vec<f32> = moment.props.iter().map(|prop| tone(prop.size)).collect();
     let covers = surfaces(&mesh, view, width, height);
     let mut light = Vec::with_capacity(width * height);
-    let mut people = Vec::with_capacity(width * height);
+    let mut seen = Vec::with_capacity(width * height);
     for (index, cover) in covers.into_iter().enumerate() {
         let across = (real(index % width) + 0.5) / real(width) * 2.0 - 1.0;
         let up = 1.0 - (real(index / width) + 0.5) / real(height) * 2.0;
@@ -79,10 +94,15 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
         let hit = meet(&mesh, cover, ray, view.eye);
         let owner = hit.and_then(|hit| hit.part).map(|part| mesh.parts[part].owner);
         let dark = hit.and_then(|hit| hit.part).is_some_and(|part| mesh.parts[part].skin == Skin::Eyes);
-        people.push(match owner {
+        let colour = match owner {
             Some(Owner::Person(_)) if dark => Some(&DARK),
             Some(Owner::Person(person)) => COLOURS.get(person),
             Some(Owner::Prop(_)) | None => None,
+        };
+        seen.push(Dot {
+            rgb: colour.map_or(Vec3::ONE, |(_, colour)| Vec3::from(*colour)),
+            far: hit.map_or(f32::INFINITY, |hit| hit.far),
+            owner,
         });
         let tone = match owner {
             Some(Owner::Person(_)) => PERSON,
@@ -92,11 +112,7 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
         light.push(shade(hit, owner.is_none(), tone, ray, view.eye, &shadow));
     }
     let light = soften(&light, width, height);
-    let pixels = light.iter().zip(people);
-    let rgb = pixels.flat_map(|(light, person)| {
-        person.map_or([1.0; 3], |(_, colour)| *colour).map(|share| byte((light * share).clamp(0.0, 1.0)))
-    });
-    Picture { width, height, rgb: rgb.collect() }
+    light.iter().zip(seen).map(|(light, dot)| Dot { rgb: dot.rgb * *light, ..dot }).collect()
 }
 
 fn tone(size: Vec3) -> f32 {

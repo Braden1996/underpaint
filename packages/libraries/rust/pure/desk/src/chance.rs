@@ -122,6 +122,13 @@ fn moment<'a>(scene: &Scene, person: &'a Performer, action: &'a Action) -> Optio
             fixes: "The pose, which the guide leaves out".to_owned(),
             room: [0.1, 0.5],
         },
+        Action::Stunt { .. } => Moment {
+            time: start.midpoint(end),
+            kind: Kind::Act,
+            about: vec![who],
+            fixes: "What the body does, which the guide shows only as a low solid".to_owned(),
+            room: [0.2, 0.2],
+        },
         Action::Walk { .. } if end - start >= WALK => Moment {
             time: end,
             kind: Kind::Arrival,

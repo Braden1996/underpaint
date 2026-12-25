@@ -124,7 +124,9 @@ export const Root = ({ label, children }: { label: string; children: ReactNode }
 );
 
 export const Head = ({ children }: { children: ReactNode }): ReactElement => (
-  <div {...stylex.props(styles.head)}>{children}</div>
+  <div data-tauri-drag-region="deep" {...stylex.props(styles.head)}>
+    {children}
+  </div>
 );
 
 interface Shared {

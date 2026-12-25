@@ -1,0 +1,35 @@
+{
+  "name": "@underpaint/main",
+  "kind": "rust:bin",
+  "dependencies": ["@underpaint/messages"],
+  // It starts the command and shows two pages. It links none of them, so `sgt build` makes all four in any order.
+  "commands": {
+    "bundle": {
+      "description": "Pack the app for this computer with the pinned Tauri, after `sgt build`",
+      "run": ["bun", "run", "--no-env-file", "scripts/bundle.effect.ts"],
+      "passThroughEnv": [
+        "APPLE_SIGNING_IDENTITY",
+        "APPLE_ID",
+        "APPLE_PASSWORD",
+        "APPLE_TEAM_ID",
+        "TAURI_SIGNING_PRIVATE_KEY",
+        "TAURI_SIGNING_PRIVATE_KEY_PASSWORD",
+        "UNDERPAINT_UPDATER_KEY",
+      ],
+    },
+    "release": {
+      "description": "Check, build, sign and upload the Mac app as a draft release",
+      "tools": ["sgt"],
+      "run": ["bun", "run", "--no-env-file", "scripts/release.effect.ts"],
+      "passThroughEnv": [
+        "APPLE_SIGNING_IDENTITY",
+        "APPLE_ID",
+        "APPLE_PASSWORD",
+        "APPLE_TEAM_ID",
+        "TAURI_SIGNING_PRIVATE_KEY",
+        "TAURI_SIGNING_PRIVATE_KEY_PASSWORD",
+        "UNDERPAINT_UPDATER_KEY",
+      ],
+    },
+  },
+}

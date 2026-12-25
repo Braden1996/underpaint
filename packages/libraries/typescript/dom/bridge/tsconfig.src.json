@@ -1,0 +1,1 @@
+{ "extends": ["@sgt-build/tsconfig/browser", "@sgt-build/tsconfig/src"] }

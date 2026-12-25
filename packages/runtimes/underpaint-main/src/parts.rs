@@ -1,0 +1,54 @@
+//! What lies beside the app: the command, the renderer and the examples.
+
+use std::env;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+use tauri::{AppHandle, Manager as _};
+
+use crate::{Fault, path};
+
+/// Where `sgt build` puts each part, under the folder that it writes to.
+const BUILT: &str = ".sergeant/out/underpaint";
+
+#[derive(Debug, Clone)]
+pub(crate) struct Parts {
+    /// The `underpaint` command.
+    pub command: PathBuf,
+    /// The page of every window. The app shows it before a movie runs, and the command serves the same one.
+    pub renderer: PathBuf,
+    /// A movie to look at before there is one of your own.
+    pub examples: PathBuf,
+    /// Where programs such as Node are found. An app that was not started from a terminal does not know.
+    pub search: Option<OsString>,
+}
+
+impl Parts {
+    /// In a packed app everything is inside it. In a copy of the repository it is where `sgt build` left it.
+    pub(crate) fn find(app: &AppHandle) -> Result<Self, Fault> {
+        let program = env::current_exe()?;
+        // A Mac app that is not packed has no such folder.
+        let packed = app.path().resource_dir().ok().and_then(|resources| Self::packed(&program, &resources));
+        let mut found = packed.or_else(|| program.ancestors().find_map(Self::built)).ok_or(
+            "parts of the app are missing: install it again, or run `sgt build` in the repository of Underpaint",
+        )?;
+        found.search = path::search();
+        Ok(found)
+    }
+
+    fn packed(program: &Path, resources: &Path) -> Option<Self> {
+        let command = program.with_file_name(format!("underpaint{}", env::consts::EXE_SUFFIX));
+        Self::whole(command, resources.join("renderer"), resources.join("examples"))
+    }
+
+    fn built(root: &Path) -> Option<Self> {
+        let out = root.join(BUILT);
+        let command = out.join(format!("cli/underpaint-cli{}", env::consts::EXE_SUFFIX));
+        Self::whole(command, out.join("renderer"), root.join("examples"))
+    }
+
+    fn whole(command: PathBuf, renderer: PathBuf, examples: PathBuf) -> Option<Self> {
+        let there = command.is_file() && renderer.join("index.html").is_file() && examples.is_dir();
+        there.then_some(Self { command, renderer, examples, search: None })
+    }
+}

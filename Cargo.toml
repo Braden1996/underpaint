@@ -1,6 +1,6 @@
 [workspace]
 # The folders of `packages/runtimes` that hold TypeScript have no `Cargo.toml`, so the crates there are named one by one.
-members = ["packages/libraries/rust/pure/*", "packages/runtimes/underpaint-cli"]
+members = ["packages/libraries/rust/pure/*", "packages/runtimes/underpaint-cli", "packages/runtimes/underpaint-main"]
 resolver = "3"
 
 [workspace.package]
@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 underpaint_bank = { path = "packages/libraries/rust/pure/bank" }
+underpaint_bridge = { path = "packages/libraries/rust/pure/bridge" }
 underpaint_camera = { path = "packages/libraries/rust/pure/camera" }
 underpaint_desk = { path = "packages/libraries/rust/pure/desk" }
 underpaint_draw = { path = "packages/libraries/rust/pure/draw" }
@@ -35,6 +36,18 @@ schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tiny-skia = "0.11"
+
+# The desktop app only.
+tauri = "2.13"
+tauri-build = "2.8"
+tauri-plugin-clipboard-manager = "2.3"
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-updater = "2.14"
+tauri-plugin-window-state = "2.5"
+base64 = "0.23"
+ureq = { version = "3", default-features = false, features = ["json"] }
 
 # Held to Sergeant's `strict` Rust preset, which `sgt doctor` checks.
 [workspace.lints.rust]

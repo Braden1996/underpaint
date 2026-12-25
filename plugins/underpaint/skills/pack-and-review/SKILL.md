@@ -26,7 +26,9 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
    grid as a collage. Three to six for one clip.
    Offer the desk: `underpaint open <folder>` prints an address. The person plays the movie, a scene or one shot, looks round the stage and reads the storyboard. It costs nothing.
    `underpaint brief <folder>` is the whole movie in words, for a person or as context for a model. Do not keep a copy: it is worked out from the scripts.
-6. Tell the person the price and the settings, and **wait for a yes**. Ask for at least two takes of a short clip: one take shows what can happen, and
+6. `underpaint ready <scene> <video> <prompt.txt>` on the very files that you will upload. It says which guide the film is, and stops you when it is the animatic or an older
+   version, or when words that you added ask for a copy. We once sent the jointed film with the words of the plain one: the people came back as dolls.
+7. Tell the person the price and the settings, and **wait for a yes**. Ask for at least two takes of a short clip: one take shows what can happen, and
    not what usually does. Draft in the cheapest model that reads a guide film.
 
 `request.json` holds the settings for Seedance 2.5. Upload `clay.mp4` as the reference video, and the pictures in the order that it lists. The same three things
@@ -47,16 +49,18 @@ work with any model that takes a reference video.
 
 ## Which repair
 
-| What is wrong                            | Repair                                                                               |
-| ---------------------------------------- | ------------------------------------------------------------------------------------ |
-| Good places, dull acting                 | The words, not the stage. Use `direct-the-acting`                                    |
-| Somebody is stiff, or jumps              | `plain` in place of `jointed`. Then look for a word that is played to the letter     |
-| People in the wrong places               | `plain` in place of `empty`                                                          |
-| Something is left out                    | The clip is too full. Fewer things in the shot, or two clips                         |
-| One shot, the rest is good               | Pack that shot alone and replace it                                                  |
-| The same thing in every take             | Change the scene: a simpler action, a closer camera, a longer shot                   |
-| The room changes at a cut                | A `look` for the walls behind that shot, and an `image` of the place from its camera |
-| A thing turns round or changes in a hand | `front` and `back` for the thing, and a `change` in the picture                      |
-| The people are right, the place wrong    | `image` for the scene: words alone did not keep a fireplace in its place             |
+| What is wrong                                       | Repair                                                                                                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Good places, dull acting                            | The words, not the stage. Use `direct-the-acting`                                                       |
+| Somebody is stiff, or jumps                         | `plain` in place of `jointed`. Then look for a word that is played to the letter                        |
+| A run that looks like a loop, or a fall like a doll | `even-run` and `limp-fall` say where. A `glance`, a `stumble`, a corner, and a `roll` in place of `lie` |
+| Somebody floats, or holds the pose of the solid     | A `blur` over them for those seconds, with where their feet are in `does`                               |
+| People in the wrong places                          | `plain` in place of `empty`                                                                             |
+| Something is left out                               | The clip is too full. Fewer things in the shot, or two clips                                            |
+| One shot, the rest is good                          | Pack that shot alone and replace it                                                                     |
+| The same thing in every take                        | Change the scene: a simpler action, a closer camera, a longer shot                                      |
+| The room changes at a cut                           | A `look` for the walls behind that shot, and an `image` of the place from its camera                    |
+| A thing turns round or changes in a hand            | `front` and `back` for the thing, and a `change` in the picture                                         |
+| The people are right, the place wrong               | `image` for the scene: words alone did not keep a fireplace in its place                                |
 
 A fault that a rule could have caught belongs in `expect`, so that it is caught for free next time.

@@ -80,6 +80,23 @@ pub struct Figure {
     /// How open the mouth is, from 0 to 1.
     pub jaw: f32,
     pub bones: Vec<Bone>,
+    /// The room that a stunt takes up, while the body is somewhere in it.
+    pub loose: Option<Loose>,
+}
+
+/// A block of room round a body that rolls, slides or dives. The plain guide shows it in place of the solid, because a
+/// model copies the pose of a solid that lies down.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Loose {
+    /// From 0, where only the solid is seen, to 1, where only the room is.
+    pub share: f32,
+    pub centre: Vec3,
+    /// Metres to the right, ahead and up.
+    pub size: Vec3,
+    /// How high the front end is, as a share of the back. Feet that go first are low.
+    pub front: f32,
+    /// From right, ahead and up to the ways on the stage.
+    pub turn: Quat,
 }
 
 /// The ways ahead and to the right on the ground.
@@ -221,6 +238,7 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
         face,
         jaw: posture.jaw,
         bones,
+        loose: None,
     }
 }
 

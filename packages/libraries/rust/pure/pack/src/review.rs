@@ -5,7 +5,7 @@ use underpaint_motion::Stage;
 use underpaint_schema::{Expect, Scene, Shot, Way};
 
 use crate::deeds::deeds;
-use crate::words::{named, people, plain, visible};
+use crate::words::{clock, named, people, plain, sentence, visible};
 
 /// How far a cut may be from its place, in seconds. A viewer does not notice three frames.
 const LATE: f32 = 0.13;
@@ -109,6 +109,10 @@ fn lines(stage: &Stage<'_>, shot: &Shot, start: f32) -> Vec<String> {
         lines.push(format!("At the end: {}.", people(stage.scene(), &last)));
     }
     lines.extend(deeds(stage, shot).iter().map(|deed| deed.timed(shot, start)));
+    let events = shot.events.iter().filter(|event| (shot.from..shot.from + shot.seconds).contains(&event.time));
+    lines.extend(
+        events.map(|event| format!("At {} seconds: {}", clock(event.time - shot.from + start), sentence(&event.what))),
+    );
     lines.push("Nobody else is there, and everybody has the same face and clothes as in the other shots.".to_owned());
     lines
 }
