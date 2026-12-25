@@ -9,21 +9,50 @@ use underpaint_schema::{Action, Angle, Manner, Move, Operator, Pace, Prop, Scene
 use crate::Of;
 use crate::deeds::deeds;
 use crate::moments::told;
-use crate::setting::{article, setting, states, walls};
+use crate::setting::{At, article, setting, states, walls};
+use crate::trim::{Line, Part, lighter, tidy};
 use crate::words::{capital, clock, colour, list, named, plain, sentence, subject, visible};
 
-pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide) -> String {
+/// The words that go with the guide, and what they had no room for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Words {
+    pub text: String,
+    /// Each with its second of the film: "3.5 s: Blue looks at Red". The machine wrote them. Nothing of the script is here.
+    pub left_out: Vec<String>,
+}
+
+pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide, most: usize) -> Words {
     let stage = Stage::new(scene);
     let picture = |what: Of<'_>| pictures.iter().position(|(of, _)| *of == what).map(|index| index + 1);
-    let mut parts = vec![role(&stage, guide), place(&stage, picture), cast(scene, picture)];
+    let parts = [role(&stage, guide), place(&stage, picture), cast(scene, picture)];
     let mut start = 0.0;
+    let mut shots = Vec::new();
     for (index, shot) in scene.shots.iter().enumerate() {
-        if index > 0 {
-            parts.push("HARD CUT.".to_owned());
-        }
-        parts.push(describe(&stage, shot, index + 1, start, picture(Of::Shot(&shot.id))));
+        shots.push(Part::new(&stage, shot, index + 1, start, picture(Of::Shot(&shot.id))));
         start += shot.seconds;
     }
+    // Nobody has to read seven times what a still camera does not do.
+    for line in shots.iter_mut().skip(1).filter_map(|part| part.lines.first_mut()) {
+        line.text = line.text.replace(STILL, "The camera stays where it is.");
+    }
+    let last = ending(scene);
+    let mut left_out = Vec::new();
+    loop {
+        let told = shots.iter().map(Part::words).collect::<Vec<_>>().join("\n\nHARD CUT.\n\n");
+        let all = parts.iter().cloned().chain([told, last.clone()]).filter(|part| !part.is_empty());
+        let text = all.collect::<Vec<_>>().join("\n\n") + "\n";
+        if text.split_whitespace().count() > most
+            && let Some(gone) = lighter(&mut shots)
+        {
+            left_out.push(gone);
+            continue;
+        }
+        return Words { text, left_out };
+    }
+}
+
+/// What holds for the whole film, whoever is in it.
+fn ending(scene: &Scene) -> String {
     let only = match scene.cast.len() {
         0 => "Nobody is in the film.",
         1 => "Only this one person.",
@@ -37,13 +66,28 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide) -
     } else {
         ""
     };
-    parts.push(format!(
+    format!(
         "{pace} Weight, breath and small unplanned movements the whole time; cloth and hands \
          follow late.{uneven} {only} The grey rehearsal never shows. No music, no subtitles, no black bars."
-    ));
-    parts.retain(|part| !part.is_empty());
-    parts.join("\n\n") + "\n"
+    )
 }
+
+impl<'a> Part<'a> {
+    fn new(stage: &Stage<'_>, shot: &'a Shot, number: usize, start: f32, image: Option<usize>) -> Self {
+        let deeds = tidy(deeds(stage, shot));
+        Self { shot, start, lines: describe(stage, shot, number, start, image), deeds }
+    }
+
+    /// The shot, and then what people do in it.
+    fn words(&self) -> String {
+        let mut all: Vec<String> = self.lines.iter().map(|line| line.text.clone()).collect();
+        all.extend(told(self.shot, &self.deeds, self.start));
+        all.extend(self.shot.story.as_deref().map(sentence));
+        all.join(" ")
+    }
+}
+
+const STILL: &str = "The camera stays where it is, without a tilt or a pan.";
 
 /// Seconds of running from which the prompt says that no two strides are alike. The guide goes on evenly, and a model
 /// takes that for the way of the run.
@@ -66,7 +110,7 @@ pub fn shots(scene: &Scene, film: f32) -> Vec<String> {
     let stage = Stage::new(scene);
     let mut start = film;
     let told = scene.shots.iter().enumerate().map(|(index, shot)| {
-        let words = describe(&stage, shot, index + 1, start, None);
+        let words = Part::new(&stage, shot, index + 1, start, None).words();
         start += shot.seconds;
         words
     });
@@ -206,13 +250,14 @@ fn cast(scene: &Scene, picture: impl Fn(Of<'_>) -> Option<usize>) -> String {
     one.collect::<Vec<_>>().join("\n")
 }
 
-fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Option<usize>) -> String {
+/// Everything about a shot but the acting.
+fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Option<usize>) -> Vec<Line> {
     let scene = stage.scene();
     let person = scene.cast.iter().any(|person| person.id == shot.of);
     let of = if person { named(&shot.of) } else { format!("the {}", plain(&shot.of)) };
     let (first, last) = (visible(stage, shot, 0.05), visible(stage, shot, 0.95));
     let (size, holds) = framing(shot.size, person);
-    let mut lines = vec![format!(
+    let mut lines = vec![Line::always(format!(
         "SHOT {number}, {} to {} seconds. {size} of {of}{}{holds}{}{}. {}",
         clock(start),
         clock(start + shot.seconds),
@@ -220,14 +265,12 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Op
         turned(&shot.of, &first, &last),
         if shot.path.is_empty() { height(shot.angle) } else { "" },
         camera(scene, shot),
-    )];
-    lines.extend(places(&first, &last));
-    lines.extend(setting(stage, shot, image));
-    lines.extend(faceless(scene, &first, &last));
-    lines.extend(states(stage, shot));
-    lines.extend(told(shot, &deeds(stage, shot), start));
-    lines.extend(shot.story.as_deref().map(sentence));
-    lines.join(" ")
+    ))];
+    lines.extend(places(&first, &last).map(Line::always));
+    lines.extend(setting(stage, shot, At::Middle, image));
+    lines.extend(faceless(scene, &first, &last).map(Line::always));
+    lines.extend(states(stage, shot).map(Line::always));
+    lines
 }
 
 /// Who is on which side. A model that is not told swaps two people at a cut.
@@ -332,7 +375,7 @@ fn camera(scene: &Scene, shot: &Shot) -> String {
     let still = shot.moves.is_empty();
     let holds = match shot.operator {
         // One model starts a held shot on the hands and tilts up to the face when nobody forbids it.
-        Operator::Locked | Operator::Tripod if still => "The camera stays where it is, without a tilt or a pan.",
+        Operator::Locked | Operator::Tripod if still => STILL,
         Operator::Locked | Operator::Tripod => "The camera moves on its own, smoothly.",
         Operator::Dolly => "The camera rolls smoothly along.",
         Operator::Steadicam => "The camera drifts along.",

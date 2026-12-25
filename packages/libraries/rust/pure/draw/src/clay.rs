@@ -71,7 +71,14 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
 }
 
 /// The frame without its soft edges, and without whatever is in `skip`.
-fn dots(moment: &Moment, view: &View, width: usize, height: usize, guide: Guide, skip: &[Owner]) -> Vec<Dot> {
+pub(crate) fn dots(
+    moment: &Moment,
+    view: &View,
+    width: usize,
+    height: usize,
+    guide: Guide,
+    skip: &[Owner],
+) -> Vec<Dot> {
     let near = |person: &Figure| {
         let far = (person.marks.eyes - view.eye).dot(view.ahead);
         let head = person.marks.crown.distance(person.marks.chin) * view.lens * view.aspect / 36.0;

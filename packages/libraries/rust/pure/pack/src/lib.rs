@@ -4,10 +4,13 @@
 //! they act. Both come from the same scene and cannot disagree.
 
 mod cold;
+mod deed;
 mod deeds;
 mod fit;
 mod limits;
+mod models;
 mod moments;
+mod paint;
 mod phrases;
 mod prompt;
 mod ready;
@@ -15,13 +18,16 @@ mod review;
 mod room;
 mod setting;
 mod soft;
+mod trim;
 mod words;
 
 pub use cold::cold;
-pub use deeds::{Craft, Deed, deeds, handled, thing};
+pub use deed::{Craft, Deed};
+pub use deeds::{deeds, handled, thing};
 pub use fit::{Found, Judged, Pair, Wrong, found, shape};
-pub use limits::{Limits, SEEDANCE_2_5};
-pub use prompt::shots;
+pub use models::{Habit, IMAGES, Image, NANO_BANANA_3, SEEDANCE_2_5, VIDEOS, Video};
+pub use paint::{PLAN, Painting, lively, paint};
+pub use prompt::{Words, shots};
 pub use ready::ready;
 pub use review::{Cut, Look, Questions, Review, cuts, review};
 pub use words::{clock, named, sentence};
@@ -36,10 +42,9 @@ pub struct Pack {
     pub request: Request,
     /// What the scene does not say, so that the model will make it up.
     pub unsaid: Vec<String>,
+    /// What the words had no room for.
+    pub left_out: Vec<String>,
 }
-
-/// The most words for one clip. Published guides name 170 to 340 for several shots, and 320 worked in our own takes.
-pub const WORDS: usize = 400;
 
 /// The settings of one generation. A path stands where the service wants an uploaded file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -64,29 +69,33 @@ pub struct Media {
 /// The name of the clay film in a pack.
 pub const FILM: &str = "clay.mp4";
 
-/// The words that go with the guide.
+/// The words that go with the guide, as many as this model plays.
+pub fn write(scene: &Scene, guide: Guide, model: &Video) -> Words {
+    prompt::prompt(scene, &pictures(scene), guide, model.words)
+}
+
+/// The same for the model that is taken when nobody names one.
 pub fn prompt(scene: &Scene, guide: Guide) -> String {
-    prompt::prompt(scene, &pictures(scene), guide)
+    write(scene, guide, &SEEDANCE_2_5).text
 }
 
 /// Makes the request, or says everything that the model would refuse.
-pub fn pack(scene: &Scene, guide: Guide) -> Result<Pack, Vec<String>> {
-    let limits = &SEEDANCE_2_5;
+pub fn pack(scene: &Scene, guide: Guide, model: &Video) -> Result<Pack, Vec<String>> {
     let pictures = pictures(scene);
-    let (duration, aspect_ratio) = limits.fit(scene, pictures.len())?;
+    let (duration, aspect_ratio) = model.fit(scene, pictures.len())?;
+    let words = write(scene, guide, model);
     let film = Media { role: "video_references", file: FILM.to_owned() };
     let images = pictures.iter().map(|(_, file)| Media { role: "image_references", file: (*file).to_owned() });
     let request = Request {
-        model: limits.model,
+        model: model.id,
         mode: "omni_reference",
         duration,
         aspect_ratio,
-        // The cheap draft comes first. A finished draft can be made again at full size.
-        resolution: "480p",
-        prompt: prompt(scene, guide),
+        resolution: model.first,
+        prompt: words.text,
         medias: std::iter::once(film).chain(images).collect(),
     };
-    Ok(Pack { request, unsaid: unsaid(scene) })
+    Ok(Pack { request, unsaid: unsaid(scene), left_out: words.left_out })
 }
 
 /// What a picture shows.
@@ -132,7 +141,7 @@ mod tests {
 
     use underpaint_draw::Guide;
 
-    use super::pack;
+    use super::{SEEDANCE_2_5, pack};
 
     fn gate() -> Scene {
         from_json(&std::fs::read("../../../../../examples/gate.scene.json").unwrap()).unwrap()
@@ -140,7 +149,7 @@ mod tests {
 
     #[test]
     fn the_example_fits_the_model() {
-        let pack = pack(&gate(), Guide::Plain).unwrap();
+        let pack = pack(&gate(), Guide::Plain, &SEEDANCE_2_5).unwrap();
         assert_eq!((pack.request.duration, pack.request.aspect_ratio), (14, "21:9"));
         assert_eq!(pack.unsaid, Vec::<String>::new());
         assert!(pack.request.prompt.contains("The red solid stands in for Mara"), "{}", pack.request.prompt);
@@ -150,9 +159,9 @@ mod tests {
     #[test]
     fn slow_motion_is_not_forbidden_where_a_shot_asks_for_it() {
         let mut scene = gate();
-        assert!(pack(&scene, Guide::Plain).unwrap().request.prompt.contains("no slow motion"));
+        assert!(pack(&scene, Guide::Plain, &SEEDANCE_2_5).unwrap().request.prompt.contains("no slow motion"));
         scene.shots[0].story = Some("In slow motion, the rain stands in the air".to_owned());
-        assert!(!pack(&scene, Guide::Plain).unwrap().request.prompt.contains("no slow motion"));
+        assert!(!pack(&scene, Guide::Plain, &SEEDANCE_2_5).unwrap().request.prompt.contains("no slow motion"));
     }
 
     #[test]
@@ -180,7 +189,7 @@ mod tests {
         (hands.of, hands.over, hands.size) = ("letter".to_owned(), None, Size::Close);
         (hands.side, hands.lens) = (Side::Right, 85.0);
         scene.expect.clear();
-        let prompt = pack(&scene, Guide::Jointed).unwrap().request.prompt;
+        let prompt = pack(&scene, Guide::Jointed, &SEEDANCE_2_5).unwrap().request.prompt;
         assert!(prompt.contains("Osric is on the left and Wren on the right."), "{prompt}");
         let clothes = "The hands and sleeves of Osric are those of: A heavy man";
         assert_eq!(prompt.matches(clothes).count(), 1, "{prompt}");
@@ -193,7 +202,7 @@ mod tests {
         scene.shots.retain(|shot| ["hand-over", "denies"].contains(&shot.id.as_str()));
         (scene.shots[1].seconds, scene.shots[1].image) = (2.5, Some("denies.png".to_owned()));
         scene.expect.clear();
-        let request = pack(&scene, Guide::Plain).unwrap().request;
+        let request = pack(&scene, Guide::Plain, &SEEDANCE_2_5).unwrap().request;
         for told in [
             "Image 1 is the same room from this camera",
             "smoke-stained plaster",
@@ -210,7 +219,7 @@ mod tests {
         let mara = scene.cast.iter_mut().find(|person| person.id == "mara").unwrap();
         (mara.image, mara.face) = (Some("mara.png".to_owned()), Some("mara-face.png".to_owned()));
         (scene.image, scene.sky) = (None, Some("sky.png".to_owned()));
-        let request = pack(&scene, Guide::Plain).unwrap().request;
+        let request = pack(&scene, Guide::Plain, &SEEDANCE_2_5).unwrap().request;
         let at = |file: &str| request.medias.iter().position(|media| media.file == file).unwrap();
         let mara = format!("Mara is in image {}, with the face of image {}", at("mara.png"), at("mara-face.png"));
         assert!(request.prompt.contains(&mara), "{}", request.prompt);
@@ -225,7 +234,7 @@ mod tests {
         scene.picture = [500, 700];
         scene.shots.truncate(1);
         scene.shots[0].seconds = 3.4;
-        let refused = pack(&scene, Guide::Plain).unwrap_err();
+        let refused = pack(&scene, Guide::Plain, &SEEDANCE_2_5).unwrap_err();
         assert_eq!(refused.len(), 4, "{refused:?}");
     }
 }

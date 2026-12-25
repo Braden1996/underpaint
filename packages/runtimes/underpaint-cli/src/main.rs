@@ -6,6 +6,7 @@ mod book;
 mod desk;
 mod facts;
 mod film;
+mod frames;
 mod http;
 mod library;
 mod local;
@@ -43,16 +44,20 @@ underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
                  [--guide plain | empty | jointed]
 underpaint animatic <scene or folder>... <out>
                                               the film for people, with voices, sounds and captions: an .mp4, or frames
-underpaint prompt <scene> [--guide <kind>]    the words for the video model, to read and to improve
+underpaint models                             the video and image models: their limits, and what they are known for
+underpaint prompt <scene> [--guide <kind>] [--model <video model>]
+                                              the words for the video model, and what they had no room for
 underpaint plates <scene> <folder>            the empty place from every camera, to paint pictures from
 underpaint pack <scene> <folder>              guide film, prompt and request for a video model.
-                 [--guide plain | empty | jointed] [--blur <pixels>]
+                 [--guide plain | empty | jointed] [--blur <pixels>] [--model <video model>]
 underpaint keys <scene> [--json]              the frames that are worth a picture for the video model, and why
 underpaint brief <scene or folder>            the whole movie in words, worked out from its scenes: people, props, every shot
 underpaint open <scene or folder>             the desk: play the movie, look round, compare takes. Follows every change
 underpaint desk <scene or folder> <to> [<take>...]
                                               the same as files, for a page that needs no server
 underpaint ready <scene> <video> <prompt.txt>  the film and the words that you are about to pay for: is it the right film?
+underpaint frames <scene> <folder>            for each key frame its plan, its pictures and its words, for an image model
+                 [--at <second>,...] [--model <image model>] [--plan soft | sharp]
 underpaint match <scene> <seconds> <picture> <folder> [--json]
                                               a painted key frame beside its plan: the size and place of everybody in it
 underpaint review <scene> <video> <folder>    the finished video beside its plan, moment by moment
@@ -116,12 +121,6 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             film::plates(&read(path)?, to)?;
             Ok(ExitCode::SUCCESS)
         }
-        ["prompt", path] => tell(path, Guide::default(), out),
-        ["prompt", path, "--guide", name] => tell(path, guide(name)?, out),
-        ["pack", path, to, how @ ..] => {
-            pack::pack(&read(path)?, path, to, pack::Options::read(how)?, out)?;
-            Ok(ExitCode::SUCCESS)
-        }
         ["brief", path] => {
             let movie = movie::Movie::open(Path::new(path))?;
             write!(out, "{}", underpaint_desk::brief(&movie.title, &movie.read()?))?;
@@ -139,20 +138,8 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             desk::write(path, to, takes, out)?;
             Ok(ExitCode::SUCCESS)
         }
-        ["match", path, seconds, picture, to, how @ ..] if matches!(how, [] | ["--json"]) => {
-            let good = beside::beside(&read(path)?, seconds.parse()?, picture, to, !how.is_empty(), out)?;
-            Ok(ExitCode::from(u8::from(!good)))
-        }
-        ["review", path, video, to] => {
-            let good = review::review(&read(path)?, video, to, out)?;
-            Ok(ExitCode::from(u8::from(!good)))
-        }
         ["words", recording, script, how @ ..] => {
             let good = words::words(recording, script, words::Options::read(how)?, out)?;
-            Ok(ExitCode::from(u8::from(!good)))
-        }
-        ["ready", path, video, words] => {
-            let good = ready::ready(&read(path)?, video, words, out)?;
             Ok(ExitCode::from(u8::from(!good)))
         }
         ["schema"] => {
@@ -166,6 +153,44 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         [] | ["help" | "--help" | "-h"] => {
             out.write_all(HELP.as_bytes())?;
             Ok(ExitCode::SUCCESS)
+        }
+        _ => for_models(words, out),
+    }
+}
+
+/// What goes to a model, and what came back from one.
+fn for_models(words: &[&str], out: &mut impl io::Write) -> Outcome {
+    match words {
+        ["prompt", path, how @ ..] => {
+            let how = pack::Options::read(how)?;
+            let words = underpaint_pack::write(&read(path)?, how.guide, &how.model);
+            writeln!(out, "{}", words.text)?;
+            pack::count(&words, &how.model, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["frames", path, to, how @ ..] => {
+            frames::frames(&read(path)?, path, to, &frames::Options::read(how)?, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["models"] => {
+            frames::models(out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["pack", path, to, how @ ..] => {
+            pack::pack(&read(path)?, path, to, pack::Options::read(how)?, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["match", path, seconds, picture, to, how @ ..] if matches!(how, [] | ["--json"]) => {
+            let good = beside::beside(&read(path)?, seconds.parse()?, picture, to, !how.is_empty(), out)?;
+            Ok(ExitCode::from(u8::from(!good)))
+        }
+        ["review", path, video, to] => {
+            let good = review::review(&read(path)?, video, to, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
+        }
+        ["ready", path, video, words] => {
+            let good = ready::ready(&read(path)?, video, words, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
         }
         _ => Err(format!("I do not know that command.\n\n{HELP}").into()),
     }
@@ -194,12 +219,6 @@ fn guide(name: &str) -> Result<Guide, Fault> {
         "jointed" => Ok(Guide::Jointed),
         _ => Err(format!("no guide is named \"{name}\": plain, empty or jointed").into()),
     }
-}
-
-fn tell(path: &str, guide: Guide, out: &mut impl io::Write) -> Outcome {
-    let words = underpaint_pack::prompt(&read(path)?, guide);
-    writeln!(out, "{words}\n{}", pack::count(&words))?;
-    Ok(ExitCode::SUCCESS)
 }
 
 fn packed(path: &str) -> bool {

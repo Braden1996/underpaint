@@ -105,7 +105,7 @@ pub(crate) fn marks(judged: &Judged) -> Vec<Mark> {
 }
 
 /// The shot at a second of the film, and the second of the scene.
-fn at(scene: &Scene, seconds: f32) -> Result<(usize, f32), Fault> {
+pub(crate) fn at(scene: &Scene, seconds: f32) -> Result<(usize, f32), Fault> {
     let mut left = seconds.max(0.0);
     for (index, shot) in scene.shots.iter().enumerate() {
         if left < shot.seconds {

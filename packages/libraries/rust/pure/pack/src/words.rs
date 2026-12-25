@@ -3,7 +3,7 @@
 use underpaint_draw::COLOURS;
 use underpaint_facts::{Seen, seen};
 use underpaint_motion::Stage;
-use underpaint_schema::{Scene, Shot};
+use underpaint_schema::{Prop, Scene, Shot};
 
 /// The people in the picture, after this share of the shot.
 pub(crate) fn visible(stage: &Stage<'_>, shot: &Shot, share: f32) -> Vec<Seen> {
@@ -33,9 +33,32 @@ pub fn clock(time: f32) -> String {
     text.strip_suffix(".0").filter(|whole| *whole != "1").map_or_else(|| text.clone(), str::to_owned)
 }
 
-/// A person by name, and a thing with its article.
+/// A person by name, and a thing with its article. The second of six coffins, "coffin-0-1", is "one of the coffins": a
+/// viewer does not know their numbers.
 pub(crate) fn subject(scene: &Scene, id: &str) -> String {
-    if scene.cast.iter().any(|person| person.id == id) { named(id) } else { format!("the {}", plain(id)) }
+    if scene.cast.iter().any(|person| person.id == id) {
+        return named(id);
+    }
+    let kind = bare(id);
+    let others = scene.props.iter().any(|prop| prop.id != id && bare(&prop.id) == kind);
+    if others && kind != id && !kind.ends_with('s') {
+        format!("one of the {}s", plain(kind))
+    } else {
+        format!("the {}", plain(kind))
+    }
+}
+
+/// Without the number at its end.
+fn bare(id: &str) -> &str {
+    let kind = id.trim_end_matches(|letter: char| letter.is_ascii_digit() || letter == '-');
+    if kind.is_empty() { id } else { kind }
+}
+
+/// Whether it is only a place for eyes to go or a camera to turn to: nobody describes it, and the guide leaves it out.
+pub(crate) fn aim(scene: &Scene, id: &str) -> bool {
+    let nothing =
+        |prop: &Prop| prop.look.is_none() && prop.image.is_none() && prop.guide.as_ref().is_some_and(Vec::is_empty);
+    scene.props.iter().any(|prop| prop.id == id && nothing(prop))
 }
 
 /// A thing as a sentence names it. The "stool-goblin" that the goblin sits on is a stool.

@@ -16,13 +16,14 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
    | `empty`   | The place and the camera, nobody in it     | One person alone, or when a take still looks stiff. With two people the places get lost |
    | `jointed` | Bodies with arms and legs                  | A gesture that has to be exact. One model copied the stiff arms                         |
 
-3. `underpaint pack <scene> <folder>`, with `--guide empty` or `--guide jointed` if you must. Read `prompt.txt` from start to end. Open `clay.mp4`, or a
-   few of its frames, and compare: every sentence has to be true.
+3. **Pick the model.** `underpaint models` says what each one takes and what it is known for, and how often we saw that. Then `underpaint pack <scene> <folder>`, with `--model` for another than Seedance 2.5, and with `--guide empty` or `--guide jointed` if you must. Read `prompt.txt` from start to end. Open `clay.mp4`, or a
+   few of its frames, and compare: every sentence has to be true. `pack` also lists what the words had no room for. When one of those lines matters, write it in
+   the scene as an `act`: those are never left out.
 4. Give the scene and each person an `image`, or take them from the library of `movie.ts` with `fill-the-library`: its chosen pictures then go along by themselves. Pictures keep the room and the faces the same in every shot. For the place, start from an
    empty `still` of your own scene, so that doors and fire stand where the scene has them.
    For a second angle on the same room, `underpaint plates` draws the empty place from every camera. Have each one painted with the picture of the place as its
    model, and give it to the shot as its `image`.
-5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those with `paint-key-frames`, one file each, and never a grid: models copy a
+5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those with `underpaint frames` and `paint-key-frames`, one file each, and never a grid: models copy a
    grid as a collage. Three to six for one clip.
    Then `underpaint match <scene> <seconds> <picture> <folder>` for each, with the second that `keys` names. A picture that fails does not go along: a wrong picture makes a wrong film.
    Offer the desk: `underpaint open <folder>` prints an address. The person plays the movie, a scene or one shot, looks round the stage and reads the storyboard. It costs nothing.
@@ -32,7 +33,7 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 7. Tell the person the price and the settings, and **wait for a yes**. Ask for at least two takes of a short clip: one take shows what can happen, and
    not what usually does. Draft in the cheapest model that reads a guide film.
 
-`request.json` holds the settings for Seedance 2.5. Upload `clay.mp4` as the reference video, and the pictures in the order that it lists. The same three things
+`request.json` holds the settings for the model. Upload `clay.mp4` as the reference video, and the pictures in the order that it lists. The same three things
 work with any model that takes a reference video.
 
 ## When the takes are back

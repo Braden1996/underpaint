@@ -43,7 +43,8 @@ Do not write the same thing twice. A model that reads it twice plays it twice.
 ## How much
 
 One main thing in each shot, with at most two small ones round it, and about a second for each. Three small true things are better than eight. The whole
-prompt stays under 400 words: `underpaint prompt` counts them.
+prompt stays under 400 words, or 600 for Seedance 2.6. `underpaint prompt` counts them, and leaves out walks, lamps and looks when there are too many. It never leaves out what you wrote, so
+what you write has to be worth its words.
 
 ## Somebody who runs for their life
 

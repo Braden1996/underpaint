@@ -2,7 +2,8 @@
 
 use underpaint_schema::Shot;
 
-use crate::deeds::{Deed, stop};
+use crate::deed::Deed;
+use crate::deeds::stop;
 use crate::words::{capital, clock, sentence};
 
 /// A shot this long says when things happen. In a shorter one their order is enough. One run of 17 seconds that was told

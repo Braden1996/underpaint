@@ -19,10 +19,19 @@ This is true for every medium. A frame of a puppet movie or a drawn one is still
 
 ## 2. What goes into the request
 
-1. **The grey frame**: `underpaint still <scene> <second> frame.png`. It gives the camera, and where everybody stands. Say that it gives nothing else.
-2. **The approved pictures** of whoever is in the frame, and of the place. Say what each one is for: "image 2 is the face of Ada".
-3. **The moment, in words.** What was half a second ago, what is under way now, and what each body does with its weight. Take it from `act` and `how`. Read `underpaint facts` for who is where.
-4. **The style**, pasted unchanged from `movie.ts`, and then the setting of this scene. Do not improve the words.
+`underpaint frames <scene> <folder>` writes it: one folder for each frame that `keys` finds worth a picture, or `--at 0.3,5` for the seconds you name. `--model` takes one of the image models of `underpaint models`. In each folder:
+
+- **`plan.png`**: the camera, and where everybody stands. Whoever runs, falls or hits is a soft shape in a sharp room, because an image model copies a stiff body. In one frame, tried with two models, that gave a real struggle for balance.
+  For a gesture that has to be exact, take `--plan sharp`.
+- **The approved pictures** of whoever is in the frame, and of the place. The words say what each one is for.
+- **`prompt.txt`**: the style of `movie.ts` unchanged, the place, and for each person where they are, how large, which way they face and what they are in the middle of.
+- **`request.json`**: the settings, and the pictures in their order.
+
+**Read `prompt.txt` as somebody who sees only this one frame**, and correct in it what a scene cannot know:
+
+1. What was half a second ago, and what does each body do with its weight? Say what each hand and foot does, and which way is down when that is not plain.
+2. Has somebody changed clothes since the scene began, or has the place changed? Then the words still describe the first ones.
+3. Which lamp is the main light, on which side is it, and where do the shadows fall? Some models light a place evenly when nobody says.
 
 Then read your request once more and take out everything that asks for a poster: "epic", "stunning", "masterpiece", "highly detailed", "concept art", "character design", "dramatic pose".
 
@@ -52,16 +61,16 @@ These questions find what is wrong. They do not say that the picture is good. Th
 
 ## 4. Repair the cause
 
-| What is wrong                                | Repair                                                                                             |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Everybody poses for the camera               | Say what they are in the middle of, and where they look. Nobody looks into the lens                |
-| It looks like a painting or an advertisement | Take adjectives out. Check that `medium` is in the request, word for word                          |
-| Everything is sharp, lit and in the picture  | Say which one thing the lens is on, and what is in the dark or cut off by the edge                 |
-| Everything is clean and new                  | Say who used it, and for how long. This belongs in the `look` of the library                       |
-| A face has changed                           | Go back to the approved `face`. Never repair from the wrong picture                                |
-| People stand elsewhere than in the grey      | The grey frame goes first. Take out words that say another place                                   |
-| `match` says that people are too large       | The grey frame goes first, no picture of a face alone, and each one's share of the height in words |
-| Two frames do not cut together               | Make the second one from the first, for the light and the clothes, and from the library for faces  |
+| What is wrong                                | Repair                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Everybody poses for the camera               | Say what they are in the middle of, and where they look. Nobody looks into the lens               |
+| It looks like a painting or an advertisement | Take adjectives out. Check that `medium` is in the request, word for word                         |
+| Everything is sharp, lit and in the picture  | Say which one thing the lens is on, and what is in the dark or cut off by the edge                |
+| Everything is clean and new                  | Say who used it, and for how long. This belongs in the `look` of the library                      |
+| A face has changed                           | Go back to the approved `face`. Never repair from the wrong picture                               |
+| People stand elsewhere than in the grey      | The grey frame goes first. Take out words that say another place                                  |
+| `match` says that people are too large       | The plan goes first, no picture of a face alone, and each one's share of the height in words      |
+| Two frames do not cut together               | Make the second one from the first, for the light and the clothes, and from the library for faces |
 
 After three tries with the same fault, stop paying. Say what is wrong, and ask.
 

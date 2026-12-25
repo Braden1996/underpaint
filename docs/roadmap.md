@@ -104,6 +104,12 @@ On 25 December 2026 a painted key frame of a leap was sent back by the person wh
 - Two people who are close together came back as one, a woman in the dark at 0.57 of 1, and a shadow on a wall at 0.42. The check allows for all three.
 - It says nothing about the painted look. In the second take the woman also wears her hotel gown in the space station, and no measurement of sizes finds that. The questions for a stranger ask about both.
 
+## What shorter words are, and are not, known to do
+
+On 25 December 2026 the prompt got a limit for each model. The run of 17 seconds went from 964 words to 598, and what went was "Red runs." twenty times, looks at helpers that no viewer can see, and corners that the guide shows.
+The limit of 600 for Seedance 2.6 comes from the two takes of that run, whose words were written by hand at that length. **Nobody has filmed the shorter prompt that Underpaint writes, or painted from a request of `frames`.** The soft plan
+was tried by hand, in one frame with two models.
+
 ## What a run of 17 seconds showed
 
 On 25 December 2026, one unbroken run through four places went to Seedance 2.6, once, for our own film. The person who judged it said that the two

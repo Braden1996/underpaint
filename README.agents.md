@@ -12,11 +12,11 @@ People should read [README.md](README.md) instead. To change this repository's o
 3. `underpaint check <scene> --json`. Apply each `fix`, or a better one. Repeat.
 4. When a fault is deliberate, add the rule and the reason to the shot's `allow`.
 5. `underpaint facts <scene>`. Read where everybody is in the picture, and how high the camera is. Is that what you meant?
-6. `underpaint prompt <scene>`. Read it aloud, as an actor who gets it cold. Every sentence has to be true and playable.
+6. `underpaint prompt <scene>`. Read it aloud, as an actor who gets it cold. Every sentence has to be true and playable. Then read what it left out: is one of those lines what the film is about? Then write it as an `act`, which always stays.
 7. `underpaint sheet <scene> sheet.png` and **open the picture**. Judge every row. Go to 2 when a frame is dull or unclear.
 8. `underpaint animatic <scene> film.mp4` for the person: people as they are, with voices, sounds and captions. They judge this film, not the guide.
 9. When the person agrees: `underpaint pack <scene> <folder>`. **Ask before you pay for a video**, and run `underpaint ready` on the very film and words that you are about to upload.
-10. `underpaint keys <scene>` for the moments that tell the story, and which of them are worth a picture for the video model.
+10. `underpaint keys <scene>` for the moments that tell the story, and which of them are worth a picture for the video model. `underpaint frames <scene> <folder>` writes the whole request for each of those.
 11. `underpaint open <folder>` when the person wants to look round. It prints an address for their browser and runs until you stop it. The page follows every change to the script. Put finished takes in `takes/<scene>-1.mp4` beside it. It costs nothing, so offer it before you pay as well.
 12. `underpaint match <scene> <seconds> <picture> <folder>` on every painted key frame. **A picture that fails is not shown to the person as finished, and does not go to the video model.**
 13. `underpaint review <scene> <video> <folder>` on what comes back. Give `film.png` and `questions.md` to an AI that has not read the script. Then open `review.png` and answer every line of the list with yes or no.
@@ -43,11 +43,13 @@ People should read [README.md](README.md) instead. To change this repository's o
 | `underpaint still <scene> <seconds> <out>`           | One full frame. Seconds of the film, not of the scene. `--guide plain` draws it as the video model gets it                                                                                                                                                                                        |
 | `underpaint animatic <scene> <out>`                  | The film for people as `.mp4` (needs ffmpeg), with voices, sounds and captions, or a folder of PNG frames and `sound.wav`. About 3 s per second                                                                                                                                                   |
 | `underpaint animatic <scene or folder>... <out.mp4>` | Several scenes, or a whole movie, as one film, joined without a gap. They need the same `picture` and `fps`                                                                                                                                                                                       |
-| `underpaint prompt <scene>`                          | The words for the video model, and how many. `--guide` as below                                                                                                                                                                                                                                   |
+| `underpaint prompt <scene>`                          | The words for the video model, as many as it plays, and what they had no room for. `--guide` and `--model` as below                                                                                                                                                                               |
 | `underpaint plates <scene> <folder>`                 | The empty place from the camera of every shot, to make its `image` from                                                                                                                                                                                                                           |
-| `underpaint pack <scene> <folder>`                   | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`. `--blur <pixels>` for a soft guide                                                                                                                                            |
+| `underpaint pack <scene> <folder>`                   | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`. `--blur <pixels>` for a soft guide. `--model seedance_2_6` for another model                                                                                                  |
 | `underpaint words <recording> <script.txt>`          | When each word of a recording is said, to a hundredth of a second. `--cuts 2.5,6.04` names every cut of the film that falls on a word and exits 1. `--json` for programs. English only. The first time it fetches the Montreal Forced Aligner, about 2 GB on disk. Write numbers as they are said |
 | `underpaint ready <scene> <video> <prompt.txt>`      | Before you pay: which guide the film is, whether it is this scene as it is now, and words that ask for a copy of the solids. Exit 1 when it should not be sent                                                                                                                                    |
+| `underpaint models`                                  | The video and image models, each with its limits and what it is known for, and how often that was seen                                                                                                                                                                                            |
+| `underpaint frames <scene> <folder>`                 | A folder for each key frame that is worth a picture: `plan.png`, the approved pictures of whoever is in it, `prompt.txt` and `request.json`. `--at 0.3,5` names seconds of the film. `--model` as in `models`. `--plan soft` or `sharp`                                                           |
 | `underpaint match <scene> <second> <picture> <to>`   | A painted key frame beside the plan at that second of the film: whether people are too large or small, in the wrong place, missing or added, and whether the picture has the shape of the film. Writes `match.png`, `match.json` and `questions.md`. `--json`                                     |
 | `underpaint review <scene> <video> <folder>`         | Measures length, cuts and people. It looks at the start and end of every shot, at every key moment, and at least every 1.5 seconds. Writes `review.png`, `review.json`, a list to tick, and `film.png` with `questions.md` for an AI that has not read the script                                 |
 | `underpaint keys <scene>`                            | The key frames: the second, what happens, and what a picture settles there if it is worth one. `--json`. [Why these](docs/key-frames.md)                                                                                                                                                          |
@@ -451,13 +453,19 @@ They do not judge the story. Open the sheet and check:
 
 ## The video model
 
-`pack` writes for Seedance 2.5: 4 to 30 whole seconds, 24 to 60 frames a second. It refuses a scene that does not fit and says why.
+`pack` writes for Seedance 2.5, or with `--model seedance_2_6` for Seedance 2.6: 4 to 30 whole seconds, 24 to 60 frames a second. It refuses a scene that does not fit and says why. The first
+has a cheap draft at 480p. The second starts at 720p.
 
 - **Keep the guide plain.** It is the default: one solid for each person, without arms or legs. In nine takes it gave the best acting and kept everybody in
   place. `jointed` made one model copy stiff arms. `empty` is for one person alone: two people lost their places. Never add detail to a guide.
   `--blur 6` hides the edges of the solids as well. It is not the default: once it kept people apart better, and once two people swapped. Compare two takes of each before you rely on it.
-- **At most 400 words**, better 350. `prompt` counts them. Past that, things are left out, and you do not choose which. Two to four shots in one clip.
+- **At most 400 words** for Seedance 2.5, better 350, and 600 for Seedance 2.6. Past that, a model leaves things out, and you do not choose which. So `prompt` chooses, and says what it left out: first walks and
+  corners, which the guide shows anyway, then lamps and things in the room, then looks. **What you wrote always stays**: lines, acts, every `how`, `look` and `story`. When those alone are too many words, shorten them or film
+  fewer shots at once. Two to four shots in one clip.
+- A prop with `guide: []` and no `look` is a helper, for eyes to go to or a camera to turn to. The words never name it.
 - Write `look` for the scene and for each person. Without them the model invents. In a shot without faces, the prompt repeats who wears what.
 - **Show a face whenever two people touch.** In a close-up of hands alone, people swapped in two of five drafts.
 - Give the scene an `image` of the place when it matters where things stand, and one for each person. Draw the place from an empty still of your own scene.
+- **Key frames are painted from `frames`.** Its words say who is where, how large, which way they face and what they are in the middle of. They never name blur: that belongs in the guide film, and what your `look` says about it is
+  left out. Whoever runs, falls or hits is a soft shape in `plan.png`, because an image model copies a stiff body. Somebody who changes clothes within one scene is told in their first ones: correct `prompt.txt`.
 - Ask for two takes or more. One take shows what can happen, and not what usually does.
