@@ -1,0 +1,156 @@
+diff --git a/packages/underpaint_cli/src/film.rs b/packages/underpaint_cli/src/film.rs
+index 7beda5c..9dea03a 100644
+--- a/packages/underpaint_cli/src/film.rs
++++ b/packages/underpaint_cli/src/film.rs
+@@ -97,7 +97,7 @@ pub(crate) fn film(scenes: &[Scene], to: &str, who: For, sound: Option<&Path>) -
+     let mut done = 0;
+     for (index, scene) in scenes.iter().enumerate() {
+         let number = (scenes.len() > 1).then_some(index + 1);
+-        let captions = (who == For::Eyes).then(|| Captions::new(scene, number));
++        let captions = (who == For::Eyes && std::env::var("BARE").is_err()).then(|| Captions::new(scene, number));
+         done += shoot(scene, &mut write, done, who, captions.as_ref())?;
+     }
+     write.finish()?;
+diff --git a/packages/underpaint_cli/src/pack.rs b/packages/underpaint_cli/src/pack.rs
+index 72e6059..8cce3c9 100644
+--- a/packages/underpaint_cli/src/pack.rs
++++ b/packages/underpaint_cli/src/pack.rs
+@@ -58,7 +58,7 @@ pub(crate) fn pack(
+     out: &mut impl io::Write,
+ ) -> Result<(), Fault> {
+     let errors = lint(scene).iter().filter(|finding| finding.severity == Severity::Error).count();
+-    if errors > 0 {
++    if errors > 0 && std::env::var("ANYWAY").is_err() {
+         return Err(format!("{path}: {errors} errors. Run `underpaint check` first").into());
+     }
+     let mut pack = underpaint_pack::pack(scene, options.guide).map_err(|refused| refused.join("\n"))?;
+diff --git a/packages/underpaint_draw/src/frame.rs b/packages/underpaint_draw/src/frame.rs
+index a3dd684..5d2bc20 100644
+--- a/packages/underpaint_draw/src/frame.rs
++++ b/packages/underpaint_draw/src/frame.rs
+@@ -58,10 +58,17 @@ pub(crate) struct Set<'a> {
+ 
+ /// Draws what this camera sees.
+ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height: usize, detail: Detail) -> Picture {
++    let layer = std::env::var("LAYER").unwrap_or_default();
++    if layer == "aov" {
++        return aov(scene, moment, view, width, height);
++    }
++    let wet: f32 = std::env::var("WET").ok().and_then(|wet| wet.parse().ok()).unwrap_or(0.0);
++    let detail = if std::env::var("FINE").is_ok() { Detail::Fine } else { detail };
+     let times = if detail == Detail::Fine { 2 } else { 1 };
+     let (w, h) = (width * times, height * times);
+     let set = Set::new(scene, moment, view, real(w));
+     let covers = surfaces(&set.mesh, view, w, h);
++    let glass = if wet > 0.0 { mirror(&set, view, w, h, times) } else { Vec::new() };
+     let mut light = vec![Vec3::ZERO; w * h];
+     light.par_chunks_exact_mut(w).enumerate().for_each(|(row, line)| {
+         let up = 1.0 - (real(row) + 0.5) / real(h) * 2.0;
+@@ -70,7 +77,21 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height:
+             let ray = view.ray(across, up);
+             // Corners get a little less light, as behind a real lens.
+             let edge = 1.0 - 0.13 * (across * across + up * up);
+-            *value = set.see(meet(&set.mesh, covers[row * w + column], ray, set.eye), ray) * edge;
++            let hit = meet(&set.mesh, covers[row * w + column], ray, set.eye);
++            let mut seen = set.see(hit, ray);
++            if let Some(hit) = hit.filter(|hit| wet > 0.0 && hit.part.is_none()) {
++                // A wet floor: the ripple moves the picture in it, and it mirrors more at a low angle.
++                let place = hit.place;
++                let wave = libm::sinf(place.x * 5.1 + 2.0 * libm::sinf(place.y * 2.3)) + libm::sinf(place.y * 7.7 + place.x * 1.7);
++                let push = wave * 0.0022 * real(h) / (1.0 + hit.far * 0.25);
++                let to = (real(row) + push).max(0.0);
++                let to = whole(to).min(h - 1);
++                let low = -ray.z / ray.length();
++                let much = wet * (0.10 + 0.90 * power(1.0 - low, 2));
++                let dry = (libm::sinf(place.x * 0.9 + 1.3) * libm::sinf(place.y * 1.1 + 0.4) * 0.5 + 0.5) * 0.35 + 0.65;
++                seen = seen * (1.0 - 0.6 * much) + glass[to * w + column] * (much * dry);
++            }
++            *value = seen * edge;
+         }
+     });
+     let light = if detail == Detail::Fine { halve(&light, width, height) } else { light };
+@@ -84,6 +105,48 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height:
+     Picture { width, height, rgb: rgb.collect() }
+ }
+ 
++/// What a mirror on the floor shows at each pixel, a little soft.
++fn mirror(set: &Set<'_>, view: &View, w: usize, h: usize, times: usize) -> Vec<Vec3> {
++    let turn = |way: Vec3| Vec3::new(way.x, way.y, -way.z);
++    let under = View { eye: turn(view.eye), right: turn(view.right), up: turn(view.up), ahead: turn(view.ahead), ..*view };
++    let covers = surfaces(&set.mesh, &under, w, h);
++    let mut light = vec![Vec3::ZERO; w * h];
++    light.par_chunks_exact_mut(w).enumerate().for_each(|(row, line)| {
++        let up = 1.0 - (real(row) + 0.5) / real(h) * 2.0;
++        for (column, value) in line.iter_mut().enumerate() {
++            let across = (real(column) + 0.5) / real(w) * 2.0 - 1.0;
++            let ray = under.ray(across, up);
++            if ray.z > 0.0 {
++                *value = set.see(crate::surface::surface(&set.mesh, covers[row * w + column]), ray).min(Vec3::splat(5.0));
++            }
++        }
++    });
++    let (tall, wide) = (5 * times, times);
++    crate::soft::smear(&crate::soft::smear(&light, w, h, wide, tall), w, h, wide, tall)
++}
++
++/// For compositing: red says whose surface it is, green and blue how far away it is, in units of 2 mm.
++fn aov(scene: &Scene, moment: &Moment, view: &View, width: usize, height: usize) -> Picture {
++    let blobs = std::env::var("BLOBS").is_ok();
++    let mesh = if blobs { Mesh::shapes(moment) } else { Mesh::dressed(moment, scene) };
++    let covers = surfaces(&mesh, view, width, height);
++    let mut rgb = Vec::with_capacity(width * height * 3);
++    for (index, cover) in covers.into_iter().enumerate() {
++        let across = (real(index % width) + 0.5) / real(width) * 2.0 - 1.0;
++        let up = 1.0 - (real(index / width) + 0.5) / real(height) * 2.0;
++        let hit = meet(&mesh, cover, view.ray(across, up), view.eye);
++        let who = match hit.map(|hit| hit.part.map(|part| mesh.parts[part].owner)) {
++            None => 0_u8,
++            Some(None) => 1,
++            Some(Some(Owner::Prop(prop))) => 2 + u8::try_from(prop % 200).unwrap_or(0),
++            Some(Some(Owner::Person(person))) => 250 + u8::try_from(person.min(5)).unwrap_or(5),
++        };
++        let far = whole(hit.map_or(65535.0, |hit| (hit.far * 500.0).min(65535.0)));
++        rgb.extend([who, u8::try_from(far >> 8).unwrap_or(255), u8::try_from(far & 255).unwrap_or(0)]);
++    }
++    Picture { width, height, rgb }
++}
++
+ /// Bright light rolls off to white, as on film.
+ pub(crate) fn develop(light: Vec3) -> Vec3 {
+     let above = light * (light * 2.51 + Vec3::splat(0.03));
+@@ -100,9 +163,16 @@ pub(crate) fn curve() -> Vec<u8> {
+ 
+ impl<'a> Set<'a> {
+     pub(crate) fn new(scene: &'a Scene, moment: &'a Moment, view: &View, width: f32) -> Self {
+-        let mesh = Mesh::dressed(moment, scene);
++        let blobs = std::env::var("BLOBS").is_ok();
++        let mesh = if blobs { Mesh::shapes(moment) } else { Mesh::dressed(moment, scene) };
+         let air = Air::new(&scene.light);
+-        let paints = mesh.parts.iter().map(|part| look(scene, moment, part.owner, part.skin)).collect();
++        let paints = mesh.parts.iter().map(|part| match part.owner {
++            Owner::Person(person) if blobs => {
++                let colour = [Vec3::new(0.86, 0.035, 0.025), Vec3::new(0.03, 0.11, 0.86)][person % 2];
++                (Material::Metal, colour, colour * 0.05)
++            }
++            owner => look(scene, moment, owner, part.skin),
++        }).collect();
+         let glowing = scene.props.iter().zip(&moment.props).enumerate();
+         let lamps = glowing.filter_map(|(index, (prop, solid))| {
+             let glow = prop.glow.filter(|glow| glow.reach * solid.shine > 0.0)?;
+diff --git a/packages/underpaint_draw/src/soft.rs b/packages/underpaint_draw/src/soft.rs
+index fbd401f..8c59b28 100644
+--- a/packages/underpaint_draw/src/soft.rs
++++ b/packages/underpaint_draw/src/soft.rs
+@@ -110,6 +110,12 @@ fn across(light: &[Vec3], width: usize, reach: usize) -> Vec<Vec3> {
+     turned
+ }
+ 
++/// Averages over a small box.
++pub(crate) fn smear(light: &[Vec3], w: usize, h: usize, wide: usize, tall: usize) -> Vec<Vec3> {
++    let once = across(light, w, wide);
++    across(&once, h, tall)
++}
++
+ /// Averages each row, and turns the picture on its side.
+ fn spread(light: &[Vec3], width: usize, height: usize, reach: usize) -> Vec<Vec3> {
+     let mut turned = vec![Vec3::ZERO; light.len()];

@@ -1,0 +1,91 @@
+import type { Scene } from "./schema.ts";
+import { actor, beast, cut, keys, part, prop, scene, soft, sound, way } from "./underpaint.ts";
+
+// The change: somebody who was chasing a train is on it, face to face with who they were after.
+const END = 8;
+const V = 11;
+const train = prop("deck", {
+  at: [0, 0], lift: 0.95, size: [11, 2.7, 0.3], material: "wood", look: "An open flat car, bare boards", colour: "#8a6a4a",
+  moves: keys(0, END, (time) => ({ at: [V * time, 0] as [number, number], lift: 0.95 + 0.012 * Math.sin(time * 17) })),
+});
+const bit = (id: string, at: [number, number], lift: number, size: [number, number, number], more = {}) => part(train, id, { at, lift, size, colour: "#7a5a3c", material: "wood", ...more });
+const car = (id: string, x: number, long: number, tall: number) => [
+  bit(`${id}-box`, [x, 0], 0, [long, 2.6, tall], { colour: "#7e2f20", material: "wood" }),
+  bit(`${id}-roof`, [x, 0], tall, [long + 0.3, 2.9, 0.12], { colour: "#33292a", material: "metal" }),
+  ...[-0.42, -0.14, 0.14, 0.42].map((u, i) => bit(`${id}-post-${i}`, [x + u * long, -1.33], 0, [0.14, 0.08, tall], { guide: [], colour: "#5a1f16" })),
+  bit(`${id}-door`, [x, -1.34], 0.15, [2.2, 0.07, tall - 0.4], { guide: [], colour: "#5e2418" }), bit(`${id}-bar`, [x, -1.38], tall - 0.3, [4.6, 0.06, 0.09], { guide: [], colour: "#1f1b1b", material: "metal" }),
+  ...[-0.42, -0.3, 0.3, 0.42].map((u, i) => bit(`${id}-wheel-${i}`, [x + u * long, -1.02], -0.85, [0.82, 0.12, 0.82], { guide: [], shape: "ball", colour: "#3a3436", material: "metal" })),
+  bit(`${id}-lamp`, [x + long * 0.47, -1.4], 1.6, [0.16, 0.16, 0.24], { guide: [], shape: "cylinder", colour: "#ffb35c", glow: { colour: "#ff9a3c", reach: 0.8 } }),
+  ...[-0.36, 0.36].map((u, i) => bit(`${id}-bogie-${i}`, [x + u * long, 0], -0.85, [1.9, 2.0, 0.85], { colour: "#2a2324" })),
+];
+const cars = [...car("front", 12.2, 12, 2.5), ...car("back", -11.7, 11.4, 2.5), ...car("last", -24.2, 12, 2.5), ...car("lead", 25.2, 12, 2.5),
+  ...[-0.33, 0.33].map((u, i) => bit(`deck-bogie-${i}`, [u * 11, 0], -0.85, [1.9, 2.0, 0.85], { colour: "#2a2324" })),
+  bit("crate-a", [-3.9, 0.55], 0.3, [1.1, 1.1, 1.0]), bit("crate-b", [-4.2, -0.6], 0.3, [0.9, 0.9, 0.7])];
+const poles = Array.from({ length: 13 }, (_, i) => [
+  prop(`pole-${i}`, { at: [i * 13 - 14, -5.3], size: [0.2, 0.2, 6.5], shape: "cylinder", colour: "#3c2a1e", material: "wood" }),
+  prop(`arm-${i}`, { at: [i * 13 - 14, -5.3], lift: 5.7, size: [0.12, 1.6, 0.12], colour: "#3c2a1e", material: "wood" }),
+]).flat();
+const rails = [-0.75, 0.75].map((y, i) => prop(`rail-${i}`, { at: [60, y], size: [230, 0.09, 0.1], material: "metal", colour: "#d0d0cd" }));
+const rocks = Array.from({ length: 16 }, (_, i) => prop(`rock-${i}`, { at: [i * 9 - 18, 15 + ((i * 7) % 5) * 5], size: [3 + (i % 3) * 2.5, 4, 1.5 + ((i * 5) % 4) * 1.8], facing: i * 37, colour: "#8c3f26", material: "stone" }));
+// The hill takes the whole picture at the end.
+const hill = [prop("hill", { at: [104.6, -9.6], size: [30, 14.6, 16], colour: "#5a2a1c", material: "stone", look: "A red rock cliff with a tunnel cut through it" }), prop("hill-far", { at: [104.6, 12], size: [30, 19, 16], colour: "#5a2a1c", material: "stone" }), prop("hill-top", { at: [104.6, 0], lift: 5.6, size: [30, 6, 10], colour: "#5a2a1c", material: "stone" })];
+
+const LEAP = 3.55;
+const LAND = 4.35;
+const gain = (time: number) => -7.5 + 6.8 * soft(time, 0, 3.2);
+const horse = beast("horse", {
+  way: (time) => ({ at: [V * time + gain(Math.min(time, LEAP)) - 9 * soft(time, LEAP + 0.3, 8), -2.75 - 1.1 * soft(time, LEAP, 6)], facing: 90 + 8 * soft(time, LEAP, 6) }),
+  from: 0, to: END, tall: 1.6, steps: 2.5, colour: "#6b3a22", mane: "#1d1412", look: "A sweating bay horse at full gallop",
+});
+const seat = prop("seat", {
+  guide: [], at: [-7.5, -2.75], size: [0.02, 0.02, 0.01],
+  moves: keys(0, END, (time) => {
+    const u = Math.min(1, Math.max(0, (time - LEAP) / (LAND - LEAP)));
+    const slide = 0.9 * (1 - Math.exp(-Math.max(0, time - LAND) * 5));
+    const bob = u === 0 ? 0.11 * Math.abs(Math.sin(time * 7.8)) : 0;
+    return { at: [V * time + gain(Math.min(time, LEAP)) + 0.9 * u + slide, -2.75 + 2.35 * u] as [number, number], lift: 1.52 + bob + (1.25 - 1.52) * u + 0.8 * 4 * u * (1 - u) };
+  }),
+});
+const BLUE = 4.6;
+const roof = prop("roof-spot", {
+  guide: [], at: [13, 0], size: [0.02, 0.02, 0.01],
+  moves: keys(0, END, (time) => {
+    const run = 13.5 - 6.4 * Math.min(1, Math.max(0, (time - 2.6) / (BLUE - 2.6)));
+    const u = Math.min(1, Math.max(0, (time - BLUE) / 0.75));
+    return { at: [V * time + run - 3.0 * u, 0] as [number, number], lift: 3.57 + (1.25 - 3.57) * u * u + 0.5 * 4 * u * (1 - u) };
+  }),
+});
+const red = actor("red", { height: 1.74, at: [0, 0], facing: 90, on: "seat", look: "A sheriff in a long dust coat", wears: { cut: "coat", top: "#b3835a", legs: "#3a2c24", hair: "#5a3520" } });
+const blue = actor("blue", { height: 1.84, at: [0, 0], facing: 270, on: "roof-spot", look: "An outlaw in a dark blue jacket", wears: { cut: "coat", top: "#1f3560", legs: "#17171c", hair: "#121014" } });
+red.act("stands up on the back of the galloping horse, arms out, picks the moment, and throws everything into the jump", 3.4);
+red.at(LAND - 0.05).pose("crouch", 1.2);
+red.at(6.0).look(blue);
+blue.look(red);
+blue.at(5.3).pose("crouch", 0.6);
+
+const hats = [["red", "#c9a077"], ["blue", "#15151a"]].flatMap(([on, colour]) => [
+  prop(`${on}-brim`, { guide: [], on: on!, spot: "head", at: [0, 0], lift: 0.075, size: [0.42, 0.46, 0.025], shape: "cylinder", colour: colour! }),
+  prop(`${on}-hat`, { guide: [], on: on!, spot: "head", at: [0, 0], lift: 0.085, size: [0.2, 0.24, 0.15], shape: "cylinder", colour: colour! })]);
+const scrub = Array.from({ length: 90 }, (_, i) => prop(`scrub-${i}`, { guide: [], at: [((i * 37) % 120) - 14, i % 3 ? 4 + ((i * 13) % 30) : -5.9 - ((i * 7) % 4) * 0.5], size: [0.5 + (i % 4) * 0.2, 0.5 + (i % 3) * 0.2, 0.25 + (i % 5) * 0.1], shape: "ball", material: "leaves", colour: i % 2 ? "#6b6a34" : "#7d5a2c" }));
+const mesas = Array.from({ length: 7 }, (_, i) => prop(`mesa-${i}`, { guide: [], at: [i * 34 - 40, 95 + (i % 3) * 22], size: [16 + (i % 3) * 9, 12, 10 + ((i * 5) % 4) * 4.5], colour: "#8c4a34", material: "stone" }));
+
+const story: Scene = scene({
+  id: "the-train",
+  look: "A desert railway in low evening sun",
+  light: { sky: "golden", haze: 0.2, sun: [318, 9] },
+  picture: [1920, 804],
+  ground: { material: "sand", colour: "#a8683c" },
+  props: [...hats, ...scrub, ...mesas, train, ...cars, ...poles, ...rails, ...rocks, ...hill, ...horse.props, seat, roof],
+  cast: [red, blue],
+  shots: cut({
+    id: "jumps", of: red, until: END, size: "wide", lens: 35,
+    path: way(0, END, (time) => {
+      const x = V * time - 6.2 + 7.0 * soft(time, 0, 4.4) + 1.1 * soft(time, 5, 8);
+      const up = soft(time, 2.8, 4.7);
+      const close = soft(time, 4.6, 7.2);
+      return { eye: [x - 1.5 * (1 - up) + 0.4 * close, -11.2 + 3.6 * close, 0.75 + 1.75 * up - 0.55 * close + 0.03 * Math.sin(time * 14)], at: [x + 1.2 * (1 - up) + 0.4 * close, 0, 1.95 + 0.5 * up - 0.2 * close], lens: 31 + 12 * close };
+    }),
+  }),
+  sounds: [sound("a train at full speed", { start: 0, level: "bed", like: ["rumble"] })],
+});
+export default story;
