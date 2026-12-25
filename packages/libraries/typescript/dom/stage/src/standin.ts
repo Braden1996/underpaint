@@ -1,9 +1,10 @@
-import { Matrix4, type Mesh, Quaternion, type Scene, Vector3 } from "three";
+import { Matrix4, Quaternion, type Scene, Vector3 } from "three";
 
 import type { Around } from "./around.ts";
 import type { Form, Prop } from "./scene.ts";
 import { Thing } from "./things.ts";
 import { form } from "./forms.ts";
+import type { Surface } from "./surface.ts";
 
 const RAD = Math.PI / 180;
 /** Darker than people, so that a rider does not melt into the mount. */
@@ -22,7 +23,7 @@ const placed = ({ at, lift, size, tilt = [0, 0] }: Form): Matrix4 => {
 /** What the guide film shows for one thing with many parts: an animal without its legs. */
 export class StandIn {
   readonly id: string;
-  readonly #forms: readonly { mesh: Mesh; own: Matrix4 }[];
+  readonly #forms: readonly { mesh: Thing["mesh"]; own: Matrix4 }[];
 
   constructor(prop: Prop, forms: readonly Form[], around: Around) {
     this.id = prop.id;
@@ -38,6 +39,11 @@ export class StandIn {
 
   set visible(does: boolean) {
     for (const { mesh } of this.#forms) mesh.visible = does;
+  }
+
+  /** What each of its forms is painted with. */
+  get coats(): Surface[] {
+    return this.#forms.map(({ mesh }) => mesh.material);
   }
 
   /** Goes where its prop is in this frame. */

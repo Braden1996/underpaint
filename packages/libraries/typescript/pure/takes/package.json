@@ -1,0 +1,11 @@
+{
+  "name": "@underpaint/takes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The recordings of our own app, for the site. Each file is one take.",
+  "type": "module",
+  "dependencies": {
+    "@underpaint/overpaint": "workspace:*"
+  },
+  "sideEffects": false
+}
