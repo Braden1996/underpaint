@@ -80,16 +80,15 @@ void main(){
   face+=tint[i]*here*exp(-max(x,0.)/150.)*.05*(1.-old)*wave[i].w;
  }
  // Where the edge bends much, points side by side come from far apart, and need a blur of their own.
- float blur=mix(1.2,17.,smoothstep(.12,.95,inward))+9.*r3;
+ float blur=mix(16.,26.,smoothstep(0.,.95,inward))+9.*r3;
  vec2 to=p+ripple*(1.+rim);
  vec3 glass=inward<.985
   ?vec3(look(to-out_*bend*.84,blur).r,look(to-out_*bend,blur).g,look(to-out_*bend*1.16,blur).b)
   :look(to,blur);
- // The edge is nearly as dark as the panel, so that it belongs to the panel and is no frame round it.
- float flat_=smoothstep(0.,.75,inward);
- glass=mix(glass*.6,glass*.19+vec3(.017,.019,.024),mix(.35,1.,flat_));
+ // The edge is nearly as dark as the panel. If it let more light through, something bright beside the panel would stand in it as a smear.
+ glass=glass*mix(.27,.19,smoothstep(0.,1.,inward))+vec3(.017,.019,.024);
  float mirror=pow(sin(angle),4.);
- glass=mix(glass,look(p+out_*80.,40.)*1.2,mirror*.3);
+ glass=mix(glass,look(p+out_*80.,60.)*.5,mirror*.2);
  // A thin line of colour at the edge, and a wide faint one that fades into the panel. It ends nowhere that can be seen.
  float melt=exp(d/mix(16.,44.,gather));
  glass+=rimlight*(melt*.085+exp(-pow((d+1.4)/1.3,2.))*.17)*(.6+glass)+face;
