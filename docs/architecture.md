@@ -157,6 +157,9 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
   says from which side a sound comes and how far off it is. Everything goes down while somebody speaks, and a limiter stands at the end.
 - **The voices come from `voice.rs` in `underpaint_cli`**: Kokoro, in Node or Bun, on this computer. It is installed once into the user's cache, and each line is kept there under a hash of its words, its reader and its
   length. A line fits the seconds that the script gives it, because the mouth and the cut follow the script.
+- **No word is broken off.** Where two shots do not follow each other, a voice finishes its word over the next picture, at most 0.4 s, and a word that began before that shot is left out.
+- **The words of a real recording come from `words.rs`** in the same crate. It starts the Montreal Forced Aligner, which Pixi installs once into the user's cache. `underpaint_sound::broken` then finds the
+  cuts that fall on a word.
 - **Nothing waits for a voice.** `underpaint open` shows the desk at once, reads the lines one scene after the other, and tells the page when they are there. When it cannot, everything else works and the
   desk says why.
 - **On the desk the pictures follow the sound.** `speakers.tsx` plays one file for each scene, and `player.ts` takes its time from it. On a slow computer pictures are left out, and the sound has no gaps.

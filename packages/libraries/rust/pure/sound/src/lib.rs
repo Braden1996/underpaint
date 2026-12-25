@@ -9,7 +9,9 @@ mod mix;
 mod room;
 mod tool;
 mod wav;
+mod words;
 
 pub use heard::{Heard, Said, heard, said};
 pub use mix::{Recordings, Spoken, Stereo, mix};
 pub use tool::RATE;
+pub use words::{Broken, Word, broken, parts, script, timed};

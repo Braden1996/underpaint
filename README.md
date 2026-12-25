@@ -170,6 +170,9 @@ stays silent and has no words on it. These are stand-ins, there to judge the tim
 
 The first film with a spoken line loads the model and what runs it, once: about 500 MB on disk. Without a network the animatic is made all the same, with captions and sounds and no voices, and says so.
 
+When a real voice is recorded, `underpaint words take.mp3 script.txt --cuts 4.4,9.2` says when each word is spoken and names every cut that falls on one, with the nearest pause. The
+[Montreal Forced Aligner](https://montreal-forced-aligner.readthedocs.io) finds the words, also on your own computer: thirty seconds of speech take about three on four processor cores.
+
 ### Check it
 
 Underpaint reads a scene the way a script supervisor would. This is

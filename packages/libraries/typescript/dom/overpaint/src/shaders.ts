@@ -23,7 +23,7 @@ uniform float corner,seen,time;
 uniform vec4 wave[2];
 uniform vec3 tint[2];
 out vec4 color;
-const float BEVEL=34.,THICK=58.;
+const float BEVEL=20.,THICK=36.;
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -53,31 +53,32 @@ void main(){
   if(wave[i].w<=0.)continue;
   vec2 from=q-wave[i].xy;float far=length(from);
   vec3 x=past(wave[i],far);
-  vec3 here=smoothstep(0.,46.,x);
+  vec3 here=smoothstep(0.,190.,x);
   float old=smoothstep(.5,2.8,wave[i].z);
   float train=sin(x.g*.052)*exp(-max(x.g,0.)/150.)*here.g*(1.-old);
   ripple+=from/max(far,1.)*train*13.*wave[i].w;
   vec3 crest=here*exp(-max(x,0.)/210.)*(.66+.34*sin(x*.052));
   // The colour of a new wave takes the place of the one before it.
   rimlight=mix(rimlight,vec3(0.),here*wave[i].w);
-  rimlight+=tint[i]*(crest*1.5*(1.-old)+here*mix(.5,.3,old)*(.12+1.25*gather))*wave[i].w;
-  face+=tint[i]*here*exp(-max(x,0.)/85.)*.085*(1.-old)*wave[i].w;
+  rimlight+=tint[i]*(crest*.75*(1.-old)+here*mix(.5,.32,old)*(.2+1.1*gather))*wave[i].w;
+  face+=tint[i]*here*exp(-max(x,0.)/150.)*.05*(1.-old)*wave[i].w;
  }
  // Where the edge bends much, points side by side come from far apart, and need a blur of their own.
- float blur=mix(1.2,17.,smoothstep(.12,.95,inward))+6.*r3;
+ float blur=mix(1.2,17.,smoothstep(.12,.95,inward))+9.*r3;
  vec2 to=p+ripple*(1.+rim);
  vec3 glass=inward<.985
   ?vec3(look(to-out_*bend*.84,blur).r,look(to-out_*bend,blur).g,look(to-out_*bend*1.16,blur).b)
   :look(to,blur);
- float flat_=smoothstep(0.,.8,inward);
- glass=mix(glass*1.06,glass*.19+vec3(.017,.019,.024),flat_*.96);
+ // The edge is nearly as dark as the panel, so that it belongs to the panel and is no frame round it.
+ float flat_=smoothstep(0.,.75,inward);
+ glass=mix(glass*.6,glass*.19+vec3(.017,.019,.024),mix(.35,1.,flat_));
  float mirror=pow(sin(angle),4.);
- glass=mix(glass,look(p+out_*80.,40.)*1.2,mirror*.5);
- // Colour is deepest in the bevel, and reaches farther in where it gathers.
- float reach=pow(rim,mix(4.2,1.7,gather));
- glass+=rimlight*(reach*.42+exp(-pow((d+2.2)/1.6,2.))*.38)*(.45+glass*1.1)+face;
+ glass=mix(glass,look(p+out_*80.,40.)*1.2,mirror*.3);
+ // A thin line of colour at the edge, and a wide faint one that fades into the panel. It ends nowhere that can be seen.
+ float melt=exp(d/mix(16.,44.,gather));
+ glass+=rimlight*(melt*.085+exp(-pow((d+1.4)/1.3,2.))*.17)*(.6+glass)+face;
  float lit=max(dot(out_,normalize(vec2(-.5,-.86))),0.);
- glass+=exp(-pow((d+1.)/.8,2.))*(.035+.26*lit*lit);
+ glass+=exp(-pow((d+1.)/.8,2.))*(.03+.16*lit*lit);
  vec4 words=texture(ink,(q+place.zw+ripple*.22)/sheet);
  glass=glass*(1.-words.a)+words.rgb;
  float all=cover+shade*(1.-cover);
