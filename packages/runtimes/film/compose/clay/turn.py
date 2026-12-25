@@ -48,7 +48,7 @@ class Turn:
                 img = img + light + self.glow(light + self.tint * warm * body * 0.5, 0.012) * 1.1 + self.glow(light, 0.05) * 1.3
         z = 1 + 0.05 * (1 - np.exp(-t / 3.0)) + 0.006 * t
         m = np.array([[z, 0, self.w / 2 * (1 - z)], [0, z, self.h * 0.47 * (1 - z)]], np.float32)
-        return cv2.warpAffine(np.clip(img, 0, 1), m, (self.w, self.h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        return np.clip(cv2.warpAffine(np.clip(img, 0, 1), m, (self.w, self.h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
 
     def glow(self, a: np.ndarray, size: float) -> np.ndarray:
         s = cv2.resize(a.astype(np.float32), (self.w // 4, self.h // 4), interpolation=cv2.INTER_AREA)
