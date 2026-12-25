@@ -4,3 +4,4 @@
 node_modules/
 /packages/underpaint_viewer/dist
 /packages/underpaint_viewer/public
+__pycache__/
