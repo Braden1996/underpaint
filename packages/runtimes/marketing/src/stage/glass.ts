@@ -23,9 +23,9 @@ const VERTEX = "varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0
  */
 const FRAGMENT = `varying vec2 at;
 uniform sampler2D blobs,detailed,film,next;
-uniform float turn,shown,grown,time,wipe,merge;
+uniform float turn,shown,grown,time,wipe,merge,dim;
 uniform vec2 size;
-uniform vec4 frame;
+uniform vec4 frame,near_;
 uniform vec4 place[${PIECES}];
 uniform vec4 form[${PIECES}];
 uniform vec4 give[${PIECES}];
@@ -45,10 +45,10 @@ vec2 pieces(vec2 p){float near=1e5;float big=100.;
   if(d<near)big=a.w;
   near=min(near,d)-mixed*mixed*merge*.25;}
  return vec2(near,big);}
-vec3 finished(vec2 p){vec2 u=clamp((p-frame.xy)/frame.zw,vec2(.001),vec2(.999));u.y=1.-u.y;
+vec3 finished(vec2 p){vec2 u=clamp((p-near_.xy)/near_.zw,vec2(.001),vec2(.999));u.y=1.-u.y;
  float over=smoothstep(0.,.25,turn*1.25-(u.x*.7+(1.-u.y)*.3));
  return mix(texture2D(film,u).rgb,texture2D(next,u).rgb,over);}
-vec3 stage(vec2 p){float moves=step(1.,wipe)*step(wipe,size.x-1.);
+vec3 stage(vec2 q){vec2 p=frame.xy+(q-near_.xy)*frame.zw/near_.zw;float moves=step(1.,wipe)*step(wipe,size.x-1.);
  float d=p.x-wipe-(sin(p.y*.012+time*1.4)*7.+sin(p.y*.031-time*2.1)*3.)*moves;
  moves*=smoothstep(frame.y-10.,frame.y+70.,p.y)*(1.-grown);
  float lens=exp(-d*d/500.)*moves;
@@ -59,7 +59,7 @@ void main(){
  vec2 p=vec2(at.x,1.-at.y)*size;
  vec3 colour=stage(p);
  vec3 dark=vec3(.0044,.0048,.0056);
- colour=mix(colour,dark,grown*mix(.985,1.,smoothstep(frame.y+frame.w*.1,frame.y-60.,p.y)));
+ colour=mix(colour,dark,grown*.9);
  vec2 here=pieces(p);
  float d=here.x;
  float under=pieces(p-vec2(0.,here.y*.16)).x;
@@ -85,6 +85,7 @@ void main(){
   seen+=bend*(.1*max(lit,0.)+film_*.025)+inner*.028*max(lit,0.);
   colour=mix(colour,seen,shown*smoothstep(.8,-.8,d));
  }
+ colour=mix(colour,dark,dim);
  colour+=(noise(p+fract(time)*91.)-.5)*.005;
  gl_FragColor=vec4(colour,1.);
  #include <colorspace_fragment>
@@ -110,6 +111,10 @@ export interface Moment {
   readonly shown: number;
   /** From pieces at 0 to the whole picture at 1. */
   readonly grown: number;
+  /** How far everything has gone into the dark of the page, from 0 to 1. */
+  readonly dim: number;
+  /** Where the frame of the film is now. It comes closer while a piece grows, and the stage comes with it. */
+  readonly near: readonly [number, number, number, number];
   /** Where the detailed stage ends, in pixels from the left. */
   readonly wipe: number;
   readonly time: number;
@@ -121,6 +126,7 @@ export class Glass {
   readonly #uniforms: Record<string, IUniform>;
   readonly #size = new Vector2();
   readonly #frame = new Vector4();
+  readonly #near = new Vector4();
   readonly #place = Array.from({ length: PIECES }, () => new Vector4());
   readonly #form = Array.from({ length: PIECES }, () => new Vector4());
   readonly #give = Array.from({ length: PIECES }, () => new Vector4());
@@ -137,8 +143,10 @@ export class Glass {
       time: { value: 0 },
       wipe: { value: 0 },
       merge: { value: 0 },
+      dim: { value: 0 },
       size: { value: this.#size },
       frame: { value: this.#frame },
+      near_: { value: this.#near },
       place: { value: this.#place },
       form: { value: this.#form },
       give: { value: this.#give },
@@ -165,7 +173,8 @@ export class Glass {
     this.#set({ film, next, turn });
   }
 
-  draw(renderer: WebGLRenderer, pieces: readonly Piece[], { shown, grown, wipe, time }: Moment): void {
+  draw(renderer: WebGLRenderer, pieces: readonly Piece[], { shown, grown, dim, near, wipe, time }: Moment): void {
+    this.#near.set(...near);
     for (const [index, place] of this.#place.entries()) {
       const piece = pieces[index];
       if (piece === undefined) {
@@ -177,8 +186,8 @@ export class Glass {
       this.#form[index]?.set(half[0], half[1], points > 0 ? out : corner, points);
       this.#give[index]?.set(squash[0], squash[1], shake, time * (1.1 + index * 0.17) + index * 2);
     }
-    // Pieces run into each other like drops while the first one grows, and only touch before that.
-    this.#set({ shown, grown, wipe, time: time % 1000, merge: 6 + 90 * Math.min(1, grown * 4) });
+    // Pieces run into each other like drops while one of them grows, and only touch before that.
+    this.#set({ shown, grown, dim, wipe, time: time % 1000, merge: 6 + 60 * Math.min(1, grown * 4) });
     renderer.render(this.#scene, this.#eye);
   }
 

@@ -26,3 +26,16 @@ test("a phone sees Red, who stands right of the middle", () => {
   expect(red).toBeGreaterThan(390 * 0.4);
   expect(red).toBeLessThan(390 * 0.7);
 });
+
+test("from inside the glass the film fills every screen", () => {
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+    [2560, 900],
+  ] as const) {
+    const [left, top, wide, high] = layOut(width, height, 330).inside;
+    expect(Math.max(left, top)).toBeLessThanOrEqual(0);
+    expect(left + wide).toBeGreaterThanOrEqual(width);
+    expect(top + high).toBeGreaterThanOrEqual(height);
+  }
+});

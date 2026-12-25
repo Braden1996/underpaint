@@ -28,50 +28,77 @@ const STEPS: Readonly<Record<string, readonly [number, number]>> = {
 /** Movement is worked out in steps of this many seconds, so that a slow computer sees the same bounces. */
 const TICK = 1 / 120;
 
+/** How far a pointer may move, in pixels, for a press to be a press and not a throw. */
+const SLIPS = 6;
+
+/** Which piece somebody goes into, how far they are, and how large the pieces are. */
+export interface Dive {
+  readonly into: number;
+  readonly grown: number;
+  readonly size: number;
+  readonly isOn: boolean;
+}
+
 interface Held {
   readonly body: Body;
   readonly grip: readonly [number, number];
   want: [number, number];
 }
 
-/** The pieces of glass: they float, bounce off each other, and go where somebody drags or throws them. */
+/** The pieces of glass: they float, bounce off each other, and go where somebody drags or throws them. Each is a link to a part of the page. */
 export class Pool {
-  readonly #buttons: readonly HTMLButtonElement[];
+  readonly #links: readonly HTMLAnchorElement[];
   #bodies: readonly Body[] = [];
   #room: Room = [0, 0, 1, 1];
   #home: readonly [number, number] = [0, 0];
   #held: Held | undefined;
   #left = 0;
+  #isThrown = false;
+  /** How much each piece swells because somebody points at it. */
+  readonly #hot: number[] = [];
 
-  constructor(buttons: readonly HTMLButtonElement[], onUse: () => void) {
-    this.#buttons = buttons;
-    for (const [index, button] of buttons.entries()) {
-      button.addEventListener("pointerdown", (event) => {
+  constructor(
+    links: readonly HTMLAnchorElement[],
+    onUse: () => void,
+    onOpen: (index: number, event: MouseEvent) => void,
+  ) {
+    this.#links = links;
+    for (const [index, link] of links.entries()) {
+      link.addEventListener("click", (event) => {
+        if (this.#isThrown) {
+          event.preventDefault();
+        } else {
+          onOpen(index, event);
+        }
+      });
+      link.addEventListener("pointerdown", (event) => {
         const body = this.#bodies[index];
         if (body !== undefined) {
           const { clientX: x, clientY: y } = event;
           this.#held = { body, grip: [x - body.x, y - body.y], want: [body.x, body.y] };
           body.isHeld = true;
-          button.setPointerCapture(event.pointerId);
+          this.#isThrown = false;
+          link.setPointerCapture(event.pointerId);
           onUse();
         }
       });
-      button.addEventListener("pointermove", ({ clientX, clientY }) => {
+      link.addEventListener("pointermove", ({ clientX, clientY }) => {
         if (this.#held !== undefined) {
-          const { grip } = this.#held;
+          const { grip, body } = this.#held;
+          this.#isThrown ||= Math.hypot(clientX - grip[0] - body.x, clientY - grip[1] - body.y) > SLIPS;
           this.#held.want = [clientX - grip[0], clientY - grip[1]];
           onUse();
         }
       });
       for (const end of ["pointerup", "pointercancel"]) {
-        button.addEventListener(end, () => {
+        link.addEventListener(end, () => {
           if (this.#held !== undefined) {
             this.#held.body.isHeld = false;
             this.#held = undefined;
           }
         });
       }
-      button.addEventListener("keydown", (event) => {
+      link.addEventListener("keydown", (event) => {
         const way = STEPS[event.key];
         const body = this.#bodies[index];
         if (way !== undefined && body !== undefined) {
@@ -145,30 +172,38 @@ export class Pool {
     }
   }
 
-  /** The pieces for the glass, and the buttons on top of them. While the first one grows to the whole picture, it leaves its place. */
-  show(grown: number, size: number, [left, top, wide, high]: Layout["frame"], isOn: boolean): readonly Piece[] {
+  /** The pieces for the glass, and the links on top of them. While somebody goes into one, it grows over the whole screen and the others pass by. */
+  show({ into, grown, size, isOn }: Dive, { width, height }: Layout): readonly Piece[] {
+    const chosen = this.#bodies[into];
+    const [middle, level] = [chosen?.x ?? 0, chosen?.y ?? 0];
     return this.#bodies.map((body, index) => {
-      const { form, x, y, turn, squash, shake } = body;
-      const now = body.size * size;
-      const button = this.#buttons[index];
-      if (button !== undefined) {
+      const { form, turn, squash, shake } = body;
+      const isChosen = index === into;
+      const past = isChosen ? 1 : 1 + 2.4 * grown;
+      const [x, y] = [middle + (body.x - middle) * past, level + (body.y - level) * past];
+      const link = this.#links[index];
+      const isHot = link?.matches(":hover, :focus-visible") === true;
+      this.#hot[index] = (this.#hot[index] ?? 0) * 0.86 + (isHot ? 0.14 : 0);
+      const now = body.size * size * (1 + 0.07 * (this.#hot[index] ?? 0)) * (isChosen ? 1 : 1 + 0.9 * grown);
+      if (link !== undefined) {
         const [across, up] = [reach(body, 0), reach(body, Math.PI / 2)];
-        button.hidden = grown > 0.15;
-        button.toggleAttribute("data-on", isOn);
-        button.style.width = `${across * 2}px`;
-        button.style.height = `${up * 2}px`;
-        button.style.transform = `translate(${x - across}px, ${y - up}px)`;
+        link.hidden = grown > 0.15;
+        link.toggleAttribute("data-on", isOn);
+        link.style.width = `${across * 2}px`;
+        link.style.height = `${up * 2}px`;
+        link.style.transform = `translate(${x - across}px, ${y - up}px)`;
       }
-      const share = index === 0 ? grown : 0;
+      const share = isChosen ? grown : 0;
       const between = (from: number, to: number): number => from + (to - from) * share;
       return {
-        x: between(x, left + wide / 2),
-        y: between(y, top + high / 2),
+        x: between(x, width / 2),
+        y: between(y, height / 2),
         size: now,
         turn: between(turn, 0),
-        half: [between(form.half[0] * now, wide / 2 + 2), between(form.half[1] * now, high / 2 + 2)],
+        half: [between(form.half[0] * now, width / 2 + 60), between(form.half[1] * now, height / 2 + 60)],
         corner: between(form.corner * now, 0),
-        points: form.points,
+        // A round piece opens into the box of the screen.
+        points: share > 0.02 ? 0 : form.points,
         out: form.out,
         squash: [between(squash[0], 0), between(squash[1], 0)],
         shake,

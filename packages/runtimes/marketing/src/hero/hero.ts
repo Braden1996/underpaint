@@ -3,11 +3,12 @@ import { HalfFloatType, PCFShadowMap, PerspectiveCamera, WebGLRenderer, WebGLRen
 import { isStill } from "../lib/films.ts";
 import { lookNow, onLook } from "../lib/look.ts";
 import { through } from "../lib/motion.ts";
-import { clamp, smooth } from "../lib/share.ts";
+import { clamp, mix, smooth } from "../lib/share.ts";
 import { Dressed } from "../stage/dressed.ts";
 import { Glass } from "../stage/glass.ts";
 import { buildStage } from "../stage/set.ts";
 import { between, lensAt, ON_THE_MARK, TRACKS } from "../stage/walk.ts";
+import { Press } from "./dive.ts";
 import { Films } from "./films.ts";
 import { type Layout, layOut } from "./frame.ts";
 import { Pool } from "./pool.ts";
@@ -40,6 +41,17 @@ function breathe(moment: number[], time: number, person: number, share: number):
   });
 }
 
+/** The frame of the film on the way from its place at the foot of the screen to all of the screen. */
+function nearer({ frame, inside }: Layout, grown: number): Layout["frame"] {
+  const [left, top, wide, high] = frame;
+  return [
+    mix(left, inside[0], grown),
+    mix(top, inside[1], grown),
+    mix(wide, inside[2], grown),
+    mix(high, inside[3], grown),
+  ];
+}
+
 /** Draws the opening: Red comes in and stops, and then a pane of glass shows the finished film over the stage. */
 export function openHero(hero: HTMLElement): void {
   const canvas = need(hero, "canvas", HTMLCanvasElement);
@@ -60,10 +72,22 @@ export function openHero(hero: HTMLElement): void {
     isStale = true;
   });
   const glass = new Glass(blobs.texture, detailed.texture, films.first);
-  const pool = new Pool([...hero.querySelectorAll<HTMLButtonElement>("[data-piece]")], () => {
-    hero.dataset["used"] = "";
-    isStale = true;
-  });
+  const press = new Press();
+  const pool = new Pool(
+    [...hero.querySelectorAll<HTMLAnchorElement>("[data-piece]")],
+    () => {
+      isStale = true;
+    },
+    (index, event) => {
+      const link = event.currentTarget;
+      const to = link instanceof HTMLAnchorElement ? document.querySelector<HTMLElement>(link.hash) : null;
+      const opensElsewhere = event.metaKey || event.ctrlKey || event.shiftKey;
+      if (!still && !opensElsewhere && to !== null) {
+        event.preventDefault();
+        press.start(index, to);
+      }
+    },
+  );
   onLook(() => {
     isStale = true;
   });
@@ -139,10 +163,16 @@ export function openHero(hero: HTMLElement): void {
     const second = still ? ON_THE_MARK : Math.min(ON_THE_MARK, ENTERS + (now - begun) / 1000);
     act(second, time, passed);
 
-    const grown = still ? 0 : smooth(clamp((through(hero) - 0.12) / 0.62));
+    const scrolled = still ? 0 : through(hero);
+    const into = press.into ?? 0;
+    const pressed = press.step(now);
+    const grown = Math.max(pressed, smooth(clamp((scrolled - 0.02) / 0.46)));
+    const dim = Math.max(smooth(clamp((pressed - 0.6) / 0.4)), smooth(clamp((scrolled - 0.5) / 0.42)));
     shown = still ? 1 : shown + ((second > ON_THE_MARK - 0.1 ? 1 : 0) - shown) * Math.min(1, passed * 3.2);
     pool.move(passed, still);
-    const pieces = pool.show(grown, 0.6 + 0.4 * smooth(clamp(shown)), layout.frame, shown > 0.5);
+    const pieces = pool.show({ into, grown, size: 0.6 + 0.4 * smooth(clamp(shown)), isOn: shown > 0.5 }, layout);
+    const near = nearer(layout, grown);
+    pin.style.setProperty("--dim", String(dim));
     words.style.opacity = String(1 - clamp(grown * 2.6));
     words.style.transform = `translateY(${-60 * grown}px)`;
     words.toggleAttribute("inert", grown > 0.4);
@@ -164,7 +194,7 @@ export function openHero(hero: HTMLElement): void {
       }
     }
     renderer.setRenderTarget(null);
-    glass.draw(renderer, pieces, { shown: smooth(clamp(shown)), grown, wipe: look * layout.width, time });
+    glass.draw(renderer, pieces, { shown: smooth(clamp(shown)), grown, dim, near, wipe: look * layout.width, time });
   };
   requestAnimationFrame(frame);
 }

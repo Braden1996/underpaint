@@ -1,6 +1,7 @@
 ---
 import Check from "../check/check.astro";
 import Bits from "../desk/bits.astro";
+import { PARTS } from "../data/parts.ts";
 import Desk from "../desk/desk.astro";
 import Tour from "../faults/tour.astro";
 import Hero from "../hero/hero.astro";
@@ -11,16 +12,12 @@ import Header from "../shell/header.astro";
 import Page from "../shell/page.astro";
 import Why from "../why/why.astro";
 
-const PARTS = [
-  ["why", "Why blobs"],
-  ["check", "The check"],
-  ["code", "Code"],
-  ["desk", "The desk"],
-] as const;
+const ORDER = ["why", "check", "code", "desk", "open"];
+const parts = ORDER.flatMap((id) => PARTS.filter(([part]) => part === id));
 ---
 
 <Page title="Underpaint: get it right in grey">
-  <Header parts={PARTS} />
+  <Header parts={parts} />
   <main id="main">
     <Hero />
     {/* The film "The Stand-Ins" goes here once its takes are done. */}

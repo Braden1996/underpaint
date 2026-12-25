@@ -11,6 +11,8 @@ export interface Layout {
   readonly height: number;
   /** Where the picture of the film lies: left, top, width and height. It may be larger than the canvas. */
   readonly frame: readonly [number, number, number, number];
+  /** Where it lies once somebody has gone into the glass: over the whole screen. */
+  readonly inside: readonly [number, number, number, number];
   /** Half of how high the largest piece of glass is. */
   readonly glass: number;
   /** Where the glass may float: under the words. */
@@ -24,11 +26,19 @@ export function layOut(width: number, height: number, words: number): Layout {
   const high = wide / SHAPE;
   const left = -clamp(wide * 0.62 - width / 2, 0, wide - width);
   const top = Math.max(height - high, words + 24 - high * HEAD);
+  const full = Math.max(width, height * SHAPE) * 1.04;
+  const inside = [
+    -clamp(full * 0.6 - width / 2, 0, full - width),
+    (height - full / SHAPE) / 2,
+    full,
+    full / SHAPE,
+  ] as const;
   const room = [10, words + 14, width - 10, height - 14] as const;
   return {
     width,
     height,
     frame: [left, top, wide, high],
+    inside,
     glass: Math.min(230, width * (isNarrow ? 0.29 : 0.15), (room[3] - room[1]) * 0.4),
     room,
   };

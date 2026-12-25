@@ -3,15 +3,15 @@ import { lookNow, onLook, setLook } from "../lib/look.ts";
 
 /** How much of the way the slider goes in each frame. */
 const PACE = 0.085;
-/** How far somebody scrolls before the links go away or come back, in pixels. */
-const STEP = 6;
+/** How much of the first screen has gone when the slider becomes the list of the parts. */
+const INSIDE = 0.75;
 
-/** Joins the slider to the pictures of the page. Until somebody takes it, it goes by itself to what a part of the page is about. */
-function startSlider(slider: HTMLElement): void {
+/** Joins the slider to the pictures of the page. Until somebody takes it, and again after `release`, it goes by itself to what a part of the page is about. */
+function startSlider(slider: HTMLElement): () => void {
   const range = slider.querySelector("input");
   const ends = [...slider.querySelectorAll<HTMLButtonElement>("[data-to]")];
   if (range === null) {
-    return;
+    throw new Error("The header has no slider");
   }
   let goal: number | undefined;
   let isTaken = false;
@@ -67,24 +67,82 @@ function startSlider(slider: HTMLElement): void {
     watch.observe(part);
   }
   setLook(0, false);
+  return () => {
+    isTaken = false;
+  };
 }
 
-export function startHeader(): void {
-  const header = document.querySelector<HTMLElement>("[data-header]");
-  const slider = header?.querySelector<HTMLElement>("[data-slider]") ?? null;
-  if (header === null || slider === null) {
-    return;
-  }
-  startSlider(slider);
-  let last = scrollY;
-  addEventListener(
-    "scroll",
-    () => {
-      if (Math.abs(scrollY - last) > STEP) {
-        header.toggleAttribute("data-reads", scrollY > last && scrollY > innerHeight / 2);
-        last = scrollY;
+/** Marks the part that somebody is at, and runs the drop of light to it. */
+function startParts(nav: HTMLElement): () => void {
+  const mark = nav.querySelector<HTMLElement>("[data-mark]");
+  const links = [...nav.querySelectorAll("a")];
+  let at = links[0];
+  const show = (): void => {
+    for (const link of links) {
+      if (link === at) {
+        link.setAttribute("aria-current", "true");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    }
+    if (mark !== null && at !== undefined) {
+      mark.style.width = `${at.offsetWidth}px`;
+      mark.style.translate = `${at.offsetLeft}px 0`;
+      nav.scrollTo({
+        left: at.offsetLeft - (nav.clientWidth - at.offsetWidth) / 2,
+        behavior: isStill() ? "auto" : "smooth",
+      });
+    }
+  };
+  const watch = new IntersectionObserver(
+    (parts) => {
+      const part = parts.find(({ isIntersecting }) => isIntersecting)?.target;
+      if (part !== undefined) {
+        at = links.find(({ hash }) => hash === `#${part.id}`);
+        show();
       }
     },
-    { passive: true },
+    { rootMargin: "-45% 0px" },
   );
+  for (const { hash } of links) {
+    const part = document.querySelector(hash);
+    if (part !== null) {
+      watch.observe(part);
+    }
+  }
+  return show;
+}
+
+/** Joins the header to the page. In the opening it holds the slider, and further down the list of the parts. */
+export function startHeader(): void {
+  const middle = document.querySelector<HTMLElement>("[data-middle]");
+  const slider = middle?.querySelector<HTMLElement>("[data-slider]") ?? null;
+  const nav = middle?.querySelector<HTMLElement>("[data-parts]") ?? null;
+  if (middle === null || slider === null || nav === null) {
+    return;
+  }
+  const release = startSlider(slider);
+  const show = startParts(nav);
+  let isInside: boolean | undefined;
+  const fit = (): void => {
+    // A narrow screen gives the middle all the room there is.
+    const isNarrow = matchMedia("(max-width: 640px)").matches;
+    middle.style.width = isNarrow ? "" : `${isInside === true ? nav.scrollWidth : slider.offsetWidth}px`;
+    show();
+  };
+  const turn = (): void => {
+    const next = scrollY > innerHeight * INSIDE;
+    if (next !== isInside) {
+      isInside = next;
+      middle.toggleAttribute("data-inside", next);
+      if (next) {
+        release();
+      }
+      fit();
+    }
+  };
+  addEventListener("scroll", turn, { passive: true });
+  addEventListener("resize", fit);
+  document.fonts.addEventListener("loadingdone", fit);
+  turn();
 }

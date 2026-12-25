@@ -1,9 +1,10 @@
 ---
+import { PARTS } from "../data/parts.ts";
 import { PROMPT } from "../data/site.ts";
 import { picture, TAKES } from "../data/takes.ts";
 ---
 
-{/* The opening. The stage is drawn live, and pieces of glass float over it that show the finished film in the same frame. Scrolling grows one of them to the whole picture. */}
+{/* The opening. The stage is drawn live, and pieces of glass float over it that show the finished film in the same frame. Each piece leads to a part of the page. Scrolling goes through the first one, and the next part of the page rises inside it. */}
 <section class="hero" id="top" data-hero data-look="0">
   <div class="pin" data-pin>
     <img class="still" src={picture("west")} alt="" width="1500" height="628" fetchpriority="high" />
@@ -23,14 +24,13 @@ import { picture, TAKES } from "../data/takes.ts";
         </div>
       </div>
     </div>
-    <button
-      class="piece"
-      type="button"
-      data-piece
-      aria-label="A piece of glass that shows the finished film. Drag it, or push it with the arrow keys."
-      ><span>Throw the glass</span></button
-    >
-    {[1, 2, 3, 4].map(() => <button class="piece" type="button" data-piece tabindex="-1" aria-hidden="true" />)}
+    {
+      PARTS.map(([id, label]) => (
+        <a class="piece" href={`#${id}`} data-piece draggable="false">
+          <span>{label}</span>
+        </a>
+      ))
+    }
     <div class="films glassy" role="group" aria-label="The film in the glass">
       {
         TAKES.map(({ name, label }, index) => (
@@ -53,7 +53,7 @@ import { picture, TAKES } from "../data/takes.ts";
 
 <style>
   .hero {
-    height: 230svh;
+    height: 260svh;
   }
 
   .pin {
@@ -129,19 +129,27 @@ import { picture, TAKES } from "../data/takes.ts";
   }
 
   .piece {
+    display: grid;
     position: absolute;
     top: 0;
     left: 0;
-    border: 0;
+    visibility: hidden;
     border-radius: 34px;
-    background: none;
     opacity: 0;
     cursor: grab;
+    place-items: center;
+    text-decoration: none;
     touch-action: pan-y;
     transition: opacity 0.5s;
+    user-select: none;
+  }
+
+  .piece[hidden] {
+    display: none;
   }
 
   .piece[data-on] {
+    visibility: visible;
     opacity: 1;
   }
 
@@ -150,26 +158,33 @@ import { picture, TAKES } from "../data/takes.ts";
   }
 
   .piece span {
-    position: absolute;
-    bottom: 18px;
-    left: 50%;
     padding: 7px 14px;
     border-radius: 99px;
-    background: rgb(10 11 13 / 0.6);
-    font-size: 14px;
+    background: rgb(10 11 13 / 0.68);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
     white-space: nowrap;
-    translate: -50% 0;
-    transition: opacity 0.4s;
+    transition: background-color 0.25s;
   }
 
-  [data-used] .piece span {
-    opacity: 0;
+  .piece:hover span,
+  .piece:focus-visible span {
+    background: var(--text);
+    color: var(--page);
+  }
+
+  /* The first piece shows a face, so its name stands under it. */
+  .piece:first-of-type {
+    align-items: end;
+    padding-bottom: 20px;
   }
 
   .films {
     position: absolute;
     right: var(--gutter);
     bottom: 24px;
+    opacity: calc(1 - var(--dim, 0) * 2);
   }
 
   @media (max-width: 1080px) {

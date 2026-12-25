@@ -11,28 +11,31 @@ interface Props {
 const { parts = [] } = Astro.props;
 ---
 
-{/* Three pieces of glass: who we are, the slider that changes every picture of the page, and the ways on. The last one goes away while somebody reads. */}
+{/* Glass: who we are, what somebody needs here, and the way to the code. In the opening the middle one is the slider. Further down it becomes the list of the parts. */}
 <header data-header>
   <a class="logo glassy" href="/"><img src={mark} alt="" width="26" height="26" /><span>underpaint</span></a>
   {
     parts.length > 0 && (
-      <div class="look glassy" data-slider>
-        <button type="button" data-to="0">
-          Blobs
-        </button>
-        <input type="range" min="0" max="1" step="0.001" value="0" aria-label="How detailed the pictures of this page are" />
-        <button type="button" data-to="1">
-          Detailed
-        </button>
+      <div class="middle glassy" data-middle>
+        <div class="look" data-slider>
+          <button type="button" data-to="0">
+            Blobs
+          </button>
+          <input type="range" min="0" max="1" step="0.001" value="0" aria-label="How detailed the pictures of this page are" />
+          <button type="button" data-to="1">
+            Detailed
+          </button>
+        </div>
+        <nav aria-label="On this page" data-parts>
+          <i data-mark />
+          {parts.map(([id, label]) => (
+            <a href={`#${id}`}>{label}</a>
+          ))}
+        </nav>
       </div>
     )
   }
-  <div class="ways glassy">
-    <nav aria-label="On this page">
-      {parts.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
-    </nav>
-    <a class="button" href={REPOSITORY}>GitHub</a>
-  </div>
+  <a class="button code" href={REPOSITORY}>GitHub</a>
 </header>
 
 <script>
@@ -70,10 +73,53 @@ const { parts = [] } = Astro.props;
     text-decoration: none;
   }
 
+  .middle {
+    position: relative;
+    overflow: hidden;
+    border-radius: 99px;
+    transition: width 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
+  }
+
+  .look,
+  nav {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 100%;
+    padding: 0 6px;
+    transition:
+      opacity 0.3s,
+      filter 0.4s,
+      translate 0.5s cubic-bezier(0.3, 0, 0.1, 1),
+      visibility 0.4s;
+  }
+
   .look {
     gap: 4px;
-    padding: 0 6px;
-    border-radius: 99px;
+  }
+
+  nav {
+    position: absolute;
+    left: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* One of the two is there. The other has melted away, and nobody can reach it. */
+  [data-middle]:not([data-inside]) nav,
+  [data-inside] .look {
+    visibility: hidden;
+    opacity: 0;
+    filter: blur(8px);
+  }
+
+  [data-middle]:not([data-inside]) nav {
+    translate: 0 26px;
+  }
+
+  [data-inside] .look {
+    translate: 0 -26px;
   }
 
   .look button {
@@ -128,57 +174,46 @@ const { parts = [] } = Astro.props;
     background: var(--text);
   }
 
-  .ways {
-    grid-column: 3;
-    justify-self: end;
-    padding: 0 6px;
-    border-radius: 26px 16px 16px 26px;
-    transition:
-      opacity 0.35s,
-      translate 0.45s cubic-bezier(0.3, 0, 0.1, 1);
-  }
-
-  [data-reads] .ways:not(:focus-within) {
-    opacity: 0;
-    translate: 0 -76px;
-  }
-
-  nav {
-    display: flex;
-  }
-
   nav a {
-    padding: 9px 12px;
+    position: relative;
+    flex: none;
+    padding: 9px 15px;
     border-radius: 99px;
     font-size: 15px;
     line-height: 1.45;
     text-decoration: none;
     white-space: nowrap;
-  }
-
-  nav a:first-child {
-    margin-left: 6px;
-  }
-
-  nav a:last-child {
-    margin-right: 8px;
+    transition: color 0.3s;
   }
 
   nav a:hover {
-    background: rgb(255 255 255 / 0.14);
+    color: #fff;
   }
 
-  .button {
-    min-height: 40px;
-    padding: 0 18px;
-    border-radius: 20px 11px 11px 20px;
+  nav a[aria-current] {
+    color: var(--page);
+  }
+
+  /* A drop of light that runs to the part that somebody is at. */
+  i {
+    position: absolute;
+    left: 0;
+    height: 40px;
+    border-radius: 99px;
+    background: var(--text);
+    transition:
+      translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
+      width 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+
+  .code {
+    grid-column: 3;
+    justify-self: end;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 22px 14px 14px 22px;
     font-size: 15px;
-  }
-
-  @media (max-width: 1160px) {
-    nav {
-      display: none;
-    }
+    pointer-events: auto;
   }
 
   @media (max-width: 640px) {
@@ -188,22 +223,22 @@ const { parts = [] } = Astro.props;
       gap: 6px;
     }
 
-    .look ~ .ways,
-    .logo:has(~ .look) span {
+    .middle ~ .code,
+    .logo:has(~ .middle) span {
       display: none;
     }
 
-    .logo:has(~ .look) {
+    .logo:has(~ .middle) {
       padding: 0 13px;
       border-radius: 18px;
     }
 
-    header:has(.look) {
+    header:has(.middle) {
       grid-template-columns: auto 1fr;
     }
 
     .look {
-      justify-self: stretch;
+      flex: 1;
     }
 
     input {
@@ -212,7 +247,10 @@ const { parts = [] } = Astro.props;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ways {
+    .middle,
+    .look,
+    nav,
+    i {
       transition: none;
     }
   }

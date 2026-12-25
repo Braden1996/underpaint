@@ -79,6 +79,18 @@ const FIRST = 1;
 </script>
 
 <style>
+  /* It rises over the last of the opening, so that it appears inside the glass. */
+  #why {
+    position: relative;
+    margin-top: -70svh;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #why {
+      margin-top: 0;
+    }
+  }
+
   canvas {
     width: 100%;
     height: auto;
