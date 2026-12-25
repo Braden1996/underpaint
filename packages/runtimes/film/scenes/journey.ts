@@ -40,6 +40,10 @@ const frame = (leg: Leg, id: string, along: number) => [
   box(leg, `${id}-over`, along, 0, [HALF * 2, 0.24, 0.2], { lift: 2.72, ...RIB }),
 ];
 const station = [
+  // The hull is whole behind them: more corridor, and a closed pressure door at the end of it. Space is only behind glass.
+  ...[-14.2, -11.8, -9.4, -7].flatMap((a, i) => [...frame("station", `frame-z${i}`, a), ...bay("station", `left-z${i}`, a + 1.2, -HALF, i % 2 === 1), ...bay("station", `right-z${i}`, a + 1.2, HALF, i % 2 === 0)]),
+  box("station", "bulkhead", -14.4, 0, [HALF * 2, 0.2, 2.92], { ...METAL, colour: "#59636b", look: "A closed bulkhead at the end of the corridor" }), box("station", "hatch", -14.25, 0, [1.5, 0.14, 2.2], { ...RIB, look: "A heavy pressure door, shut" }),
+  box("station", "station-roof-z", -10.8, 0, [HALF * 2, 7.4, 0.1], { lift: 2.92, ...METAL, colour: "#59636b" }),
   ...[-4.6, -2.2, 0.2, 2.6, 5, 7.4, 9.8, 12.2].flatMap((a, i) => [...frame("station", `frame-a${i}`, a), ...bay("station", `left-a${i}`, a + 1.2, -HALF, i !== 6), ...(i < 7 ? bay("station", `right-a${i}`, a + 1.2, HALF, i % 3 !== 1) : [])]),
   ...bay("station", "left-corner", 15.8, -HALF, true),
   ...[2.6, 5, 7.4].flatMap((a, i) => [...frame("hotel", `frame-b${i}`, a), ...bay("hotel", `right-b${i}`, a + 1.2, HALF, true)]),
@@ -56,15 +60,18 @@ const outside = [
     return prop(`star-${i}`, { guide: [], at: [Math.cos(turn) * 118 + 5, Math.sin(turn) * 118 + 10], lift: -4 + ((i * 29) % 62), size: [0.5, 0.5, 0.5], shape: "ball", colour: "#ffffff", glow: { colour: "#dfe8ff", reach: 0 } });
   }),
 ];
-// Something hits the hull behind them: the end of the corridor goes, one bay after another.
-const debris = Array.from({ length: 9 }, (_, i) => box("station", `scrap-${i}`, -3 + (i % 3) * 1.4, ((i * 7) % 5) * 0.7 - 1.4, [0.5 + (i % 3) * 0.25, 0.4, 0.08], {
-  lift: 1 + (i % 4) * 0.4, ...METAL,
-  moves: keys(SHOT_DOWN - 0.1, 3.2, (time) => {
-    const s = Math.max(0, time - SHOT_DOWN - (i % 3) * 0.12);
-    const [x, y] = spot("station", -3 + (i % 3) * 1.4 - s * s * 5, ((i * 7) % 5) * 0.7 - 1.4);
-    return { at: [x, y] as Two, tilt: [s * (180 + i * 40), s * 130] as Two };
-  }),
-}));
+// Something hits the hull behind them. It holds, but the ceiling of the corridor comes down, panel by panel, towards them.
+const debris = Array.from({ length: 9 }, (_, i) => {
+  const [along, right, falls] = [-11.5 + i * 1.25, (((i * 7) % 5) - 2) * 0.62, SHOT_DOWN + i * 0.09];
+  return box("station", `panel-${i}`, along, right, [0.9, 0.6 + (i % 3) * 0.2, 0.05], {
+    lift: 2.84, ...METAL, look: "A ceiling panel that comes loose and falls to the floor",
+    moves: keys(SHOT_DOWN - 0.1, 2.9, (time) => {
+      const s = Math.max(0, time - falls);
+      const down = Math.min(1, (4.9 * s * s) / 2.8);
+      return { lift: 2.84 - 2.8 * down, tilt: [(i % 2 ? 34 : -28) * Math.sin(down * Math.PI), 22 * Math.sin(down * Math.PI)] as Two };
+    }),
+  });
+});
 // One roof beam comes down in front of her, and that is what she trips on.
 const TRIP = 3.42;
 const beam = box("hotel", "beam", 4.1, 0.75, [0.2, 2.1, 0.2], {
@@ -174,7 +181,7 @@ const redWay: Stop[] = [
   [7.95, "hotel", 25.7, 0.75], [8.6, "hotel", 29.6, 0.9], [9.2, "crypt", 1.9, 0.9], [9.75, "crypt", 5.4, 0.3], [10.5, "crypt", 9.9, 0.7], [11.25, "crypt", 14.2, 1.25], [11.95, "crypt", 18.4, 0.7], [12.55, "crypt", 21.8, 0.35], [13.2, "end", 3.7, 0.45], [DIVE, "end", 7.4, 0.35],
 ];
 const mark = (id: string, at: Two, lift: number) => prop(id, { guide: [], at, lift, size: [0.04, 0.04, 0.04] });
-const marks = [mark("see-hull", spot("station", -6), 1.6), mark("see-hotel", spot("hotel", 12), 1.6), mark("see-corner", spot("hotel", 31, 0), 1.5), mark("see-crypt", spot("crypt", 26), 1.5), mark("see-slab", spot("end", 12), 1.0), mark("see-turn", spot("station", 17), 1.5)];
+const marks = [mark("see-hull", spot("station", -13), 1.4), mark("see-hotel", spot("hotel", 12), 1.6), mark("see-corner", spot("hotel", 31, 0), 1.5), mark("see-crypt", spot("crypt", 26), 1.5), mark("see-slab", spot("end", 12), 1.0), mark("see-turn", spot("station", 17), 1.5)];
 // Gravity turns in the hotel corridor: for two seconds the right wall is the floor. Both stand on this, and it turns round the
 // middle line of the corridor.
 const MIDDLE = 2.2;
@@ -210,7 +217,7 @@ const wolf = beast("wolf", {
 const red = actor("red", { height: 1.72, at: spot("station", 0, 0.7), facing: 0, on: "ground-of-both", look: "An engineer in a worn white pressure suit, helmet off", wears: { top: "#d8d2c4", legs: "#c9c2b3", hair: "#7a3b1e" } });
 const blue = actor("blue", { height: 1.84, at: spot("station", 1.6, -0.6), facing: 0, on: "ground-of-both", look: "An officer in a dark blue flight suit", wears: { top: "#1c3a74", legs: "#1b2c52", hair: "#14100e" } });
 red.at(SHOT_DOWN + 0.05).look("see-hull").at(1.95).look("see-turn").at(3.3).look("beam").at(3.9).look("see-hotel").at(6.0).look("trolley").at(6.6).look("see-corner").at(7.35).look("wolf").at(8.2).look("see-corner").at(8.75).look("see-crypt").at(10.0).look("wolf").at(10.6).look("see-crypt").at(12.7).look("see-slab");
-red.at(0).meanwhile("runs with a hand on the wall, looks back, sees the hull go and runs harder", 2);
+red.at(0).meanwhile("runs with a hand on the wall, looks back, sees the ceiling come down and runs harder", 2);
 red.at(3.3).meanwhile("trips on the beam, slaps the floor with one hand and is up again, half a step late", 1);
 red.at(6.9).meanwhile("ducks as the door bursts, and feels the wolf go over her", 0.8);
 blue.at(3.4).meanwhile("sees her fall, half turns, holds out a hand, and runs on when she is up", 0.9);
@@ -287,7 +294,7 @@ const story: Scene = scene({
       return { eye: [eye[0] + shake * Math.sin(time * 23), eye[1], eye[2] + shake * Math.sin(time * 31)] as Three, at, lens, roll: 2.2 * Math.sin(time * 1.7) * (1 - soft(time, 13.6, 14.6)) };
     }, 1 / 16),
   }),
-  sounds: [sound("the hull tears", { start: 0, level: "bed", like: ["rumble"] })],
+  sounds: [sound("the hull groans", { start: 0, level: "bed", like: ["rumble"] })],
 });
 for (const [who, way] of [["red", redWay], ["blue", blueWay]] as const) story.cast.find((one) => one.id === who)!.actions.push(...run(way));
 for (const one of story.cast) one.actions.sort((a, b) => a.start - b.start);
