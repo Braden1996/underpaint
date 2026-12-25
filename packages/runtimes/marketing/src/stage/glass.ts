@@ -19,7 +19,7 @@ const VERTEX = "varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0
 /**
  * The stage, with pieces of thick glass over it. In the glass stands the finished film, in the same frame as the stage.
  * A piece is a box with round corners, or a round shape with soft points. Its edge flows a little all the time, and more
- * after a hit. Left of the wipe the stage is detailed, and right of it are the blobs.
+ * after a hit. Its rim is blue on one side and red on the other. Left of the wipe the stage is detailed, and right of it are the blobs.
  */
 const FRAGMENT = `varying vec2 at;
 uniform sampler2D blobs,detailed,film,next;
@@ -64,8 +64,11 @@ void main(){
  float d=here.x;
  float under=pieces(p-vec2(0.,here.y*.16)).x;
  colour*=1.-shown*(1.-grown)*.5*exp(-max(under,0.)/(here.y*.34))*step(0.,d);
- if(d<1.){
+ if(d<here.y*.5){
   vec2 out_=normalize(vec2(pieces(p+vec2(1.,0.)).x-pieces(p-vec2(1.,0.)).x,pieces(p+vec2(0.,1.)).x-pieces(p-vec2(0.,1.)).x)+1e-5);
+  // The blue tubes light a piece from the left, and the red ones from the right.
+  vec3 tint=mix(vec3(.03,.13,1.),vec3(1.,.045,.02),smoothstep(.22,.78,.32*p.x/size.x+.34+.34*out_.x));
+  colour+=tint*exp(-max(d,0.)/(here.y*.1))*.085*shown*(1.-grown)*step(0.,d);
   float rim=clamp(here.y*.34,14.,54.);
   float depth=clamp(1.+d/rim,0.,1.);
   float bend=pow(depth,2.4)*(1.-grown);
@@ -77,8 +80,9 @@ void main(){
   float edge=smoothstep(-2.8,-.9,d)*(1.-grown);
   float inner=smoothstep(.34,.2,abs(depth-.52))*(1.-grown);
   vec3 film_=.5+.5*cos(6.283*(vec3(0.,.33,.67)+depth*.9+lit*.35));
-  seen+=edge*(.2+.85*pow(max(lit,0.),2.)+.5*pow(max(-lit,0.),3.));
-  seen+=bend*(.1*max(lit,0.)+film_*.05)+inner*.028*max(lit,0.);
+  seen+=edge*(.1+.5*pow(max(lit,0.),2.)+.25*pow(max(-lit,0.),3.));
+  seen+=tint*(edge*.8+bend*.26);
+  seen+=bend*(.1*max(lit,0.)+film_*.025)+inner*.028*max(lit,0.);
   colour=mix(colour,seen,shown*smoothstep(.8,-.8,d));
  }
  colour+=(noise(p+fract(time)*91.)-.5)*.005;
