@@ -14,6 +14,13 @@ export interface Frame {
    * share of its glow after them.
    */
   props: number[][];
+  /**
+   * For each person the block of room that takes their place in the guide film: how much of it, the height of its front,
+   * its middle, its size, and its three ways. Nothing for who is as they are.
+   */
+  loose?: number[][];
+  /** How soft each of the scene's `blurs` is, from 0 to 1. */
+  soft?: number[];
 }
 
 /** Where everybody and everything is during one shot. */
@@ -89,6 +96,8 @@ export interface Staged {
     ground?: { material: string; colour?: string };
     props: Prop[];
     cast: Performer[];
+    /** What goes soft in the guide film. Without names it is the whole picture. */
+    blurs?: { of?: string[] }[];
     shots: { id: string; of: string; without?: string[] }[];
   };
   shots: Take[];
@@ -100,5 +109,6 @@ export interface Staged {
 /** The film for people, who need to see everything, or the one for a video model, with a solid for each person. */
 export type Dress = "animatic" | "guide";
 
+/** With commas, because three knows no colour without them, and draws it white. */
 export const css = ([red, green, blue]: Triple): string =>
-  `rgb(${[red, green, blue].map((part) => Math.round(part * 255)).join(" ")})`;
+  `rgb(${[red, green, blue].map((part) => Math.round(part * 255)).join(", ")})`;

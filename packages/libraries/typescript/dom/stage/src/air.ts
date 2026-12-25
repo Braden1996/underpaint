@@ -34,7 +34,7 @@ void main() {
 
 /** The sky and the sun of a scene. */
 export class Weather {
-  readonly #sky: Mesh;
+  readonly #sky: Mesh<SphereGeometry, ShaderMaterial>;
   readonly #sun: DirectionalLight;
   readonly #way: Vector3;
 
@@ -67,6 +67,11 @@ export class Weather {
   /** Whether there is a sky. The light stays. */
   set shown(shown: boolean) {
     this.#sky.visible = shown;
+  }
+
+  /** What the sky is painted with. */
+  get coat(): ShaderMaterial {
+    return this.#sky.material;
   }
 
   /** The sky goes with whoever looks, and the sun throws its shadows where they look. */
