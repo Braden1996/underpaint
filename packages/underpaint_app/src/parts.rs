@@ -50,7 +50,7 @@ impl Parts {
             places.into_iter().find(|place| place.is_dir())
         };
         let command = unit("cli")?.join(format!("underpaint_cli{}", env::consts::EXE_SUFFIX));
-        Self::whole(command, unit("viewer")?, unit("home")?, root.join("packages/apps/underpaint_app/examples"))
+        Self::whole(command, unit("viewer")?, unit("home")?, root.join("examples"))
     }
 
     fn whole(command: PathBuf, desk: PathBuf, home: PathBuf, examples: PathBuf) -> Option<Self> {

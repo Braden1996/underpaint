@@ -13,6 +13,8 @@ const styles = stylex.create({
   side: (width: number) => ({ width: `${width}px`, flex: "none" }),
   main: { position: "relative", display: "flex", flexDirection: "column", flex: "1", paddingRight: space.s8 },
   alone: { paddingLeft: space.s8 },
+  /** Without the sidebar the buttons of a Mac window stand at the start of the strip. */
+  first: { paddingLeft: { default: 0, ":is([data-system=macos]:not([data-full]) *)": "76px" } },
   strip: { display: "flex", alignItems: "center", gap: space.s2, flex: "none", height: "44px" },
   page: {
     display: "flex",
@@ -69,7 +71,9 @@ export const Root = ({ side, strip, width, onWidth, onFold, children }: Props): 
     {side ? <div {...stylex.props(styles.side(width))}>{side}</div> : undefined}
     <div {...stylex.props(styles.main, !side && styles.alone)}>
       {side ? <Edge width={width} onWidth={onWidth} onFold={onFold} /> : undefined}
-      <div {...stylex.props(styles.strip)}>{strip}</div>
+      <div data-tauri-drag-region="deep" {...stylex.props(styles.strip, !side && styles.first)}>
+        {strip}
+      </div>
       <main {...stylex.props(styles.page)}>{children}</main>
     </div>
   </div>

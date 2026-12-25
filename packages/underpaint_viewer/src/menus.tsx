@@ -121,7 +121,7 @@ export const MovieMenu = (): ReactElement => {
           <Menu.Choices
             value={theme}
             onChange={(next) => {
-              wear(next === "light" ? "light" : "dark");
+              void wear(next === "light" ? "light" : "dark");
             }}
           >
             <Menu.Choice value="dark" icon="moon">

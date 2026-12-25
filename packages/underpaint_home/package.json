@@ -1,0 +1,22 @@
+{
+  "name": "@underpaint/home",
+  "private": true,
+  "description": "The first window of the desktop app: the movies, and how to begin.",
+  "type": "module",
+  "dependencies": {
+    "@stylexjs/stylex": "catalog:",
+    "@tauri-apps/api": "catalog:",
+    "@underpaint/design": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@stylexjs/unplugin": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "vite": "catalog:"
+  }
+}

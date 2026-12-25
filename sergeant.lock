@@ -3,6 +3,7 @@
   "providers": [
     "bun",
     "rust",
+    "tauri",
     "ts",
     "vite"
   ],
@@ -34,6 +35,13 @@
       "x86_64-apple-darwin": "da5c22fc5306c146e5478649a72bc373cb6023333041645bb2cb5586e7f4017a",
       "x86_64-pc-windows-msvc": "89d7ebe5d437c7295cc5f1de82fa3b616595166a9f05cd5bdffbdd89e52aa45c",
       "x86_64-unknown-linux-musl": "1e490f8ea7d7cd6f6e07523494de670b1894e7259a950eee7e0300748e37b4fe"
+    },
+    "tauri": {
+      "aarch64-apple-darwin": "98e1440daad7eadf2d9a8a3deaba0e307f1e863d4cac594303a4608c942f20f3",
+      "aarch64-unknown-linux-musl": "3ce91ca9aba5ee051b7986ebf551c05341c421abf01c3c1e175ed7c7e7d64404",
+      "x86_64-apple-darwin": "500da991cc4d5e33fd3ebca13fcb0fee0f4d7deac2bcbabc5be3670cd9ebb8fa",
+      "x86_64-pc-windows-msvc": "8e18b702155df639cf72e3d48662276b50514408225549643e6f25682f39a636",
+      "x86_64-unknown-linux-musl": "3b5584d7dcfa98c1c2dda8131041bcaac0a356a84ad62c25002ff059be9a2a36"
     },
     "ts": {
       "aarch64-apple-darwin": "0cf5f8e1f6ea9a5fca99a9b44b1cb0c788554ee87f685d02253576bf16d5b7a9",

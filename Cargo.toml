@@ -1,6 +1,6 @@
 [workspace]
-members = ["packages/*", "packages/apps/underpaint_app"]
-exclude = ["packages/apps", "packages/underpaint_design", "packages/underpaint_viewer"]
+members = ["packages/*"]
+exclude = ["packages/underpaint_design", "packages/underpaint_home", "packages/underpaint_viewer"]
 resolver = "3"
 
 [workspace.package]

@@ -23,8 +23,8 @@ mod tests {
 
     #[test]
     fn only_scripts_run() {
-        assert!(!runs(Path::new("examples")));
+        assert!(!runs(Path::new("capabilities")));
         assert!(!runs(Path::new("nowhere")));
-        assert!(runs(Path::new("scripts")));
+        assert!(runs(Path::new("../../examples")));
     }
 }

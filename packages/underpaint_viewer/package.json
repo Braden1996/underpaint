@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@stylexjs/stylex": "catalog:",
+    "@tauri-apps/api": "catalog:",
     "@underpaint/design": "workspace:*",
     "@xstate/react": "catalog:",
     "react": "catalog:",

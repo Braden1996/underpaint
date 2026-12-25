@@ -23,10 +23,11 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::{env, io};
 
-use tauri::{AppHandle, Manager as _, RunEvent};
+use tauri::{AppHandle, DragDropEvent, Manager as _, RunEvent, WindowEvent};
 
 use crate::parts::Parts;
 use crate::recent::Shelf;
+use crate::update::Offer;
 use crate::windows::Desks;
 
 type Fault = Box<dyn Error + Send + Sync>;
@@ -53,6 +54,14 @@ fn run() -> Result<(), Fault> {
         .plugin(tauri_plugin_window_state::Builder::new().map_label(windows::kind).build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .register_uri_scheme_protocol(pages::SCHEME, |context, request| pages::answer(context.app_handle(), &request))
+        .on_window_event(|window, event| {
+            // A folder that is dropped on any window opens in one of its own.
+            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
+                for movie in paths {
+                    ask::open(window.app_handle(), movie.clone());
+                }
+            }
+        })
         .menu(menu::menu)
         .on_menu_event(|app, event| menu::chosen(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
@@ -63,18 +72,10 @@ fn run() -> Result<(), Fault> {
             commands::forget,
             commands::open,
             commands::pick,
+            commands::update,
             commands::wear,
         ])
-        .setup(|app| {
-            let app = app.handle();
-            app.manage(Parts::find(app)?);
-            app.manage(Shelf::open(app.path().app_data_dir()?));
-            app.manage(Desks::default());
-            menu::refresh(app)?;
-            start(app, env::args().collect(), &env::current_dir()?);
-            update::watch(app);
-            Ok(())
-        })
+        .setup(|app| prepare(app.handle()).map_err(|error| -> Box<dyn Error> { error }))
         .build(tauri::generate_context!())?;
     app.run(|app, event| match event {
         // macOS leaves an app running without a window. A click on it in the Dock asks for one.
@@ -85,6 +86,18 @@ fn run() -> Result<(), Fault> {
         RunEvent::Exit => app.state::<Desks>().close_all(),
         _ => {}
     });
+    Ok(())
+}
+
+/// Finds what the app needs, and shows the first window.
+fn prepare(app: &AppHandle) -> Result<(), Fault> {
+    app.manage(Parts::find(app)?);
+    app.manage(Shelf::open(app.path().app_data_dir()?));
+    app.manage(Desks::default());
+    app.manage(Offer::default());
+    menu::refresh(app)?;
+    start(app, env::args().collect(), &env::current_dir()?);
+    update::watch(app);
     Ok(())
 }
 

@@ -94,7 +94,7 @@ const itemsOf = (studio: Studio): Found[] => {
       label: `${named(theme)} theme`,
       lead: <Icon name={theme === "dark" ? "moon" : "sun"} />,
       run: () => {
-        wear(theme);
+        void wear(theme);
       },
     })),
   ];

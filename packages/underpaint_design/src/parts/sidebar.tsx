@@ -35,6 +35,8 @@ const styles = stylex.create({
     flex: "none",
     height: control.bar,
     paddingInline: space.s12,
+    /** A Mac puts the buttons of the window here, until it fills the whole screen. */
+    paddingLeft: { default: space.s12, ":is([data-system=macos]:not([data-full]) *)": "84px" },
   },
   lists: {
     display: "flex",
@@ -124,7 +126,9 @@ export const Root = ({ label, children }: { label: string; children: ReactNode }
 );
 
 export const Head = ({ children }: { children: ReactNode }): ReactElement => (
-  <div {...stylex.props(styles.head)}>{children}</div>
+  <div data-tauri-drag-region="deep" {...stylex.props(styles.head)}>
+    {children}
+  </div>
 );
 
 interface Shared {
