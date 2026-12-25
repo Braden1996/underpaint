@@ -1,4 +1,1 @@
-{
-  "extends": "@sgt-build/tsconfig/bun",
-  "include": ["scripts"]
-}
+{ "files": [], "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.test.json" }] }
