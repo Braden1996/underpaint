@@ -1,5 +1,6 @@
 import type { Track } from "@underpaint/stage/scene.ts";
 import type { Desk } from "./desk.ts";
+import { type Library, reached } from "./library.ts";
 import { underpaintCli } from "./needs.ts";
 
 /** The movie that this page can show, and where its files are. */
@@ -11,6 +12,8 @@ export interface Source {
   tracks: (scene: string) => Promise<Track[]>;
   /** The whole movie in words, as Markdown. */
   brief: () => Promise<string>;
+  /** The style, the settings, and the pictures of everybody and everything. */
+  library: () => Promise<Library>;
   /** The picture with all sides of somebody or something. */
   sheet: (drawn: { scene: string; sheet: string }, of: string) => Promise<string>;
   /** Changes with every change to the folder. It is not there when nobody can change it. */
@@ -62,6 +65,7 @@ const served: Source = {
   desk: async (scene) => under(await read(`${from()}/api/desk?scene=${encodeURIComponent(scene)}`), `${from()}/`),
   tracks: (scene) => read(`${from()}/api/tracks?scene=${encodeURIComponent(scene)}`),
   brief: async () => (await asked(`${from()}/api/brief`)).text(),
+  library: async () => reached(await read(`${from()}/api/library`), `${from()}/`),
   sheet: ({ sheet }) => Promise.resolve(sheet),
   revision: async () => (await asked(`${from()}/api/revision`)).text(),
 };
@@ -75,6 +79,7 @@ const written: Source = {
   },
   tracks: (scene) => read(`./${encodeURIComponent(scene)}/tracks.json`),
   brief: async () => (await asked("./brief.md")).text(),
+  library: async () => reached(await read("./library.json"), "./"),
   sheet: async ({ sheet }, of) => {
     const all = new Map(Object.entries(await read<Record<string, string>>(sheet)));
     return all.get(of) ?? "";

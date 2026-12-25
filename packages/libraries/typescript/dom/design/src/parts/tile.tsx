@@ -1,6 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 
+import { Icon } from "../icons/icon.tsx";
+import type { IconName } from "../icons/shapes.ts";
 import { Adornment } from "./adornment.tsx";
 import { color, corner, leading, media, motion, size, space } from "../tokens.stylex.ts";
 
@@ -46,6 +48,7 @@ const styles = stylex.create({
       borderRadius: corner.row,
     },
   },
+  still: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
   trail: { marginLeft: "auto", flex: "none", opacity: 0.8, fontVariantNumeric: "tabular-nums" },
   frameBox: { position: "relative", display: "flex", overflow: "hidden" },
   tile: {
@@ -62,11 +65,18 @@ const styles = stylex.create({
   now: { boxShadow: `0 0 0 1.5px ${color.key}` },
   current: { boxShadow: `0 0 0 1.5px ${color.accent}` },
   frame: (shape: number) => ({
+    display: "grid",
+    placeItems: "center",
+    flex: "none",
     width: "100%",
     aspectRatio: String(shape),
-    objectFit: "cover",
+    overflow: "hidden",
+    color: color.faint,
     backgroundColor: color.well,
   }),
+  image: { display: "block", width: "100%", height: "100%", minHeight: 0, objectFit: "cover" },
+  bare: { backgroundColor: color.ground },
+  part: (at: number) => ({ objectPosition: `${at * 100}% 50%` }),
   over: {
     position: "absolute",
     zIndex: 1,
@@ -143,8 +153,25 @@ export const Root = ({ now = false, onPoint, children }: RootProps): ReactElemen
   </article>
 );
 
-export const Picture = ({ src, shape }: { src: string | undefined; shape: number }): ReactElement => (
-  <img src={src} alt="" loading="lazy" draggable={false} {...stylex.props(styles.frame(shape))} />
+interface PictureProps {
+  src: string | undefined;
+  shape: number;
+  /** Which part of a picture that is wider than the tile, from 0 at its left end to 1. The middle without it. */
+  at?: number;
+  /** A drawing with nothing behind it, which stands on the grey of a studio. */
+  bare?: boolean;
+  /** Stands there while there is no picture. */
+  icon?: IconName;
+}
+
+/** The frame has its shape before the picture comes, or a wall of them would fall flat until then. */
+export const Picture = ({ src, shape, at = 0.5, bare = false, icon }: PictureProps): ReactElement => (
+  <div {...stylex.props(styles.frame(shape), bare && styles.bare)}>
+    {src !== undefined && (
+      <img src={src} alt="" loading="lazy" draggable={false} {...stylex.props(styles.image, styles.part(at))} />
+    )}
+    {src === undefined && icon !== undefined && <Icon name={icon} size={20} />}
+  </div>
 );
 
 export const Words = ({ children }: { children: ReactNode }): ReactElement => (
@@ -214,6 +241,20 @@ export const Labelled = (props: LabelProps & { picture: ReactNode }): ReactEleme
       >
         {props.children}
       </button>
+      <span {...stylex.props(styles.trail)}>{props.end}</span>
+    </div>
+  </div>
+);
+
+/** A picture with its name on it that nobody can press. */
+export const Frame = (props: Omit<LabelProps, "onClick"> & { picture: ReactNode }): ReactElement => (
+  <div {...stylex.props(styles.frameBox)}>
+    {props.picture}
+    <div {...stylex.props(styles.label)}>
+      {props.icon === undefined ? undefined : <Adornment room={16}>{props.icon}</Adornment>}
+      <span title={props.children} {...stylex.props(styles.still)}>
+        {props.children}
+      </span>
       <span {...stylex.props(styles.trail)}>{props.end}</span>
     </div>
   </div>

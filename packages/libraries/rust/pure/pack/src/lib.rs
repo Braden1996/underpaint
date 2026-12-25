@@ -18,7 +18,7 @@ mod soft;
 mod words;
 
 pub use cold::cold;
-pub use deeds::{Craft, Deed, deeds, thing};
+pub use deeds::{Craft, Deed, deeds, handled, thing};
 pub use fit::{Found, Judged, Pair, Wrong, found, shape};
 pub use limits::{Limits, SEEDANCE_2_5};
 pub use prompt::shots;
@@ -93,6 +93,9 @@ pub fn pack(scene: &Scene, guide: Guide) -> Result<Pack, Vec<String>> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Of<'a> {
     Place,
+    Sky,
+    /// The face of a person whose other picture shows all of them.
+    Face(&'a str),
     /// A person or a prop.
     One(&'a str),
     /// The place from the camera of a shot.
@@ -101,10 +104,14 @@ enum Of<'a> {
 
 /// What each picture shows, and its path. The order is the one in the request.
 fn pictures(scene: &Scene) -> Vec<(Of<'_>, &str)> {
-    let cast = scene.cast.iter().map(|person| (Of::One(person.id.as_str()), person.image.as_deref()));
+    let cast = scene.cast.iter().flat_map(|person| {
+        let of = person.id.as_str();
+        [(Of::One(of), person.image.as_deref()), (Of::Face(of), person.face.as_deref())]
+    });
     let props = scene.props.iter().map(|prop| (Of::One(prop.id.as_str()), prop.image.as_deref()));
     let shots = scene.shots.iter().map(|shot| (Of::Shot(shot.id.as_str()), shot.image.as_deref()));
-    let all = cast.chain(props).chain([(Of::Place, scene.image.as_deref())]).chain(shots);
+    let all =
+        cast.chain(props).chain([(Of::Place, scene.image.as_deref()), (Of::Sky, scene.sky.as_deref())]).chain(shots);
     all.filter_map(|(of, image)| Some((of, image?))).collect()
 }
 
@@ -195,6 +202,20 @@ mod tests {
             assert!(request.prompt.contains(told), "{told}\n{}", request.prompt);
         }
         assert_eq!(request.medias.last().unwrap().file, "denies.png");
+    }
+
+    #[test]
+    fn a_face_and_a_sky_are_named_beside_the_pictures_they_belong_to() {
+        let mut scene = gate();
+        let mara = scene.cast.iter_mut().find(|person| person.id == "mara").unwrap();
+        (mara.image, mara.face) = (Some("mara.png".to_owned()), Some("mara-face.png".to_owned()));
+        (scene.image, scene.sky) = (None, Some("sky.png".to_owned()));
+        let request = pack(&scene, Guide::Plain).unwrap().request;
+        let at = |file: &str| request.medias.iter().position(|media| media.file == file).unwrap();
+        let mara = format!("Mara is in image {}, with the face of image {}", at("mara.png"), at("mara-face.png"));
+        assert!(request.prompt.contains(&mara), "{}", request.prompt);
+        let sky = format!("Image {} is the sky", at("sky.png"));
+        assert!(request.prompt.contains(&sky), "{}", request.prompt);
     }
 
     #[test]

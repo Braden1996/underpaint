@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactElement } from "react";
 
 import { type Craft, type Key, named, type Shot, short } from "./desk.ts";
-import { crafts, kinds, roles, things } from "./kinds.ts";
+import { crafts, entries, kinds, roles, things } from "./kinds.ts";
+import { itemOf } from "./library.ts";
 import { keysOf, sceneAt, sceneOf, shotAt, shotOf } from "./find.ts";
 import { faceOf } from "./faces.ts";
 import { type Character, everything, linesOf, type Scene, type Subject } from "./movie.ts";
@@ -187,11 +188,17 @@ export const describe = ({ movie }: Pick<Studio, "movie">, place: Place): Descri
         trail: subject && roles[subject.role].one,
       };
     }
+    case "entry": {
+      const item = itemOf(movie, place.id);
+      const kind = item && entries[item.kind];
+      return { name: named(place.id), icon: kind ? <Icon name={kind.icon} /> : own, trail: kind?.one };
+    }
     case "take":
       return { name: place.id, icon: own, trail: scene?.name };
     case "stage":
     case "board":
     case "brief":
+    case "library":
     case "problems":
       return { name: things[place.kind].name, icon: own, trail: undefined };
   }

@@ -6,6 +6,7 @@
     "@underpaint/desk",
     "@underpaint/draw",
     "@underpaint/facts",
+    "@underpaint/library",
     "@underpaint/lint",
     "@underpaint/motion",
     "@underpaint/pack",

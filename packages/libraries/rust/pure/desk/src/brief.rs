@@ -6,8 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use underpaint_motion::Stage;
-use underpaint_pack::{Craft, clock, named, sentence, shots};
-use underpaint_schema::{Action, Prop, Scene};
+use underpaint_pack::{Craft, clock, handled, named, sentence, shots};
+use underpaint_schema::Scene;
 use underpaint_sound::heard;
 
 use crate::sight::sights;
@@ -150,25 +150,6 @@ fn meet(scene: &Scene, number: usize, people: &mut BTreeMap<String, Role>, thing
             role.look(look, number);
         }
     }
-}
-
-/// The things that somebody holds, and those that somebody uses or wears or that move if the scene describes them. All
-/// others dress the set.
-pub(crate) fn handled(scene: &Scene) -> BTreeSet<&str> {
-    let used: BTreeSet<&str> =
-        scene.cast.iter().flat_map(|person| &person.actions).filter_map(underpaint_pack::thing).collect();
-    let held: BTreeSet<&str> = (scene.cast.iter().flat_map(|person| &person.actions))
-        .filter(|action| matches!(action, Action::Hold { .. } | Action::Give { .. } | Action::Change { .. }))
-        .filter_map(underpaint_pack::thing)
-        .collect();
-    let worn = |prop: &Prop| prop.on.as_ref().is_some_and(|on| scene.cast.iter().any(|person| person.id == *on));
-    let plays = |prop: &Prop| used.contains(prop.id.as_str()) || !prop.moves.is_empty() || worn(prop);
-    // A thing plays when a part of it does: the lid of a case.
-    let whole = |prop: &Prop| {
-        plays(prop) || scene.props.iter().any(|part| part.on.as_deref() == Some(prop.id.as_str()) && plays(part))
-    };
-    let counts = |prop: &&Prop| held.contains(prop.id.as_str()) || (prop.look.is_some() && whole(prop));
-    scene.props.iter().filter(counts).map(|prop| prop.id.as_str()).collect()
 }
 
 /// "scene 1", or "scenes 1, 2 and 5".

@@ -6,9 +6,8 @@ use rayon::prelude::*;
 use serde::Serialize;
 use underpaint_facts::seen_of;
 use underpaint_motion::Stage;
+use underpaint_pack::handled;
 use underpaint_schema::Shot;
-
-use crate::brief::handled;
 
 /// Looks at the picture in each second.
 const RATE: f32 = 6.0;

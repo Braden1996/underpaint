@@ -1,6 +1,7 @@
 import { hueOf } from "@underpaint/design/tint.ts";
 
 import { type Desk, type Key, named, pictureOf, type Shot, type Sight } from "./desk.ts";
+import type { Library } from "./library.ts";
 import { type Look, lookOfPerson, lookOfProp } from "./looks.ts";
 
 /** A scene in its place in the movie. All its times are seconds of the movie. */
@@ -71,6 +72,8 @@ export interface Movie {
   /** The things that play a part, and the things that dress the set. */
   props: Subject[];
   dressing: Subject[];
+  /** Its style, its settings, and the pictures of everything. It is read after the scenes, and is not there before. */
+  library?: Library;
 }
 
 /** "01-inn" is called "Inn": the number is its place. */

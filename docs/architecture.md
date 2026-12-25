@@ -32,6 +32,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 6     | `underpaint_lint`     | The rules, the expectations, and the search for a camera that works                                                                            |
 | 7     | `underpaint_pack`     | Prompt and request for one video model, its limits, and the review of what comes back: cuts, and people against the plan                       |
 | 8     | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                |
+| 8     | `underpaint_library`  | What a movie keeps: gives each scene its style, setting, words and pictures, and works out which pictures are missing                          |
 | 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                                                     |
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                             |
 | 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                             |
@@ -69,6 +70,9 @@ that a component reads is a second of the movie. The cast and the props are coll
 
 What the desk says about the movie is worked out and never stored. `underpaint_desk::sights` looks through the film camera six times a second and says who is in the picture, and
 `underpaint_desk::brief` writes the movie in words from the same facts. Nothing on the desk can be edited, so nothing on it can disagree with the scripts.
+
+What belongs to no single scene stands in `movie.ts`: the style, the library and the settings. `underpaint_library::dress` writes them into each scene right after it is read, so the check, the prompt and the pack
+read one whole scene and know nothing of a movie. A scene without a movie file is left as it is. `wants` looks through every camera, twice a second, and works out which pictures the movie asks for. Nobody keeps that list, so it cannot go stale.
 
 What people do has the name that a film crew uses. The whole of it is the **action**. **Blocking** is where people go and stand, **business** is what they do with things,
 **performance** is how they look and feel, and **dialogue** is what they say. `underpaint_pack::Craft` decides which one a deed is.
@@ -123,7 +127,7 @@ script has a new face at once. A finished picture that the script names comes fi
 
 ### What is open
 
-`machine.ts` is a state machine, and the only thing that decides what is open: which of the views (stage, storyboard, brief, problems), which windows over it and in what order, whether the film is on the whole screen, how much
+`machine.ts` is a state machine, and the only thing that decides what is open: which of the views (stage, storyboard, brief, library, problems), which windows over it and in what order, whether the film is on the whole screen, how much
 plays, how the stage is seen, and whether the search is there. Components send it events such as `go`, `open` and `out`, and never set any of this themselves. It says what the player has to do
 as a cue. It knows nothing of React or three.js, so `machine.test.ts` goes through it as a person would.
 

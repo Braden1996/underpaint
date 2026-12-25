@@ -12,7 +12,7 @@ use crate::Fault;
 /// Prints what the file exports. Node 22.18 and later, and Bun, run TypeScript as it is.
 const RUN: &str = "const { pathToFileURL } = await import('node:url'); \
     const file = await import(pathToFileURL(process.argv.at(-1)).href); \
-    if (!file.default) throw new Error('export the scene: export default scene({ ... })'); \
+    if (!file.default) throw new Error('export it: export default scene({ ... }), or movie({ ... }) in movie.ts'); \
     process.stdout.write(JSON.stringify(file.default));";
 
 const SETTINGS: &str = r#"{

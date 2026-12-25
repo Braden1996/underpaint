@@ -3,6 +3,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::manner::{Hand, Manner, Pace, Pose};
 use crate::moved::{Build, Key};
 use crate::paint::{Colour, Glow, Material, Shape, Wears};
 use crate::sound::Voice;
@@ -49,6 +50,10 @@ pub struct Prop {
     /// How it moves by itself: a gem that lights, a dial that turns, a ship. In order of `time`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub moves: Vec<Key>,
+    /// Who or what this is in the movie's library, and in which version: "ada" or "ada/travelling". The look and the
+    /// picture then come from there, unless they stand here too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is: Option<String>,
     /// What it is and how it looks in the finished film. For the video model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<String>,
@@ -117,12 +122,19 @@ pub struct Performer {
     pub build: Option<Build>,
     #[serde(default)]
     pub wears: Wears,
+    /// Who or what this is in the movie's library, and in which version: "ada" or "ada/travelling". The look and the
+    /// picture then come from there, unless they stand here too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is: Option<String>,
     /// Face, hair, build and clothes in the finished film. For the video model.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<String>,
     /// A finished picture of them, as a path from the scene file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
+    /// A finished picture of the face from close by, when `image` shows all of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face: Option<String>,
     /// How they speak in the animatic. Without it they get a voice that no other person of the scene has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<Voice>,
@@ -367,59 +379,4 @@ pub enum Spot {
     Waist,
     /// The nearer hand.
     Hand,
-}
-
-/// How a body is held.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Pose {
-    Bow,
-    Crouch,
-    Kneel,
-    Sit,
-    /// Astride a saddle or a back, right above the place where they stand, with a leg on each side.
-    Ride,
-    /// On the back. With nothing to lie on, this is also a fall.
-    Lie,
-}
-
-/// How a person goes from place to place.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Pace {
-    Stroll,
-    Walk,
-    Run,
-}
-
-/// How somebody stands and walks. Each one is a recording of a real person.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Manner {
-    #[default]
-    Plain,
-    /// Broad and slow, with the arms held off a big body.
-    Heavy,
-    /// Bent forward, with quick steps.
-    Hurried,
-    /// Bent, with short and careful steps.
-    Old,
-    /// The chest out and the head high.
-    Proud,
-    /// The head down and the arms loose.
-    Sad,
-    Angry,
-    /// Unsteady, also when standing.
-    Drunk,
-    /// Spares the left leg.
-    Limping,
-}
-
-/// A hand, from the point of view of its owner.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Hand {
-    Left,
-    #[default]
-    Right,
 }

@@ -2,9 +2,12 @@
 
 mod animatic;
 mod beside;
+mod book;
 mod desk;
 mod facts;
 mod film;
+mod http;
+mod library;
 mod local;
 mod movie;
 mod open;
@@ -12,24 +15,27 @@ mod pack;
 mod people;
 mod ready;
 mod review;
+mod runs;
 mod script;
 mod shelf;
 mod voice;
 mod words;
 
+use std::ffi::OsStr;
 use std::io::{self, Write as _};
 use std::process::ExitCode;
 use std::{env, error, fs, path::Path};
 
 use underpaint_draw::Guide;
 use underpaint_lint::{Finding, Severity, lint};
-use underpaint_schema::{Scene, from_json, from_msgpack, to_json, to_msgpack};
+use underpaint_schema::{Movie, Scene, from_json, from_msgpack, to_json, to_msgpack};
 
-use crate::open::Runs;
+use crate::runs::Runs;
 
 const HELP: &str = "\
 underpaint init <folder>                      typed helpers and a first scene, in TypeScript
-underpaint check <scene> [--json]             find what is wrong, and how to fix it
+underpaint check <scene or folder> [--json]   find what is wrong, and how to fix it
+underpaint library <scene or folder> [--json] who and what the camera sees, and which pictures are missing
 underpaint facts <scene> [--json]             what every shot shows, in words and numbers
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
@@ -71,15 +77,10 @@ fn main() -> ExitCode {
 
 fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
     match words {
-        ["check", path] => {
-            let found = lint(&read(path)?);
-            report(&found, out)?;
-            Ok(verdict(&found))
-        }
-        ["check", path, "--json"] | ["check", "--json", path] => {
-            let found = lint(&read(path)?);
-            writeln!(out, "{}", serde_json::to_string_pretty(&found)?)?;
-            Ok(verdict(&found))
+        ["check", path] | ["check", path, "--json"] | ["check", "--json", path] => check(path, words.len() == 3, out),
+        ["library", path] | ["library", path, "--json"] | ["library", "--json", path] => {
+            library::list(path, words.len() == 3, out)?;
+            Ok(ExitCode::SUCCESS)
         }
         ["facts", path] | ["facts", path, "--json"] | ["facts", "--json", path] => {
             facts::write(&read(path)?, words.len() == 3, out)?;
@@ -90,7 +91,7 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             Ok(ExitCode::SUCCESS)
         }
         ["convert", from, to] => {
-            let scene = read(from)?;
+            let scene = written(from)?;
             fs::write(to, if packed(to) { to_msgpack(&scene) } else { to_json(&scene) }?)?;
             Ok(ExitCode::SUCCESS)
         }
@@ -170,6 +171,21 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
     }
 }
 
+/// Checks one scene, or a folder as a whole movie.
+fn check(path: &str, json: bool, out: &mut impl io::Write) -> Outcome {
+    if Path::new(path).is_dir() {
+        let good = library::check(path, json, out)?;
+        return Ok(ExitCode::from(u8::from(!good)));
+    }
+    let found = lint(&read(path)?);
+    if json {
+        writeln!(out, "{}", serde_json::to_string_pretty(&found)?)?;
+    } else {
+        report(&found, out)?;
+    }
+    Ok(verdict(&found))
+}
+
 /// How much of the people the guide film shows.
 fn guide(name: &str) -> Result<Guide, Fault> {
     match name {
@@ -190,7 +206,23 @@ fn packed(path: &str) -> bool {
     Path::new(path).extension().is_some_and(|extension| extension == "msgpack")
 }
 
+/// The scene, with what the movie beside it says about it.
 fn read(path: &str) -> Result<Scene, Fault> {
+    let file = Path::new(path);
+    let folder = file.parent().filter(|folder| !folder.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+    let name = file.file_name().and_then(OsStr::to_str).unwrap_or(path);
+    dressed(path, name, &book::read(folder)?)
+}
+
+/// The scene, with what this movie says about the file of this name.
+fn dressed(path: &str, name: &str, movie: &Movie) -> Result<Scene, Fault> {
+    let mut scene = written(path)?;
+    underpaint_library::dress(movie, name, &mut scene);
+    Ok(scene)
+}
+
+/// The scene as it is written.
+fn written(path: &str) -> Result<Scene, Fault> {
     let bytes = if script::is_script(path) {
         script::run(path)?
     } else {

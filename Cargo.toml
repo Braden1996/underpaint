@@ -15,6 +15,7 @@ underpaint_bank = { path = "packages/libraries/rust/pure/bank" }
 underpaint_bridge = { path = "packages/libraries/rust/pure/bridge" }
 underpaint_camera = { path = "packages/libraries/rust/pure/camera" }
 underpaint_desk = { path = "packages/libraries/rust/pure/desk" }
+underpaint_library = { path = "packages/libraries/rust/pure/library" }
 underpaint_draw = { path = "packages/libraries/rust/pure/draw" }
 underpaint_facts = { path = "packages/libraries/rust/pure/facts" }
 underpaint_lint = { path = "packages/libraries/rust/pure/lint" }

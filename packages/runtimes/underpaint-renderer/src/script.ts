@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Desk } from "./desk.ts";
+import type { Library } from "./library.ts";
 import { type Movie, movieOf } from "./movie.ts";
 import { type Contents, find, type Source } from "./source.ts";
 import { begin } from "./begin.ts";
@@ -107,6 +108,21 @@ export const useMovie = (): Found => {
       late = true;
     };
   }, [source, state]);
-  const movie = useMemo(() => now && movieOf(now.title, now.desks), [now]);
+  const [library, keep] = useState<Library>();
+  useEffect(() => {
+    if (!source || !now) return undefined;
+    let late = false;
+    const fetch = async (): Promise<void> => {
+      const next = await source.library();
+      if (!late) keep(next);
+    };
+    // A script that does not run stands under the problems already, and the library stays as it was.
+    begin(fetch().catch(() => undefined));
+    return () => {
+      late = true;
+    };
+  }, [source, now]);
+  const film = useMemo(() => now && movieOf(now.title, now.desks), [now]);
+  const movie = useMemo(() => (film && library ? { ...film, library } : film), [film, library]);
   return { movie, source, first, faults: now?.faults ?? NONE, read, fault };
 };

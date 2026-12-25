@@ -18,13 +18,13 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 
 3. `underpaint pack <scene> <folder>`, with `--guide empty` or `--guide jointed` if you must. Read `prompt.txt` from start to end. Open `clay.mp4`, or a
    few of its frames, and compare: every sentence has to be true.
-4. Give the scene and each person an `image`. Pictures keep the room and the faces the same in every shot. For the place, start from an
+4. Give the scene and each person an `image`, or take them from the library of `movie.ts` with `fill-the-library`: its chosen pictures then go along by themselves. Pictures keep the room and the faces the same in every shot. For the place, start from an
    empty `still` of your own scene, so that doors and fire stand where the scene has them.
    For a second angle on the same room, `underpaint plates` draws the empty place from every camera. Have each one painted with the picture of the place as its
    model, and give it to the shot as its `image`.
-5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those, one file each, and never a grid: models copy a
+5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those with `paint-key-frames`, one file each, and never a grid: models copy a
    grid as a collage. Three to six for one clip.
-   Then `underpaint match <scene> <seconds> <picture> <folder>` for each, with the second that `keys` names. See "When a picture is back" below.
+   Then `underpaint match <scene> <seconds> <picture> <folder>` for each, with the second that `keys` names. A picture that fails does not go along: a wrong picture makes a wrong film.
    Offer the desk: `underpaint open <folder>` prints an address. The person plays the movie, a scene or one shot, looks round the stage and reads the storyboard. It costs nothing.
    `underpaint brief <folder>` is the whole movie in words, for a person or as context for a model. Do not keep a copy: it is worked out from the scripts.
 6. `underpaint ready <scene> <video> <prompt.txt>` on the very files that you will upload. It says which guide the film is, and stops you when it is the animatic or an older
@@ -34,16 +34,6 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 
 `request.json` holds the settings for Seedance 2.5. Upload `clay.mp4` as the reference video, and the pictures in the order that it lists. The same three things
 work with any model that takes a reference video.
-
-## When a picture is back
-
-A picture that is wrong makes a film that is wrong, so it is judged like a take.
-
-1. `underpaint match <scene> <seconds> <picture> <folder>`. It says who is too large, too small, in the wrong place, missing or added. Open `match.png`: the plan above, the picture below.
-2. **Let somebody judge it who has not read the script.** Start a fresh agent with nothing but the picture and `questions.md`. You know what was meant, and see it even where it is not. Compare its answers with the plan: who stands on which side,
-   what they do, how many heads tall they are, and whether a film camera could have taken it.
-3. When either fails, make it again. Repair one thing at a time, from the plan and not from the failed picture: a picture of a picture loses its texture each time.
-4. **Never show the person a picture that failed as if it were finished.** After two tries that fail in the same way, stop, and say what fails and what you would change.
 
 ## When the takes are back
 

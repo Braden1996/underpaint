@@ -1,0 +1,22 @@
+[package]
+name = "underpaint_library"
+description = "What a movie keeps of its people, things and places: who takes what, and which pictures are missing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rayon.workspace = true
+serde.workspace = true
+underpaint_facts.workspace = true
+underpaint_motion.workspace = true
+underpaint_pack.workspace = true
+underpaint_schema.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

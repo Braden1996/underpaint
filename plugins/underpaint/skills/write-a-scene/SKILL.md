@@ -35,6 +35,7 @@ scene that is too full comes back with things left out, and you do not choose wh
 - Add only what somebody touches, hides behind, walks round, is lit by or is framed by. Five to ten things. Give each a `look`.
 - Walls have a `look` too, by side: `room("tavern", …, { look: { north: "Ochre plaster", east: "Rough stone" } })`. Every shot is told what is behind it.
 - When there is a finished picture of the place already, build the stage from it: the fire, the table and the door where the picture has them.
+- In a movie with a `movie.ts`, take people, things and the place from its library: `actor("ada", { ...ada.as("shop"), … })`. Never describe them again.
 - A fire needs its hearth and a door its wall, or the video model puts them where it likes.
 - Real heights. People talk 1 to 1.5 m apart. A threat is closer and a stranger is farther. To touch or hand over: 0.6 to 0.9 m.
 
