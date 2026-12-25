@@ -26,7 +26,7 @@
   --corner: 18px;
 
   /* The wide letters are for the opening line only. */
-  --wide: "Special Gothic Expanded One", "Arial Black", sans-serif;
-  --sans: "Special Gothic", Arial, sans-serif;
-  --code: "Martian Mono", ui-monospace, monospace;
+  --wide: "Special Gothic Expanded One", "Special Gothic Expanded One Stand-in", "Arial Black", sans-serif;
+  --sans: "Special Gothic", "Special Gothic Stand-in", Arial, sans-serif;
+  --code: "Martian Mono", "Martian Mono Stand-in", ui-monospace, monospace;
 }

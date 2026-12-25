@@ -1,16 +1,16 @@
 ---
-import frame from "../assets/frames/broken-7.webp?url";
+import frame from "../assets/checks/hidden-subject-broken.webp?url";
 import Header from "../shell/header.astro";
 import Page from "../shell/page.astro";
 ---
 
-{/* The frame is what the check calls "camera blocked": the camera is inside a wall. */}
-<Page title="Camera blocked. Underpaint" hidden>
+{/* The frame is one that the check finds a fault in: a house stands before the camera. */}
+<Page title="A house in the way. Underpaint" hidden>
   <div class="wall">
     <img src={frame} width="1280" height="536" alt="" />
     <Header />
     <main id="main">
-      <h1>The camera is inside a wall.</h1>
+      <h1>There is a house in the way.</h1>
       <p>There is no page at this address. Fix: <a href="/">film it from the start</a>.</p>
     </main>
   </div>
@@ -31,7 +31,7 @@ import Page from "../shell/page.astro";
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: brightness(1.2);
+    filter: brightness(0.5);
   }
 
   main {

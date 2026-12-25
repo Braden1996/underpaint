@@ -1,4 +1,5 @@
 ---
+import { clipOf } from "./clips.ts";
 import { STOPS } from "./stops.ts";
 ---
 
@@ -7,47 +8,54 @@ import { STOPS } from "./stops.ts";
     <div class="head">
       <h2>A script supervisor who never blinks.</h2>
       <p>
-        Every scene goes through 28 checks in a fraction of a second: blocking, eyelines, continuity, cameras and cuts. Each
-        fault comes with its fix, so your agent repairs the scene before you have seen it.
+        Every scene goes through 28 checks before anybody sees it: blocking, eyelines, continuity, cameras and cuts. Each fault
+        comes with its fix, so your agent repairs it.
       </p>
     </div>
-    <div class="desk" data-checks>
-      <div class="picture">
-        <canvas width="1280" height="536" role="img" aria-label="A frame of the scene, with the chosen fault and then without it"
-        ></canvas>
-        {
-          STOPS.map(({ label, at, box, path }, index) => (
-            <svg viewBox="0 0 1280 536" aria-hidden="true" data-mark-of={index}>
-              {box !== undefined && <rect x={box[0]} y={box[1]} width={box[2]} height={box[3]} rx="6" />}
-              {path !== undefined && <path d={path} />}
-              <text x={at[0]} y={at[1]} dominant-baseline="hanging">
-                {label}
-              </text>
-            </svg>
-          ))
-        }
-      </div>
-      <ol>
-        {
-          STOPS.map(({ title, message, fix, repaired, broken, good }, index) => (
-            <li data-fault data-broken={broken} data-repaired={good} data-open={index === 0 ? "" : undefined}>
-              <button type="button" aria-expanded={index === 0 ? "true" : "false"}>
-                <i />
-                {title}
-              </button>
-              <div class="fold">
-                <div>
-                  <p class="wrong">
-                    {message}. {fix}.
-                  </p>
-                  <p class="right">{repaired}</p>
+    <ol data-checks>
+      {
+        STOPS.map(({ rule, title, message, fix, repaired, label, at, box }, index) => {
+          const [broken, good] = [clipOf(rule, true), clipOf(rule, false)];
+          return (
+            <li data-fault data-rule={rule} data-open={index === 0 ? "" : undefined}>
+              <div class="layers">
+                <div data-layer="broken" data-shown>
+                  <img src={broken.picture} alt="" width="1280" height="536" loading="lazy" />
+                  <video data-film={broken.film} muted playsinline preload="none" aria-hidden="true" />
+                  <svg viewBox="0 0 1280 536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    {box !== undefined && <rect class="box" x={box[0]} y={box[1]} width={box[2]} height={box[3]} rx="6" />}
+                    <g transform={`translate(${at[0]} ${at[1]})`}>
+                      <g class="tag">
+                        <rect width={label.length * 10.4 + 34} height="40" rx="20" />
+                        <text x="15" y="27">
+                          {label}
+                        </text>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+                <div data-layer="good">
+                  <img src={good.picture} alt="" width="1280" height="536" loading="lazy" />
+                  <video data-film={good.film} muted playsinline preload="none" aria-hidden="true" />
                 </div>
               </div>
+              <button type="button" aria-expanded={index === 0 ? "true" : "false"}>
+                <span class="title">
+                  <i />
+                  {title}
+                </span>
+                <span class="says">
+                  <span class="wrong">
+                    {message}. {fix}.
+                  </span>
+                  <span class="right">{repaired}</span>
+                </span>
+              </button>
             </li>
-          ))
-        }
-      </ol>
-    </div>
+          );
+        })
+      }
+    </ol>
   </div>
 </section>
 
@@ -58,24 +66,77 @@ import { STOPS } from "./stops.ts";
 </script>
 
 <style>
-  .desk {
-    display: grid;
-    grid-template-columns: minmax(0, 2.15fr) minmax(300px, 1fr);
+  /* The row keeps its size whatever is open, so nothing else on the page moves. */
+  ol {
+    --shut: clamp(88px, 8.4vw, 124px);
+    --gap: 10px;
+    --open: calc(100cqw - 3 * var(--shut) - 3 * var(--gap));
+    --tall: clamp(320px, 100svh - 330px, 600px);
+
+    display: flex;
+    gap: var(--gap);
+    height: var(--tall);
+    container-type: inline-size;
+  }
+
+  li {
+    position: relative;
+    flex: 1 1 0;
     overflow: hidden;
-    border-radius: var(--corner);
+    min-width: var(--shut);
+    border-radius: 18px;
     background: var(--panel);
     box-shadow: 0 0 0 1px var(--line);
+    transition: flex-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    contain: strict;
   }
 
-  .picture {
-    position: relative;
-    align-self: center;
-    background: #0b0c0d;
+  li[data-open] {
+    flex-grow: 9999;
   }
 
-  canvas {
-    width: 100%;
-    height: auto;
+  /*
+   * The film always has its full size, and a segment opens like a curtain in front of it. What the film is about (--focus, as
+   * a share of its width) stays in the opening, unless the film would end inside it.
+   */
+  .layers {
+    --wide: max(var(--open), var(--tall) * 2.388);
+    --seen: var(--shut);
+
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--wide);
+    height: var(--tall);
+    filter: saturate(0.6) brightness(0.66);
+    translate: clamp(var(--seen) / 2 - var(--wide), var(--focus, 0.5) * -1 * var(--wide), var(--seen) / -2) 0;
+    transition:
+      filter 0.6s,
+      translate 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-rule="walk-through"] {
+    --focus: 0.56;
+  }
+
+  [data-rule="hidden-subject"] {
+    --focus: 0.46;
+  }
+
+  [data-rule="crosses-line"] {
+    --focus: 0.36;
+  }
+
+  [data-rule="out-of-picture"] {
+    --focus: 0.48;
+  }
+
+  [data-open] .layers {
+    --seen: var(--open);
+  }
+
+  [data-open] .layers {
+    filter: none;
   }
 
   svg {
@@ -84,162 +145,187 @@ import { STOPS } from "./stops.ts";
     width: 100%;
     height: 100%;
     opacity: 0;
-    transition: opacity 0.25s;
+    transition: opacity 0.2s;
   }
 
-  svg[data-on] {
+  [data-held] svg {
     opacity: 1;
-    transition-delay: 0.9s;
   }
 
-  rect,
-  path {
+  .box {
     fill: rgb(242 100 91 / 0.12);
     stroke: var(--error);
-    stroke-width: 3;
+    stroke-width: 2.5;
     vector-effect: non-scaling-stroke;
   }
 
-  path {
-    stroke-dasharray: 12 10;
+  .tag rect {
+    fill: var(--error);
   }
 
   text {
-    fill: #fff;
-    font: 500 24px var(--sans);
-    paint-order: stroke;
-    stroke: rgb(14 15 17 / 0.85);
-    stroke-width: 7px;
-    stroke-linejoin: round;
-  }
-
-  ol {
-    display: grid;
-    align-content: center;
-    padding: 12px 0;
-    border-left: 1px solid var(--line);
-  }
-
-  li + li {
-    border-top: 1px solid var(--line);
+    fill: #1c0b0a;
+    font: 600 23px var(--sans);
+    letter-spacing: -0.01em;
   }
 
   button {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
     display: flex;
-    gap: 14px;
-    align-items: center;
-    width: 100%;
-    min-height: 52px;
-    padding: 0 22px;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0;
     border: 0;
-    background: none;
-    color: #c3c4c6;
-    font-size: 18px;
+    background: linear-gradient(transparent 45%, rgb(8 9 10 / 0.86) 88%);
     text-align: left;
     cursor: pointer;
-    transition: color 0.3s;
   }
 
-  button:hover,
-  [data-open] button {
-    color: var(--text);
+  button:focus-visible {
+    outline-offset: -5px;
   }
 
-  [data-open] button {
+  .title {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    width: max-content;
+    padding: 0 20px 18px;
+    font-size: clamp(18px, 1.5vw, 22px);
     font-weight: 500;
+    letter-spacing: -0.015em;
+    transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* A light: it is red while the fault is there. */
+  /* A shut segment is too narrow for its name, so the name stands up in it. */
+  li:not([data-open]) .title {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    padding: 0 0 22px;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    translate: -50% 0;
+    transition: none;
+  }
+
+  li:not([data-open]) .title {
+    padding: 22px 0 0;
+  }
+
   i {
     flex: none;
     width: 9px;
     height: 9px;
     border-radius: 9px;
-    background: #55575c;
+    background: rgb(255 255 255 / 0.4);
     transition:
       background-color 0.4s,
       box-shadow 0.4s;
   }
 
-  [data-open] i {
+  [data-held] i {
     background: var(--error);
-    box-shadow: 0 0 14px 2px rgb(242 100 91 / 0.6);
+    box-shadow: 0 0 14px 3px rgb(242 100 91 / 0.7);
   }
 
   [data-good] i {
     background: var(--ready);
-    box-shadow: 0 0 14px 2px rgb(95 191 138 / 0.5);
+    box-shadow: 0 0 14px 3px rgb(95 191 138 / 0.6);
   }
 
-  .fold {
+  .says {
     display: grid;
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    transition:
-      grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-      visibility 0.45s;
-  }
-
-  [data-open] .fold {
-    grid-template-rows: 1fr;
-    visibility: visible;
-  }
-
-  .fold > div {
-    display: grid;
-    overflow: hidden;
-  }
-
-  /* What was wrong and what is right take turns in one place, so that nothing below moves. */
-  .fold p {
-    grid-area: 1 / 1;
-    padding: 0 22px 18px 45px;
-    color: #c3c4c6;
-    font-size: 16px;
-    line-height: 1.45;
-    transition: opacity 0.35s;
-  }
-
-  .right,
-  [data-good] .wrong {
+    width: min(var(--open), 46em);
+    height: 0;
+    padding: 0 20px 0 40px;
     opacity: 0;
   }
 
+  [data-open] .title {
+    padding-bottom: 4px;
+  }
+
+  [data-open] .says {
+    height: 68px;
+    opacity: 1;
+    transition: opacity 0.5s 0.25s;
+  }
+
+  /* What was wrong and what is right take turns in one place. */
+  .says > span {
+    grid-area: 1 / 1;
+    color: #d6d7d9;
+    font-size: 16.5px;
+    line-height: 1.4;
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+
+  [data-held] .wrong,
   [data-good] .right {
     opacity: 1;
   }
 
-  @media (max-width: 960px) {
-    .desk {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
+  /* On a phone the segments lie under each other. */
+  @media (max-width: 760px) {
     ol {
-      padding: 4px 0;
-      border: 0;
+      --shut: 54px;
+      --open: 100cqw;
+      --all: clamp(400px, 100svh - 330px, 560px);
+      --tall: calc(var(--all) - 3 * var(--shut) - 3 * var(--gap));
+
+      flex-direction: column;
+      height: var(--all);
     }
 
-    button {
-      min-height: 46px;
+    li {
+      min-width: 0;
+      min-height: var(--shut);
+      border-radius: 16px;
+    }
+
+    .layers {
+      --seen: var(--open);
+
+      top: calc(50% - var(--tall) / 2);
+    }
+
+    li:not([data-open]) .title {
+      bottom: 50%;
+      left: 0;
       padding: 0 16px;
+      writing-mode: horizontal-tb;
+      rotate: none;
+      translate: 0 50%;
+    }
+
+    .title {
+      padding-inline: 16px;
       font-size: 17px;
     }
 
-    .fold p {
-      min-height: 84px;
-      padding: 0 16px 12px 39px;
-      font-size: 15px;
+    .says {
+      padding: 0 16px 0 36px;
     }
 
-    text {
-      font-size: 44px;
-      stroke-width: 10px;
+    .says > span {
+      font-size: 14.5px;
+      line-height: 1.35;
+    }
+
+    .tag {
+      transform: scale(1.5);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .fold,
-    .fold p,
+    li,
+    .layers,
+    .says,
+    .says > span,
     svg {
       transition: none;
     }
