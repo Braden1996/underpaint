@@ -39,10 +39,7 @@ const [head, main, changed] = await Promise.all([
 if (changed !== "" || head !== main) throw new Error("release from a clean copy of the newest main");
 
 await $`sgt doctor`;
-await $`sgt check`;
-await $`sgt test --sealed`;
-await $`cargo deny check`;
-await $`sgt build`;
+await $`sgt ci run --profile full`;
 await $`bun run --no-env-file ${path.join(import.meta.dir, "bundle.effect.ts")} --target ${BOTH} --version ${version} --bundles app,dmg`;
 
 const only = async (folder: string, ending: string): Promise<string> => {

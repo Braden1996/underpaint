@@ -6,7 +6,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::{fs, thread};
 
 use tauri::utils::config::Color;
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Emitter as _, Manager as _, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_opener::OpenerExt as _;
 
@@ -79,6 +79,11 @@ pub(crate) fn open(app: &AppHandle, movie: &Path) -> Result<(), Fault> {
     desks.open().push(Desk { label: label.clone(), folder: folder.clone(), _engine: engine });
     let title = folder.file_name().map_or_else(|| "Underpaint".to_owned(), |name| name.to_string_lossy().into_owned());
     let window = dressed(app, &label, WebviewUrl::External(url.clone()))
+        .on_page_load(move |window, page| {
+            if matches!(page.event(), PageLoadEvent::Finished) {
+                remember(window, url.clone(), folder.clone());
+            }
+        })
         .title(title)
         .inner_size(1440.0, 900.0)
         .min_inner_size(760.0, 520.0)
@@ -95,20 +100,18 @@ pub(crate) fn open(app: &AppHandle, movie: &Path) -> Result<(), Fault> {
             drop(closed.eval(format!("document.documentElement.toggleAttribute('data-full', {full})")));
         }
     });
-    home::close(app)?;
-    remember(app, window, url, folder);
-    Ok(())
+    home::close(app)
 }
 
 /// Finds out what the movie is called and what it looks like, while the person already looks at it.
-fn remember(app: &AppHandle, window: WebviewWindow, desk: Url, folder: PathBuf) {
-    let app = app.clone();
+fn remember(window: WebviewWindow, desk: Url, folder: PathBuf) {
     thread::spawn(move || {
+        let app = window.app_handle();
         // A desk that was closed at once is not worth remembering.
         let Ok(about) = engine::about(&desk) else { return };
         drop(window.set_title(&about.title));
         if app.state::<Shelf>().remember(&folder, about).is_ok() {
-            drop(menu::refresh(&app));
+            drop(menu::refresh(app));
             drop(app.emit_to(home::LABEL, "movies", ()));
         }
     });

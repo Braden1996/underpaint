@@ -3,6 +3,7 @@
 use std::io::{BufRead as _, BufReader, Read as _};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
+use std::{io, thread};
 
 use serde::Deserialize;
 use tauri::Url;
@@ -55,6 +56,10 @@ impl Engine {
             BufReader::new(out).read_line(&mut line)?;
         }
         if let Ok(url) = Url::parse(line.trim()) {
+            if let Some(mut said) = child.stderr.take() {
+                // Somebody has to read on: a command that fills the pipe would stand still.
+                thread::spawn(move || io::copy(&mut said, &mut io::stderr()));
+            }
             return Ok(Self { child, url });
         }
         // It ended without a desk, and says why.

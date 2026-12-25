@@ -8,7 +8,7 @@ the same bytes.
 | Folder           | Holds                                                                                   |
 | ---------------- | --------------------------------------------------------------------------------------- |
 | `packages/core`  | The engine, as Rust libraries. None of them prints, ends the process or knows of a page |
-| `packages/apps`  | What somebody starts: the command, and the desk                                         |
+| `packages/apps`  | What somebody starts: the command, the desk, and the desktop app                        |
 | `packages/web`   | What pages are made of: palettes, components                                            |
 | `packages/sites` | What is served to the public                                                            |
 | `scripts`        | What `sgt ci run` starts and Sergeant has no plugin for                                 |
@@ -33,6 +33,8 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 9     | `underpaint_cli`    | The command, its reports and its exit codes, and the small server behind `underpaint open`                      |
 | 10    | `underpaint_design` | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films              |
 | 11    | `underpaint_viewer` | The desk, a page in React and three.js. It draws what the command answers and works nothing out about the scene |
+| 11    | `underpaint_home`   | The first window of the desktop app, a page in React: the movies that were opened, and how to begin             |
+| 12    | `underpaint_app`    | The desktop app, in Tauri: windows, menus, what was opened, and one running command for each movie              |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.
@@ -72,6 +74,17 @@ when that is nearly as good, so the view does not jump about in a conversation.
 
 The desk is one program and one page. `underpaint open` serves both, at an address that only this computer can reach. While somebody works on it, `sgt dev underpaint_viewer` lets Vite serve the page and starts the
 command beside it: `needs` in the page's `sergeant.jsonc` says so, and `source.ts` is the only file that knows where the answers come from.
+
+### The desktop app
+
+The app is a window round the command, and knows nothing about scenes. For each movie it starts `underpaint open --leashed` and shows the address that the command prints. So a movie looks the same in the app and in a
+browser, and a film that works with the command works in the app. It links neither the command nor the pages. `parts.rs` finds them inside a packed app, or where `sgt build` left them.
+
+- **A command lives as long as its window.** `--leashed` means that it ends when its standard input closes, which happens too when the app dies. `scripts/app.sh` kills a real app and looks.
+- **A page can do little.** The first window may call the commands in `commands.rs`. A desk may only move its window and say which theme is worn. Every other address opens in the browser. `tauri.conf.json` lists both.
+- **Scripts are asked about once.** A movie with TypeScript scenes is a program, so `ask.rs` asks before a folder is opened for the first time. A folder of `.json` scenes opens at once.
+- **It keeps one file**, `desk.json`, with the movies, the theme and the folders that were allowed, and one picture for each movie.
+- **A page knows where it is** from `native()` in the design. In a browser it is `undefined`. The desk leaves room for the buttons of a Mac window and remembers its theme in the app.
 
 ### Every kind of thing has one look
 

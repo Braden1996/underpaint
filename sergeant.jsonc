@@ -30,6 +30,7 @@
           { "verb": "run", "task": "docs" },
           { "verb": "run", "task": "dependencies" },
           { "verb": "build" },
+          { "verb": "run", "task": "app" },
         ],
       },
     },
@@ -53,6 +54,10 @@
     "dependencies": {
       "description": "Looks at licences, sources and known faults of every dependency",
       "run": ["scripts/dependencies.sh"],
+    },
+    "app": {
+      "description": "Opens movies in the real desktop app, and looks that nothing stays behind when it dies. After `sgt build`",
+      "run": ["scripts/app.sh"],
     },
   },
   // A sealed test cannot follow what these load: a package with entry points of its own, or the clock of a page. They run every time.
