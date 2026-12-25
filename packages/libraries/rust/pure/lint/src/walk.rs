@@ -2,7 +2,7 @@
 
 use glam::Vec2;
 use underpaint_motion::{Solid, Stage};
-use underpaint_schema::{Action, Ground, Pace, Performer};
+use underpaint_schema::{Action, Ground, Pace, Performer, Stunt};
 
 use crate::{Finding, Rule, Severity};
 
@@ -10,6 +10,11 @@ use crate::{Finding, Rule, Severity};
 const BODY: f32 = 0.25;
 /// A prop lower than this can be stepped over.
 const STEP: f32 = 0.2;
+
+/// The height of somebody who rolls or slides, in metres: this much room is enough to go under something.
+const LOW: f32 = 0.7;
+/// The slowest and the fastest that a body goes over the ground in a stunt.
+const STUNT: (f32, f32) = (0.8, 7.0);
 
 /// How far from every recording a way may be. Up to a third is usual, also for a quick turn.
 const STRAIN: f32 = 0.9;
@@ -32,9 +37,16 @@ fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
     let mut found = Vec::new();
     let mut from = person.at;
     for action in &person.actions {
-        let Action::Walk { to, pace, start, end, .. } = action else { continue };
-        found.extend(paced(person, from, *to, *pace, (*start, *end)));
-        found.extend(forced(stage, person, (*start, *end)));
+        let (to, start, end, tall) = if let Action::Walk { to, pace, start, end, .. } = action {
+            found.extend(paced(person, from, *to, limits(*pace), (*start, *end)));
+            found.extend(forced(stage, person, (*start, *end)));
+            (to, start, end, person.height)
+        } else if let Action::Stunt { stunt, to, start, end, .. } = action {
+            found.extend(paced(person, from, *to, STUNT, (*start, *end)));
+            (to, start, end, if *stunt == Stunt::Stumble { person.height } else { LOW })
+        } else {
+            continue;
+        };
         // A door that was opened in time is not in the way.
         let middle = f32::midpoint(*start, *end);
         let held: Vec<&str> =
@@ -42,7 +54,10 @@ fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
         let halfway = stage.at(middle);
         // The way of somebody who is carried is not a way over this ground.
         let props = halfway.props.iter().filter(|_| person.on.is_none());
-        for prop in props.filter(|prop| blocks(prop, person) && !held.contains(&prop.id.as_str())) {
+        // What moves by itself is somewhere else by then. Whether the two really meet is looked at moment by moment.
+        let moving = |name: &str| stage.scene().props.iter().any(|prop| prop.id == name && !prop.moves.is_empty());
+        let props = props.filter(|prop| !moving(prop.root.as_deref().unwrap_or(&prop.id)));
+        for prop in props.filter(|prop| blocks(prop, person, tall) && !held.contains(&prop.id.as_str())) {
             if let Some(share) = entry(prop, from.into(), Vec2::from(*to)) {
                 found.push(Finding {
                     rule: Rule::WalkThrough,
@@ -61,10 +76,15 @@ fn walks(stage: &Stage<'_>, person: &Performer) -> Vec<Finding> {
     found
 }
 
-fn paced(person: &Performer, from: Ground, to: Ground, pace: Pace, (start, end): (f32, f32)) -> Option<Finding> {
+fn paced(
+    person: &Performer,
+    from: Ground,
+    to: Ground,
+    (slow, fast): (f32, f32),
+    (start, end): (f32, f32),
+) -> Option<Finding> {
     let length = (to[0] - from[0]).hypot(to[1] - from[1]);
     let speed = length / (end - start).max(f32::EPSILON);
-    let (slow, fast) = limits(pace);
     if (slow..=fast).contains(&speed) {
         return None;
     }
@@ -99,9 +119,9 @@ fn forced(stage: &Stage<'_>, person: &Performer, (start, end): (f32, f32)) -> Op
     })
 }
 
-fn blocks(prop: &Solid, person: &Performer) -> bool {
+fn blocks(prop: &Solid, person: &Performer, tall: f32) -> bool {
     let (low, high) = (prop.centre.z - prop.size.z / 2.0, prop.centre.z + prop.size.z / 2.0);
-    low < person.height && high > STEP && !prop.open() && !prop.belongs(&person.id)
+    low < tall && high > STEP && !prop.open() && !prop.belongs(&person.id)
 }
 
 /// How far along a walk a person first touches a prop, from 0 to 1.

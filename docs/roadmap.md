@@ -88,6 +88,35 @@ not hold a close-up in which no face is seen: there people swapped in two of fiv
 page took the blur for the cure, from one draft of each. The prompt now says who wears what in such a shot. That has not been
 tried on a paid draft yet.
 
+## What a run of 17 seconds showed
+
+On 25 December 2026, one unbroken run through four places went to Seedance 2.6, once, for our own film. The person who judged it said that the two
+runners were too even, and that the slide at the end looked like a doll on its back. Frame by frame, the take did what it was told:
+
+- **The film was the detailed view and not the plain guide**, beside words that said "without arms or legs". The take copied the bent arms and the stride.
+- **The words asked for a copy**: "the size and place of both people at every moment", and "never lose a step".
+- **The scene had no other way down.** `lie` was the only low pose, so the solid lay with its feet to the camera, and the take did too.
+- A run of 13 seconds had one line of acting.
+
+An earlier take from the plain guide, with words that left the movement to the model, did not have these faults. That is one take of each: a hint and no proof.
+
+What changed because of it: `roll`, `slide`, `dive`, `stumble` and a glance back; `lead` and `chase` cameras that turn corners; long shots told second by second, with
+`events`; the rules `limp-fall` and `even-run`; and `underpaint ready`, which stops the wrong film before anybody pays. Only the soft slide has been filmed since: see below.
+
+**Why a slide is a soft block.** A solid that lies down has a pose, and a model copies it. Two studies of 2026 point the same way: [PrevisWorld](https://arxiv.org/abs/2612.02018) measured that
+the more detailed the previs, the better the camera is kept and the less real the film looks (3.95 to 2.96 of 5), and asks for the coarsest one that settles place and camera.
+[LooseControlVideo](https://arxiv.org/abs/2606.19495) steers moving things with plain oriented boxes and leaves the pose in them to the model; people preferred it to a depth film in 78% of pairs. That model
+was trained for boxes, and Seedance was not. We found no study of faded edges or of a solid that turns into a block and back: that part is our own idea.
+
+**The first take of a soft slide**, in a second run of 17 seconds the same evening, was half right. Place, time and the way under the slab came out as planned, she was a person and no doll, and
+nothing of the block showed. But she went under on one knee and one hand, and hardly travelled. The block was as high as a crouch, the camera went along with her so that she stayed in one place of the
+picture, and the words named a folded leg, a hand on the floor and a raised chest. The block of a slide is now lower and longer, with a low end for the feet, and the words begin
+with the speed and the boots. That version has not been filmed yet.
+
+**Blur in layers.** In the same run a corridor turned on its side, and for a second the two people floated level in the air, as their solids did. So `blurs` can soften people, props, groups of both and the
+whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk's own
+3D view does not show it: the guide film does.
+
 ## Known gaps
 
 - Sitting down, kneeling, falling and blows are computed, and look plainer than the walks. A fall is the weakest.

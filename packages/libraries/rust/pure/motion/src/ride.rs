@@ -77,6 +77,9 @@ impl Base {
         for way in figure.points.iter_mut().chain([&mut figure.chest, &mut figure.face]) {
             *way = self.turn * *way;
         }
+        if let Some(loose) = &mut figure.loose {
+            (loose.centre, loose.turn) = (self.out(loose.centre), self.turn * loose.turn);
+        }
         (figure.facing, figure.gaze) = (self.bearing(figure.facing), self.bearing(figure.gaze));
         figure
     }

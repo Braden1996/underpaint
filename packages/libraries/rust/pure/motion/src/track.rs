@@ -1,10 +1,11 @@
 //! The way one person goes over the ground.
 
 use glam::Vec2;
-use underpaint_schema::{Action, Pace, Performer};
+use underpaint_schema::{Action, Ground, Pace, Performer};
 
 use crate::joint::{bearing_of, turn_between};
 use crate::time::smooth;
+use crate::tumble::Tumble;
 
 /// Seconds that it takes to get up to speed, and to stop: two short steps.
 const RAMP: f32 = 0.9;
@@ -14,6 +15,9 @@ const TURN: f32 = 0.6;
 const JOIN: f32 = 0.25;
 /// The seconds on each side of a corner in which it is rounded off.
 const CORNER: f32 = 0.35;
+
+/// Seconds in which the head comes back from a glance.
+pub(crate) const BACK: f32 = 0.35;
 
 /// Seconds that a body takes to turn this far. Nobody spins round in half a second.
 pub(crate) fn turning(degrees: f32) -> f32 {
@@ -66,7 +70,9 @@ pub(crate) struct Track {
     facing: f32,
     walks: Vec<Walk>,
     turns: Vec<Turn>,
-    looks: Vec<(f32, String)>,
+    /// When each look starts, when it ends, and what it goes to.
+    looks: Vec<(f32, f32, String)>,
+    tumbles: Vec<Tumble>,
 }
 
 impl Track {
@@ -74,36 +80,38 @@ impl Track {
         let mut from = Vec2::from(person.at);
         // Each turn: when it is meant to happen, how much of it comes before that, and where to.
         let mut turns: Vec<(f32, f32, f32)> = Vec::new();
-        let mut track =
-            Self { at: from, facing: person.facing, walks: Vec::new(), turns: Vec::new(), looks: Vec::new() };
+        let mut track = Self {
+            at: from,
+            facing: person.facing,
+            walks: Vec::new(),
+            turns: Vec::new(),
+            looks: Vec::new(),
+            tumbles: Vec::new(),
+        };
         for action in &person.actions {
             match action {
                 Action::Walk { to, pace, start, end, .. } => {
-                    let to = Vec2::from(*to);
-                    let length = from.distance(to);
-                    let bearing = bearing_of(to - from);
-                    turns.push((*start, 0.55, bearing));
-                    let ramp = RAMP.min((end - start).max(0.0) / 3.0);
-                    let mut walk =
-                        Walk { start: *start, end: *end, from, to, pace: *pace, bearing, length, ramps: [ramp; 2] };
-                    if let Some(last) = track.walks.last_mut()
-                        && start - last.end < JOIN
-                        && turn_between(last.bearing, bearing).abs() < 100.0
-                    {
-                        (last.ramps[1], last.end, walk.ramps[0]) = (0.0, *start, 0.0);
-                    }
-                    track.walks.push(walk);
-                    from = to;
+                    from = track.goes(from, *to, *pace, (*start, *end), &mut turns);
                 }
-                Action::Look { at, start, .. } => track.looks.push((*start, at.clone())),
+                // A roll comes out of a run and goes on into the next one.
+                Action::Stunt { stunt, to, start, end, .. } => {
+                    let length = from.distance(Vec2::from(*to));
+                    track.tumbles.push(Tumble { stunt: *stunt, start: *start, end: *end, length });
+                    from = track.goes(from, *to, Pace::Run, (*start, *end), &mut turns);
+                }
+                Action::Look { at, start, end, .. } => {
+                    track.looks.push((*start, end.unwrap_or(f32::INFINITY), at.clone()));
+                }
                 Action::Turn { to, start, .. } => turns.push((*start, 0.0, *to)),
                 // People look at what their hands are about to do.
                 Action::Reach { at, start, .. }
                 | Action::Strike { at, start, .. }
                 | Action::Give { to: at, start, .. } => {
-                    track.looks.push((start - TURN, at.clone()));
+                    track.looks.push((start - TURN, f32::INFINITY, at.clone()));
                 }
-                Action::Open { prop, start, .. } => track.looks.push((start - TURN, prop.clone())),
+                Action::Open { prop, start, .. } => {
+                    track.looks.push((start - TURN, f32::INFINITY, prop.clone()));
+                }
                 Action::Hold { .. }
                 | Action::Pose { .. }
                 | Action::Say { .. }
@@ -121,8 +129,38 @@ impl Track {
         track
     }
 
+    /// Adds a straight way, and gives back where it ends. `turns` gets the bearing.
+    fn goes(
+        &mut self,
+        from: Vec2,
+        to: Ground,
+        pace: Pace,
+        (start, end): (f32, f32),
+        turns: &mut Vec<(f32, f32, f32)>,
+    ) -> Vec2 {
+        let to = Vec2::from(to);
+        let length = from.distance(to);
+        let bearing = bearing_of(to - from);
+        turns.push((start, 0.55, bearing));
+        let ramp = RAMP.min((end - start).max(0.0) / 3.0);
+        let mut walk = Walk { start, end, from, to, pace, bearing, length, ramps: [ramp; 2] };
+        if let Some(last) = self.walks.last_mut()
+            && start - last.end < JOIN
+            && turn_between(last.bearing, bearing).abs() < 100.0
+        {
+            (last.ramps[1], last.end, walk.ramps[0]) = (0.0, start, 0.0);
+        }
+        self.walks.push(walk);
+        to
+    }
+
     pub(crate) fn end(&self) -> f32 {
         self.walks.last().map_or(0.0, |walk| walk.end)
+    }
+
+    /// The stunt that somebody is in, gets low for, or gets up from.
+    pub(crate) fn tumble(&self, time: f32) -> Option<&Tumble> {
+        self.tumbles.iter().rev().find(|one| one.start - 0.3 <= time && time <= one.end + 0.8)
     }
 
     /// The walk that is going on, or the last one that ended.
@@ -164,9 +202,15 @@ impl Track {
         1.0 - busy.fold(0.0, f32::max)
     }
 
-    /// What they look at, and since when.
-    pub(crate) fn gaze(&self, time: f32) -> Option<(&str, f32)> {
-        let last = self.looks.iter().filter(|(start, _)| *start <= time).max_by(|a, b| a.0.total_cmp(&b.0));
-        last.map(|(start, name)| (name.as_str(), time - start))
+    /// What they look at, since when, and until when.
+    pub(crate) fn gaze(&self, time: f32) -> Option<(&str, f32, f32)> {
+        // The eyes need a moment to come back from a glance.
+        let gone = |end: f32| end + BACK;
+        let now = self.looks.iter().filter(|(start, end, _)| *start <= time && time < gone(*end));
+        let (start, end, name) = now.max_by(|a, b| a.0.total_cmp(&b.0))?;
+        // After a glance the older look starts again.
+        let glances = self.looks.iter().filter(|(other, end, _)| other > start && gone(*end) <= time);
+        let since = glances.map(|(_, end, _)| gone(*end)).fold(*start, f32::max);
+        Some((name.as_str(), time - since, end - time))
     }
 }
