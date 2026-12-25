@@ -44,6 +44,7 @@ def files(name):
 @lru_cache(12)
 def frame(name, index):
     img = cv2.imread(files(name)[min(len(files(name)) - 1, max(0, index))])
+    img = img[:round(img.shape[1] * H / W)]  # an animatic has its captions under the picture
     return cv2.resize(img, (W, H), interpolation=cv2.INTER_CUBIC) if img.shape[:2] != (H, W) else img
 
 
