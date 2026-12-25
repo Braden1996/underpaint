@@ -196,7 +196,7 @@ RIGHT = [[("c", "underpaint check")], [("w", "")], [("g", "0 errors"), ("w", ", 
 
 
 def prompt_box(img, t, text, begin, rate, seen, note, y=338, size=26):
-    ink = typed([[("w", text)]], max(0, (t - begin) * rate), 30, 1400, 100, caret=int(t * 2.4) % 2 == 0 or 0 < (t - begin) * rate < len(text), pad=30)
+    ink = typed([[("w", text)]], max(0, (t - begin) * rate), 27, 1400, 96, caret=int(t * 2.4) % 2 == 0 or 0 < (t - begin) * rate < len(text), pad=30)
     img = glass(img, 260, y, ink, seen, edge=(1.0, 0.36, 0.28), glow=0.9)
     label = np.zeros((H, W, 3), np.float32)
     lay(label, words(note, SG, int(size * K), [520, 100]), 282 * K, (y - 22 - size * 1.35) * K, (0.80, 0.81, 0.85), seen)
