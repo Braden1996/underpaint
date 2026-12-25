@@ -10,8 +10,9 @@ import numpy as np
 from tape import SR, fade, high, level, load, low, room
 
 VOICES, FX, OUT = sys.argv[1:4]
-MORE = 1.3  # the train stays this much longer; every time from 32.0 on moves by it
-END, TITLE, N = 101.6 + MORE, 92.4, int(107 * 48000)
+# The check and the train each stay longer than their place in LINES and MUSIC. Everything after them moves.
+LATER = [(19.9, 2.2), (32.0, 1.3)]
+END, TITLE, N = 101.6 + 3.5, 92.4, int(109 * 48000)
 
 # Film second, file, from, to, who.
 LINES = [
@@ -23,18 +24,17 @@ LINES = [
     (82.55, "next", 2.90, 3.92, "b"), (83.45, "next", 4.48, 6.40, "b"), (86.75, "next", 8.70, 10.45, "r"),
 ]
 # Where the music comes from, where it goes, how long, how loud.
-MUSIC = [(8.0, 8.0, 26.6, 0), (32.0, 32.0, 16.6, 0), (48.0, 48.6, 6.55, 6), (56.0, 61.6, 14.4, -2), (70.0, 75.9, 9.0, -4), (83.4, 91.7, 11.6, 8)]
+MUSIC = [(8.0, 8.0, 28.8, 0), (32.0, 32.0, 16.6, 0), (48.0, 48.6, 6.55, 6), (56.0, 61.6, 14.4, -2), (70.0, 75.9, 9.0, -4), (83.4, 91.7, 11.6, 8)]
 
 talk, hits, music = (np.zeros((N, 2)) for _ in range(3))
 
 
 def film(when):
-    return when + MORE if when >= 32.0 else when
+    return when + sum(more for begin, more in LATER if when >= begin)
 
 
-def put(bus, x, when, pan=0.0):
-    when = film(when)
-    i = int(when * SR)
+def put(bus, x, when, pan=0.0, still=False):
+    i = int((when if still else film(when)) * SR)
     x = x[: N - i] * np.array([min(1, 1 - pan), min(1, 1 + pan)])
     bus[i:i + len(x)] += x
 
@@ -46,27 +46,29 @@ for when, name, a, b, who in LINES:
     put(talk, room(np.tanh(x * 1.5) / 1.5, 0.55, 0.10, 3800), when - 0.04, -0.12 if who == "b" else 0.12)
 
 
-def fx(name, when, db, start=0.0, seconds=None, a=0.01, b=0.4, pan=0.0, cut=None, wet=0.0):
+def fx(name, when, db, start=0.0, seconds=None, a=0.01, b=0.4, pan=0.0, cut=None, wet=0.0, still=False):
     x = level(fade(load(f"{FX}/{name}.mp3", start, seconds), a, b), db)
     x = low(x, cut) if cut else x
-    put(hits, room(x, 1.8, wet) if wet else x, when, pan)
+    put(hits, room(x, 1.8, wet) if wet else x, when, pan, still)
 
 
-def ticks(begin, letters, rate, db=-37, every=2):
+def ticks(begin, letters, rate, db=-37, every=2, still=False):
     """Keys, one for every other letter."""
     rng = np.random.default_rng(int(begin * 10))
     tick = high(load(f"{FX}/switch.mp3", 0, 0.07), 1800)
     for n in range(0, letters, every):
-        put(hits, level(fade(tick, 0.001, 0.05), db + rng.uniform(-4, 2)), begin + n / rate + rng.uniform(0, 0.012), rng.uniform(-0.3, 0.3))
+        put(hits, level(fade(tick, 0.001, 0.05), db + rng.uniform(-4, 2)), begin + n / rate + rng.uniform(0, 0.012), rng.uniform(-0.3, 0.3), still)
 
 
 # The studio.
 fx("switch", 0.12, -25, pan=-0.4); fx("switch", 0.42, -26, pan=0.4); fx("switch", 0.74, -24); fx("neon", 0.15, -40, 0, 7.9, 0.2, 0.3)
 # Words become code, code becomes a run.
-fx("boom", 8.28, -24); ticks(8.5, 66, 56); ticks(10.05, 230, 210, -39, 7); fx("whoosh", 11.0, -24)
+fx("boom", 8.28, -24); ticks(8.6, 66, 60); ticks(10.05, 230, 210, -39, 7); fx("whoosh", 11.0, -24)
 fx("train", 11.2, -28, 2, 3.2, 0.9, 0.04); fx("horse", 11.2, -27, 1, 3.2, 0.7, 0.04, -0.2)
 fx("crash", 14.38, -17, 0, 1.2, 0.002, 0.6, wet=0.2); fx("boom", 14.38, -16); fx("slow", 15.1, -29, 0, 1.4, 0.1, 0.5); fx("land", 16.15, -26)
-fx("slam", 15.5, -30, 0, 0.8, 0.003, 0.5, cut=1800); ticks(15.75, 120, 130, -39, 5); fx("laser", 18.12, -31, 0, 0.7); fx("glass", 18.88, -29, 0, 1.4); ticks(18.75, 40, 90, -39, 4)
+# The check goes over the picture, finds the fault, and the line goes. `still` is a second of the film itself.
+fx("whoosh", 15.35, -25, pan=-0.3); fx("laser", 15.45, -25, 0, 0.8); fx("slam", 16.1, -25, 0, 0.8, 0.003, 0.5, cut=2200); fx("switch", 16.55, -25); ticks(16.6, 100, 190, -38, 5)
+fx("switch", 19.5, -23); fx("laser", 19.55, -29, 0, 0.6, still=True); fx("glass", 20.0, -24, 0, 1.6, still=True); fx("boom", 20.0, -24, still=True); fx("whoosh", 21.75, -23, still=True)
 # The jump, in three layers.
 fx("whoosh", 19.7, -21); fx("train", 19.9, -25, 4, 3.3, 0.05, 0.3); fx("horse", 19.9, -25, 3, 3.3, 0.05, 0.3, -0.2); fx("laser", 21.1, -25, pan=-0.2)
 fx("slow", 22.55, -23, 0, 1.6, 0.05, 0.5); fx("boom", 23.15, -20)
@@ -89,13 +91,13 @@ for n in range(6):
         if when < 64.5:
             fx(("slam", "crash", "land")[(n + again) % 3], when, -25, 0, 0.5, 0.002, 0.3, pan=(n % 3 - 1) * 0.5, cut=5000)
 # The right way.
-fx("slam", 64.55, -28, 0, 0.7, 0.003, 0.5, cut=1800); fx("switch", 65.8, -23); fx("whoosh", 65.8, -29); fx("laser", 67.05, -27)
+fx("slam", 64.55, -28, 0, 0.7, 0.003, 0.5, cut=1800); fx("laser", 64.7, -29, 0, 0.6); fx("glass", 66.05, -26, 0, 1.2); fx("switch", 65.8, -23); fx("whoosh", 65.8, -29); fx("laser", 67.05, -27)
 fx("creak", 67.2, -24, 4, 1.7, 0.3, 0.02); fx("crash", 68.9, -12, 0, 3.0, 0.002, 2); fx("boom", 68.9, -11); fx("slam", 68.9, -14); fx("dust", 69.5, -29, 0, 3.2, 0.5, 1.6); fx("thunder", 70.0, -31, 2, 5, 0.6, 2)
 # One step to the left.
 fx("creak", 76.35, -30, 1, 4.4, 0.6, 0.02, 0.2); fx("steps", 79.0, -26, 0, 0.7, 0.02, 0.2, 0.2); fx("whoosh", 80.3, -23, b=0.05)
 fx("crash", 80.85, -13, 0, 2.6, 0.002, 1.8); fx("boom", 80.85, -12); fx("slam", 80.85, -15); fx("dust", 81.4, -32, 0, 3, 0.5, 1.6); fx("neon", 81.0, -41, 0, 8, 0.8, 0.3)
 # Your turn.
-fx("switch", 89.18, -22); ticks(90.7, 10, 13, -30, 1); fx("whoosh", 92.05, -21); fx("boom", TITLE, -13); fx("neon", TITLE, -34, 3, 4, 0.05, 1.2); fx("glass", 97.15, -30, 0, 2); fx("boom", 97.1, -21)
+fx("switch", 89.18, -22); ticks(90.85, 10, 14, -30, 1); fx("whoosh", 92.05, -21); fx("boom", TITLE, -13); fx("neon", TITLE, -34, 3, 4, 0.05, 1.2); fx("whoosh", 96.75, -24); fx("glass", 97.0, -29, 0, 2); fx("boom", 97.1, -21); ticks(97.35, 14, 26, -31, 1); fx("glass", 97.95, -31, 0, 1.6, pan=0.2)
 
 for start, when, seconds, gain in MUSIC:
     x = fade(load(f"{VOICES}/score.mp3", start, seconds), 0.12, 0.05 if when == 48.6 else 1.4)

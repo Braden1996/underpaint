@@ -8,24 +8,20 @@ import sys
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
 STILLS = sys.argv[2]
 sys.argv[2] = f"{STILLS}/leap0.png"
 
 import leap  # noqa: E402
-from fx import BLUE, HOT, RED, bloom, finish, glow_line, lay, neon, smoke, soft, step, streak, wide, words  # noqa: E402
-from leap import EXP, FPS, GX, GY, H, K, MONO, SG, W, light, read, stage, wall_of_light  # noqa: E402
+from fx import BLUE, HOT, RED, bloom, finish, glow_line, neon, smoke, soft, step, streak, wide  # noqa: E402
+from leap import FPS, GX, GY, H, K, W, light, read, stage, wall_of_light  # noqa: E402
+from panel import CODE as MONO  # noqa: E402
+from panel import SANS, Sheet, caret, editor, glass, lay_ink, line_of_type, logo, mark  # noqa: E402
 
-leap.END = 1e6  # this film fades the title itself
-MORE = 1.3  # the train stays this much longer, so that the landing is seen
+CHECK, TRAIN = 2.2, 1.3  # the check and the train each stay this much longer than their place in CUTS
+MORE = CHECK + TRAIN
 END = 101.6 + MORE
 TITLE = 92.4
-WHITE = np.float32([0.95, 0.95, 0.94])
-AMBER = np.float32([1.0, 0.78, 0.42])
-GREEN = np.float32([0.42, 0.92, 0.60])
-
-
 def clay(name, index):
     """The guide in a darker room. Red and Blue give off a little light. Their colour says who they are."""
     count = LONG.get(name)
@@ -74,169 +70,165 @@ def take(name, seconds):
 # Words and panels -----------------------------------------------------------------------------------------------------
 
 
-@functools.lru_cache(None)
-def font(path, size, axes=()):
-    f = ImageFont.truetype(path, size)
-    if axes:
-        f.set_variation_by_axes(list(axes))
-    return f
-
-
-def big(img, t, a, b, first, second="", colour=WHITE):
-    """One line of large type, low on the left, that a light runs along."""
-    if not a <= t <= b:
+def big(img, t, a, b, first, second=""):
+    """One or two lines of large type, low on the left, that come into focus."""
+    if not a <= t <= b + 0.3:
         return img
-    u, off = t - a, 1 - soft(t, b - 0.25, b)
-    ink = np.zeros((H, W, 3), np.float32)
-    y = 0.735 * H
-    for n, (text, size, axes) in enumerate(((first, 62, (640, 100)), (second, 62, (640, 100)))):
-        if not text:
-            continue
-        mask = words(text, SG, int(size * K), list(axes))
-        front = -0.1 + 1.3 * soft(u, 0.18 * n, 0.55 + 0.25 * n)
-        x = np.linspace(0, 1, mask.shape[1], dtype=np.float32)[None, :]
-        seen = mask * step(front - x, 0, 0.08)
-        hot = mask * np.exp(-(((x - front + 0.04) / 0.05) ** 2))
-        lay(ink, seen, 82 * K, y + n * 68 * K, WHITE if n == 0 else colour, off)
-        lay(ink, hot, 82 * K, y + n * 68 * K, HOT, 1.6 * off)
-    shade = np.exp(-(((GX - 0.1) / 0.5) ** 2 + ((GY - 0.9) / 0.32) ** 2))[..., None] * 0.55 * soft(u, 0, 0.3) * off
-    return img * (1 - shade) + ink + 0.4 * wide(ink, 10 * K, 2) + 0.35 * wide(ink, 40 * K, 6)
+    shade = np.exp(-(((GX - 0.1) / 0.5) ** 2 + ((GY - 0.9) / 0.32) ** 2))[..., None] * 0.6 * soft(t, a, a + 0.3) * (1 - soft(t, b - 0.1, b + 0.2))
+    img = img * (1 - shade)
+    img = line_of_type(img, t, 86, 588, [("text", first)], a, 60, 64, b - 0.25, weight=600)
+    return line_of_type(img, t, 86, 658, [("amber", second)], a + 0.35, 60, 64, b - 0.25, weight=600) if second else img
 
 
-INKS = {"k": (255, 122, 104), "s": (255, 200, 120), "n": (126, 170, 255), "c": (120, 122, 130), "w": (232, 232, 230), "g": (110, 235, 155), "r": (255, 84, 66)}
+@functools.lru_cache(2)
+def still_of(clock):
+    return stage(8.0 + clock, clock)
 
 
-def typed(lines, upto, size, wide_, tall, caret=True, pad=26, gap=1.62, path=MONO, off=()):
-    """Coloured lines of type, up to a number of letters. A line is a list of (ink, words). Returns ink and its place."""
-    size, wide_, tall, pad = int(size * K), int(wide_ * K), int(tall * K), int(pad * K)
-    pic = Image.new("RGB", (wide_, tall))
-    d, f = ImageDraw.Draw(pic), font(path, size)
-    left, at = upto, (pad, pad)
-    for n, line in enumerate(lines):
-        x, y = pad, pad + n * int(size * gap)
-        for ink, text in line:
-            text = text[:max(0, int(left))]
-            left -= len(text)
-            d.text((x, y), text, font=f, fill=INKS[ink])
-            x += f.getlength(text)
-            if text:
-                at = (x, y)
-        left -= 1
-        if n in off and left > 0:
-            d.line([(pad, y + size * 0.72), (x, y + size * 0.72)], fill=INKS["r"], width=max(2, int(2.5 * K)))
-        if left <= 0:
-            break
-    if caret:
-        d.rectangle([at[0] + 3 * K, at[1], at[0] + 13 * K, at[1] + size * 1.25], fill=INKS["r"])
-    return np.asarray(pic, np.float32) / 255
-
-
-def glass(img, x, y, ink, seen=1.0, edge=(0.5, 0.52, 0.6), glow=0.0):
-    """A dark glass panel over the picture, with the picture out of focus behind it."""
-    if seen <= 0:
-        return img
-    h, w = ink.shape[:2]
-    x, y = int(x * K), int(y * K)
-    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
-    ink = ink[y0 - y:y1 - y, x0 - x:x1 - x]
-    mask = Image.new("L", (w * 2, h * 2))
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w * 2 - 1, h * 2 - 1], radius=int(36 * K), fill=255)
-    mask = np.asarray(mask.resize((w, h), Image.LANCZOS), np.float32)[y0 - y:y1 - y, x0 - x:x1 - x, None] / 255
-    behind = wide(img, 22 * K, 4)[y0:y1, x0:x1]
-    rim = np.clip(mask - cv2.erode(mask, np.ones((3, 3), np.uint8), iterations=max(1, round(1.4 * K)))[..., None], 0, 1)
-    slope = (0.35 + 0.9 * (1 - np.linspace(0, 1, y1 - y0, dtype=np.float32)))[:, None, None]
-    face = behind * 0.34 + np.float32([0.022, 0.023, 0.030]) + rim * np.float32(edge) * slope + ink
-    out = img.copy()
-    if glow:
-        halo = np.zeros((H, W, 3), np.float32); halo[y0:y1, x0:x1] = mask * np.float32(edge)
-        out += wide(halo, 60 * K, 8) * glow * seen * 0.45
-    out[y0:y1, x0:x1] = out[y0:y1, x0:x1] * (1 - mask * seen) + face * mask * seen
-    ink_all = np.zeros((H, W, 3), np.float32); ink_all[y0:y1, x0:x1] = ink * mask * seen
-    return out + 0.30 * wide(ink_all, 12 * K, 3)
+def away(clock, u, dark=0.62):
+    """The studio with the focus gone to what is near. `u` is how far it has gone."""
+    img = still_of(clock)
+    far = wide(img, (0.5 + 26 * u) * K, 1 if u < 0.15 else 2 if u < 0.5 else 4)
+    return far * (1 - (1 - dark) * u)
 
 
 PROMPT = "A sheriff leaps from a galloping horse onto a moving train. Dawn."
-CODE = [
-    [("k", "const "), ("w", "red = "), ("n", "actor"), ("w", "("), ("s", '"red"'), ("w", ", { on: "), ("s", '"horse"'), ("w", " });")],
-    [("k", "const "), ("w", "train = "), ("n", "prop"), ("w", "("), ("s", '"train"'), ("w", ", { size: ["), ("n", "11, 2.7, 0.3"), ("w", "] });")],
-    [("k", "const "), ("w", "tower = "), ("n", "prop"), ("w", "("), ("s", '"water-tower"'), ("w", ", { at: ["), ("n", "38.6, -2.55"), ("w", "] });")],
-    [("w", "")],
-    [("w", "red")],
-    [("w", "  ."), ("n", "act"), ("w", "("), ("s", '"stands up on the back of the horse"'), ("w", ")")],
-    [("w", "  ."), ("n", "act"), ("w", "("), ("s", '"throws everything into the jump"'), ("w", ");")],
+TOWER = [("keyword", "const "), ("text", "tower = "), ("name", "prop"), ("text", "("), ("string", '"water-tower"'), ("text", ", { at: ["), ("number", "38.6, -2.55"), ("text", "] });")]
+SCENE = [
+    [("keyword", "const "), ("text", "red = "), ("name", "actor"), ("text", "("), ("string", '"red"'), ("text", ", { on: "), ("string", '"horse"'), ("text", " });")],
+    [("keyword", "const "), ("text", "train = "), ("name", "prop"), ("text", "("), ("string", '"train"'), ("text", ", { size: ["), ("number", "11, 2.7, 0.3"), ("text", "] });")],
+    TOWER,
+    [],
+    [("text", "red")],
+    [("text", "  ."), ("name", "act"), ("text", "("), ("string", '"stands up on the back of the horse"'), ("text", ")")],
+    [("text", "  ."), ("name", "act"), ("text", "("), ("string", '"throws everything into the jump"'), ("text", ");")],
 ]
-WRONG = [[("c", "underpaint check")], [("w", "")], [("r", "error "), ("w", "inside-prop  red at 3.5 s")], [("w", 'the body of red is 0.20 m inside')], [("w", '"water-tower"')], [("w", "")], [("c", 'fix: move "water-tower"')]]
-RIGHT = [[("c", "underpaint check")], [("w", "")], [("g", "0 errors"), ("w", ", 0 warnings")]]
 
 
-def prompt_box(img, t, text, begin, rate, seen, note, y=338, size=26):
-    ink = typed([[("w", text)]], max(0, (t - begin) * rate), 27, 1400, 96, caret=int(t * 2.4) % 2 == 0 or 0 < (t - begin) * rate < len(text), pad=30)
-    img = glass(img, 260, y, ink, seen, edge=(1.0, 0.36, 0.28), glow=0.9)
-    label = np.zeros((H, W, 3), np.float32)
-    lay(label, words(note, SG, int(size * K), [520, 100]), 282 * K, (y - 22 - size * 1.35) * K, (0.80, 0.81, 0.85), seen)
-    return img + label
+def prompt_box(img, t, text, begin, rate, seen, label, y=352, size=30, gone=None):
+    """The box that you tell your agent things in."""
+    if seen <= 0:
+        return img
+    s = Sheet(1400, 124)
+    s.box(1400 - 92, 26, 72, 72, "text", 0.92, 36)
+    s.write(1400 - 73, 34, [("dark", "\u2191")], size=46, face=SANS, weight=600)
+    s.write(44, 40, [("text", text)], begin, rate, 32, SANS, weight=450)
+    probe = Sheet(1400, 124)
+    x, _ = probe.write(44, 40, [("text", text[:max(0, int((t - begin) * rate))])], size=32, face=SANS, weight=450)
+    caret(s, x, 40, 34, t, 0 < (t - begin) * rate < len(text))
+    img = glass(img, 260, y, 1400, 124, s.ink(t), seen, radius=62, bend=80, sheen=(t - begin + 0.5) / 1.6)
+    return line_of_type(img, t, 300, y - 34 - size * 1.35, [("text", label)], begin - 0.55, 60, size, gone, weight=520, middle=size > 40)
+
+
+def finding(sheet, y, rule, where, message, fix, when, rate=190, gone=None):
+    """What a check says, under the line that it is about."""
+    sheet.write(74, y, [("red", rule), ("text", "  " + where)], when, rate, 29, SANS, gone, 400, 600)
+    sheet.write(74, y + 42, [("text", message)], when + 0.10, rate, 25, SANS, gone, 400, 430)
+    sheet.write(74, y + 76, [("soft", fix)], when + 0.25, rate, 25, SANS, gone, 400, 430)
+
+
+def tally(count, when, done):
+    """The foot of the editor: the command, then what it found, then that there is nothing left."""
+    return [("soft", "underpaint check", when - 0.35, None, 26, MONO), ("red", count, when, done - 0.1, 300, SANS), ("green", "0 errors", done, None, 300, SANS)]
 
 
 def room(t):
-    """The dark that the panels hang in."""
+    """The dark that the small pictures hang in."""
     img = np.zeros((H, W, 3), np.float32)
     img += np.exp(-(((GX - 0.2) / 0.36) ** 2 + ((GY - 0.7) / 0.6) ** 2))[..., None] * RED * 0.10
     img += np.exp(-(((GX - 0.85) / 0.36) ** 2 + ((GY - 0.3) / 0.6) ** 2))[..., None] * BLUE * 0.10
     return img * (0.35 + 1.1 * smoke(W, H, t))[..., None]
 
 
-def rim(t, x, y, w, h, colour, much):
+def centre(name, index):
+    """Where Red is in a guide, from 0 to 1."""
+    img = light(name, index)
+    ys, xs = np.nonzero(img[..., 0] - 1.5 * np.maximum(img[..., 1], img[..., 2]) > 0.08)
+    return float(np.median(xs)) / W, float(np.median(ys)) / H
+
+
+def ring(img, t, x, y, begin, size=92):
+    """Marks a place that a check points at."""
+    u = soft(t, begin, begin + 0.35)
+    if u <= 0:
+        return img
     line = np.zeros((H, W, 3), np.float32)
-    glow_line(line, np.float32([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]), np.float32(colour) * much, 2 * K, closed=True)
-    return line
+    a = np.linspace(0, 2 * np.pi, 90)
+    r = size * K * (2.2 - 1.2 * u)
+    beat = 0.75 + 0.25 * np.cos((t - begin) * 9)
+    glow_line(line, np.stack([x * W + r * np.cos(a), y * H + r * np.sin(a)], 1).astype(np.float32), RED * u * beat * 1.2, 3.5 * K, closed=True)
+    return neon(img, line, 0.6)
 
 
 # The three stunts -----------------------------------------------------------------------------------------------------
 
 
 def write(t):
-    """8.3 to 19.9: words become code, code becomes a run in grey, and the run goes wrong for nothing."""
+    """8.3 to 22.1: words become code, code becomes a run in grey, the run goes wrong, and the check says why."""
     f = int((t - 10.94) * FPS + 1e-3)  # the hit is at 14.4
+    if t > 15.4:  # back to the moment that the check is about
+        f = 19 + round(min(f - 19, 109) + (HITS - min(f - 19, 109)) * soft(t, 15.4, 16.15))
     shot = clay("fail", f - 19) if f >= 19 else clay("clay", max(0, f))
-    img = room(t)
-    grow = soft(t, 11.2, 12.2)
-    seen = soft(t, 10.5, 11.0)
-    if seen > 0:
-        x, y, w = 1010 + (0 - 1010) * grow, 236 + (0 - 236) * grow, 830 + (1920 - 830) * grow
-        x, y, w = x * K, y * K, w * K
-        h = w * H / W
-        m = np.float32([[w / W, 0, x], [0, w / W, y]])
+    img = away(8.29, soft(t, 8.3, 8.9)) if t < 12.2 else shot
+    grow, seen = soft(t, 11.2, 12.2), soft(t, 10.5, 11.0)
+    if 0 < seen and t < 12.2:
+        x, y, w = 1060 * (1 - grow), 276 * (1 - grow), 780 + (1920 - 780) * grow
+        if grow < 0.9:
+            img = glass(img, x - 14, y - 14, w + 28, w * H / W + 28, None, seen, radius=34, bend=50, sheen=(t - 10.5) / 1.1)
+        s = w / 1920
+        m = np.float32([[s, 0, x * K], [0, s, y * K]])
         small = cv2.warpAffine(shot, m, (W, H), flags=cv2.INTER_AREA)
-        mask = cv2.warpAffine(np.ones((H, W), np.float32), m, (W, H))[..., None]
-        shown = step(GX, 0, 1)[..., None] * 0 + mask * seen
-        img = img * (1 - shown) + small * shown
-        img = neon(img, rim(t, x, y, w, h, (0.5, 0.55, 0.75), seen * (1 - grow) * 0.5), 0.8)
-    if t < 12.4:
-        up = soft(t, 9.75, 10.25)
-        away = 1 - soft(t, 11.2, 11.8)
-        img = prompt_box(img, t, PROMPT, 8.5, 56, soft(t, 8.3, 8.6) * away, "Tell your agent the shot", 338 - 250 * up)
+        px, py, r = np.abs(GX * W - (x * K + s * W / 2)) - s * W / 2, np.abs(GY * H - (y * K + s * H / 2)) - s * H / 2, 20 * K * (1 - grow)
+        far = np.hypot(np.maximum(px + r, 0), np.maximum(py + r, 0)) - r
+        mask = np.clip(0.5 - far, 0, 1)[..., None] * seen
+        img = img * (1 - mask) + small * mask
+    if t < 12.0:
+        up, out = soft(t, 9.75, 10.25), 1 - soft(t, 11.2, 11.7)
+        img = prompt_box(img, t, PROMPT, 8.6, 60, soft(t, 8.3, 8.7) * out, "Tell your agent the shot", 352 - 246 * up, gone=11.1)
         if t > 9.95:
-            img = glass(img, 80, 236, typed(CODE, (t - 10.05) * 210, 21, 890, 348), soft(t, 9.95, 10.3) * away)
+            s, _ = editor(t, "train.ts", SCENE, 940, 400, 10.1, 260)
+            img = glass(img, 80, 262, 940, 400, s.ink(t), soft(t, 9.95, 10.35) * out, sheen=(t - 9.95) / 1.5)
     hit = t - 14.4
     if 0 <= hit < 0.9:
         img = shake(img, hit, 26) * (1 + 0.9 * np.exp(-hit * 16))
-        line = np.exp(-(((GY - 0.5) / 0.9) ** 2))[..., None]
-        img = img + line * RED * 0.5 * np.exp(-hit * 7)
-    if t > 15.5:
-        fixed = soft(t, 18.86, 18.98)
-        dim = 1 - 0.45 * soft(t, 15.5, 16.0) * (1 - fixed)
-        if fixed > 0:
-            img = img * (1 - fixed) + clay("clay", int(1.0 * FPS)) * fixed
-        img = img * dim * (1 + 0.5 * np.exp(-max(0, t - 18.92) * 9) * (t > 18.92))
-        away = 1 - soft(t, 19.55, 19.85)
-        if t < 18.2:
-            img = glass(img, 1050, 210, typed(WRONG, (t - 15.75) * 130, 25, 780, 340), soft(t, 15.5, 15.8), edge=(1.0, 0.25, 0.18), glow=1.0)
-        else:
-            img = glass(img, 1050, 210, typed(CODE[:3], 999, 17, 780, 140, caret=False, off=(2,)), soft(t, 18.1, 18.3) * away)
-            img = glass(img, 1050, 380, typed(RIGHT, (t - 18.75) * 90, 25, 780, 170), soft(t, 18.6, 18.8) * away, edge=(0.25, 0.9, 0.5), glow=0.8)
-        if 17.9 < t < 18.2:
-            img = img * (1 - soft(t, 17.9, 18.15)) + shot * dim * soft(t, 17.9, 18.15)
+        img = img + np.exp(-(((GY - 0.5) / 0.9) ** 2))[..., None] * RED * 0.5 * np.exp(-hit * 7)
+    if t > 15.4:
+        img = checked(img, t)
     return bloom(img, 0.35, 0.72)
+
+
+FIXED = 19.55
+HITS = 65  # the picture in which Red is inside the tower
+
+
+def checked(img, t):
+    """15.4 to 22.1: `underpaint check` finds the fault, one line goes, and there is no fault any more."""
+    x, y = centre("fail", HITS)
+    good = soft(t, FIXED + 0.35, FIXED + 0.75)
+    if good > 0:
+        img = img * (1 - good) + clay("clay", int(FPS + max(0, t - FIXED - 0.5) * 10)) * good
+    img = img * (1 - 0.42 * soft(t, 15.4, 15.8) * (1 - 0.6 * good))
+    go = (t - 15.45) / 0.55  # the check goes over the whole picture
+    if go < 1.1:
+        line = np.exp(-(((GX - go) / 0.012) ** 2)) + 0.35 * np.exp(-np.maximum(go - GX, 0) / 0.09) * (GX < go)
+        img = img + line[..., None] * np.float32([1.0, 0.42, 0.34]) * 0.55 * (1 - soft(go, 0.8, 1.1))
+    if good < 1:
+        img = ring(img, t, x, y, 16.1) * (1 - good) + img * good
+    out = 1 - soft(t, 21.7, 22.05)
+    going = soft(t, FIXED + 0.05, FIXED + 0.45)  # the line and its note close
+    tall = 430 - 186 * going
+    s, tops = editor(t, "train.ts", SCENE[:2], 960, tall, 15.0, 400, foot=tally("1 error", 16.55, FIXED + 0.45))
+    lit = soft(t, 16.35, 16.6) * (1 - soft(t, FIXED - 0.1, FIXED + 0.1))
+    at = tops[1] + 40
+    s.box(0, at - 7, 960, 40, "red", 0.20 * lit, 0)
+    s.box(0, at - 7, 4, 40, "red", lit, 0)
+    s.write(26, at + 2, [("quiet", "3")], 15.2, 90, 20, gone=FIXED)
+    s.write(74, at, TOWER, 15.3, 300, 23, gone=FIXED, back=240)
+    finding(s, at + 50, "Error.", "Red, at 3.5 seconds", "The body of red is 0.20 m inside \"water-tower\"", "Fix: move \"water-tower\"", 16.6, gone=FIXED - 0.05)
+    tone = np.float32([0.95, 0.25, 0.20]) * lit + np.float32([0.25, 0.85, 0.50]) * soft(t, FIXED + 0.4, FIXED + 0.7)
+    img = glass(img, 890, 96, 960, tall, s.ink(t), soft(t, 15.6, 15.95) * out, tone=tone, sheen=(t - 15.6) / 1.4 if t < 18 else (t - FIXED - 0.4) / 1.2)
+    img = big(img, t, 17.2, 19.4, "Underpaint checks the shot", "before you pay to film it.")
+    return big(img, t, FIXED + 0.75, 21.95, "Fix it. Go again.")
 
 
 def train(t):
@@ -256,7 +248,7 @@ def train(t):
         first = 1 - soft(u, leap.FILM, leap.FILM + 0.25)
         img = img * (1 - first) + leap.kept()["film"] * first if first else img
         img = streak(bloom(img, 0.30, 0.75), 0.18, (1.0, 0.7, 0.4))
-    return big(img, t, 30.7, 32.0 + MORE, "Get it wrong for free.", "Then film it once.", AMBER)
+    return big(img, t, 30.7, 32.0 + TRAIN, "Get it wrong for free.", "Then film it once.")
 
 
 WORLDS = [("ship", "A ship."), ("hotel", "A hotel."), ("sub", "A submarine.")]
@@ -315,7 +307,7 @@ def corridor(t):
         x0, x1 = (edge + 0.035) * W, (edge - 0.035) * W
         glow_line(lines, np.float32([[x0, 0], [x1, H]]), HOT if n else RED, 2.4 * K)
     img = neon(img, lines, 0.6)
-    return big(img, t, 43.75, 45.4, "One move.", "Any film you like.", AMBER)
+    return big(img, t, 43.75, 45.4, "One move.", "Any film you like.")
 
 
 def wrong(t):
@@ -362,12 +354,9 @@ def morning(t):
         seen = cv2.warpAffine(cell * flash, m, (W, H), flags=cv2.INTER_AREA)
         mask = cv2.warpAffine(np.ones((H, W), np.float32), m, (W, H))[..., None] * pop
         img = img * (1 - mask) + seen * mask
-    ink = np.zeros((H, W, 3), np.float32)
-    y = top + 2 * h + gap + 18 * K
-    lay(ink, words(f"Tries so far: {hits * 3 + 1}", SG, int(34 * K), [600, 100]), gap + 2 * K, y, WHITE, 1)
-    cost = words("Credits spent: 0", SG, int(34 * K), [600, 100])
-    lay(ink, cost, W - cost.shape[1] - gap + 10 * K, y, AMBER, 1)
-    return bloom(img + ink + 0.3 * wide(ink, 12 * K, 3), 0.35, 0.72)
+    y = (top + 2 * h) / K + 28
+    img = line_of_type(img, t, 16, y, [("text", f"Tries so far: {hits * 3 + 1}")], 61.6, 60, 36, weight=600)
+    return bloom(line_of_type(img, t, 1610, y, [("amber", "Credits spent: 0")], 61.7, 60, 36, weight=600), 0.35, 0.72)
 
 
 def right(t):
@@ -377,10 +366,20 @@ def right(t):
         a, b = clay("wrong-0", 0), clay("wall-clay", 0)
         img = a * (1 - move) + b * move if 0 < move < 1 else b if move >= 1 else a
         img = zoom(img, 0.92 - 0.05 * (t - 64.6), 0.5, 0.56)
-        old = [[("c", "// house.ts")], [("n", "actor"), ("w", "("), ("s", '"red"'), ("w", ", { at: ["), ("r", "1.45"), ("w", ", "), ("n", "-3.9"), ("w", "] });")]]
-        new = [[("c", "// house.ts")], [("n", "actor"), ("w", "("), ("s", '"red"'), ("w", ", { at: ["), ("g", "0"), ("w", ", "), ("n", "-3.9"), ("w", "] });")]]
-        img = glass(img, 90, 110, typed(new if t > 65.8 else old, 999 if t > 65.8 else (t - 64.6) * 120, 27, 760, 146), soft(t, 64.6, 64.85) * (1 - soft(t, 66.7, 66.95)),
-                    edge=(0.25, 0.9, 0.5) if t > 65.8 else (1.0, 0.36, 0.28), glow=0.8)
+        ends = 1 - soft(t, 66.7, 66.95)
+        note = 1 - soft(t, 65.85, 66.15)
+        tall = 196 + 140 * note
+        head = [("keyword", "const "), ("text", "red = "), ("name", "actor"), ("text", "("), ("string", '"red"'), ("text", ", { at: [")]
+        s, tops = editor(t, "house.ts", [head], 860, tall, 64.3, 400, lit=(0, soft(t, 64.75, 64.95) * note), foot=tally("2 errors", 64.8, 66.05), first=47)
+        x, _ = s.write(74, tops[0], head, size=23, when=1e9)
+        after, _ = s.write(x, tops[0], [("red", "1.45")], 64.4, 400, 23, gone=65.75)
+        s.write(x, tops[0], [("green", "0")], 65.85, 90, 23)
+        tail = [("number", ", -3.9"), ("text", "] });")]
+        s.write(after, tops[0], tail, 64.45, 400, 23, gone=65.75, back=400)
+        s.write(x + 15, tops[0], tail, 65.9, 200, 23)
+        finding(s, tops[0] + 48, "Error.", "Red, at 3.8 seconds", "The body of red is 0.12 m inside \"front-mid-a\"", "Fix: have red stand farther from it", 64.85, 260, 65.75)
+        tone = np.float32([0.95, 0.25, 0.20]) * soft(t, 64.75, 64.95) * note + np.float32([0.25, 0.85, 0.50]) * soft(t, 66.0, 66.2)
+        img = glass(img, 80, 84, 860, tall, s.ink(t), soft(t, 64.6, 64.85) * ends, tone=tone, sheen=(t - 64.6) / 1.2 if t < 65.8 else (t - 66.0) / 0.9)
         return bloom(img, 0.35, 0.72)
     clock = t - 65.05
     i = int((clock - 1.6) * FPS + 1e-3)
@@ -394,7 +393,7 @@ def right(t):
     else:
         img = take("house", clock - 1.0)
     img = streak(bloom(shake(img, t - 68.9, 26), 0.32, 0.74), 0.16, (1.0, 0.7, 0.4))
-    return big(img, t, 71.0 - 0.6, 72.6, "Rehearse it all morning.", "Pay for one take.", AMBER)
+    return big(img, t, 71.0 - 0.6, 72.6, "Rehearse it all morning.", "Pay for one take.")
 
 
 # The way out ----------------------------------------------------------------------------------------------------------
@@ -402,30 +401,44 @@ def right(t):
 
 def yours(t):
     """89.2 to 92.4: the same box as at the start, and it is empty."""
-    img = room(t) * soft(t, 89.2, 89.8)
-    return bloom(prompt_box(img, t, "Your turn.", 90.7, 13, soft(t, 89.35, 89.75) * (1 - soft(t, 92.05, 92.35)), "What will you make them do next?", 372, 56), 0.35, 0.72)
+    img = away(36.35, soft(t, 89.2, 89.9))
+    return bloom(prompt_box(img, t, "Your turn.", 90.85, 14, soft(t, 89.35, 89.8) * (1 - soft(t, 92.0, 92.35)), "What stunts will you make them do next?", 392, 60, 91.85), 0.35, 0.72)
 
 
 def title(t):
+    """92.4 to the end: the logo and what it stands for, then where to get it."""
     u = t - TITLE
-    img = leap.title(leap.TITLE + u)
+    turn = soft(u, 4.3, 5.1)
+    img = away(36.35, 1.0) * (0.55 - 0.15 * turn) * (1 - 0.5 * soft(u, 0, 0.6) * (1 - turn))
+    wide_ = 980
+    m, edge = logo(u, 0.1, wide_)
+    if turn > 0:
+        s = 1 - 0.44 * turn
+        m = cv2.resize(m, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+        edge *= s
     ink = np.zeros((H, W, 3), np.float32)
-    for text, y, size, axes, colour, a in (("Your agent writes the shot. You fix it for free. Then a video model films it.", 708, 30, [430, 100], (0.78, 0.79, 0.83), 1.5),):
-        m = words(text, SG, int(size * K), axes)
-        lay(ink, m, (W - m.shape[1]) / 2 + 4 * K, y * K, colour, soft(u, a, a + 0.6))
-    away = soft(u, 4.5, 5.0)
-    if away > 0:  # what to do now
-        img = img * (1 - away)
-        ink = ink * (1 - away)
-        m = words("underpaint.xyz", EXP, int(118 * K))
-        front = -0.1 + 1.35 * soft(u, 4.7, 5.5)
-        ramp = np.linspace(0, 1, m.shape[1], dtype=np.float32)[None, :]
-        lay(ink, m * step(front - ramp, 0, 0.1), (W - m.shape[1]) / 2 + 10 * K, 268 * K, WHITE)
-        lay(ink, m * np.exp(-(((ramp - front + 0.05) / 0.05) ** 2)), (W - m.shape[1]) / 2 + 10 * K, 268 * K, HOT, 1.5)
-        for text, y, size, axes, colour, a in (("Make Red and Blue do something stupid.", 196, 34, [520, 100], AMBER, 5.0), ("Free and open source.", 470, 34, [520, 100], WHITE, 5.6)):
-            m = words(text, SG, int(size * K), axes)
-            lay(ink, m, (W - m.shape[1]) / 2 + 4 * K, y * K, colour, soft(u, a, a + 0.5))
-    img = img + ink + 0.45 * wide(ink, 10 * K, 2) + 0.4 * wide(ink, 44 * K, 6)
+    lay_ink(ink, m[..., None] * np.float32([0.96, 0.945, 0.92]), (1920 - m.shape[1] / K) / 2, 258 - 128 * turn - edge / K)
+    img = img + ink + 0.16 * wide(ink, 22 * K, 4) + 0.12 * wide(ink, 80 * K, 10)
+    img = line_of_type(img, t, 0, 508, [("text", "Get it right in grey.")], TITLE + 1.05, 45, 50, TITLE + 4.1, weight=560, middle=True)
+    img = line_of_type(img, t, 0, 592, [("soft", "Your agent writes the shot. You fix it for free. Then a video model films it.")], TITLE + 1.7, 80, 31, TITLE + 4.0, weight=430, middle=True, glow=0.1)
+    if turn > 0:
+        where = "underpaint.xyz"
+        begin = TITLE + 4.95
+        s = Sheet(980, 168)
+        probe = Sheet(980, 168)
+        long, _ = probe.write(0, 0, [("text", where)], size=86, face=SANS, weight=600)
+        s.write((980 - long) / 2, 26, [("text", where)], begin, 26, 86, SANS, weight=600)
+        x, _ = probe.write((980 - long) / 2, 26, [("text", where[:max(0, int((t - begin) * 26))])], size=86, face=SANS, weight=600)
+        caret(s, x + 4, 34, 84, t, 0 < (t - begin) * 26 < len(where))
+        img = glass(img, 470, 330, 980, 168, s.ink(t), soft(u, 4.6, 5.1), radius=84, bend=90, sheen=(u - 5.3) / 1.7)
+        s = Sheet(500, 78)
+        cat = mark("github", 42)[..., None] * np.float32([0.957, 0.957, 0.95]) * soft(u, 5.6, 6.0)
+        s.write(94, 21, [("text", "Free and open source on GitHub")], TITLE + 5.7, 60, 25, SANS, weight=520)
+        full = s.ink(t)
+        a, b = int(18 * K), int(30 * K)
+        full[a:a + cat.shape[0], b:b + cat.shape[1]] += cat
+        img = glass(img, 710, 540, 500, 78, full, soft(u, 5.4, 5.8), radius=39, bend=50, sheen=(u - 6.0) / 1.5)
+    img = bloom(img, 0.22, 0.85)
     return img * (1 - soft(t, END - MORE - 0.6, END - MORE - 0.05))
 
 
@@ -435,12 +448,14 @@ CUTS = [(0.0, "talk"), (8.3, write), (19.9, train), (32.0, "talk"), (33.4, corri
         (61.6, morning), (64.6, right), (72.6, "talk"), (89.2, yours), (TITLE, title)]
 
 
-def picture(t):
-    if t >= 32.0 + MORE:
-        t -= MORE
-    elif t >= 32.0:
-        return (finish(train(t), t, W, H) * 255 + 0.5).astype(np.uint8)
-    begin, what = [c for c in CUTS if c[0] <= t + 1e-6][-1]
+# The second of the film at which each cut begins.
+BEGINS = [a + (CHECK if a >= 19.9 else 0) + (TRAIN if a >= 32.0 else 0) for a, _ in CUTS]
+
+
+def picture(at):
+    n = max(i for i, begin in enumerate(BEGINS) if begin <= at + 1e-6)
+    begin, what = CUTS[n]
+    t = begin + at - BEGINS[n]
     if what == "talk":
         a, clock = [s for s in TALKS if s[0] <= t + 1e-6][-1]
         clock += t - a
@@ -453,13 +468,11 @@ def picture(t):
         if 80.85 < t < 84:  # the dust of the wall
             s = t - 80.85
             img = img + smoke(W, H, t * 5, 11)[..., None] * step(GY, 0.25, 0.8)[..., None] * np.float32([0.30, 0.31, 0.40]) * soft(s, 0, 0.25) * np.exp(-s * 0.9)
-        if t > 88.9:
-            img = img * (1 - soft(t, 88.95, 89.2))
     else:
         img = what(t)
-    if begin and 0 <= t - begin < 0.13 and what not in (wrong, yours, title):
+    if begin and 0 <= t - begin < 0.13 and what not in (wrong, write, yours, title):
         img = img * (1 + 0.5 * (1 - (t - begin) / 0.13))
-    return (finish(img, t, W, H) * 255 + 0.5).astype(np.uint8)
+    return (finish(img, at, W, H) * 255 + 0.5).astype(np.uint8)
 
 
 if __name__ == "__main__":
