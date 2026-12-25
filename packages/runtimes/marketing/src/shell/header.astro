@@ -1,5 +1,5 @@
 ---
-import mark from "@underpaint/brand/logo/mark-on-dark.svg?url";
+import logo from "@underpaint/brand/logo/logo-on-dark.svg?url";
 
 import { REPOSITORY } from "../data/site.ts";
 
@@ -13,7 +13,7 @@ const { parts = [] } = Astro.props;
 
 {/* Glass: who we are, what somebody needs here, and the way to the code. In the opening the middle one is the slider. Further down it becomes the list of the parts. */}
 <header data-header>
-  <a class="logo glassy" href="/"><img src={mark} alt="" width="26" height="26" /><span>underpaint</span></a>
+  <a class="logo glassy" href="/"><img src={logo} alt="Underpaint" width="136" height="28" /></a>
   {
     parts.length > 0 && (
       <div class="middle glassy" data-middle>
@@ -64,13 +64,9 @@ const { parts = [] } = Astro.props;
   }
 
   .logo {
-    gap: 9px;
     justify-self: start;
-    padding: 0 20px 0 14px;
+    padding: 0 18px 0 14px;
     border-radius: 16px 26px 26px 16px;
-    font: 400 17px/1 var(--wide);
-    letter-spacing: -0.02em;
-    text-decoration: none;
   }
 
   .middle {
@@ -223,13 +219,19 @@ const { parts = [] } = Astro.props;
       gap: 6px;
     }
 
-    .middle ~ .code,
-    .logo:has(~ .middle) span {
+    .middle ~ .code {
       display: none;
     }
 
+    /* Only the mark, which is the left end of the logo. */
+    .logo:has(~ .middle) img {
+      width: 28px;
+      object-fit: cover;
+      object-position: left;
+    }
+
     .logo:has(~ .middle) {
-      padding: 0 13px;
+      padding: 0 12px;
       border-radius: 18px;
     }
 

@@ -76,6 +76,7 @@ function startSlider(slider: HTMLElement): () => void {
 function startParts(nav: HTMLElement): () => void {
   const mark = nav.querySelector<HTMLElement>("[data-mark]");
   const links = [...nav.querySelectorAll("a")];
+  const begun = new Set<string>();
   let at = links[0];
   const show = (): void => {
     for (const link of links) {
@@ -96,13 +97,14 @@ function startParts(nav: HTMLElement): () => void {
   };
   const watch = new IntersectionObserver(
     (parts) => {
-      const part = parts.find(({ isIntersecting }) => isIntersecting)?.target;
-      if (part !== undefined) {
-        at = links.find(({ hash }) => hash === `#${part.id}`);
-        show();
+      for (const { target, isIntersecting } of parts) {
+        begun[isIntersecting ? "add" : "delete"](`#${target.id}`);
       }
+      at = links.findLast(({ hash }) => begun.has(hash)) ?? links[0];
+      show();
     },
-    { rootMargin: "-45% 0px" },
+    // A part counts from when it reaches the middle and for as long as it is above, so a jump to the foot of the page counts too.
+    { rootMargin: "1000000px 0px -45%" },
   );
   for (const { hash } of links) {
     const part = document.querySelector(hash);

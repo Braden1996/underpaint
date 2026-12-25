@@ -25,7 +25,7 @@
   --glass-blur: 24px;
   --corner: 18px;
 
-  /* The wide letters are for the opening line and the wordmark only. */
+  /* The wide letters are for the opening line only. */
   --wide: "Special Gothic Expanded One", "Arial Black", sans-serif;
   --sans: "Special Gothic", Arial, sans-serif;
   --code: "Martian Mono", ui-monospace, monospace;

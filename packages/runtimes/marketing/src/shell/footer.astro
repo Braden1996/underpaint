@@ -3,7 +3,7 @@ import { PROMPT, REPOSITORY, source } from "../data/site.ts";
 ---
 
 <footer data-crowd>
-  <p class="word" aria-hidden="true">underpaint</p>
+  <div class="word" aria-hidden="true"></div>
   <canvas aria-hidden="true"></canvas>
   <div class="base glassy">
     <div class="ask">
@@ -61,14 +61,12 @@ import { PROMPT, REPOSITORY, source } from "../data/site.ts";
 
   .word {
     position: absolute;
-    inset: 13% 0 auto;
+    inset: 11% 0 auto;
+    width: 82vw;
+    aspect-ratio: 2480 / 512;
+    margin-inline: auto;
     background: linear-gradient(90deg, #5f8bff, var(--text) 30% 70%, #ff5a4f);
-    background-clip: text;
-    color: transparent;
-    font: 400 15.4vw/0.86 var(--wide);
-    letter-spacing: -0.05em;
-    text-align: center;
-    white-space: nowrap;
+    mask: url("@underpaint/brand/logo/logo-on-dark.svg") center / contain no-repeat;
   }
 
   .base {
