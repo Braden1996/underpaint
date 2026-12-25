@@ -112,13 +112,20 @@ const SHEETS = [
     -webkit-box-reflect: below 12px linear-gradient(transparent 45%, rgb(0 0 0 / 0.26));
   }
 
+  /* A sheet that has been named steps back, so that nothing stands in front of the next one. */
+  figure[data-past] > img {
+    opacity: 0.1;
+  }
+
   img {
     width: 100%;
     height: 100%;
     border-radius: inherit;
     object-fit: cover;
     filter: brightness(0.46);
-    transition: filter 0.6s;
+    transition:
+      filter 0.6s,
+      opacity 0.6s;
   }
 
   figure[data-lit] img {
@@ -216,7 +223,7 @@ const SHEETS = [
   }
 
   li[data-seen] {
-    opacity: 0.55;
+    opacity: 0.8;
     translate: 0 0;
   }
 

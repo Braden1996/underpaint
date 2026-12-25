@@ -30,6 +30,7 @@ export function startSheets(): void {
       const near = isFilm ? -gap * (1 - dive) : gap * (1 - index) + dive * deck.clientWidth * 0.9;
       sheet.style.transform = `translateZ(${near}px)`;
       sheet.style.opacity = isFilm ? "1" : String(1 - Math.min(1, dive * 1.6));
+      sheet.toggleAttribute("data-past", index < named);
       sheet.toggleAttribute("data-lit", index === named || named === -1);
     }
     for (const [index, name] of names.entries()) {
