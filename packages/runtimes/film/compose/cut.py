@@ -16,6 +16,7 @@ import leap  # noqa: E402
 from fx import BLUE, HOT, RED, bloom, far_of, finish, glow_line, lay, motes, neon, smoke, soft, step, streak, wide, words  # noqa: E402
 from leap import EXP, FPS, GX, GY, H, K, MONO, SG, W, light, read, stage, wall_of_light  # noqa: E402
 
+leap.END = 1e6  # this film fades the title itself
 END = 101.6
 TITLE = 92.4
 WHITE = np.float32([0.95, 0.95, 0.94])
@@ -422,7 +423,7 @@ def yours(t):
 
 def title(t):
     u = t - TITLE
-    img = leap.title(leap.TITLE + min(u, 3.2))
+    img = leap.title(leap.TITLE + u)
     ink = np.zeros((H, W, 3), np.float32)
     for text, y, size, axes, colour, a in (("Your agent writes the shot. You fix it for free. Then a video model films it.", 708, 30, [430, 100], (0.78, 0.79, 0.83), 1.5),):
         m = words(text, SG, int(size * K), axes)
