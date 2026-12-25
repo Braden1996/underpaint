@@ -1,13 +1,24 @@
-"""Clay turns to glass behind a line of light. turn.py <frames folder> <glass frames a second> <out.mp4> [<seconds>]"""
+"""Clay turns to glass behind a line of light, and the address comes in under it. turn.py <frames folder> <glass frames a second> <out.mp4> [<seconds>]"""
 
 import glob
+import os
 import subprocess
 import sys
 
 import cv2
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 FPS, SWEEP, BLUE, RED = 24, (2.95, 4.15), np.array([0.16, 0.36, 1.0], np.float32), np.array([1.0, 0.22, 0.12], np.float32)
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RISE, LINES = (4.15, 5.35), (("www.underpaint.xyz", 46, 560, 0.705, 4.75, (0.957, 0.945, 0.918)), ("Free and open source", 24, 460, 0.795, 5.35, (0.66, 0.67, 0.70)))
+
+
+def soft(t: float, a: float, b: float) -> float:
+    k = min(1.0, max(0.0, (t - a) / (b - a)))
+    return k * k * k * (10 - 15 * k + 6 * k * k)
 
 
 def load(folder: str) -> list[np.ndarray]:
@@ -46,9 +57,38 @@ class Turn:
                 light = edge * (0.25 + 1.5 * body) * (0.55 * self.tint + 0.6)
                 light = light + self.fly(t, k)
                 img = img + light + self.glow(light + self.tint * warm * body * 0.5, 0.012) * 1.1 + self.glow(light, 0.05) * 1.3
-        z = 0.88 + 0.04 * (1 - np.exp(-t / 3.0)) + 0.005 * t
+        z = (0.88 + 0.04 * (1 - np.exp(-t / 3.0)) + 0.005 * t) * (1 - 0.13 * soft(t, *RISE))
         m = np.array([[z, 0, self.w / 2 * (1 - z)], [0, z, self.h * 0.47 * (1 - z)]], np.float32)
-        return np.clip(cv2.warpAffine(np.clip(img, 0, 1), m, (self.w, self.h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
+        m[1, 2] -= 0.065 * self.h * soft(t, *RISE)
+        img = cv2.warpAffine(np.clip(img, 0, 1), m, (self.w, self.h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        return np.clip(self.address(img, t), 0, 1)
+
+    def address(self, img: np.ndarray, t: float) -> np.ndarray:
+        """Two lines on the same middle as the name. Every letter comes into focus just after the one before it."""
+        for n, (text, size, weight, y, when, colour) in enumerate(LINES):
+            if t < when:
+                continue
+            u = self.w / 1920
+            font = ImageFont.truetype(HERE + "/../../fonts/sg.ttf", round(size * u))
+            font.set_variation_by_axes([weight if a["name"] in (b"Weight", "Weight") else a["default"] for a in font.get_variation_axes()])
+            cat, gap = (round(28 * u), round(12 * u)) if n else (0, 0)
+            x = (self.w - font.getlength(text) - cat - gap) / 2
+            top, tall = int(y * self.h - size * u), int(2 * size * u)
+            ink = np.zeros((tall, self.w), np.float32)
+            if cat:
+                sign = cv2.resize(cv2.imread(HERE + "/../marks/github.png", cv2.IMREAD_UNCHANGED)[:, :, 3], (cat, cat), interpolation=cv2.INTER_AREA)
+                ink[(tall - cat) // 2:(tall - cat) // 2 + cat, int(x):int(x) + cat] = sign / 255 * soft(t, when, when + 0.4)
+            for i, c in enumerate(text):
+                k = soft(t, when + i * 0.028, when + i * 0.028 + 0.45)
+                if k <= 0 or c == " ":
+                    continue
+                one = Image.new("L", (self.w, tall))
+                ImageDraw.Draw(one).text((x + cat + gap + font.getlength(text[:i]), tall / 2), c, font=font, fill=255, anchor="lm")
+                a = np.asarray(one, np.float32) / 255 * k
+                ink = np.maximum(ink, cv2.GaussianBlur(a, (0, 0), 9 * u * (1 - k)) if k < 0.97 else a)
+            part = img[top:top + tall]
+            img[top:top + tall] = part * (1 - ink[..., None]) + np.float32(colour) * ink[..., None]
+        return img
 
     def glow(self, a: np.ndarray, size: float) -> np.ndarray:
         s = cv2.resize(a.astype(np.float32), (self.w // 4, self.h // 4), interpolation=cv2.INTER_AREA)
