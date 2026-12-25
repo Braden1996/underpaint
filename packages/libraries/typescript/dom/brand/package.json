@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./brand.css": "./src/brand.css",
+    "./fonts.css": "./src/fonts.css",
     "./fonts/*": "./src/fonts/*",
     "./logo/*": "./src/logo/*"
   },

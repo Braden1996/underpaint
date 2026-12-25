@@ -1,0 +1,5 @@
+{
+  "name": "@underpaint/overpaint-stage",
+  "kind": "ts:dom",
+  "dependencies": ["@underpaint/overpaint"],
+}

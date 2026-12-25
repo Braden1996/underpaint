@@ -1,0 +1,17 @@
+{
+  "name": "@underpaint/overpaint-render",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Checks an overlay and lays it over a film: a hidden browser draws every picture, and ffmpeg reads and writes the file.",
+  "type": "module",
+  "bin": {
+    "overpaint": "./src/main.effect.ts"
+  },
+  "dependencies": {
+    "@underpaint/overpaint": "workspace:*",
+    "playwright-core": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

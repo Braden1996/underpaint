@@ -100,14 +100,19 @@ fn lines(scene: &Scene, home: &Path) -> Vec<Line> {
 
 /// The folder of the model and of the lines that were read. `UNDERPAINT_VOICE` names another.
 fn home() -> Result<PathBuf, Fault> {
-    if let Some(folder) = env::var_os("UNDERPAINT_VOICE") {
+    cache("voice", "UNDERPAINT_VOICE")
+}
+
+/// A folder of ours in the cache of this user, or the one that a variable names.
+pub(crate) fn cache(name: &str, variable: &str) -> Result<PathBuf, Fault> {
+    if let Some(folder) = env::var_os(variable) {
         return Ok(PathBuf::from(folder));
     }
     let user = env::var_os("HOME").or_else(|| env::var_os("USERPROFILE")).map(PathBuf::from);
-    let user = user.ok_or("this user has no home folder. Name one in UNDERPAINT_VOICE")?;
+    let user = user.ok_or_else(|| format!("this user has no home folder. Name one in {variable}"))?;
     let cache = env::var_os("XDG_CACHE_HOME").map(PathBuf::from);
     let usual = if cfg!(target_os = "macos") { "Library/Caches" } else { ".cache" };
-    Ok(cache.unwrap_or_else(|| user.join(usual)).join("underpaint/voice"))
+    Ok(cache.unwrap_or_else(|| user.join(usual)).join("underpaint").join(name))
 }
 
 /// Every line of the scene that was read already. This is quick, and starts nothing.
@@ -188,7 +193,7 @@ fn prepare(home: &Path) -> Result<(), Fault> {
 }
 
 /// The first line of a report that names a fault.
-fn reason(said: &[u8]) -> String {
+pub(crate) fn reason(said: &[u8]) -> String {
     let said = String::from_utf8_lossy(said);
     // A program may print a page of its own packed code first, in one line.
     let mut lines = said.lines().map(str::trim).filter(|line| !line.is_empty() && line.len() < 400);
