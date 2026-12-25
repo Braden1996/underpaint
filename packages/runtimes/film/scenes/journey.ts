@@ -180,19 +180,6 @@ const marks = [mark("see-hull", spot("station", -6), 1.6), mark("see-hotel", spo
 const MIDDLE = 2.2;
 const gravity = prop("gravity", { guide: [], at: [0, 15], lift: MIDDLE, size: [0.02, 0.02, 0.01], moves: keys(4.6, 7, (time) => ({ tilt: [TIPPED(time), 0] as Two }), 1 / 24) });
 const ground = prop("ground-of-both", { guide: [], on: "gravity", at: [0, -15], lift: -MIDDLE, size: [0.02, 0.02, 0.01] });
-// She slides on a pivot that stands where she goes down: on one hip, leaning back, feet first, and up again on the far side.
-const DOWN = spot("end", 7.4, 0.35);
-const HIGH = 0.2;
-const pivot = prop("pivot", {
-  guide: [], on: "ground-of-both", at: DOWN, lift: HIGH, size: [0.02, 0.02, 0.01],
-  moves: keys(DIVE - 0.2, SHUT + 0.2, (time) => {
-    const go = Math.min(1, Math.max(0, (time - DIVE) / 1.05));
-    const lean = soft(time, DIVE - 0.05, DIVE + 0.25) * (1 - soft(time, DIVE + 0.8, DIVE + 1.2));
-    return { at: [DOWN[0] + 4.4 * (1 - (1 - go) ** 1.7), DOWN[1]] as Two, tilt: [0, -62 * lean] as Two };
-  }, 1 / 24),
-});
-const under = prop("under", { guide: [], on: "pivot", at: [-DOWN[0], -DOWN[1]], lift: -HIGH - 0.01, size: [0.02, 0.02, 0.01] });
-
 const wolfWay = (time: number): { at: Two; facing: number; lift: number; tilt: Two } => {
   const s = time - WOLF;
   // It leaps at her, she ducks, and it has nothing to stop on but the other wall.
@@ -220,18 +207,18 @@ const wolf = beast("wolf", {
   look: "A huge werewolf, all muscle and wet black fur, running on four legs with its jaws open", does: "bursts out too fast to turn, takes the far wall with its shoulder, claws for grip, then drives off after them",
 });
 
-const red = actor("red", { height: 1.72, at: spot("station", 0, 0.7), facing: 0, on: "under", look: "An engineer in a worn white pressure suit, helmet off", wears: { top: "#d8d2c4", legs: "#c9c2b3", hair: "#7a3b1e" } });
+const red = actor("red", { height: 1.72, at: spot("station", 0, 0.7), facing: 0, on: "ground-of-both", look: "An engineer in a worn white pressure suit, helmet off", wears: { top: "#d8d2c4", legs: "#c9c2b3", hair: "#7a3b1e" } });
 const blue = actor("blue", { height: 1.84, at: spot("station", 1.6, -0.6), facing: 0, on: "ground-of-both", look: "An officer in a dark blue flight suit", wears: { top: "#1c3a74", legs: "#1b2c52", hair: "#14100e" } });
 red.at(SHOT_DOWN + 0.05).look("see-hull").at(1.95).look("see-turn").at(3.3).look("beam").at(3.9).look("see-hotel").at(6.0).look("trolley").at(6.6).look("see-corner").at(7.35).look("wolf").at(8.2).look("see-corner").at(8.75).look("see-crypt").at(10.0).look("wolf").at(10.6).look("see-crypt").at(12.7).look("see-slab");
 red.at(0).meanwhile("runs with a hand on the wall, looks back, sees the hull go and runs harder", 2);
 red.at(3.3).meanwhile("trips on the beam, slaps the floor with one hand and is up again, half a step late", 1);
 red.at(6.9).meanwhile("ducks as the door bursts, and feels the wolf go over her", 0.8);
-red.at(13.6).meanwhile("drops onto one hip at full speed, slides under the slab with one hand on the floor, and is up again on the far side without a stop", 1.6);
 blue.at(3.4).meanwhile("sees her fall, half turns, holds out a hand, and runs on when she is up", 0.9);
 blue.at(13.3).meanwhile("ducks under the slab, spins round and reaches back for her", 1.3);
 red.at(TRIP).pose("crouch", 0.25);
 red.at(WOLF - 0.12).pose("crouch", 0.3);
-red.at(DIVE - 0.15).pose("crouch", 0.95).at(SHUT + 0.25).pose("kneel", 3);
+red.at(DIVE).slide(spot("end", 11.8, 0.35), 1.05).how("drops onto the hip that is away from us, lower leg folded under, upper leg out ahead, one gloved hand on the floor, chest and head up, and the speed carries her up onto her feet again");
+red.at(SHUT + 0.25).pose("kneel", 3);
 red.at(SHUT - 0.05).look("slab").at(SHUT + 1.0).look(blue);
 blue.at(1.0).look("see-hull").at(1.6).look("see-turn").at(3.45).look(red).at(4.1).look("see-hotel").at(7.2).look("wolf").at(7.75).look("see-corner").at(8.5).look("see-crypt").at(11.9).look("see-slab").at(13.95).look(red);
 blue.at(13.35).pose("crouch", 0.3);
@@ -289,7 +276,7 @@ const story: Scene = scene({
   light: { sky: "night", haze: 0.12 },
   picture: [1920, 804],
   ground: { material: "metal", colour: "#4a5056" },
-  props: [...outside, ...station, ...debris, beam, ...hotel, ...splinters, ...lamps, ...crypt, ...candles, ...slab, ...wolf.props, ...marks, gravity, ground, pivot, under] as Prop[],
+  props: [...outside, ...station, ...debris, beam, ...hotel, ...splinters, ...lamps, ...crypt, ...candles, ...slab, ...wolf.props, ...marks, gravity, ground] as Prop[],
   cast: [red, blue],
   shots: cut({
     id: "outruns", of: red, until: END, size: "full", lens: 24,
