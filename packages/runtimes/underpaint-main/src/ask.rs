@@ -4,8 +4,8 @@ use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::thread;
 
-use tauri::{AppHandle, Manager as _};
-use tauri_plugin_dialog::{DialogExt as _, MessageDialogKind};
+use tauri::{AppHandle, Manager as _, Wry};
+use tauri_plugin_dialog::{DialogExt as _, MessageDialogBuilder, MessageDialogKind};
 
 use crate::parts::Parts;
 use crate::recent::Shelf;
@@ -68,5 +68,17 @@ fn begin(app: &AppHandle, folder: &Path) -> Result<(), Fault> {
 
 /// Says what went wrong.
 pub(crate) fn tell(app: &AppHandle, title: &str, error: &impl Display) {
-    app.dialog().message(error.to_string()).title(title).kind(MessageDialogKind::Error).show(|_| {});
+    message(app, error.to_string()).title(title).kind(MessageDialogKind::Error).show(|_| {});
+}
+
+/// Words of the system. They belong to the window that somebody looks at, and go when it goes. Without one they stand alone.
+pub(crate) fn message(app: &AppHandle, words: String) -> MessageDialogBuilder<Wry> {
+    let windows = app.webview_windows();
+    let seen = || windows.values().find(|window| window.is_visible().unwrap_or_default());
+    let front = windows.values().find(|window| window.is_focused().unwrap_or_default()).or_else(seen);
+    let words = app.dialog().message(words);
+    match front {
+        Some(window) => words.parent(window),
+        None => words,
+    }
 }

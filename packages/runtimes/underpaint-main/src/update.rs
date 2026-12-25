@@ -10,7 +10,7 @@ use std::thread;
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager as _, async_runtime};
-use tauri_plugin_dialog::{DialogExt as _, MessageDialogButtons};
+use tauri_plugin_dialog::MessageDialogButtons;
 use tauri_plugin_updater::{Update, UpdaterExt as _};
 
 use crate::windows::Desks;
@@ -84,7 +84,7 @@ pub(crate) fn rescue(app: &AppHandle) {
 fn offer(app: &AppHandle, version: &str) {
     let ways = MessageDialogButtons::OkCancelCustom("Install and Restart".to_owned(), "Later".to_owned());
     let words = format!("Underpaint {version} is ready to install.");
-    if app.dialog().message(words).title("A new version").buttons(ways).blocking_show() {
+    if ask::message(app, words).title("A new version").buttons(ways).blocking_show() {
         install(app);
     }
 }
@@ -105,7 +105,7 @@ pub(crate) fn look(app: &AppHandle) {
     let app = app.clone();
     thread::spawn(move || match async_runtime::block_on(find(&app)) {
         Err(error) => ask::tell(&app, "No version could be found", &error),
-        Ok(None) => app.dialog().message("You have the newest version.").title("Underpaint").show(|_| {}),
+        Ok(None) => ask::message(&app, "You have the newest version.".to_owned()).title("Underpaint").show(|_| {}),
         Ok(Some(version)) => offer(&app, &version),
     });
 }

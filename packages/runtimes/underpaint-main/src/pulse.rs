@@ -97,6 +97,7 @@ fn help(window: &WebviewWindow, why: &str) {
     let again = window
         .dialog()
         .message(words)
+        .parent(window)
         .title("This window did not open")
         .kind(MessageDialogKind::Error)
         .buttons(ways)

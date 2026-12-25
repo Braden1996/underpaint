@@ -20,6 +20,7 @@ const styles = stylex.create({
   live: { display: "grid", placeItems: "center", width: "16px" },
   dot: { width: "6px", height: "6px", borderRadius: corner.round, backgroundColor: color.ready },
   broken: { backgroundColor: color.fault },
+  fault: { display: "grid", color: color.fault },
   still: { backgroundColor: color.faint },
   foot: { display: "flex", alignItems: "center", gap: "8px", paddingLeft: "8px" },
   number: { color: color.faint, fontVariantNumeric: "tabular-nums", paddingRight: "6px" },
@@ -51,6 +52,8 @@ const scenesOf = (studio: Studio): Found[] =>
 export const Contents = (): ReactElement => {
   const studio = useStudio();
   const { movie, send, live, faults } = studio;
+  // A script that ran before stays in the movie as it was. The others are nowhere but here.
+  const missing = [...faults.keys()].filter((script) => movie.scenes.every((scene) => scene.script !== script));
   const all = ordered([...movie.cast, ...movie.props, ...movie.dressing]);
   return (
     <Sidebar.Root label="Contents">
@@ -72,6 +75,9 @@ export const Contents = (): ReactElement => {
             {movie.scenes.map((scene) => (
               <SceneItem key={scene.script} scene={scene} />
             ))}
+            {missing.map((script) => (
+              <Missing key={script} script={script} />
+            ))}
           </Tree.Root>
         </Sidebar.Group>
         {(["cast", "extra", "prop", "dressing"] as const).map((role) => (
@@ -84,7 +90,11 @@ export const Contents = (): ReactElement => {
             <i {...stylex.props(styles.dot, !live && styles.still, faults.size > 0 && styles.broken)} />
           </span>
           <Text as="span" look="note" cut>
-            {live ? "Follows the scripts" : `${movie.scenes.length} scenes, ${lasting(movie.seconds)}`}
+            {faults.size > 0
+              ? `${faults.size} ${faults.size === 1 ? "script does" : "scripts do"} not run`
+              : live
+                ? "Follows the scripts"
+                : `${movie.scenes.length} scenes, ${lasting(movie.seconds)}`}
           </Text>
         </span>
       </Sidebar.Foot>
@@ -169,6 +179,32 @@ const useShown = (now: boolean): RefObject<HTMLDivElement | null> => {
     };
   }, [now]);
   return row;
+};
+
+/** A scene whose script never ran. What is wrong with it is among the problems. */
+const Missing = ({ script }: { script: string }): ReactElement => {
+  const { send } = useStudio();
+  return (
+    <Tree.Item
+      row={
+        <Row.Root>
+          <Row.Lead>
+            <span {...stylex.props(styles.fault)}>
+              <Icon name="fault" />
+            </span>
+          </Row.Lead>
+          <Row.Title
+            onClick={() => {
+              send({ type: "view", view: "problems" });
+            }}
+          >
+            {script}
+          </Row.Title>
+          <Row.End>Does not run</Row.End>
+        </Row.Root>
+      }
+    />
+  );
 };
 
 const SceneItem = ({ scene }: { scene: Scene }): ReactElement => {

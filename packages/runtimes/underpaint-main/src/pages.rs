@@ -39,8 +39,9 @@ pub(crate) fn answer(app: &AppHandle, request: &Request<Vec<u8>>) -> Response<Ve
     let head = [
         (header::CONTENT_TYPE, kind),
         (header::CONTENT_SECURITY_POLICY, POLICY),
-        // A movie keeps the name of its picture when the picture changes.
-        (header::CACHE_CONTROL, "no-cache"),
+        // A movie keeps the name of its picture when the picture changes. And WebKit would give a page that is tried again
+        // the script that broke it.
+        (header::CACHE_CONTROL, "no-store"),
     ];
     answer.headers_mut().extend(head.map(|(name, value)| (name, header::HeaderValue::from_static(value))));
     answer
