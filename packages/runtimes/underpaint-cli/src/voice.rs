@@ -6,20 +6,24 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::{Mutex, PoisonError};
-use std::{env, io};
 
 use serde::Serialize;
 use underpaint_schema::{Action, Performer, Reader, Scene};
 use underpaint_sound::{RATE, Spoken};
 
 use crate::Fault;
+use crate::local::{Local, cache, reason};
 
-const READ: &str = include_str!("read-lines.effect.mjs");
-const NEEDS: &str = "{ \"private\": true, \"type\": \"module\", \"dependencies\": { \"kokoro-js\": \"1.2.1\" } }\n";
+const READER: Local = Local {
+    name: "the reader",
+    work: "spoken lines",
+    file: "read-lines.mjs",
+    script: include_str!("read-lines.effect.mjs"),
+    package: "kokoro-js",
+    version: "1.2.1",
+};
 /// Another number after a change to how lines are read, so that old ones are not used.
 const WAY: u8 = 1;
 /// Samples in a second of what the model reads.
@@ -103,18 +107,6 @@ fn home() -> Result<PathBuf, Fault> {
     cache("voice", "UNDERPAINT_VOICE")
 }
 
-/// A folder of ours in the cache of this user, or the one that a variable names.
-pub(crate) fn cache(name: &str, variable: &str) -> Result<PathBuf, Fault> {
-    if let Some(folder) = env::var_os(variable) {
-        return Ok(PathBuf::from(folder));
-    }
-    let user = env::var_os("HOME").or_else(|| env::var_os("USERPROFILE")).map(PathBuf::from);
-    let user = user.ok_or_else(|| format!("this user has no home folder. Name one in {variable}"))?;
-    let cache = env::var_os("XDG_CACHE_HOME").map(PathBuf::from);
-    let usual = if cfg!(target_os = "macos") { "Library/Caches" } else { ".cache" };
-    Ok(cache.unwrap_or_else(|| user.join(usual)).join("underpaint").join(name))
-}
-
 /// Every line of the scene that was read already. This is quick, and starts nothing.
 pub(crate) fn spoken(scene: &Scene) -> Vec<Spoken> {
     let Ok(home) = home() else { return Vec::new() };
@@ -145,25 +137,10 @@ pub(crate) fn read(scenes: &[&Scene]) -> Result<(), Fault> {
         return Ok(());
     }
     fs::create_dir_all(home.join("lines"))?;
-    prepare(&home)?;
     // A line that is only half written must not be taken for a whole one.
     let half = |line: &Line| line.file.with_extension("half");
     let asked: Vec<Line> = all.iter().map(|line| Line { file: half(line), ..line.clone() }).collect();
-    let mut child = [["node", "--no-warnings"], ["bun", "run"]]
-        .into_iter()
-        .find_map(|[program, option]| {
-            let mut command = Command::new(program);
-            command.args([option, "read-lines.mjs"]).current_dir(&home);
-            // Bun asks for a proxy by itself, and Node only when it is told to.
-            command.env("NODE_USE_ENV_PROXY", "1");
-            command.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().ok()
-        })
-        .ok_or("spoken lines need Node 22.18 or later, or Bun")?;
-    if let Some(mut pipe) = child.stdin.take() {
-        // A program that ended early says why itself.
-        drop(pipe.write_all(&serde_json::to_vec(&asked)?));
-    }
-    let done = child.wait_with_output()?;
+    let done = READER.run(&home, &serde_json::to_vec(&asked)?)?;
     if !done.status.success() {
         return Err(format!("the voices could not be read: {}", reason(&done.stderr)).into());
     }
@@ -171,34 +148,6 @@ pub(crate) fn read(scenes: &[&Scene]) -> Result<(), Fault> {
         fs::rename(half(line), &line.file)?;
     }
     Ok(())
-}
-
-/// Puts the program that reads into the folder, with what it needs.
-fn prepare(home: &Path) -> Result<(), Fault> {
-    fs::write(home.join("read-lines.mjs"), READ)?;
-    let known = fs::read_to_string(home.join("package.json")).is_ok_and(|text| text == NEEDS);
-    if known && home.join("node_modules/kokoro-js").is_dir() {
-        return Ok(());
-    }
-    fs::write(home.join("package.json"), NEEDS)?;
-    let run = |program: &str| Command::new(program).arg("install").current_dir(home).output();
-    let done = run("bun").or_else(|_error| run("npm"));
-    let done = done.map_err(|error| format!("spoken lines need Bun or npm once, to fetch the reader: {error}"))?;
-    if done.status.success() {
-        return Ok(());
-    }
-    // The next run has to try again.
-    drop::<io::Result<()>>(fs::remove_file(home.join("package.json")));
-    Err(format!("the reader could not be fetched: {}", reason(&done.stderr)).into())
-}
-
-/// The first line of a report that names a fault.
-pub(crate) fn reason(said: &[u8]) -> String {
-    let said = String::from_utf8_lossy(said);
-    // A program may print a page of its own packed code first, in one line.
-    let mut lines = said.lines().map(str::trim).filter(|line| !line.is_empty() && line.len() < 400);
-    let first = lines.clone().find(|line| line.to_lowercase().contains("error"));
-    first.or_else(|| lines.next()).unwrap_or("it gave no reason").to_owned()
 }
 
 /// The samples of a file at the rate of the film. A pitch above 1 plays them faster, and the body that speaks is then
@@ -228,7 +177,7 @@ fn higher(file: &[u8], pitch: f32) -> Vec<f32> {
 mod tests {
     use underpaint_schema::{Reader, Scene, Voice, from_json};
 
-    use super::{higher, lines, reason, voices};
+    use super::{higher, lines, voices};
 
     fn letter() -> Scene {
         from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
@@ -265,11 +214,5 @@ mod tests {
         let (plain, high) = (higher(&file, 1.0), higher(&file, 1.25));
         assert_eq!((plain.len(), high.len()), (4800, 3840));
         assert!((plain[2401] - 1200.5 / 2400.0).abs() < 1e-4);
-    }
-
-    #[test]
-    fn a_fault_is_told_in_one_line() {
-        assert_eq!(reason(b"at run.js\n\n  Error: no network\n at x"), "Error: no network");
-        assert_eq!(reason(b""), "it gave no reason");
     }
 }

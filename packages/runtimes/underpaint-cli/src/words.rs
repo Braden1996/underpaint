@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use underpaint_sound::{Broken, Word, broken, parts, script, timed};
 
 use crate::Fault;
-use crate::voice::{cache, reason};
+use crate::local::{cache, reason};
 
 const PIXI: &str = "https://github.com/prefix-dev/pixi/releases/download/v0.87.0/pixi-";
 const MODELS: &str = "https://github.com/MontrealCorpusTools/mfa-models/releases/download/";
