@@ -11,6 +11,8 @@ pub(super) const SEEDANCE_2_6: Video = Video {
     fps: [24, 60],
     pixels: [409_600, 8_295_044],
     images: 30,
+    recordings: 10,
+    recording: [2.0, 30.0],
     // It has no draft.
     first: "720p",
     shapes: SHAPES,

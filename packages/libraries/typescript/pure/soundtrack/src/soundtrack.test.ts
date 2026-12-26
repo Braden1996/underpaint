@@ -71,11 +71,29 @@ test("an impact log becomes contacts, with the mass that its energy tells", () =
     { time: 7.5, what: "chair", material: "wood", hits: "skirting", energy: 8, speed: 2, breaks: false },
     { time: 3, measured: 3.2, what: "vase", material: "porcelain", hitsMaterial: "stone", breaks: true, side: -0.5 },
   ];
-  expect(contactsOf(log, "carpet")).toEqual([
-    { at: 7.5, kind: "hit", what: "chair", of: ["wood", "carpet"], mass: 4, speed: 2 },
+  expect(contactsOf(log, { ground: "carpet" })).toEqual([
     { at: 3.2, kind: "break", what: "vase", of: ["porcelain", "stone"], side: -0.5 },
+    { at: 7.5, kind: "hit", what: "chair", of: ["wood", "carpet"], mass: 4, speed: 2 },
   ]);
-  expect(() => contactsOf([{ time: 1, what: "ghost", material: "mist" }], "carpet")).toThrow("mist");
+  expect(() => contactsOf([{ time: 1, what: "ghost", material: "mist" }], { ground: "carpet" })).toThrow("mist");
+});
+
+test("the log of a scene has impacts and steps, and only those that a shot films are heard", () => {
+  const log = {
+    scene: "run",
+    impacts: [
+      { time: 12, end: 13, kind: "slide", what: "chair", material: "brick", hits: "red", hitsMaterial: null, speed: 1 },
+    ],
+    steps: [
+      { time: 11, kind: "step", who: "red", foot: "left", speed: 3, hitsMaterial: "wood" },
+      { time: 2, kind: "step", who: "red", foot: "right", speed: 3, hitsMaterial: "wood" },
+    ],
+  };
+  expect(contactsOf(log, { ground: "carpet", film: (scene) => (scene < 10 ? undefined : scene - 10) })).toEqual([
+    { at: 1, kind: "step", what: "red", of: ["leather", "wood"], speed: 3 },
+    { at: 2, until: 3, kind: "slide", what: "chair", of: ["stone", "skin"], speed: 1 },
+  ]);
+  expect(() => contactsOf({ scene: "run" }, { ground: "carpet" })).toThrow("impacts");
 });
 
 test("a heavier thing rings lower and longer, and a faster one is sharper", () => {

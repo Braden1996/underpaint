@@ -21,6 +21,7 @@ mod people;
 mod prepare;
 mod print;
 mod ready;
+mod recorded;
 mod review;
 mod runs;
 mod script;

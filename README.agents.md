@@ -5,7 +5,7 @@ Then draw it and look.
 People should read [README.md](README.md) instead. To change this repository's own code, read [AGENTS.md](AGENTS.md).
 
 Underpaint is the whole system. **Block-in** is its 3D engine, which stages, checks and draws a scene: every `underpaint` command below uses it, and your scene imports it from `underpaint.ts`. **The cut** (`underpaint-cut`) makes one film of the
-finished takes. **Overpaint** (`overpaint`) lays captions, titles and effects over that film. Neither of the last two needs a scene.
+finished takes. **The soundtrack** (`underpaint-soundtrack`) makes one sound for all of it. **Overpaint** (`overpaint`) lays captions, titles and effects over that film. None of the last three needs a scene.
 
 ## Loop
 
@@ -74,7 +74,7 @@ finished takes. **Overpaint** (`overpaint`) lays captions, titles and effects ov
 
 `frames` and `pack` cost nothing, but what follows them does. So they refuse a scene with an error, with `changes-in-words`, `changes-at-once`, `thin-place` or `seems-to-float`, and `pack` refuses key frames that are not as planned.
 
-To make one film of several takes, write a [cut](packages/libraries/typescript/pure/cut/README.md): it joins them, mends a bad piece, and gives them one light, one look and one sound. To put captions, titles, notes, letters or a code panel over a finished film, write an overlay. Both are code with a check of their own: for the second see [Overpaint](packages/libraries/typescript/pure/overpaint/README.md). It also films a page that somebody uses, with a cursor and a camera that goes along.
+To make one film of several takes, write a [cut](packages/libraries/typescript/pure/cut/README.md): it joins them, mends a bad piece, and gives them one light, one look and one sound. The [soundtrack](packages/libraries/typescript/pure/soundtrack/README.md) makes that sound: steps and hits from what touches, one music, voices and rooms. To put captions, titles, notes, letters or a code panel over a finished film, write an overlay. Both are code with a check of their own: for the second see [Overpaint](packages/libraries/typescript/pure/overpaint/README.md). It also films a page that somebody uses, with a cursor and a camera that goes along.
 
 `match` and `review` find people with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) on this computer, with Node or Bun. The first time they fetch it from `github.com` and npm, about 400 MB on
 disk. Without it, `match` stops, and `review` says that nobody was measured. No picture leaves the computer.
@@ -174,24 +174,25 @@ An actor's script is written in order. Each call starts when the last one ends, 
 a wrong name is then an error in the editor. A place can be `[east, north]`, a person or a prop. A walk to a person stops 0.85 m in front of
 them, and a walk to a prop stops clear of it.
 
-| Script                                                 | Takes                                                                              |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `.act(does, seconds?)`                                 | As long as the words need. Anything the stage cannot show: breath, hands, a doubt  |
-| `.meanwhile(does, seconds?)`                           | No time. The same, during what comes next                                          |
-| `.glance(at, seconds?)`                                | No time. Looks round for 0.8 s and goes on                                         |
-| `.roll(to)`, `.slide(to)`, `.dive(to)`, `.stumble(to)` | The way at the pace of a run                                                       |
-| `.how(words)`                                          | No time. How the last thing is played                                              |
-| `.walk(...spots)`, `.go(pace, ...spots)`               | The length of the way at that pace                                                 |
-| `.say(line)`                                           | As long as its words                                                               |
-| `.look(at)`, `.hold(prop)`, `.drop(prop)`              | No time                                                                            |
-| `.change(prop, does, { front, look })`                 | As long as the words need. Turns, opens or breaks what is in the hand              |
-| `.wear(clothes, seconds?, how?)`                       | No time. Changes clothes while everything goes on: `{ look, wears }`, 1.2 s        |
-| `.give(prop, to)`, `.reach(at)`, `.open(prop)`         | The hand's way there, and back                                                     |
-| `.strike(at)`                                          | 0.6 s. `now` is then the moment it lands                                           |
-| `.pose(pose, seconds, on)`                             | The seconds, and one to get up                                                     |
-| `.already(pose, end, on)`                              | No time. In that pose from the first frame until `end`                             |
-| `.turn(bearing)`, `.wait(seconds)`                     |                                                                                    |
-| `.at(second)`, `.at(person)`                           | Goes on at that second, or when that person has got to here. `ada.now` is a second |
+| Script                                                 | Takes                                                                                  |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `.act(does, seconds?)`                                 | As long as the words need. Anything the stage cannot show: breath, hands, a doubt      |
+| `.meanwhile(does, seconds?)`                           | No time. The same, during what comes next                                              |
+| `.glance(at, seconds?)`                                | No time. Looks round for 0.8 s and goes on                                             |
+| `.roll(to)`, `.slide(to)`, `.dive(to)`, `.stumble(to)` | The way at the pace of a run                                                           |
+| `.how(words)`                                          | No time. How the last thing is played                                                  |
+| `.walk(...spots)`, `.go(pace, ...spots)`               | The length of the way at that pace                                                     |
+| `.say(line, { to, file, seconds })`                    | As long as its words. `to` is the listener, and `file` a recording that moves the lips |
+| `.say(line)`                                           | As long as its words                                                                   |
+| `.look(at)`, `.hold(prop)`, `.drop(prop)`              | No time                                                                                |
+| `.change(prop, does, { front, look })`                 | As long as the words need. Turns, opens or breaks what is in the hand                  |
+| `.wear(clothes, seconds?, how?)`                       | No time. Changes clothes while everything goes on: `{ look, wears }`, 1.2 s            |
+| `.give(prop, to)`, `.reach(at)`, `.open(prop)`         | The hand's way there, and back                                                         |
+| `.strike(at)`                                          | 0.6 s. `now` is then the moment it lands                                               |
+| `.pose(pose, seconds, on)`                             | The seconds, and one to get up                                                         |
+| `.already(pose, end, on)`                              | No time. In that pose from the first frame until `end`                                 |
+| `.turn(bearing)`, `.wait(seconds)`                     |                                                                                        |
+| `.at(second)`, `.at(person)`                           | Goes on at that second, or when that person has got to here. `ada.now` is a second     |
 
 | Helper                                       | Gives                                                                               |
 | -------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -293,7 +294,7 @@ width is along east), `lift` (base above ground), `shape`, `material`, `colour` 
 | `strike`      | `at`, `spot`, `hand`, `start`                      | Lands at `start`, with what the hand holds. Give the other a `pose` of `lie`                                                           |
 | `open`        | `prop`, `hand`, `hinge`, `degrees`, `start`, `end` | `degrees` clockwise from above. Negative swings the other way                                                                          |
 | `pose`        | `pose`, `on`, `start`, `end`                       | `sit`, `ride`, `kneel`, `crouch`, `bow`, `lie`. `lie` with no `on` is also a fall. For somebody who runs, take a `stunt`               |
-| `say`         | `line`, `start`, `end`                             | The mouth moves, and the line goes into the prompt                                                                                     |
+| `say`         | `line`, `start`, `end`. Optional: `to`, `file`     | The mouth moves, and the line goes into the prompt                                                                                     |
 | `act`         | `does`, `start`, `end`                             | The grey film does not show it. The prompt says it, in its place                                                                       |
 
 A thing is picked up at the `start` of a `hold` and falls at its `end`. When it is given, it does not turn: a seal that the giver turned away faces the taker.
@@ -446,6 +447,8 @@ conversation, `cameraHeight` for each low or high angle.
 | `seems-to-float`     | warning | The ground under somebody leans more than 40 degrees, and the camera does not turn with it                             | The `roll` in `fix`, or a camera along the line that all turns round |
 | `hard-moment`        | suggest | More happens than a solid can show: the action score is 0.5 or more                                                    | The entry for `blurs` in `fix`                                       |
 | `rushed-line`        | warning | More than 3.6 words a second                                                                                           | Move `end`, or cut words                                             |
+| `talk-over`          | warning | Two people speak at once, and a model gives both voices to one mouth                                                   | Begin the second line at the second in `fix`                         |
+| `unseen-mouth`       | warning | A recorded line from a head below 8 % of the picture, or from behind                                                   | A closer size, or lay the recording under the picture                |
 | `camera-blocked`     | error   | The camera is inside a wall, a prop or a person                                                                        | Take the `side` or `without` in `fix`                                |
 | `hidden-subject`     | error   | Something hides the subject for more than a third of the shot                                                          | Take the `side` or `without` in `fix`                                |
 | `out-of-picture`     | error   | The subject is outside the edges for more than a third of the shot                                                     | `operator`: `tripod`, or start the shot later                        |
@@ -484,7 +487,7 @@ They do not judge the story. Open the sheet and check:
 
 ## The video model
 
-`pack` writes for Seedance 2.5, or with `--model seedance_2_6` for Seedance 2.6: 4 to 30 whole seconds, 24 to 60 frames a second. It refuses a scene that does not fit and says why. The first
+`pack` writes for Seedance 2.5, or with `--model seedance_2_6` for Seedance 2.6, or `seedance_2_6_flash` for its cheap sister: 4 to 30 whole seconds, 24 to 60 frames a second. It refuses a scene that does not fit and says why. The first
 has a cheap draft at 480p. The second starts at 720p.
 
 - **Keep the guide plain.** It is the default: one solid for each person, without arms or legs. In nine takes it gave the best acting and kept everybody in
@@ -501,4 +504,6 @@ has a cheap draft at 480p. The second starts at 720p.
   left out. Whoever runs, falls or hits is a soft shape in `plan.png`, because an image model copies a stiff body. Clothes and places are those of that second, and in the middle of a change both are there.
 - **A take ends on the picture that the next one begins on**, when no cut lies between them. That key frame goes along as `end_image` of the one and as `start_image` of the other, so both can be made at once. It worked for six joins of one run. Where five things
   happened in four seconds, the take missed its last picture. So: one large event for every four seconds, and look whether the last picture was reached.
+- **Spoken lines go along as recordings.** Give `say` a `file` and a `to`. The words then say "Ben turns to Ada and says, in the voice of audio 2", and `voice-2.wav` lies in the pack, without its silence and at least two seconds long. One paid take of five seconds had both
+  lines on the right lips. A recording that is longer than its line is refused. Every other sound of a take is thrown away: see the [soundtrack](packages/libraries/typescript/pure/soundtrack/README.md).
 - Ask for two takes or more. One take shows what can happen, and not what usually does.

@@ -184,7 +184,8 @@ function crowdOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFin
     ...(plan.contacts ?? []).map(({ at, what, kind }) => ({
       from: at,
       until: at + TOGETHER,
-      what: `${kind} of ${what}`,
+      // Two people who run are one sound to an ear.
+      what: kind === "step" ? "steps" : `${kind} of ${what}`,
     })),
     ...(plan.lines ?? []).map((line) => ({ from: line.at, until: endOf(line, lengths), what: line.who })),
     ...(plan.cues ?? []).map(({ at, until, why }) => ({ from: at, until: until ?? at + 1, what: why })),

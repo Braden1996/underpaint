@@ -36,10 +36,11 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
                 Action::Walk { .. }
                 | Action::Stunt { .. }
                 | Action::Turn { .. }
-                | Action::Say { .. }
+                | Action::Say { to: None, .. }
                 | Action::Act { .. }
                 | Action::Pose { on: None, .. } => {}
-                Action::Look { at, start, .. }
+                Action::Say { to: Some(at), start, .. }
+                | Action::Look { at, start, .. }
                 | Action::Reach { at, start, .. }
                 | Action::Strike { at, start, .. }
                 | Action::Hold { prop: at, start, .. }

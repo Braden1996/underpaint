@@ -95,6 +95,10 @@ export async function writeMix(mixed: Mixed, to: string, tracks: string | undefi
       "pcm_f32le",
       join(tracks, `${track}.wav`),
     ];
-    await Promise.all(TRACKS.map(async (track) => await through(mixed[track], words(track))));
+    await Promise.all(
+      TRACKS.map(async (track) => {
+        await through(mixed[track], words(track));
+      }),
+    );
   }
 }

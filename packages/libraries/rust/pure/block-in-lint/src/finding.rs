@@ -32,6 +32,10 @@ pub enum Rule {
     MissesSeat,
     /// A line has more words than can be said in its time.
     RushedLine,
+    /// Two people speak at once, and a video model gives both voices to one mouth.
+    TalkOver,
+    /// A recorded line is spoken by a mouth that is too small, or that the camera does not see.
+    UnseenMouth,
     /// The camera is inside a wall or a person, or too close to see past it.
     CameraBlocked,
     /// Something stands between the camera and the subject.
@@ -106,6 +110,8 @@ impl Rule {
             Self::SwingsInto => "swings-into",
             Self::MissesSeat => "misses-seat",
             Self::RushedLine => "rushed-line",
+            Self::TalkOver => "talk-over",
+            Self::UnseenMouth => "unseen-mouth",
             Self::CameraBlocked => "camera-blocked",
             Self::HiddenSubject => "hidden-subject",
             Self::OutOfPicture => "out-of-picture",

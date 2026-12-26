@@ -37,7 +37,7 @@ export type Mixed = Readonly<Record<Track | "all", Stereo>>;
 export type Sounds = (file: string) => Stereo;
 
 /** Decibels of each track against the voices, before its sounds move about. */
-const LEVELS: Readonly<Record<Track, number>> = { voices: -15, steps: -17, hits: -8, places: -40, score: -27 };
+const LEVELS: Readonly<Record<Track, number>> = { voices: -17, steps: -2, hits: -8, places: -39, score: -29 };
 /** What steps back while somebody speaks, and while something large happens: the share that goes. */
 const UNDER_VOICE: Readonly<Record<Track, number>> = { voices: 0, steps: 0.3, hits: 0.38, places: 0.35, score: 0.55 };
 const UNDER_BLOW: Readonly<Record<Track, number>> = { voices: 0, steps: 0.35, hits: 0, places: 0.4, score: 0.55 };

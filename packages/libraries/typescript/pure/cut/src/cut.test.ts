@@ -8,6 +8,7 @@ import {
   type CutRule,
   cutsOf,
   mend,
+  ownSounds,
   picturesOf,
   placed,
   type Seen,
@@ -112,4 +113,11 @@ test("one look lies over the whole film, and a take without sound is silent", ()
   const all = placed(film, () => 20);
   expect(picturesOf(film, all).filter).toContain("concat=n=2,format=gbrp,colorchannelmixer=rr=1.15:gg=1:bb=0.85,");
   expect(soundOf(film, all, (file) => file === "a").filter).toContain("anullsrc");
+});
+
+test("takes that all bring their own sound are found, and one mix for the film is quiet", () => {
+  const own = (plan: Partial<CutPlan>): number =>
+    ownSounds(cut({ ...PLAN, ...plan }, clip("a"), clip("elsewhere")), (file) => FILES[file]).length;
+  expect([own({}), own({ sound: "voice.wav", under: -14 }), own({ sound: "night.wav" })]).toEqual([1, 1, 0]);
+  expect(ownSounds(cut(PLAN, clip("a"), clip("a")), (file) => FILES[file])).toEqual([]);
 });

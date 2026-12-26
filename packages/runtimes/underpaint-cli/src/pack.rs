@@ -143,10 +143,16 @@ pub(crate) fn write(
     let (Frames::Copied(given) | Frames::Linked(given)) = frames;
     let packed = underpaint_pack::pack(scene, options.guide, &options.model, given);
     let mut pack = packed.map_err(|refused| refused.join("\n"))?;
-    // The film goes first, then the pictures of the scene, and then the frames.
-    let medias = &mut pack.request.medias;
-    let own = if matches!(frames, Frames::Copied(_)) { medias.len() } else { medias.len() - given.len() };
-    copy(medias[1..own].iter_mut(), path, to, 1)?;
+    // The film goes first, then the pictures of the scene, then the frames, and then the recorded lines.
+    let voices = underpaint_pack::recorded(scene);
+    let (pictures, lines) = {
+        let medias = &mut pack.request.medias;
+        let first = medias.len() - voices.len();
+        medias.split_at_mut(first)
+    };
+    let own = if matches!(frames, Frames::Copied(_)) { pictures.len() } else { pictures.len() - given.len() };
+    copy(pictures[1..own].iter_mut(), path, to, 1)?;
+    crate::recorded::copy(&voices, lines, path, to, &options.model)?;
     let (video, mark) = (to.join(FILM), to.join(DRAWN));
     let drawn = format!("{} {:?} {}", drawn(scene)?, options.guide, options.blur);
     if !video.is_file() || !says(&mark, &drawn) {

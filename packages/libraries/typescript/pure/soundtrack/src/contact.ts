@@ -51,6 +51,23 @@ export const natureOf = (material: Material): Nature => NATURES[material];
 
 export const isMaterial = (name: unknown): name is Material => typeof name === "string" && Object.hasOwn(NATURES, name);
 
+/** What a scene calls some of them. */
+const ALSO: ReadonlyMap<string, Material> = new Map([
+  ["brick", "stone"],
+  ["cobbles", "stone"],
+  ["earth", "ground"],
+  ["grass", "ground"],
+  ["leaves", "ground"],
+  ["sand", "ground"],
+  ["snow", "ground"],
+  ["tiles", "tile"],
+]);
+
+const materialOf = (name: string | undefined): Material | undefined => {
+  const own = name === undefined ? undefined : (ALSO.get(name) ?? name);
+  return isMaterial(own) ? own : undefined;
+};
+
 const KINDS = ["hit", "step", "slide", "roll", "break"] as const;
 
 /** Two things touch. The physics of the scene writes these down, and so does whoever finds steps in a take. */
@@ -96,7 +113,7 @@ const given = <Name extends string>(name: Name, value: number | undefined): Part
 };
 
 /** Reads one record of an impact log, and says what is wrong with it. */
-function contactOf(value: unknown, index: number, ground: Material): Contact | string {
+function contactOf(value: unknown, index: number, { ground, shoe = "leather" }: Read): Contact | string {
   if (typeof value !== "object" || value === null) {
     return `record ${index} is not a contact`;
   }
@@ -107,10 +124,16 @@ function contactOf(value: unknown, index: number, ground: Material): Contact | s
   if (at === undefined || what === undefined) {
     return `record ${index} does not say what touches, or when`;
   }
-  const material = wordIn(record, "material");
-  const under = wordIn(record, "hitsMaterial") ?? ground;
-  if (!isMaterial(material) || !isMaterial(under)) {
-    return `"${what}" at ${at} s is made of "${material ?? ""}" on "${under}", and one of them is not known. Known are: ${Object.keys(NATURES).join(", ")}`;
+  const step = wordIn(record, "kind") === "step";
+  // A person has no material of their own in the log.
+  const person = record.get("hitsMaterial") === null ? "skin" : ground;
+  const [own, below] = [
+    wordIn(record, "material") ?? (step ? shoe : undefined),
+    wordIn(record, "hitsMaterial") ?? person,
+  ];
+  const [material, under] = [materialOf(own), materialOf(below)];
+  if (material === undefined || under === undefined) {
+    return `"${what}" at ${at} s is made of "${own ?? ""}" on "${below}", and one of them is not known. Known are: ${Object.keys(NATURES).join(", ")}`;
   }
   const speed = numberIn(record, "speed");
   const said = wordIn(record, "kind");
@@ -128,16 +151,40 @@ function contactOf(value: unknown, index: number, ground: Material): Contact | s
   };
 }
 
-/** The contacts of an impact log, as the physics of a scene writes it. `ground` is what things hit when the log does not say it. */
-export function contactsOf(log: unknown, ground: Material): readonly Contact[] {
-  if (!Array.isArray(log)) {
-    throw new TypeError("an impact log is a list of contacts");
+/** What the log of a scene leaves open. */
+export interface Read {
+  /** What things hit when the log does not say it. */
+  readonly ground: Material;
+  /** What feet are made of in the steps. */
+  readonly shoe?: Material;
+  /** The second of the film for a second of the scene, and nothing for what no shot shows. */
+  readonly film?: (scene: Second) => Second | undefined;
+}
+
+const listOf = (log: unknown, name: string): readonly unknown[] => {
+  const list: unknown =
+    typeof log === "object" && log !== null ? Object.entries(log).find(([key]) => key === name)?.[1] : undefined;
+  return Array.isArray(list) ? list : [];
+};
+
+/** The contacts of an impact log, as `underpaint impacts <scene> --json` writes it, or of a plain list of them. */
+export function contactsOf(log: unknown, how: Read): readonly Contact[] {
+  const records: readonly unknown[] = Array.isArray(log) ? log : [...listOf(log, "impacts"), ...listOf(log, "steps")];
+  if (records.length === 0 && !Array.isArray(log)) {
+    throw new TypeError("an impact log has a list of `impacts` or of `steps`");
   }
-  return log.map((record, index) => {
-    const contact = contactOf(record, index, ground);
+  const { film = (scene: Second): Second => scene } = how;
+  const all = records.flatMap((record, index) => {
+    const contact = contactOf(record, index, how);
     if (typeof contact === "string") {
       throw new TypeError(contact);
     }
-    return contact;
+    const at = film(contact.at);
+    if (at === undefined) {
+      return [];
+    }
+    const { until } = contact;
+    return [{ ...contact, at, ...given("until", until === undefined ? undefined : until - contact.at + at) }];
   });
+  return all.toSorted((one, two) => one.at - two.at);
 }

@@ -125,9 +125,21 @@ export class Actor {
     return this.#add({ kind: "turn", to, start: this.now }, 0.6);
   }
 
-  /** Says a line. Without `seconds`, it takes as long as its words. */
-  say(line: string, seconds: number = spoken(line)): this {
-    return this.#add({ kind: "say", line, start: this.now, end: round(this.now + seconds) }, seconds);
+  /**
+   * Says a line. Without `seconds`, it takes as long as its words. `to` is who it is said to, and `file` a recording of it, from
+   * the scene file: `ben.say("Behind us!", { to: ada, file: "voices/behind.mp3", seconds: 1 })`.
+   */
+  say(line: string, how: number | { to?: Named; file?: string; seconds?: number } = {}): this {
+    const { to, file, seconds = spoken(line) } = typeof how === "number" ? { seconds: how } : how;
+    const said: Extract<Action, { kind: "say" }> = {
+      kind: "say",
+      line,
+      start: this.now,
+      end: round(this.now + seconds),
+    };
+    if (to !== undefined) said.to = nameOf(to);
+    if (file !== undefined) said.file = file;
+    return this.#add(said, seconds);
   }
 
   /** Holds a prop from now on, until `end`. It takes no time. */

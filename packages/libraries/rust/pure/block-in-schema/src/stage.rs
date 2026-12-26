@@ -285,6 +285,13 @@ pub enum Action {
     /// Speak a line.
     Say {
         line: String,
+        /// The person that it is said to. They are turned to while it is said.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<String>,
+        /// A recording of the line, by its path from the scene. It goes with the request, so that the lips and the voice in the
+        /// film are those of the recording.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        file: Option<String>,
         start: f32,
         end: f32,
         /// How the actor plays it: body, breath, weight and cause. Only the video model reads it.
