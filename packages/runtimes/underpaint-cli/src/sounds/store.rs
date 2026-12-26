@@ -1,6 +1,8 @@
 //! What we keep between two commands: answers, files and what was measured. All but the list of shelves can be thrown away.
 
+use std::fs::File;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 use std::{env, fs};
 
@@ -30,7 +32,7 @@ impl Store {
     }
 
     pub(super) fn at(cache: PathBuf, settings: &Path) -> Result<Self, Fault> {
-        for folder in ["answers", "files", "found", "heard"] {
+        for folder in ["answers", "files", "found", "heard", "locks"] {
             fs::create_dir_all(cache.join(folder))?;
         }
         fs::create_dir_all(settings)?;
@@ -40,6 +42,14 @@ impl Store {
     /// The place for something, by what it is of.
     pub(super) fn place(&self, folder: &str, of: &str, kind: &str) -> PathBuf {
         self.cache.join(folder).join(format!("{}.{kind}", hash(of.as_bytes())))
+    }
+
+    /// Holds back everybody else who changes this folder, in this program and in others, until it is dropped.
+    pub(super) fn alone(&self, folder: &Path) -> Result<File, Fault> {
+        let place = self.place("locks", &fs::canonicalize(folder)?.to_string_lossy(), "lock");
+        let lock = File::create(place)?;
+        lock.lock()?;
+        Ok(lock)
     }
 
     /// An answer that is not older than this.
@@ -97,9 +107,15 @@ pub(super) fn read<T: DeserializeOwned>(file: &Path) -> Result<Option<T>, Fault>
     serde_json::from_slice(&fs::read(file)?).map(Some).map_err(|error| format!("{}: {error}", file.display()).into())
 }
 
+/// A name beside a file for what is not finished. No two writers share one.
+pub(super) fn part(file: &Path, kind: &str) -> PathBuf {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    file.with_extension(format!("{}-{}.part.{kind}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
+}
+
 /// Writes a whole file or none of it, also while another command reads it.
 pub(super) fn write(file: &Path, bytes: &[u8]) -> Result<(), Fault> {
-    let part = file.with_extension(format!("{}.part", std::process::id()));
+    let part = part(file, "new");
     fs::write(&part, bytes)?;
     fs::rename(&part, file).map_err(|error| format!("{}: {error}", file.display()).into())
 }

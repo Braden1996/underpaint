@@ -6,7 +6,7 @@ use std::{ffi::OsStr, fs};
 
 use block_in_schema::Scene;
 use sha2::{Digest as _, Sha256};
-use underpaint_sounds::{Book, Found, Kept, Measured, Wrong};
+use underpaint_sounds::{Book, Found, Kept, Measured, Played, Wrong};
 
 use super::listen;
 use super::store::{Store, pretty, read, write};
@@ -59,7 +59,7 @@ pub(super) fn take(store: &Store, ids: &[&str], movie: &Path, out: &mut impl io:
     for id in ids {
         let one = store.found(id)?;
         let (file, measured) = listen::heard(store, &one).map_err(|error| format!("{id}: {error}"))?;
-        lay(movie, one, &file, measured, out)?;
+        lay(store, movie, one, &file, measured, out)?;
     }
     Ok(())
 }
@@ -69,21 +69,30 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().flat_map(|byte| [sign(byte >> 4), sign(byte & 15)]).collect()
 }
 
+/// The SHA-256 of a file of the movie, when it is there.
+fn lies(movie: &Path, file: &str) -> Option<String> {
+    fs::read(movie.join(file)).ok().map(|bytes| hex(&Sha256::digest(bytes)))
+}
+
 /// Copies a file into the movie and writes down where it is from. The list is written last, so it never names a file that is not there.
 pub(super) fn lay(
+    store: &Store,
     movie: &Path,
     one: Found,
     file: &Path,
     measured: Measured,
     out: &mut impl io::Write,
 ) -> Result<(), Fault> {
+    book(movie)?;
+    // An agent may take several sounds at once. Each has to see what the one before wrote down.
+    let _alone = store.alone(movie)?;
     let mut book = book(movie)?.unwrap_or_default();
     if let Some(why) = one.licence.terms.forbids(book.film) {
         return Err(format!("this film may not use {}. Its licence is {}: {why}", one.id, one.licence.name).into());
     }
     let bytes = fs::read(file).map_err(|error| format!("{}: {error}", file.display()))?;
     let sha256 = hex(&Sha256::digest(&bytes));
-    if let Some(same) = book.same(&sha256).filter(|same| movie.join(&same.file).is_file()) {
+    if let Some(same) = book.same(&sha256).filter(|same| lies(movie, &same.file).as_ref() == Some(&sha256)) {
         writeln!(out, "{} is the same recording as {}, which this movie has already", one.id, same.file)?;
         return Ok(());
     }
@@ -109,23 +118,30 @@ pub(super) fn lay(
 }
 
 /// What keeps a film from being shown because of the sounds that these scenes play. A movie without a list is not asked.
-pub(crate) fn wrong(movie: &Path, scenes: &[Scene]) -> Result<Vec<Wrong>, Fault> {
+pub(crate) fn wrong(movie: &Path, names: &[String], scenes: &[Scene]) -> Result<Vec<Wrong>, Fault> {
     let book: Option<Book> = read(&movie.join(BOOK))?;
-    Ok(book.map_or_else(Vec::new, |book| book.wrong(played(scenes))))
+    Ok(book.map_or_else(Vec::new, |book| book.wrong(&played(names, scenes), |file| lies(movie, file))))
 }
 
 /// The same for one scene. Sounds of the movie that it does not play are not its fault.
 pub(crate) fn check(scene: &Scene, path: &str, out: &mut impl io::Write) -> Result<bool, Fault> {
-    let scenes = std::slice::from_ref(scene);
-    let mut wrong = wrong(&folder(path), scenes)?;
-    let played: Vec<&str> = played(scenes).map(|file| file.trim_start_matches("./")).collect();
-    wrong.retain(|one| played.contains(&one.file.as_str()));
+    let movie = folder(path);
+    let Some(mut book) = read::<Book>(&movie.join(BOOK))? else { return Ok(true) };
+    let name = Path::new(path).file_name().map_or_else(|| path.into(), OsStr::to_string_lossy).into_owned();
+    let played = played(&[name], std::slice::from_ref(scene));
+    book.sounds.retain(|one| played.iter().any(|heard| heard.plays(one)));
+    let wrong = book.wrong(&played, |file| lies(&movie, file));
     tell(&wrong, out)?;
     Ok(wrong.is_empty())
 }
 
-fn played(scenes: &[Scene]) -> impl Iterator<Item = &str> {
-    scenes.iter().flat_map(|scene| &scene.sounds).filter_map(|sound| sound.file.as_deref())
+fn played(names: &[String], scenes: &[Scene]) -> Vec<Played> {
+    let sounds = names.iter().zip(scenes).flat_map(|(name, scene)| scene.sounds.iter().map(move |sound| (name, sound)));
+    sounds
+        .filter_map(|(name, sound)| {
+            Some(Played::new(name, sound.caption.as_deref(), sound.start, sound.file.as_deref()?))
+        })
+        .collect()
 }
 
 /// Writes the credits of a movie, and what is wrong. The answer is whether nothing is.
@@ -135,7 +151,8 @@ pub(super) fn credits(movie: &Path, out: &mut impl io::Write) -> Result<bool, Fa
         return Ok(true);
     };
     // A folder may hold sounds before it holds scenes.
-    let scenes = Movie::open(movie).and_then(|movie| movie.read()).unwrap_or_default();
+    let scenes = Movie::open(movie).and_then(|movie| Ok((movie.read()?, movie.scenes)));
+    let (scenes, names) = scenes.unwrap_or_default();
     let credits = list.credits();
     if credits.is_empty() {
         writeln!(out, "nobody has to be named")?;
@@ -145,7 +162,7 @@ pub(super) fn credits(movie: &Path, out: &mut impl io::Write) -> Result<bool, Fa
     for line in &credits {
         writeln!(out, "{line}")?;
     }
-    let wrong = list.wrong(played(&scenes));
+    let wrong = list.wrong(&played(&names, &scenes), |file| lies(movie, file));
     tell(&wrong, out)?;
     Ok(wrong.is_empty())
 }
@@ -160,7 +177,88 @@ pub(crate) fn tell(wrong: &[Wrong], out: &mut impl io::Write) -> io::Result<()> 
 
 #[cfg(test)]
 mod tests {
-    use super::slug;
+    use std::path::{Path, PathBuf};
+    use std::{fs, thread};
+
+    use block_in_schema::{Scene, from_json};
+    use underpaint_sounds::{Book, Found, Licence, Measured};
+
+    use super::super::store::{Store, read};
+    use super::{check, lay, slug, wrong};
+
+    /// A movie of one scene that plays this file 1.5 seconds in.
+    fn movie(name: &str, file: &str) -> (PathBuf, Store, Scene) {
+        let home = std::env::temp_dir().join(format!("underpaint-{name}-{}", std::process::id()));
+        let movie = home.join("movie");
+        fs::create_dir_all(&movie).unwrap();
+        let store = Store::at(home.join("cache"), &home).unwrap();
+        let bytes = fs::read("../../../examples/letter.scene.json").unwrap();
+        let mut scene = from_json(&bytes).unwrap();
+        scene.sounds =
+            serde_json::from_value(serde_json::json!([{ "caption": "door", "start": 1.5, "file": file }])).unwrap();
+        (home, store, scene)
+    }
+
+    fn found(title: &str) -> Found {
+        Found {
+            id: format!("test:{title}"),
+            title: title.to_owned(),
+            author: "Ada".to_owned(),
+            source: "test".to_owned(),
+            page: String::new(),
+            file: String::new(),
+            licence: Licence::said("cc0").unwrap(),
+            credit: None,
+            seconds: None,
+            words: String::new(),
+            preview: false,
+        }
+    }
+
+    fn put(store: &Store, home: &Path, title: &str) {
+        let file = home.join(format!("{title}.wav"));
+        fs::write(&file, title).unwrap();
+        lay(store, &home.join("movie"), found(title), &file, Measured::default(), &mut Vec::new()).unwrap();
+    }
+
+    /// What the check of the scene says.
+    fn said(home: &Path, scene: &Scene) -> String {
+        let mut out = Vec::new();
+        let path = home.join("movie").join("night.ts");
+        let good = check(scene, &path.to_string_lossy(), &mut out).unwrap();
+        assert_eq!(good, out.is_empty());
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn a_scene_is_quiet_until_its_recording_is_another_one() {
+        // As somebody on Windows writes it.
+        let (home, store, scene) = movie("replaced", ".\\sounds\\door.wav");
+        assert_eq!(said(&home, &scene), "");
+        put(&store, &home, "other");
+        assert!(said(&home, &scene).contains("night.ts plays \"door\" at 1.50 s. Nobody wrote down"));
+        put(&store, &home, "door");
+        assert_eq!(said(&home, &scene), "");
+        fs::write(home.join("movie/sounds/door.wav"), "something else").unwrap();
+        assert!(said(&home, &scene).contains("night.ts plays \"door\" at 1.50 s. It is not the recording"));
+        let all = wrong(&home.join("movie"), &["night.ts".to_owned()], &[scene]).unwrap();
+        assert_eq!(all.len(), 1);
+        fs::remove_dir_all(home).unwrap();
+    }
+
+    #[test]
+    fn sounds_that_are_taken_at_once_are_all_written_down() {
+        let (home, store, _) = movie("at-once", "");
+        let titles: Vec<String> = (0..12).map(|index| format!("sound-{index}")).collect();
+        thread::scope(|scope| {
+            for title in &titles {
+                scope.spawn(|| put(&store, &home, title));
+            }
+        });
+        let book: Book = read(&home.join("movie/sounds.json")).unwrap().unwrap();
+        assert_eq!(book.sounds.len(), titles.len());
+        fs::remove_dir_all(home).unwrap();
+    }
 
     #[test]
     fn a_title_becomes_a_file_name() {

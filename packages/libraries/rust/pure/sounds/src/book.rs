@@ -1,6 +1,6 @@
 //! `sounds.json`: every sound that a movie took, from whom, and what that asks of the film.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -40,12 +40,45 @@ pub struct Kept {
     pub measured: Measured,
 }
 
+/// A moment at which a scene plays a recording.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Played {
+    pub scene: String,
+    /// What is heard, or the name of its file.
+    pub what: String,
+    /// Seconds on the clock of the scene.
+    pub at: f32,
+    file: String,
+}
+
 /// A sound that keeps the film from being shown.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Wrong {
     pub file: String,
     pub message: String,
     pub fix: String,
+}
+
+/// One way to write a path, whoever wrote it: "./sounds\\a.wav" is "sounds/a.wav".
+fn plain(file: &str) -> String {
+    let file = file.replace('\\', "/");
+    file.trim_start_matches("./").to_owned()
+}
+
+impl Played {
+    pub fn new(scene: &str, what: Option<&str>, at: f32, file: &str) -> Self {
+        let file = plain(file);
+        Self { scene: scene.to_owned(), what: what.unwrap_or(&file).to_owned(), at, file }
+    }
+
+    /// Whether this is what it plays.
+    pub fn plays(&self, kept: &Kept) -> bool {
+        self.file == plain(&kept.file)
+    }
+
+    fn said(&self) -> String {
+        format!("{} plays \"{}\" at {:.2} s", self.scene, self.what, self.at)
+    }
 }
 
 impl Kept {
@@ -84,26 +117,52 @@ impl Book {
         self.sounds.iter().filter_map(Kept::line).collect::<BTreeSet<_>>().into_iter().collect()
     }
 
-    /// Sounds of the book that this film may not use, and files that a scene plays and nobody wrote down.
+    /// Sounds of the book that this film may not use, files that are not what was written down, and files that a scene
+    /// plays and nobody wrote down. `lies` gives the SHA-256 of a file of the movie, or nothing when it is not there.
     ///
     /// A movie that took no sound from here has no book. It says nothing about files that somebody put there by hand.
-    pub fn wrong<'a>(&self, played: impl IntoIterator<Item = &'a str>) -> Vec<Wrong> {
-        let mut wrong: Vec<Wrong> = (self.sounds.iter())
-            .filter_map(|one| {
-                let why = one.licence.terms.forbids(self.film)?;
-                Some(Wrong {
-                    file: one.file.clone(),
-                    message: format!("the licence of \"{}\" is {}: {why}", one.title, one.licence.name),
-                    fix: "take another sound in its place, and leave this one out of sounds.json".to_owned(),
-                })
-            })
-            .collect();
-        let plain = |file: &str| file.trim_start_matches("./").replace('\\', "/");
-        let known: BTreeSet<String> = self.sounds.iter().map(|one| plain(&one.file)).collect();
-        let played: BTreeSet<String> = played.into_iter().map(plain).collect();
-        wrong.extend(played.difference(&known).map(|file| Wrong {
-            file: file.clone(),
-            message: "a scene plays it, and nobody wrote down where it is from".to_owned(),
+    pub fn wrong(&self, played: &[Played], lies: impl Fn(&str) -> Option<String>) -> Vec<Wrong> {
+        // The first moment of each file is enough to find it.
+        let mut first: BTreeMap<&str, &Played> = BTreeMap::new();
+        for one in played {
+            first.entry(&one.file).or_insert(one);
+        }
+        let mut wrong = Vec::new();
+        for one in &self.sounds {
+            let file = plain(&one.file);
+            let heard = first.remove(file.as_str());
+            let place = heard.map_or_else(String::new, |heard| format!("{}. ", heard.said()));
+            let mut tell = |message: String, fix: String| {
+                wrong.push(Wrong { file: file.clone(), message: format!("{place}{message}"), fix });
+            };
+            if let Some(why) = one.licence.terms.forbids(self.film) {
+                tell(
+                    format!("The licence of \"{}\" is {}: {why}", one.title, one.licence.name),
+                    "take another sound in its place, and leave this one out of sounds.json".to_owned(),
+                );
+            }
+            match lies(&file) {
+                Some(sha256) if sha256 != one.sha256 => tell(
+                    format!("It is not the recording that sounds.json names, \"{}\"", one.title),
+                    format!(
+                        "say where the new one is from: `underpaint sounds add {file} <folder of the movie> --licence ...`"
+                    ),
+                ),
+                // One that nobody plays is missed by nobody.
+                None if heard.is_some() => tell(
+                    "The file is not there".to_owned(),
+                    if one.id.starts_with("own:") {
+                        "put it back, or take another sound".to_owned()
+                    } else {
+                        format!("`underpaint sounds take {} <folder of the movie>`", one.id)
+                    },
+                ),
+                _ => {}
+            }
+        }
+        wrong.extend(first.into_iter().map(|(file, heard)| Wrong {
+            file: file.to_owned(),
+            message: format!("{}. Nobody wrote down where it is from", heard.said()),
             fix: format!(
                 "`underpaint sounds add {file} <folder of the movie> --licence mine`, or the licence that it has"
             ),
@@ -114,7 +173,7 @@ impl Book {
 
 #[cfg(test)]
 mod tests {
-    use super::{Book, Kept};
+    use super::{Book, Kept, Played};
     use crate::licence::{Licence, Terms, Use};
     use crate::measure::Measured;
 
@@ -148,10 +207,22 @@ mod tests {
     #[test]
     fn a_film_that_begins_to_earn_money_is_stopped_and_so_is_an_unknown_file() {
         let mut book = Book { film: Use::Personal, sounds: vec![kept("sounds/a.mp3", Terms::ByNc)] };
-        assert_eq!(book.wrong(["./sounds/a.mp3"]), []);
+        let lies = |file: &str| Some(file.to_owned());
+        let play = |file| Played::new("night.ts", Some("door"), 2.5, file);
+        assert_eq!(book.wrong(&[play("./sounds/a.mp3"), play(".\\sounds\\a.mp3")], lies), []);
         book.film = Use::Any;
-        let wrong = book.wrong(["sounds/a.mp3", "sounds/other.wav"]);
+        let wrong = book.wrong(&[play("sounds/a.mp3"), play("sounds/other.wav")], lies);
         assert_eq!(wrong.iter().map(|one| one.file.as_str()).collect::<Vec<_>>(), ["sounds/a.mp3", "sounds/other.wav"]);
         assert!(wrong[0].message.contains("earns money"));
+        assert!(wrong[1].message.starts_with("night.ts plays \"door\" at 2.50 s"), "{}", wrong[1].message);
+    }
+
+    #[test]
+    fn a_file_has_to_be_the_one_that_was_written_down() {
+        let book = Book { film: Use::Any, sounds: vec![kept("sounds/a.mp3", Terms::Cc0)] };
+        let plays = [Played::new("night.ts", None, 0.0, "sounds/a.mp3")];
+        assert!(book.wrong(&plays, |_| Some("another".to_owned()))[0].message.contains("not the recording"));
+        assert!(book.wrong(&plays, |_| None)[0].message.contains("not there"));
+        assert_eq!(book.wrong(&[], |_| None), []);
     }
 }

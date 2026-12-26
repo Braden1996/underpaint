@@ -95,7 +95,7 @@ pub(super) fn add(
     let measured = listen::measured(path, Kind::Effect).map_err(|error| format!("{file}: {error}"))?;
     // Only the same words about the same file are what is written down now.
     store.remember(&one)?;
-    keep::lay(movie, one, path, measured, out)
+    keep::lay(store, movie, one, path, measured, out)
 }
 
 /// Puts a folder of recordings on the shelf, or looks through it again.

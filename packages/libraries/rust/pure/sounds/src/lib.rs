@@ -12,7 +12,7 @@ mod licence;
 mod measure;
 pub mod sources;
 
-pub use book::{Book, Kept, Wrong};
+pub use book::{Book, Kept, Played, Wrong};
 pub use find::{Found, Kind, Query, best};
 pub use licence::{Licence, Terms, Use};
 pub use measure::{Hit, Key, Loop, Measured, RATE, measure};

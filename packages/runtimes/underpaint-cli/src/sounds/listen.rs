@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 use serde::Deserialize;
 use underpaint_sounds::{Found, Kind, Measured, RATE, measure};
 
-use super::store::{Store, read, write};
+use super::store::{Store, part, read, write};
 use super::web;
 use crate::Fault;
 use crate::local::reason;
@@ -74,10 +74,10 @@ pub(super) fn heard(store: &Store, one: &Found) -> Result<(PathBuf, Measured), F
 fn picture(store: &Store, id: &str, file: &Path) -> Result<PathBuf, Fault> {
     let place = store.place("heard", id, "png");
     if !place.is_file() {
-        let part = place.with_extension("part.png");
+        let part = part(&place, "png");
         let draw = ["-t", LONGEST, "-lavfi", "showspectrumpic=s=960x320:scale=log:fscale=log", "-frames:v", "1", "-y"];
         run(tool("ffmpeg").arg("-i").arg(file).args(draw).arg(&part))?;
-        fs::rename(part, &place)?;
+        fs::rename(&part, &place)?;
     }
     Ok(place)
 }

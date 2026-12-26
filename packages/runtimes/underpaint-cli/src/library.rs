@@ -53,7 +53,7 @@ pub(crate) fn check(path: &str, how: Told, out: &mut impl io::Write) -> Result<b
     let movie = Movie::open(Path::new(path))?;
     let scenes = movie.read()?;
     let wrong = wrong(&movie, &scenes);
-    let sounds = crate::sounds::wrong(movie.shelf.root(), &scenes)?;
+    let sounds = crate::sounds::wrong(movie.shelf.root(), &movie.scenes, &scenes)?;
     let allowed = sounds.is_empty();
     let found: Vec<Vec<Finding>> = scenes.iter().map(lint).collect();
     if how == Told::Json {
