@@ -82,7 +82,16 @@ test("the log of a scene has impacts and steps, and only those that a shot films
   const log = {
     scene: "run",
     impacts: [
-      { time: 12, end: 13, kind: "slide", what: "chair", material: "brick", hits: "red", hitsMaterial: null, speed: 1 },
+      {
+        time: 12,
+        end: 13,
+        kind: "slide",
+        what: "chair",
+        material: "brick",
+        hits: "red",
+        hitsMaterial: null,
+        speed: 36.9,
+      },
     ],
     steps: [
       { time: 11, kind: "step", who: "red", foot: "left", speed: 3, hitsMaterial: "wood" },
@@ -91,8 +100,9 @@ test("the log of a scene has impacts and steps, and only those that a shot films
   };
   expect(contactsOf(log, { ground: "carpet", film: (scene) => (scene < 10 ? undefined : scene - 10) })).toEqual([
     { at: 1, kind: "step", what: "red", of: ["leather", "wood"], speed: 3 },
-    { at: 2, until: 3, kind: "slide", what: "chair", of: ["stone", "skin"], speed: 1 },
+    { at: 2, until: 3, kind: "slide", what: "chair", of: ["stone", "skin"], speed: 6 },
   ]);
+  expect(contactsOf({ impacts: [], steps: [] }, { ground: "carpet" })).toEqual([]);
   expect(() => contactsOf({ scene: "run" }, { ground: "carpet" })).toThrow("impacts");
 });
 
@@ -183,9 +193,10 @@ test("a good plan is quiet, and each fault is found", () => {
 
 test("the mix is judged by its range, and by whether words come through", () => {
   const lines = [{ who: "him", words: "Run!", file: "voice", at: 2 }];
-  const plan = { ...PLAN, seconds: 12, lines, voices: { him: "warm" } };
-  expect(judge(plan, mix(plan, sounds), { range: 9 })).toEqual([]);
-  expect(judge(plan, mix(plan, sounds), { range: 3 }).map(({ rule }) => rule)).toEqual(["flat"]);
+  const plan = { ...PLAN, seconds: 10, lines, voices: { him: "warm" } };
+  const mixed = mix(plan, sounds);
+  expect(judge(plan, mixed, { range: 9 })).toEqual([]);
+  expect(judge(plan, mixed, { range: 3 }).map(({ rule }) => rule)).toEqual(["flat"]);
   const loud = { ...plan, cues: [{ file: "voice", at: 1, until: 4, why: "a siren", louder: 24 }] };
   expect(judge(loud, mix(loud, sounds), { range: 9 }).map(({ rule }) => rule)).toEqual(["hidden-voice"]);
 });

@@ -51,6 +51,9 @@ export const natureOf = (material: Material): Nature => NATURES[material];
 
 export const isMaterial = (name: unknown): name is Material => typeof name === "string" && Object.hasOwn(NATURES, name);
 
+/** Nothing in a room slides or rolls faster than this, in metres a second. Where a runner brushes a chair, a log can hold far more. */
+const SLIDES = 6;
+
 /** What a scene calls some of them. */
 const ALSO: ReadonlyMap<string, Material> = new Map([
   ["brick", "stone"],
@@ -135,8 +138,10 @@ function contactOf(value: unknown, index: number, { ground, shoe = "leather" }: 
   if (material === undefined || under === undefined) {
     return `"${what}" at ${at} s is made of "${own ?? ""}" on "${below}", and one of them is not known. Known are: ${Object.keys(NATURES).join(", ")}`;
   }
-  const speed = numberIn(record, "speed");
   const said = wordIn(record, "kind");
+  const top = said === "slide" || said === "roll" ? SLIDES : Number.POSITIVE_INFINITY;
+  const measured = numberIn(record, "speed");
+  const speed = measured === undefined ? undefined : Math.min(top, measured);
   const kind = KINDS.find((one) => one === said) ?? (record.get("breaks") === true ? "break" : "hit");
   return {
     at,
@@ -161,16 +166,20 @@ export interface Read {
   readonly film?: (scene: Second) => Second | undefined;
 }
 
-const listOf = (log: unknown, name: string): readonly unknown[] => {
-  const list: unknown =
-    typeof log === "object" && log !== null ? Object.entries(log).find(([key]) => key === name)?.[1] : undefined;
-  return Array.isArray(list) ? list : [];
-};
+/** The records of a log, or nothing when it is no log. */
+function recordsOf(log: unknown): readonly unknown[] | undefined {
+  if (Array.isArray(log)) {
+    return Array.from<unknown>(log);
+  }
+  const lists = typeof log === "object" && log !== null ? Object.entries(log) : [];
+  const own = lists.filter(([name, list]) => (name === "impacts" || name === "steps") && Array.isArray(list));
+  return own.length === 0 ? undefined : own.flatMap(([, list]): unknown => list);
+}
 
 /** The contacts of an impact log, as `underpaint impacts <scene> --json` writes it, or of a plain list of them. */
 export function contactsOf(log: unknown, how: Read): readonly Contact[] {
-  const records: readonly unknown[] = Array.isArray(log) ? log : [...listOf(log, "impacts"), ...listOf(log, "steps")];
-  if (records.length === 0 && !Array.isArray(log)) {
+  const records = recordsOf(log);
+  if (records === undefined) {
     throw new TypeError("an impact log has a list of `impacts` or of `steps`");
   }
   const { film = (scene: Second): Second => scene } = how;

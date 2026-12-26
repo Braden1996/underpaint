@@ -14,5 +14,6 @@
     "@underpaint/block-in-script",
     "@underpaint/block-in-sound",
   ],
-  "test": { "reads": ["//examples"] },
+  // Some draw the films of whole takes, without the speed of a release.
+  "test": { "reads": ["//examples"], "timeout": 600 },
 }

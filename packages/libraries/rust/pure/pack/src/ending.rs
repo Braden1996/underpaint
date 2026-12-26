@@ -20,7 +20,7 @@ fn running(scene: &Scene) -> f32 {
     runs.fold(0.0, f32::max)
 }
 
-/// What holds for the whole film, whoever is in it.
+/// What holds for the whole film, whoever is in it. It never names breath: runners who were told to breathe panted through a whole film.
 pub(crate) fn ending(scene: &Scene) -> String {
     let only = match scene.cast.len() {
         0 => "Nobody is in the film.",
@@ -40,7 +40,7 @@ pub(crate) fn ending(scene: &Scene) -> String {
     };
     let voices = said(scene);
     format!(
-        "{pace} Weight, breath and small unplanned movements the whole time; cloth and hands \
+        "{pace} Weight and small unplanned movements the whole time; cloth and hands \
          follow late.{uneven}{voices} {only} The grey rehearsal never shows. No music, no subtitles, no black bars."
     )
 }
