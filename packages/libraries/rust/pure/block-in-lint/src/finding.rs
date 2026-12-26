@@ -84,6 +84,8 @@ pub enum Rule {
     UnknownBackground,
     /// A thing with a weight hangs in the air when the scene starts.
     NothingHoldsIt,
+    /// Somebody stands or hangs in the air, with nothing under the feet and no edge in the hands.
+    NothingHoldsThem,
     /// Something moves by its keys, in a scene where everything has a cause, and nothing says what moves it.
     MovesWithoutCause,
     /// Something falls, stops in the air, and falls on.
@@ -108,7 +110,7 @@ impl Rule {
         Self::GUARDS.contains(&self)
     }
 
-    pub(crate) const GUARDS: [Self; 11] = [
+    pub(crate) const GUARDS: [Self; 12] = [
         Self::ChangesInWords,
         Self::ChangesAtOnce,
         Self::ThinPlace,
@@ -117,6 +119,7 @@ impl Rule {
         Self::HardMoment,
         Self::AllowedForAll,
         Self::NothingHoldsIt,
+        Self::NothingHoldsThem,
         Self::MovesWithoutCause,
         Self::StopsInAir,
         Self::BeforeItsCause,
@@ -164,6 +167,7 @@ impl Rule {
             Self::ThinPlace => "thin-place",
             Self::UnknownBackground => "unknown-background",
             Self::NothingHoldsIt => "nothing-holds-it",
+            Self::NothingHoldsThem => "nothing-holds-them",
             Self::MovesWithoutCause => "moves-without-cause",
             Self::StopsInAir => "stops-in-air",
             Self::BeforeItsCause => "before-its-cause",

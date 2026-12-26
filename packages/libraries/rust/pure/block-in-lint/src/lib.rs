@@ -22,6 +22,7 @@ mod names;
 mod running;
 mod sight;
 mod sound;
+mod support;
 mod talk;
 mod touch;
 mod upright;
@@ -56,6 +57,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(copied::check(&stage));
     found.extend(upright::check(&stage));
     found.extend(weights::check(&stage));
+    found.extend(support::check(&stage));
     found.extend(causes::check(&stage));
     found.extend(chase::check(&stage));
     let hard = action::check(&stage, &found);
@@ -114,6 +116,7 @@ mod tests {
     fn a_hard_scene_is_quiet() {
         assert_eq!(lint(&read(&std::fs::read("../../../../../examples/letter.scene.json").unwrap())), []);
         assert_eq!(lint(&read(&std::fs::read("../../../../../examples/manners.scene.json").unwrap())), []);
+        assert_eq!(lint(&read(&std::fs::read("../../../../../examples/ledge.scene.json").unwrap())), []);
     }
 
     /// The tavern scene with one change, and the only rule that it breaks.

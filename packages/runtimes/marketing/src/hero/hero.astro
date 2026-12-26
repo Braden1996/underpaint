@@ -3,8 +3,8 @@ import still from "../assets/films/opening.webp?url";
 import { PROMPT } from "../data/site.ts";
 ---
 
-{/* The opening. A film plays as its guide, and in pieces of glass over it the same film is finished. Scrolling goes through the first piece, and the next part of the page rises after it.
-    The finished film is a placeholder: the animatic stands in for it until the takes are done. scripts/opening.sh puts another one in. */}
+{/* The opening. One film in three looks: blobs, detailed and cinematic. One look plays on the stage, and pieces of glass over it show another. Scrolling goes through the first piece, and the next part of the page rises after it.
+    The film is the first 6.5 seconds of the run, from the space station into the hotel. scripts/opening.sh puts another one in. */}
 <section class="hero" id="top" data-hero>
   <div class="pin" data-pin>
     <div class="still"><img src={still} alt="" width="1280" height="1608" fetchpriority="high" /></div>
@@ -25,9 +25,17 @@ import { PROMPT } from "../data/site.ts";
       </div>
     </div>
     <div class="look glassy" data-look>
-      <button type="button" data-to="0">Blobs</button>
-      <input type="range" min="0" max="1" step="0.001" value="0" aria-label="How detailed the stage behind the glass is" />
-      <button type="button" data-to="1">Detailed</button>
+      <div class="names">
+        <button type="button" data-to="0">Blobs</button>
+        <button type="button" data-to="1">Detailed</button>
+        <button type="button" data-to="2">Cinematic</button>
+      </div>
+      <div class="track">
+        <input type="range" min="0" max="2" step="0.001" value="0" aria-label="What plays on the stage" />
+        <input type="range" min="0" max="2" step="0.001" value="2" aria-label="What the glass shows" />
+        <span class="handle stage" aria-hidden="true">Stage</span>
+        <span class="handle glass" aria-hidden="true">Glass</span>
+      </div>
     </div>
   </div>
 </section>
@@ -139,70 +147,142 @@ import { PROMPT } from "../data/site.ts";
     min-width: 270px;
   }
 
+  /* One track with three stops, and a handle for the stage and one for the glass. The names stand over the stops. */
   .look {
+    --handle: 66px;
+
     position: absolute;
     bottom: max(18px, env(safe-area-inset-bottom));
     left: 50%;
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    height: 52px;
-    padding: 0 6px;
-    border-radius: 99px;
+    display: block;
+    width: min(440px, calc(100% - 24px));
+    padding: 4px 10px 10px;
+    border-radius: 28px;
     translate: -50% 0;
   }
 
-  .look button {
-    height: 44px;
-    padding: 0 12px;
+  .names {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .look .names button {
+    flex: none;
+    width: 88px;
+    min-height: 36px;
+    margin-inline: calc((var(--handle) - 88px) / 2);
+    padding: 0;
     border: 0;
     background: none;
     color: var(--soft);
     font-size: 15px;
+    text-align: center;
     cursor: pointer;
     transition: color 0.3s;
   }
 
-  .look button[data-on] {
+  .look .names button[data-on] {
     color: var(--text);
   }
 
-  input {
-    width: clamp(120px, 18vw, 260px);
-    height: 44px;
-    margin: 0;
-    background: linear-gradient(90deg, #2f62ff, #ff3b2d) center / 100% 3px no-repeat;
-    cursor: grab;
-    appearance: none;
-    touch-action: pan-y;
+  .track {
+    position: relative;
+    height: 36px;
   }
 
-  input:active {
-    cursor: grabbing;
+  .track::before {
+    position: absolute;
+    inset: 50% calc(var(--handle) / 2) auto;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #2f62ff, #ff3b2d);
+    translate: 0 -50%;
+    content: "";
   }
 
-  input::-webkit-slider-thumb {
-    width: 42px;
-    height: 28px;
+  .handle {
+    position: absolute;
+    top: 3px;
+    left: calc(var(--place) * (100% - var(--handle)));
+    display: grid;
+    place-items: center;
+    width: var(--handle);
+    height: 30px;
     border-radius: 99px;
+    font-size: 14px;
+    pointer-events: none;
+    transition: scale 0.25s;
+  }
+
+  .stage {
+    --place: var(--stage, 0);
+
     background: linear-gradient(rgb(255 255 255 / 0.98), rgb(226 228 234 / 0.94));
     box-shadow:
       0 4px 18px rgb(0 0 0 / 0.5),
       inset 0 -2px 5px rgb(90 110 170 / 0.35);
-    transition: scale 0.25s;
+    color: var(--page);
+  }
+
+  /* The same glass as over the film: dark and clear, blue on one side and red on the other. */
+  .glass {
+    --place: var(--glass, 1);
+
+    background: rgb(24 26 32 / 0.72);
+    box-shadow:
+      0 4px 18px rgb(0 0 0 / 0.5),
+      inset 0 0 0 1.5px rgb(255 255 255 / 0.32),
+      inset 0 2px 3px rgb(255 255 255 / 0.35),
+      inset 12px 0 12px -9px rgb(76 125 240 / 0.95),
+      inset -12px 0 12px -9px rgb(238 75 66 / 0.95);
+    color: var(--text);
+    backdrop-filter: blur(6px) saturate(1.6);
+  }
+
+  /* The ranges carry the hands and the keys, and lie clear over what is drawn. Only their handles can be taken. */
+  input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: none;
+    opacity: 0;
     appearance: none;
+    pointer-events: none;
+    touch-action: pan-y;
+  }
+
+  input::-webkit-slider-thumb {
+    width: var(--handle);
+    height: 36px;
+    appearance: none;
+    cursor: grab;
+    pointer-events: auto;
   }
 
   input:active::-webkit-slider-thumb {
-    scale: 1.18 0.92;
+    cursor: grabbing;
   }
 
   input::-moz-range-thumb {
-    width: 42px;
-    height: 28px;
+    width: var(--handle);
+    height: 36px;
     border: 0;
-    border-radius: 99px;
-    background: var(--text);
+    cursor: grab;
+    pointer-events: auto;
+  }
+
+  input:nth-of-type(1):active ~ .stage,
+  input:nth-of-type(2):active ~ .glass {
+    scale: 1.08 0.94;
+  }
+
+  input:nth-of-type(1):focus-visible ~ .stage,
+  input:nth-of-type(2):focus-visible ~ .glass {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
   }
 
   @media (max-width: 1080px) {
@@ -226,14 +306,6 @@ import { PROMPT } from "../data/site.ts";
 
     .still {
       display: none;
-    }
-
-    .look {
-      width: calc(100% - 24px);
-    }
-
-    input {
-      flex: 1;
     }
   }
 

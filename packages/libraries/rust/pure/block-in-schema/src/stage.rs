@@ -397,4 +397,6 @@ pub enum Spot {
     Waist,
     /// The nearer hand.
     Hand,
+    /// Closes the hand round the nearer wrist. When two people do this to each other, each holds the wrist of the other.
+    Wrist,
 }

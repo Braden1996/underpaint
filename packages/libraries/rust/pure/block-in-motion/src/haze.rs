@@ -96,6 +96,10 @@ pub(crate) fn room(
             low = low.min(place - Vec3::new(girth, girth, 0.0));
             high = high.max(place + Vec3::new(girth, girth, 0.0));
         }
+        // The block of somebody who hangs goes up to the edge, or they float below it.
+        for hand in body.hands.into_iter().filter(|hand| hand.z > body.marks.crown.z) {
+            high.z = high.z.max(hand.z);
+        }
     }
     // Somebody who lies flat still has a depth.
     let mut size = (high - low).max(Vec3::new(0.0, 0.0, 2.0 * girth));

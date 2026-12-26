@@ -15,6 +15,12 @@ pub enum Pose {
     Ride,
     /// On the back. With nothing to lie on, this is also a fall.
     Lie,
+    /// On the front, with the hips on the floor and the chest up. With `on`, the chest is at the edge ahead of them, and
+    /// bends down over it as far as a hand has to reach: to haul somebody up.
+    Prone,
+    /// By both hands from the nearest top edge of `on`, with the body below it and the feet against the wall, if there is
+    /// one. A hand that does something else lets go. After it they come up over the edge.
+    Hang,
 }
 
 /// How a person goes from place to place.
