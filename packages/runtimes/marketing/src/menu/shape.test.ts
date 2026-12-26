@@ -3,15 +3,16 @@ import { expect, test } from "bun:test";
 import { brightAt, dropAt } from "./shape.ts";
 import { pulled, rests } from "./spring.ts";
 
-const BUTTON = { left: 300, top: 10, width: 40, height: 40 };
-const SHEET = { left: 40, top: 66, width: 300, height: 260 };
+const BAR = { left: 40, top: 40, width: 300, height: 52 };
+const SHEET = { left: 130, top: 92, width: 210, height: 200 };
 
-test("the glass starts inside its button and ends as the whole sheet", () => {
-  const start = dropAt(BUTTON, SHEET, 26, 0, 0);
-  expect(start.button.width).toBeLessThan(BUTTON.width);
+test("the glass starts inside its bar and ends as the bar and the whole sheet", () => {
+  const start = dropAt(BAR, SHEET, 0, 0);
+  expect(start.sheet.top + start.sheet.height).toBe(BAR.top + BAR.height);
+  expect(start.join).toBe(0);
   expect(brightAt(0)).toBe(0);
-  const { left, top, width, height, round } = dropAt(BUTTON, SHEET, 26, 1, 1).sheet;
-  expect([left, top, width, height, round]).toEqual([40, 66, 300, 260, 26]);
+  const { left, top, width, height } = dropAt(BAR, SHEET, 1, 1).sheet;
+  expect([left, top, width, height]).toEqual([130, 40, 210, 252]);
 });
 
 test("a spring goes a little too far and then rests", () => {

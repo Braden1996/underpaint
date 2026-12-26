@@ -1,9 +1,11 @@
+import { lighterOf } from "./lighter.ts";
+
 /** Whether the visitor asked their computer for less movement. */
 export const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Loads a film whole and plays it from memory, because Safari plays and jumps only where a server can send a part of a file. */
 export async function loadFilm(video: HTMLVideoElement, address: string): Promise<void> {
-  const answer = await fetch(address);
+  const answer = await fetch(await lighterOf(address));
   if (!answer.ok) {
     throw new Error(`${address} answered ${answer.status}`);
   }

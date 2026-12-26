@@ -16,17 +16,18 @@ const itemAt = ({ clientX, clientY }: PointerEvent): HTMLElement | undefined =>
   document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-item]") ?? undefined;
 
 /**
- * A menu of links that pours out of its button as glass. It opens as soon as the button is pressed, and a finger that is
+ * A menu of links that pours out of the bar of glass that its button is in. It opens as soon as the button is pressed, and a finger that is
  * still down can slide to an item and let go there. A press outside, a scroll or Escape closes it.
  */
-export function startMenu(trigger: HTMLButtonElement, popover: HTMLElement): void {
-  const canvas = popover.querySelector("canvas");
+export function startMenu(trigger: HTMLButtonElement, menu: HTMLElement, bar: HTMLElement): void {
+  const canvas = menu.querySelector("canvas");
   if (canvas === null) {
     return;
   }
-  const [button, sheet, words] = [need(popover, "[data-close]"), need(popover, "[data-sheet]"), need(popover, "ul")];
-  const flow = createFlow({ popover, canvas, button, sheet, words });
-  const point = createLens(need(popover, "[data-lens]"), need(popover, "[data-copy-of-list]"));
+  const [sheet, words] = [need(menu, "[data-sheet]"), need(menu, "ul")];
+  const flow = createFlow({ menu, canvas, bar, sheet, words });
+  const point = createLens(need(menu, "[data-lens]"), need(menu, "[data-copy-of-list]"));
+  const items = [...menu.querySelectorAll<HTMLElement>("[data-item]")];
   let open: AbortController | undefined;
   const over = (item: HTMLElement | undefined): void => {
     point(item?.parentElement ?? undefined);
@@ -40,15 +41,13 @@ export function startMenu(trigger: HTMLButtonElement, popover: HTMLElement): voi
     open = undefined;
     trigger.setAttribute("aria-expanded", "false");
     // Whoever came with the keyboard goes back to the button.
-    if (popover.contains(document.activeElement)) {
-      trigger.style.visibility = "";
+    if (menu.contains(document.activeElement)) {
       trigger.focus({ preventScroll: true });
     }
     over(undefined);
-    popover.toggleAttribute("data-shown", false);
+    menu.toggleAttribute("data-shown", false);
     flow.go(false, () => {
-      popover.hidePopover();
-      trigger.style.visibility = "";
+      menu.hidden = true;
     });
   };
 
@@ -68,7 +67,7 @@ export function startMenu(trigger: HTMLButtonElement, popover: HTMLElement): voi
       "pointerdown",
       (event) => {
         began = itemAt(event);
-        if (event.target instanceof Node && !popover.contains(event.target)) {
+        if (event.target instanceof Node && !menu.contains(event.target)) {
           close();
         } else {
           over(began);
@@ -107,15 +106,11 @@ export function startMenu(trigger: HTMLButtonElement, popover: HTMLElement): voi
   };
 
   const show = (isByKey: boolean): void => {
-    const { top, right } = trigger.getBoundingClientRect();
-    popover.style.top = `${top}px`;
-    popover.style.right = `${document.documentElement.clientWidth - right}px`;
-    popover.showPopover();
+    menu.hidden = false;
     // What was not in the page has nothing to change from. This gives it a first look.
-    popover.getBoundingClientRect();
-    popover.toggleAttribute("data-shown", true);
+    menu.getBoundingClientRect();
+    menu.toggleAttribute("data-shown", true);
     trigger.setAttribute("aria-expanded", "true");
-    trigger.style.visibility = "hidden";
     flow.go(true, () => {});
     const now = new AbortController();
     open = now;
@@ -126,7 +121,7 @@ export function startMenu(trigger: HTMLButtonElement, popover: HTMLElement): voi
       }
     });
     if (isByKey) {
-      need(popover, "[data-item]").focus({ preventScroll: true });
+      items.find((item) => item.checkVisibility())?.focus({ preventScroll: true });
     }
   };
 
@@ -137,30 +132,28 @@ export function startMenu(trigger: HTMLButtonElement, popover: HTMLElement): voi
       close();
     }
   };
-  for (const one of [trigger, button]) {
-    one.addEventListener("pointerdown", (event) => {
-      if (event.button === 0) {
-        // The finger may go on to an item, so the button does not keep it.
-        one.releasePointerCapture(event.pointerId);
-        press(false);
-      }
-    });
-    // The keyboard and screen readers send a click without a pointer.
-    one.addEventListener("click", ({ detail }) => {
-      if (detail === 0) {
-        press(true);
-      }
-    });
-    // The page would scroll under a finger that slides.
-    one.addEventListener(
-      "touchmove",
-      (event) => {
-        event.preventDefault();
-      },
-      { passive: false },
-    );
-  }
-  for (const item of popover.querySelectorAll<HTMLElement>("[data-item]")) {
+  trigger.addEventListener("pointerdown", (event) => {
+    if (event.button === 0) {
+      // The finger may go on to an item, so the button does not keep it.
+      trigger.releasePointerCapture(event.pointerId);
+      press(false);
+    }
+  });
+  // The keyboard and screen readers send a click without a pointer.
+  trigger.addEventListener("click", ({ detail }) => {
+    if (detail === 0) {
+      press(true);
+    }
+  });
+  // The page would scroll under a finger that slides.
+  trigger.addEventListener(
+    "touchmove",
+    (event) => {
+      event.preventDefault();
+    },
+    { passive: false },
+  );
+  for (const item of items) {
     item.addEventListener("click", close);
     item.addEventListener("focus", () => {
       over(item);

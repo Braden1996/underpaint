@@ -139,6 +139,7 @@ async function open(editor: HTMLElement, showFile: (index: number) => void): Pro
     // The number that changes is in the first file.
     showFile(0);
   });
+  await walk.warm();
   stage.dataset["ready"] = "";
 }
 

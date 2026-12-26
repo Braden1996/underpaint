@@ -14,18 +14,20 @@ export function startFooter(): void {
       if (entry?.isIntersecting === true) {
         watch.disconnect();
         begin(
-          import("./word.ts").then(async ({ openWord }) => {
-            await openWord(section, word);
-          }),
-        );
-        begin(
-          import("./crowd.ts").then(({ openCrowd }) => {
-            openCrowd(people, box);
-          }),
+          import("./word.ts")
+            .then(async ({ openWord }) => {
+              await openWord(section, word);
+            })
+            .catch(reportError)
+            .then(async () => {
+              const { openCrowd } = await import("./crowd.ts");
+              // Under the clay there is nobody to see yet.
+              await openCrowd(people, box, () => section.style.getPropertyValue("--through") !== "0");
+            }),
         );
       }
     },
-    { rootMargin: "900px" },
+    { rootMargin: "250%" },
   );
   watch.observe(section);
 }

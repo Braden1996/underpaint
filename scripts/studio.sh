@@ -77,3 +77,5 @@ for shot in repaired:0.9 repaired:5.6 repaired:9.4 repaired:12 repaired:14.6 sta
   frame=$((frame + 1))
 done
 ffmpeg -loglevel error -y -i "$drawn/board-%d.png" -vf "tile=3x3:padding=8:margin=8:color=0x0e0f11,scale=1280:536" -frames:v 1 -quality 82 "$site/assets/studio/board.webp"
+
+scripts/lighter.sh "$site"/assets/studio/*.mp4 "$site"/assets/checks/*.mp4

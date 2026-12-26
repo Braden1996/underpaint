@@ -19,7 +19,7 @@ const items = [
 ];
 ---
 
-{/* Who we are, the parts of the page, and the way to the code. A narrow screen has the first parts in the bar, and the whole list in a menu of glass that pours out of the three dots. */}
+{/* Who we are, the parts of the page, and the way to the code. A narrow screen has the first parts in the bar, and the whole list in a menu that pours out of the glass of the bar. */}
 <header data-header>
   <a class="logo glassy" href="/" aria-label="Underpaint">
     <img src={logo} alt="" width="178" height="30" />
@@ -32,43 +32,35 @@ const items = [
         {parts.map(([id, label]) => (
           <a href={`#${id}`}>{label}</a>
         ))}
-        <button class="more" type="button" aria-label="More" aria-expanded="false" data-more>
+        <button class="more" type="button" aria-label="More" aria-expanded="false" aria-controls="menu" data-more>
           <span class="dots" />
         </button>
+        <div class="menu" id="menu" hidden data-menu>
+          <canvas aria-hidden="true" />
+          <div class="sheet" data-sheet>
+            <div class="lens" aria-hidden="true" data-lens>
+              <div class="copy" data-copy-of-list>
+                {items.map(({ label }) => (
+                  <span class="item">{label}</span>
+                ))}
+              </div>
+            </div>
+            <ul>
+              {items.map(({ href, label }) => (
+                <li>
+                  <a class="item" href={href} draggable="false" data-item>
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </nav>
     )
   }
   <a class="button code" href={REPOSITORY}>GitHub</a>
 </header>
-
-{
-  parts.length > 0 && (
-    <nav class="menu" aria-label="Menu" popover="manual" data-menu>
-      <canvas aria-hidden="true" />
-      <button class="more" type="button" aria-label="Close" data-close>
-        <span class="dots" />
-      </button>
-      <div class="sheet" data-sheet>
-        <div class="lens" aria-hidden="true" data-lens>
-          <div class="copy" data-copy-of-list>
-            {items.map(({ label }) => (
-              <span class="item">{label}</span>
-            ))}
-          </div>
-        </div>
-        <ul>
-          {items.map(({ href, label }) => (
-            <li>
-              <a class="item" href={href} draggable="false" data-item>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </nav>
-  )
-}
 
 <script>
   import { startHeader } from "./header.ts";
@@ -116,11 +108,12 @@ const items = [
   }
 
   header nav {
+    isolation: isolate;
     padding: 0 6px;
     border-radius: 99px;
   }
 
-  header nav a {
+  header nav > a {
     position: relative;
     flex: none;
     padding: 9px 15px;
@@ -132,11 +125,11 @@ const items = [
     transition: color 0.3s;
   }
 
-  header nav a:hover {
+  header nav > a:hover {
     color: #fff;
   }
 
-  header nav a[aria-current] {
+  header nav > a[aria-current] {
     color: var(--page);
   }
 
@@ -213,12 +206,12 @@ const items = [
   }
 
   /* Two of the dots grow into a cross while the menu is open. */
-  [data-shown] .dots {
+  [aria-expanded="true"] .dots {
     background: transparent;
   }
 
-  [data-shown] .dots::before,
-  [data-shown] .dots::after {
+  [aria-expanded="true"] .dots::before,
+  [aria-expanded="true"] .dots::after {
     width: 20px;
     height: 2px;
     margin-left: -10px;
@@ -227,7 +220,7 @@ const items = [
     rotate: 45deg;
   }
 
-  [data-shown] .dots::after {
+  [aria-expanded="true"] .dots::after {
     rotate: -45deg;
   }
 
@@ -241,17 +234,20 @@ const items = [
     pointer-events: auto;
   }
 
+  /* It hangs from the bar, and its glass is that of the bar: one canvas under both draws them as one body. */
   .menu {
-    position: fixed;
-    inset: auto;
-    width: min(100vw - 40px, 290px);
-    margin: 0;
-    padding: 0;
-    border: 0;
-    overflow: visible;
-    background: none;
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: -1;
+    padding-top: 52px;
     color: var(--text);
     pointer-events: none;
+  }
+
+  .menu[hidden] {
+    display: none;
   }
 
   /* Larger than what is drawn on it, so that there is room for a shadow and for a spring that goes too far. */
@@ -264,16 +260,11 @@ const items = [
     height: calc(100% + 80px);
   }
 
-  .menu .more {
-    display: grid;
-    margin-left: auto;
-    pointer-events: auto;
-  }
-
   .sheet {
     position: relative;
-    margin-top: 16px;
-    padding: 8px;
+    width: min(100%, 232px);
+    margin-left: auto;
+    padding: 4px 8px 10px;
     border-radius: 26px;
     pointer-events: auto;
     touch-action: none;
@@ -301,11 +292,47 @@ const items = [
     position: relative;
   }
 
+  /* What stands in the bar does not stand in the menu again. */
+  li:nth-child(-n + 3),
+  .copy .item:nth-child(-n + 3) {
+    display: none;
+  }
+
+  /* The words come to the surface one after the other, and leave together. */
+  li {
+    filter: blur(5px);
+    transform: translateY(-14px) scale(0.9);
+    transform-origin: 20% 50%;
+    transition:
+      filter 0.12s,
+      transform 0.16s ease-in;
+  }
+
+  [data-shown] li {
+    filter: none;
+    transform: none;
+    transition:
+      filter 0.26s ease-out,
+      transform 0.56s cubic-bezier(0.25, 1.3, 0.4, 1);
+  }
+
+  [data-shown] li:nth-child(5) {
+    transition-delay: 0.035s;
+  }
+
+  [data-shown] li:nth-child(6) {
+    transition-delay: 0.07s;
+  }
+
+  [data-shown] li:nth-child(7) {
+    transition-delay: 0.105s;
+  }
+
   /* Stands in front of the list, and shows a larger copy of what it covers. */
   .lens {
     position: absolute;
     z-index: 1;
-    top: 8px;
+    top: 4px;
     right: 8px;
     left: 8px;
     overflow: hidden;
@@ -352,7 +379,7 @@ const items = [
   }
 
   @media (max-width: 800px) {
-    header nav a:nth-of-type(n + 4) {
+    header nav > a:nth-of-type(n + 4) {
       display: none;
     }
 
@@ -380,14 +407,22 @@ const items = [
       justify-content: space-between;
     }
 
-    header nav a {
+    header nav > a {
       padding: 9px 11px;
     }
   }
 
   @media (max-width: 372px) {
-    header nav a:nth-of-type(3) {
+    header nav > a:nth-of-type(3) {
       display: none;
+    }
+
+    li:nth-child(3) {
+      display: list-item;
+    }
+
+    .copy .item:nth-child(3) {
+      display: flex;
     }
   }
 
@@ -395,7 +430,9 @@ const items = [
     i,
     .dots,
     .dots::before,
-    .dots::after {
+    .dots::after,
+    li,
+    [data-shown] li {
       transition: none;
     }
   }
