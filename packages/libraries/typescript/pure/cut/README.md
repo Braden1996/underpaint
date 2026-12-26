@@ -41,7 +41,7 @@ an [overlay](../overpaint/README.md) can lie over it. The check prints the `cuts
 | `shown-twice` | A take begins with the last picture of the one before, and nobody said `goesOn`                                                     |
 | `other-light` | The colours change in the middle of a movement, or a clip is darker or warmer than those on both sides. It names the `light` for it |
 | `loud-jump`   | The sound is more than 6 dB louder or softer than just before the cut. It names the `louder` for it                                 |
-| `own-sounds`  | Two or more takes play the sounds that the model gave them. A [soundtrack](../soundtrack/README.md) is one for the whole film       |
+| `own-sounds`  | Two or more takes play the music that the model gave them. A [soundtrack](../soundtrack/README.md) keeps their steps and hits       |
 | `cut-word`    | A cut falls on a word. That is an error when every take brings its own sound                                                        |
 | `past-end`    | The film wants a piece that a take does not have, or two repairs want the same one                                                  |
 | `small`       | A take grows to more than one and a half times its size                                                                             |

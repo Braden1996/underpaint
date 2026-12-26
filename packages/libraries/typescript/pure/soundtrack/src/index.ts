@@ -12,5 +12,6 @@ export {
   type SoundtrackPlan,
   type Spot,
   type Stretch,
+  type TakeSound,
 } from "./plan.ts";
 export { count, RATE, type Stereo } from "./tone.ts";

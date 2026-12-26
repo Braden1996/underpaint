@@ -310,6 +310,7 @@ export function ownSounds({ plan, clips }: Cut, look: Look): readonly CutFinding
     return [];
   }
   const message = `${heard.size} takes bring sounds of their own, each with other music and another room`;
-  const fix = "make one sound for the whole film with `underpaint-soundtrack`, and give it as `sound` without `under`";
+  const fix =
+    "make one sound for the whole film with `underpaint-soundtrack`, and give it as `sound` without `under`. Its `takes` keep their steps and hits, parted from their music";
   return [{ rule: "own-sounds", severity: "warning", who: "the film", at: 0, message, fix }];
 }

@@ -2,6 +2,7 @@ import type { Second } from "@underpaint/overpaint";
 
 import { chooser } from "./choose.ts";
 import { echoOf, inRoom } from "./echo.ts";
+import { isLarge, laidContacts, ownSound } from "./own.ts";
 import { type Place, placeAt, type Recording, type SoundtrackPlan, type Spot, type Stretch } from "./plan.ts";
 import { played } from "./score.ts";
 import { going, loudnessOf, pieces, struck } from "./strike.ts";
@@ -26,7 +27,7 @@ import {
   strength,
 } from "./tone.ts";
 
-export const TRACKS = ["voices", "steps", "hits", "places", "score"] as const;
+export const TRACKS = ["voices", "takes", "steps", "hits", "places", "score"] as const;
 
 export type Track = (typeof TRACKS)[number];
 
@@ -37,12 +38,31 @@ export type Mixed = Readonly<Record<Track | "all", Stereo>>;
 export type Sounds = (file: string) => Stereo;
 
 /** Decibels of each track against the voices, before its sounds move about. */
-const LEVELS: Readonly<Record<Track, number>> = { voices: -17, steps: -2, hits: -8, places: -39, score: -29 };
+const LEVELS: Readonly<Record<Track, number>> = {
+  voices: -17,
+  takes: -24,
+  steps: -2,
+  hits: -8,
+  places: -39,
+  score: -29,
+};
 /** What steps back while somebody speaks, and while something large happens: the share that goes. */
-const UNDER_VOICE: Readonly<Record<Track, number>> = { voices: 0, steps: 0.3, hits: 0.38, places: 0.35, score: 0.55 };
-const UNDER_BLOW: Readonly<Record<Track, number>> = { voices: 0, steps: 0.35, hits: 0, places: 0.4, score: 0.55 };
-/** A contact as loud as this is a large one. */
-const LARGE = 3;
+const UNDER_VOICE: Readonly<Record<Track, number>> = {
+  voices: 0,
+  takes: 0.35,
+  steps: 0.3,
+  hits: 0.38,
+  places: 0.35,
+  score: 0.55,
+};
+const UNDER_BLOW: Readonly<Record<Track, number>> = {
+  voices: 0,
+  takes: 0,
+  steps: 0.35,
+  hits: 0,
+  places: 0.4,
+  score: 0.55,
+};
 /** Decibels that are left of steps and hits in a silence. Voices stay, and places and the score stop. */
 const HUSH = -14;
 
@@ -55,6 +75,7 @@ interface Desk {
 
 const empty = (long: number): Record<Track, Stereo> => ({
   voices: silence(long),
+  takes: silence(long),
   steps: silence(long),
   hits: silence(long),
   places: silence(long),
@@ -100,7 +121,7 @@ function contacts(desk: Desk, plan: SoundtrackPlan, sounds: Sounds): void {
     recordings.flatMap((one): readonly Recording[] => (one.kind === "debris" ? [{ ...one, kind: "break" }] : [])),
     random,
   );
-  for (const contact of plan.contacts ?? []) {
+  for (const contact of laidContacts(plan, (file) => sounds(file)[0].length / RATE)) {
     const take = choose(contact);
     if (take === undefined) {
       continue;
@@ -233,7 +254,7 @@ function followed(value: Mono, seconds: number): Mono {
 function blows({ contacts: all = [] }: SoundtrackPlan, long: number): Mono {
   const out = new Float32Array(long);
   for (const contact of all) {
-    if (loudnessOf(contact) >= LARGE && contact.kind !== "step") {
+    if (isLarge(contact)) {
       out.fill(1, count(contact.at), Math.min(long, count(contact.at) + count(0.12)));
     }
   }
@@ -256,6 +277,9 @@ export function mix(plan: SoundtrackPlan, sounds: Sounds): Mixed {
   contacts(desk, plan, sounds);
   const talk = followed(voicesAndCues(desk, plan, sounds), 0.25);
   beds(desk, plan, sounds);
+  for (const take of plan.takes ?? []) {
+    lay(desk.dry.takes, ownSound(sounds(take.file), take), count(take.at), gainOf(LEVELS.takes));
+  }
   if (plan.score !== undefined) {
     const music = held(played(sounds(plan.score.file), plan.score, plan.seconds), plan.score.muffled ?? []);
     lay(desk.dry.score, music, 0, gainOf(LEVELS.score) / Math.max(strength(music), 1e-6));
@@ -291,6 +315,7 @@ export function mix(plan: SoundtrackPlan, sounds: Sounds): Mixed {
     });
   const tracks: Record<Track, Stereo> = {
     voices: finished("voices"),
+    takes: finished("takes"),
     steps: finished("steps"),
     hits: finished("hits"),
     places: finished("places"),

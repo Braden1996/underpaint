@@ -35,6 +35,7 @@ export function rooted(plan: SoundtrackPlan, file: string): SoundtrackPlan {
   return {
     ...plan,
     places: plan.places.map((place) => (place.bed === undefined ? place : { ...place, bed: whole(place.bed) })),
+    takes: (plan.takes ?? []).map(filed),
     recordings: (plan.recordings ?? []).map(filed),
     lines: (plan.lines ?? []).map(filed),
     cues: (plan.cues ?? []).map(filed),
@@ -43,11 +44,11 @@ export function rooted(plan: SoundtrackPlan, file: string): SoundtrackPlan {
 }
 
 /** Every file that a plan names. */
-export const filesOf = ({ places, recordings, lines, cues, score }: SoundtrackPlan): readonly string[] => [
+export const filesOf = ({ places, takes, recordings, lines, cues, score }: SoundtrackPlan): readonly string[] => [
   ...new Set(
     [
       ...places.map(({ bed }) => bed),
-      ...[...(recordings ?? []), ...(lines ?? []), ...(cues ?? [])].map(({ file }) => file),
+      ...[...(takes ?? []), ...(recordings ?? []), ...(lines ?? []), ...(cues ?? [])].map(({ file }) => file),
       score?.file,
     ].filter((file) => file !== undefined),
   ),

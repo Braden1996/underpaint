@@ -57,6 +57,8 @@ const tail = (sound: Stereo, at: number): number => strength(part(sound, count(a
 const door: Recording = { file: "door", kind: "hit", of: ["wood", "wood"], mass: 20, speed: 3 };
 const blow: Contact = { at: 2, kind: "hit", what: "door", of: ["wood", "wood"], mass: 20, speed: 3 };
 const FILES: Readonly<Record<string, Stereo>> = {
+  body: tone(250, 6),
+  rumble: tone(50, 6),
   door: ringing(400),
   voice: tone(700, 1),
   music: tone(220, 20),
@@ -200,6 +202,40 @@ test("the mix is judged by its range, and by whether words come through", () => 
   expect(judge(plan, mixed, { range: 3 }).map(({ rule }) => rule)).toEqual(["flat"]);
   const loud = { ...plan, cues: [{ file: "voice", at: 1, until: 4, why: "a siren", louder: 24 }] };
   expect(judge(loud, mix(loud, sounds), { range: 9 }).map(({ rule }) => rule)).toEqual(["hidden-voice"]);
+});
+
+test("a take that plays keeps its own steps, and only a large blow is laid under it", () => {
+  const step: Contact = { at: 1, kind: "step", what: "ada", of: ["leather", "carpet"], mass: 60, speed: 2 };
+  const slab: Contact = { at: 2, kind: "hit", what: "slab", of: ["stone", "wood"], mass: 200, speed: 4 };
+  const stone: Recording = { file: "door", kind: "hit", of: ["stone", "wood"], mass: 100, speed: 3 };
+  const plan = soundtrack({
+    ...PLAN,
+    contacts: [step, slab, { ...step, at: 5 }],
+    recordings: [stone, { file: "boots", kind: "step", of: ["leather", "carpet"] }],
+    takes: [{ file: "music", at: 0, from: 3, until: 4 }],
+  });
+  const mixed = mix(plan, sounds);
+  expect(strength(part(mixed.steps, 0, count(4)))).toBe(0);
+  expect(strength(part(mixed.steps, count(5), count(5.3)))).toBeGreaterThan(0);
+  expect(strength(part(mixed.hits, count(2), count(2.3)))).toBeGreaterThan(0);
+  expect(toneOf(part(mixed.takes, count(1), count(3)))).toBeCloseTo(220, -1);
+  expect(strength(part(mixed.takes, count(4.1), count(6)))).toBe(0);
+  const takes = [{ file: "music", at: 0, until: 6 }];
+  expect(rulesOf({ takes, contacts: [step] })).toEqual([]);
+  expect(rulesOf({ takes: [{ file: "voice", at: 0, until: 6 }] })).toEqual(["past-end"]);
+  expect(rulesOf({ takes: [...takes, { file: "music", at: 3, until: 6 }] })).toEqual(["too-many"]);
+});
+
+test("music that a phone cannot play is found, and a mix that is only deep", () => {
+  const score = { file: "music", key: "A", tempo: 60, first: 0, lands: [] };
+  const heard = (file: string, low?: number): readonly SoundtrackRule[] => {
+    const files: Sounds = (name) => (name === "music" ? tone(low ?? 0, 20) : sounds(name));
+    const plan = soundtrack({ ...PLAN, score: low === undefined ? undefined : score, takes: [{ file, at: 0 }] });
+    return judge(plan, mix(plan, files), { range: 9 }).map(({ rule }) => rule);
+  };
+  expect(heard("body", 440)).toEqual([]);
+  expect(heard("body", 50)).toEqual(["deep-music"]);
+  expect(heard("rumble")).toEqual(["thin"]);
 });
 
 test("the silence before the words of a recording is no part of the line", () => {

@@ -77,11 +77,26 @@ export interface Cue extends Spot {
   readonly louder?: number;
 }
 
+/** The steps, hits and noises that a video model gave to a take, without its music and its voices. */
+export interface TakeSound {
+  readonly file: string;
+  /** The second of the film at which it begins. */
+  readonly at: Second;
+  /** The second of the file at which it begins. */
+  readonly from?: Second;
+  /** The second of the film at which it ends. Without it the whole file is heard. */
+  readonly until?: Second;
+  /** Decibels more or less than the other takes, which are all brought to one strength. */
+  readonly louder?: number;
+}
+
 export interface SoundtrackPlan {
   /** What the whole sound is about, in one sentence. Every choice is measured by it. */
   readonly idea: string;
   readonly seconds: Second;
   readonly places: readonly Place[];
+  /** What the takes brought themselves. Where one plays it leads, and only large contacts are laid under it, for their weight. */
+  readonly takes?: readonly TakeSound[];
   /** What touches what, and when. The impact log of the scene, or steps and hits that were found in the takes. */
   readonly contacts?: readonly Contact[];
   readonly recordings?: readonly Recording[];

@@ -11,6 +11,7 @@ import log from "./night.impacts.json";
 export default soundtrack({
   idea: "Everything is far away until the door falls",
   seconds: 14,
+  takes: [{ file: "takes/one.effects.wav", at: 0, until: 6.2 }],
   places: [{ name: "hall", from: 0, size: [3, 3.2, 40], walls: "wood", floor: "carpet", bed: "sounds/hall.wav" }],
   contacts: contactsOf(log, { ground: "carpet" }),
   recordings: [
@@ -25,6 +26,8 @@ export default soundtrack({
 });
 ```
 
+- **`takes`** are the steps, hits and noises that the video model gave to each take, parted from its music and its voices: `{ file, at, from, until }`, with the seconds of the cut. Where one plays it leads. Its small contacts are not made a second time, and large ones are laid under it for their
+  weight. All takes are brought to one strength, and `louder` moves one.
 - **`contacts`** come from the physics of the scene or from steps and hits that were found in the takes. `contactsOf` reads the log that `underpaint impacts <scene> --json` writes, or a list. A `measured` time counts more than the planned `time`. `film` turns
   the seconds of a scene into those of the film.
 - **A recording is chosen and then changed.** The mix takes the one whose materials, weight and speed are nearest, and never the same hit twice in a row. It parts the blow from the ringing: a heavier thing rings lower and longer, and a faster one has
@@ -39,22 +42,24 @@ file as its `sound`.
 
 ## The check
 
-| Rule             | What it finds                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------- |
-| `no-place`       | The film begins nowhere, or the places are not in order                                   |
-| `no-recording`   | Something is seen to hit, and nothing is there to be heard                                |
-| `other-material` | The nearest recording is of another kind of material: a stone that would sound like cloth |
-| `same-again`     | Many of the same steps or hits, and fewer than three recordings of them                   |
-| `no-voice`       | Somebody speaks and nobody has chosen a voice                                             |
-| `no-line`        | A line without a recording                                                                |
-| `broken-line`    | A line that goes on after the film                                                        |
-| `talk-over`      | A line that runs into the next one, or into a silence                                     |
-| `no-cause`       | A sound for which nothing is seen                                                         |
-| `bent-music`     | The music is stretched by more than 8 % to land. It names a moment that would do          |
-| `past-end`       | The music is shorter than the film, or a sound begins after it                            |
-| `no-quiet`       | Nothing is quiet before any large hit. It names the `silences` for it                     |
-| `too-many`       | More than five kinds of sound at once. All steps are one kind                             |
-| `flat`           | After the mix: the loudness of the film moves by less than 6 LU                           |
-| `hidden-voice`   | After the mix: a voice is less than 4 dB over everything else                             |
+| Rule             | What it finds                                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `no-place`       | The film begins nowhere, or the places are not in order                                      |
+| `no-recording`   | Something is seen to hit, and nothing is there to be heard                                   |
+| `other-material` | The nearest recording is of another kind of material: a stone that would sound like cloth    |
+| `same-again`     | Many of the same steps or hits, and fewer than three recordings of them                      |
+| `no-voice`       | Somebody speaks and nobody has chosen a voice                                                |
+| `no-line`        | A line without a recording                                                                   |
+| `broken-line`    | A line that goes on after the film                                                           |
+| `talk-over`      | A line that runs into the next one, or into a silence                                        |
+| `no-cause`       | A sound for which nothing is seen                                                            |
+| `bent-music`     | The music is stretched by more than 8 % to land. It names a moment that would do             |
+| `past-end`       | The music or a take is shorter than what is asked of it, or a sound begins after the film    |
+| `no-quiet`       | Nothing is quiet before any large hit. It names the `silences` for it                        |
+| `too-many`       | More than five kinds of sound at once, or two takes. All steps are one kind                  |
+| `deep-music`     | After the mix: a phone plays the music more than 15 dB softer, because it is nearly all bass |
+| `thin`           | After the mix: a phone plays everything but the voices more than 9 dB softer                 |
+| `flat`           | After the mix: the loudness of the film moves by less than 6 LU                              |
+| `hidden-voice`   | After the mix: a voice is less than 4 dB over everything else                                |
 
 Nothing here can say whether it sounds good. The limits are set on one film of 32 seconds, by measurement, and a person has to listen.

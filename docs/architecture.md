@@ -228,7 +228,7 @@ The cut is the part in which a film comes together. `cut` is a description and i
 
 ## The sound of a film
 
-A soundtrack starts from what touches what. `contact.ts` reads the impact log of a scene, `choose.ts` finds the nearest recording, and `strike.ts` changes it by weight and speed. Then `echo.ts` puts it in its room, `score.ts` lays beats on
+A soundtrack starts from what touches what. `contact.ts` reads the impact log of a scene, `choose.ts` finds the nearest recording, and `strike.ts` changes it by weight and speed. `own.ts` lets the takes' own effects lead, and leaves only the large contacts under them. Then `echo.ts` puts it in its room, `score.ts` lays beats on
 moments, and `mix.ts` brings the tracks together. It invents no event: a sound that no contact makes needs a `why`. The mix is code and not a chain of ffmpeg filters, so the same plan gives the same bytes and each step has a test.
 
 A line of a scene that has a recording takes the other way as well. `voices.rs` numbers the recordings and tells the model whose lips speak which, and the command makes each of them as long as the model wants it.

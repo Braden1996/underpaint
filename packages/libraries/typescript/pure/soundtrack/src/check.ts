@@ -2,6 +2,7 @@ import type { Finding, Second } from "@underpaint/overpaint";
 
 import { fitting, STRANGE, strangeness } from "./choose.ts";
 import type { Contact } from "./contact.ts";
+import { endOfTake, laidContacts } from "./own.ts";
 import type { Line, SoundtrackPlan } from "./plan.ts";
 import { laid } from "./score.ts";
 import { loudnessOf } from "./strike.ts";
@@ -9,6 +10,7 @@ import { loudnessOf } from "./strike.ts";
 export type SoundtrackRule =
   | "bent-music"
   | "broken-line"
+  | "deep-music"
   | "flat"
   | "hidden-voice"
   | "no-cause"
@@ -21,6 +23,7 @@ export type SoundtrackRule =
   | "past-end"
   | "same-again"
   | "talk-over"
+  | "thin"
   | "too-many";
 
 export type SoundtrackFinding = Finding<SoundtrackRule>;
@@ -64,7 +67,9 @@ function placesOf({ places }: SoundtrackPlan): readonly SoundtrackFinding[] {
 }
 
 /** One finding for each pair of materials, and not one for each step. */
-function contactsOf({ contacts = [], recordings = [] }: SoundtrackPlan): readonly SoundtrackFinding[] {
+function contactsOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFinding[] {
+  const { recordings = [] } = plan;
+  const contacts = laidContacts(plan, lengths);
   const groups = Map.groupBy(contacts, ({ kind, of }) => `${kind} of ${of[0]} on ${of[1]}`);
   return [...groups].flatMap(([name, group]) => {
     const [first] = group;
@@ -132,6 +137,28 @@ function linesOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFin
   });
 }
 
+function takesOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFinding[] {
+  const takes = (plan.takes ?? []).toSorted((one, two) => one.at - two.at);
+  return takes.flatMap((take, index) => {
+    const long = lengths(take.file);
+    const has = long === undefined ? Number.POSITIVE_INFINITY : take.at + long - (take.from ?? 0);
+    const ends = endOfTake(take, long);
+    const next = takes[index + 1];
+    const found: SoundtrackFinding[] = [];
+    if (take.at >= plan.seconds || take.at >= has || ends > has + 0.1) {
+      const message = `it is heard from ${seconds(take.at)} to ${seconds(ends)}, and its sound or the film ends before that`;
+      found.push(
+        say("past-end", "error", take.file, take.at, message, "set its `at`, `from` and `until` as in the cut"),
+      );
+    }
+    if (next !== undefined && ends > next.at + 0.2) {
+      const message = `it goes on until ${seconds(ends)}, and ${next.file} begins at ${seconds(next.at)}: two rooms at once`;
+      found.push(say("too-many", "warning", take.file, next.at, message, `end it with \`until: ${next.at}\``));
+    }
+    return found;
+  });
+}
+
 function scoreOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFinding[] {
   const { score } = plan;
   if (score === undefined) {
@@ -159,11 +186,11 @@ function scoreOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFin
   return found;
 }
 
-const isLarge = (contact: Contact): boolean => contact.kind !== "step" && loudnessOf(contact) >= PEAK;
+const isPeak = (contact: Contact): boolean => contact.kind !== "step" && loudnessOf(contact) >= PEAK;
 
 /** A loud moment is loud because of the quiet before it. */
 function quietOf(plan: SoundtrackPlan): readonly SoundtrackFinding[] {
-  const peaks = (plan.contacts ?? []).filter(isLarge).toSorted((one, two) => loudnessOf(two) - loudnessOf(one));
+  const peaks = (plan.contacts ?? []).filter(isPeak).toSorted((one, two) => loudnessOf(two) - loudnessOf(one));
   const [top] = peaks;
   const isSetUp = peaks.some(({ at }) =>
     (plan.silences ?? []).some(([from, until]) => until <= at + 0.05 && at - from < 2),
@@ -181,7 +208,7 @@ function quietOf(plan: SoundtrackPlan): readonly SoundtrackFinding[] {
 function crowdOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFinding[] {
   const always = Number(plan.score !== undefined) + Number(plan.places.some(({ bed }) => bed !== undefined));
   const events = [
-    ...(plan.contacts ?? []).map(({ at, what, kind }) => ({
+    ...laidContacts(plan, lengths).map(({ at, what, kind }) => ({
       from: at,
       until: at + TOGETHER,
       // Two people who run are one sound to an ear.
@@ -234,7 +261,8 @@ export const checkSoundtrack = (
 ): readonly SoundtrackFinding[] =>
   [
     ...placesOf(plan),
-    ...contactsOf(plan),
+    ...takesOf(plan, lengths),
+    ...contactsOf(plan, lengths),
     ...linesOf(plan, spoken),
     ...cuesOf(plan),
     ...scoreOf(plan, lengths),
