@@ -91,7 +91,7 @@ mod tests {
 
         // The fix that it names settles it.
         let (start, of) = (found[0].at, vec![scene.cast[0].id.clone()]);
-        let blur = Blur { of, start, end: 3.9, ease: 0.5, amount: 0.8, does: "runs along the wall".to_owned() };
+        let blur = Blur { of, start, end: 3.9, ease: 0.5, amount: 0.8, head: false, tall: None, does: "runs along the wall".to_owned() };
         assert_eq!(check(&Stage::new(&turning(vec![blur]))), []);
     }
 }

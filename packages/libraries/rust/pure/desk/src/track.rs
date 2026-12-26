@@ -186,7 +186,7 @@ mod tests {
 
         let (start, of) = (shot.from + shot.seconds - 0.5, vec![scene.cast[0].id.clone()]);
         let does = "the table goes over".to_owned();
-        scene.blurs = vec![Blur { of, start, end: start + 9.0, ease: 0.5, amount: 0.8, does }];
+        scene.blurs = vec![Blur { of, start, end: start + 9.0, ease: 0.5, amount: 0.8, head: false, tall: None, does }];
         let track = track(&scene, &Stage::new(&scene), &shot);
         let (first, last) = (&track.frames[0], track.frames.last().unwrap());
         assert!(first.loose.is_empty() && first.soft == [0.0]);

@@ -174,6 +174,16 @@ impl<'a> Stage<'a> {
     }
 
     pub(crate) fn figure(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
+        let mut figure = self.sharp(index, time, touches);
+        if figure.loose.is_none() {
+            let at = |time: f32| self.sharp(index, time, [None, None]);
+            figure.loose = room(self.scene, &figure, time, &at);
+        }
+        figure
+    }
+
+    /// Somebody without the blurs of the scene.
+    fn sharp(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
         let person = &self.scene.cast[index];
         let track = &self.tracks[index];
         let hit = jolt(&self.scene.cast, &person.id, time);
@@ -205,12 +215,10 @@ impl<'a> Stage<'a> {
         };
         let mut figure = figure;
         figure.loose = tumble.and_then(|tumble| tumble.loose(&figure, time));
-        let mut figure = match self.raft(index, time) {
+        match self.raft(index, time) {
             Some(raft) => raft.carry(figure),
             None => figure,
-        };
-        figure.loose = figure.loose.or_else(|| room(self.scene, &figure, time));
-        figure
+        }
     }
 
     /// The free metres in front of somebody's chest, when another person stands there.

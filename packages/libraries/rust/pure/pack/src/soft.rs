@@ -61,7 +61,7 @@ mod tests {
         let mut scene = from_json(&std::fs::read("../../../../../examples/gate.scene.json").unwrap()).unwrap();
         let of = of.iter().map(|name| (*name).to_owned()).collect();
         scene.blurs =
-            vec![Blur { of, start: 1.0, end: 2.0, ease: 0.5, amount: 0.8, does: "the hall turns over".into() }];
+            vec![Blur { of, start: 1.0, end: 2.0, ease: 0.5, amount: 0.8, head: false, tall: None, does: "the hall turns over".into() }];
         scene
     }
 

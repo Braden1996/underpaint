@@ -264,7 +264,7 @@ mod tests {
         assert!(hard[0].fix.contains("which way they face"), "{hard:?}");
 
         let does = "ducks under the beam, one hand on the floor".to_owned();
-        scene.blurs = vec![Blur { of: vec!["red".into()], start: hard[0].at, end: 3.4, ease: 0.5, amount: 0.7, does }];
+        scene.blurs = vec![Blur { of: vec!["red".into()], start: hard[0].at, end: 3.4, ease: 0.5, amount: 0.7, head: false, tall: None, does }];
         assert_eq!(found(&scene), []);
 
         scene.blurs.clear();
