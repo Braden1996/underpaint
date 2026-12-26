@@ -54,6 +54,7 @@ fn state(one: &Folder, plan: &str, film: &str) -> Result<Is, Fault> {
     let first = wrong(one)?.into_iter().next();
     Ok(match first {
         _ if one.accepted => Is::Good,
+        Some(_) if says(&one.path.join(UNSAID), plan) => Is::Unsaid,
         Some([message, _]) => Is::Wrong(message),
         None if one.answered => Is::Good,
         None => Is::Unseen,

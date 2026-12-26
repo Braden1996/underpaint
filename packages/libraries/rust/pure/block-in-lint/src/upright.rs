@@ -2,6 +2,7 @@
 //! whoever stands on a wall floats beside it. When the camera turns along, people stay upright and the room rolls round them.
 
 use block_in_camera::{View, view};
+use block_in_facts::hides;
 use block_in_motion::Stage;
 use block_in_schema::{Performer, Shot};
 use glam::Vec3;
@@ -41,13 +42,18 @@ fn floats(stage: &Stage<'_>, shot: &Shot, person: &Performer) -> Option<Finding>
     let all = times.filter_map(|time| {
         let moment = stage.at(time);
         let up = moment.props.iter().find(|prop| Some(&prop.id) == person.on.as_ref())?.axes[2];
-        let place = moment.people.iter().find(|one| one.id == person.id)?.marks.waist;
+        let marks = &moment.people.iter().find(|one| one.id == person.id)?.marks;
+        let place = marks.waist;
         let camera = view(stage, shot, time, width / height.max(1.0))?;
         let [across, high] = camera.project(place).truncate().to_array();
         let inside = across.abs() < 1.0 && high.abs() < 1.0 && (place - camera.eye).dot(camera.ahead) > 0.0;
         let seen = stand(&camera, up, time);
         let wrong = seen.lean > LEAN || seen.into > INTO;
-        (inside && up.angle_between(Vec3::Z).to_degrees() > LEAN && wrong).then_some(seen)
+        let tilted = inside && wrong && up.angle_between(Vec3::Z).to_degrees() > LEAN;
+        // Behind a wall nobody floats.
+        let shows =
+            || [marks.brow, place, marks.feet].iter().any(|to| hides(&moment, &person.id, camera.eye, *to).is_none());
+        (tilted && shows()).then_some(seen)
     });
     let all: Vec<Seen> = all.collect();
     let (first, last) = (all.first()?, all.last()?);
@@ -128,6 +134,15 @@ mod tests {
         let roll: f32 = roll.parse().unwrap();
         assert!(roll.abs() > 60.0, "{still:?}");
         assert_eq!(check(&Stage::new(&turning([0.0, -7.0, 1.0], roll))), []);
+    }
+
+    #[test]
+    fn nobody_floats_behind_a_wall() {
+        let mut scene = turning([0.0, -7.0, 1.0], 0.0);
+        let wall = r#"{ "version": 1, "id": "wall", "fps": 24, "cast": [], "shots": [],
+            "props": [ { "id": "wall", "at": [0, -5], "size": [12, 0.2, 8] } ] }"#;
+        scene.props.extend(from_json(wall.as_bytes()).unwrap().props);
+        assert_eq!(check(&Stage::new(&scene)), []);
     }
 
     #[test]

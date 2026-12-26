@@ -14,7 +14,7 @@ use underpaint_pack::{IMAGES, Image, Turn, VIDEOS, Video, order, part, shared, t
 use crate::Fault;
 use crate::frames::{self, seconds_of};
 use crate::gate::{self, FRAMES, Folder, belongs, folders};
-use crate::measured::measure;
+use crate::measured::{measure, wrong};
 use crate::movie::Movie;
 use crate::next::{PLAN, work};
 use crate::pack::{self, AFTER, Frames};
@@ -212,15 +212,24 @@ fn one(scene: &Scene, path: &str, how: &Options, out: &mut impl io::Write) -> Re
     let turns = plan.turns(scene, &there);
     let is_painted = |second: f32| there.iter().any(|one| one.painted.is_some() && (one.time - second).abs() < 0.006);
     let open: Vec<&Turn> = turns.iter().filter(|turn| !is_painted(turn.second)).collect();
-    let written: Result<Vec<_>, Fault> =
-        open.par_iter().map(|turn| frames::write(scene, path, &into, turn, &there, &paint)).collect();
     let mut good = true;
-    for one in written? {
-        out.write_all(one.said.as_bytes())?;
-        good &= one.ready;
-    }
+    let mut request = |turns: &[&Turn], there: &[Folder], out: &mut dyn io::Write| -> Result<(), Fault> {
+        let written: Result<Vec<_>, Fault> =
+            turns.par_iter().map(|turn| frames::write(scene, path, &into, turn, there, &paint)).collect();
+        for one in written? {
+            out.write_all(one.said.as_bytes())?;
+            good &= one.ready;
+        }
+        Ok(())
+    };
+    request(&open, &there, out)?;
     let there = folders(&into).unwrap_or_default();
     measure(scene, &there, out)?;
+    // Whoever paints a picture again needs the request of today, not the one that the picture came from.
+    let again = again(scene, &there)?;
+    let again: Vec<&Turn> =
+        turns.iter().filter(|turn| again.iter().any(|second| (second - turn.second).abs() < 0.006)).collect();
+    request(&again, &there, out)?;
 
     let options = pack::Options { guide: crate::guide(&plan.guide)?, model: plan.video()?, ..pack::Options::new() };
     for take in &plan.takes {
@@ -245,6 +254,18 @@ fn one(scene: &Scene, path: &str, how: &Options, out: &mut impl io::Write) -> Re
         plan.takes.len(),
     )?;
     Ok(good)
+}
+
+/// The seconds of the painted frames that are not as planned, and that nobody took as they are.
+fn again(scene: &Scene, there: &[Folder]) -> Result<Vec<f32>, Fault> {
+    let long: f32 = scene.shots.iter().map(|shot| shot.seconds).sum();
+    let mut again = Vec::new();
+    for one in there.iter().filter(|one| one.painted.is_some() && !one.accepted && one.time < long) {
+        if !wrong(one)?.is_empty() {
+            again.push(one.time);
+        }
+    }
+    Ok(again)
 }
 
 /// Whether a pack goes on from a finished take, and still fits the scene.
@@ -276,7 +297,7 @@ mod tests {
 
     use block_in_schema::{Scene, from_json};
 
-    use super::{Options, Prepared, sweep};
+    use super::{Options, Prepared, one, sweep};
     use crate::gate::folders;
 
     /// One shot that is longer than any take.
@@ -285,6 +306,30 @@ mod tests {
         scene.shots.truncate(1);
         scene.shots[0].seconds = 36.0;
         scene
+    }
+
+    #[test]
+    fn a_picture_that_is_no_longer_as_planned_gets_the_request_of_today() {
+        let mut scene = from_json(&fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        let home = std::env::temp_dir().join(format!("underpaint-again-{}", std::process::id()));
+        fs::create_dir_all(&home).unwrap();
+        let path = home.join("letter.scene.json").to_string_lossy().into_owned();
+        let how = Options::default();
+        one(&scene, &path, &how, &mut Vec::new()).unwrap();
+        let into = super::work(&path).join(super::FRAMES);
+        let first = folders(&into).unwrap().remove(0);
+        // Grey, with nobody in it.
+        let [width, height] = [320_usize, 180];
+        let grey = block_in_draw::Picture { width, height, rgb: vec![90; width * height * 3] };
+        fs::write(first.path.join("painted.png"), grey.png().unwrap()).unwrap();
+        for shot in &mut scene.shots {
+            shot.lens = 85.0;
+        }
+        one(&scene, &path, &how, &mut Vec::new()).unwrap();
+        let mark = fs::read_to_string(first.path.join(super::PLAN)).unwrap();
+        assert_eq!(mark.trim(), crate::print::fingerprint(&scene).unwrap());
+        assert!(first.path.join("painted.png").is_file());
+        fs::remove_dir_all(&home).unwrap();
     }
 
     #[test]
