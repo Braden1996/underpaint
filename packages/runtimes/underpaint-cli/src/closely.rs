@@ -30,8 +30,8 @@ pub(crate) struct Sheets {
 pub(crate) fn sheets(scene: &Scene, video: &str, cuts: &[f32], to: &Path) -> Result<Sheets, Fault> {
     // Those of a longer take that stood here before would be looked at as if they were of this one.
     for old in crate::gate::files(to)? {
-        let name = old.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        if name == "cuts.png" || name.starts_with("every-") && name.ends_with(".png") {
+        let name = old.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        if old.extension().is_some_and(|kind| kind == "png") && (name == "cuts" || name.starts_with("every-")) {
             fs::remove_file(old)?;
         }
     }

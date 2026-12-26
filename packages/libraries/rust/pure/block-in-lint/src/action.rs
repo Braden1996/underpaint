@@ -74,6 +74,11 @@ pub(crate) struct Hard {
 }
 
 impl Hard {
+    /// Whether the pose itself is a guess.
+    pub(crate) fn guess(&self) -> bool {
+        self.why == Why::Plank.words()
+    }
+
     /// How soft the guide has to be. The whole picture keeps the place, so it never goes as soft as what is in it.
     pub(crate) fn amount(&self) -> f32 {
         if self.of.is_empty() { 0.6 * self.peak } else { 0.6_f32.mul_add(self.peak, 0.3) }

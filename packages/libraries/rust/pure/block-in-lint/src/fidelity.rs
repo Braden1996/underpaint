@@ -17,6 +17,9 @@ use crate::action::{Look, hard, looks, stretches};
 const CLOSE: f32 = 0.28;
 /// How soft a body is there. The head on it stays as a form.
 const BUST: f32 = 0.8;
+/// How far up the block of a guessed pose reaches, for each metre of the person. Whoever hauls, climbs or crawls is bent, and
+/// a block with all their length hides whoever is beside them.
+const BENT: f32 = 0.55;
 /// Seconds in which a form comes and goes.
 const EASE: f32 = 0.35;
 /// How far outside the picture shoulders may be and still be half seen.
@@ -102,7 +105,11 @@ fn shapes(stage: &Stage<'_>, shot: &Shot) -> Vec<Choice> {
         };
         let why = format!("{}, action score {:.2} of 1", moment.why, moment.peak);
         let amount = moment.amount();
-        found.push(Choice { form, why, blur: soft(moment.of, (moment.from, moment.to), amount, false) });
+        let people = stage.scene().cast.iter().filter(|person| moment.of.contains(&person.id));
+        let least = people.map(|person| person.height).reduce(f32::min).filter(|_| moment.guess());
+        let tall = least.map(|height| BENT * height);
+        let blur = soft(moment.of, (moment.from, moment.to), amount, false);
+        found.push(Choice { form, why, blur: Blur { tall, ..blur } });
     }
     found
 }
@@ -168,6 +175,8 @@ mod tests {
         let leans = fidelity(&scene("full", 55.0));
         let block = leans.iter().find(|one| one.form == Form::Block).unwrap();
         assert!(block.blur.start < 2.2 && block.blur.end > 3.5, "{leans:?}");
+        // Nobody who is bent fills a block of their whole length.
+        assert!(block.blur.tall.is_some_and(|tall| tall < 1.0), "{leans:?}");
         // The same scene always gets the same shapes, and they are in what the guide films.
         assert_eq!(fidelity(&scene("full", 55.0)), leans);
         assert_eq!(guided(&scene("full", 55.0)).blurs.len(), leans.len());

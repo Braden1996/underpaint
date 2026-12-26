@@ -116,7 +116,7 @@ fn block(loose: &Loose) -> Vec<f32> {
     let ways = [Vec3::X, Vec3::Y, Vec3::Z].map(|way| loose.turn * way);
     let places = flat(&[loose.centre, loose.size, ways[0], ways[1], ways[2]]);
     // A head that keeps its form: the neck, and the way up from it.
-    let head = loose.head.map(|(neck, up)| flat(&[neck, up]));
+    let head = loose.head.map(|head| flat(&<[Vec3; 2]>::from(head)));
     [short(loose.share), short(loose.front)].into_iter().chain(places).chain(head.into_iter().flatten()).collect()
 }
 

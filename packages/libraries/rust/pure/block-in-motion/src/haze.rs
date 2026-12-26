@@ -173,7 +173,7 @@ mod tests {
         assert!(block.size.z <= 1.2 + 1e-4 && block.size.x.max(block.size.y) > 1.0, "{block:?}");
         // Another camera on the same seconds, and the stage itself, know nothing of it.
         assert!(loose(1, 1.3).is_none() && stage.at(1.3).people[0].loose.is_none());
-        assert!(stage.filmed(&scene.shots[1], 1.3).hazes.is_empty());
+        assert_eq!(stage.filmed(&scene.shots[1], 1.3).hazes, []);
     }
 
     #[test]

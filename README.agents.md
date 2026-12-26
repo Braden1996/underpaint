@@ -316,7 +316,7 @@ alone: the same scene always gets the same shapes. `underpaint fidelity <scene>`
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Calm, or a run                                       | The plain solid, sharp. It keeps the places and the camera                                              |
 | A fast or violent move: action score of 0.5 or more  | A soft block of all the room that the body passes through. It does not tip over with the body           |
-| A straight body that leans like a plank              | The same block. Nobody holds themselves so: the pose is a guess                                         |
+| A straight body that leans like a plank              | The same block, about half as high. Nobody holds themselves so: the pose is a guess                     |
 | A close-up, with a head over 28% of the picture      | A soft body, and a head with a soft edge that still says which way they look. No shoulders to copy      |
 | A thing that moves too suddenly                      | The thing out of focus                                                                                  |
 
