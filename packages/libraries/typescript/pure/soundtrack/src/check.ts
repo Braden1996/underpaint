@@ -153,9 +153,11 @@ function takesOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFin
         say("past-end", "error", take.file, take.at, message, "set its `at`, `from` and `until` as in the cut"),
       );
     }
-    const lost = take.cries?.during.find(([from, until]) => from < take.at || until > ends + 0.1 || until <= from);
+    const voiced = take.cries === undefined ? undefined : lengths(take.cries.file);
+    const heard = Math.min(ends, voiced === undefined ? ends : take.at + voiced - (take.from ?? 0));
+    const lost = take.cries?.during.find(([from, until]) => from < take.at || until > heard + 0.1 || until <= from);
     if (lost !== undefined) {
-      const message = `a cry is asked for from ${seconds(lost[0])} to ${seconds(lost[1])}, and the take is heard from ${seconds(take.at)} to ${seconds(ends)}`;
+      const message = `a cry is asked for from ${seconds(lost[0])} to ${seconds(lost[1])}, and the take and its voices are there from ${seconds(take.at)} to ${seconds(heard)}`;
       const fix = "give `during` in seconds of the film, inside those of the take";
       found.push(say("past-end", "error", take.cries?.file ?? take.file, lost[0], message, fix));
     }

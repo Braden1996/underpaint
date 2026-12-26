@@ -313,6 +313,8 @@ test("a cry is taken back for its seconds only", () => {
   expect(above(3.3, 5)).toBeLessThan(0.2 * above(2.2, 2.8));
   expect(rulesOf({ takes: [{ file: "rumble", at: 0, cries }] })).toEqual([]);
   expect(rulesOf({ takes: [{ file: "rumble", at: 0, until: 2, cries }] })).toEqual(["past-end"]);
+  // The voices are one second long, and the cry is asked for after that.
+  expect(rulesOf({ takes: [{ file: "rumble", at: 0, cries: { ...cries, file: "voice" } }] })).toEqual(["past-end"]);
 });
 
 const both = (deep: number, bright: number): Stereo => {
