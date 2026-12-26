@@ -13,7 +13,9 @@ voices and the weight yourself. This order is new, and no finished film has prov
 
 ## Before the takes: the lines
 
-A line never says what the picture shows. "It's catching up!" over a wolf that catches up is noise. Let it say what somebody wants, hides or finds funny, let a later line answer an earlier one, and leave room round it. Half a dozen are many in half a minute. Show the script to the person before a voice is paid for.
+**First ask whether anybody would speak at all.** People who run for their lives hardly do, and a film without words is a good film. A line never says what the picture shows: "It's catching up!" over a wolf that catches up is noise. It has the tone of
+its scene as well: we once gave two hunted people dry jokes, and the person who ordered the film found them weird and out of place. Write what this person would say with that much breath and that much fear, one to three lines in half a minute, or none. Show
+the script to the person, with one version that has no words, before a voice is paid for.
 
 1. Write each line with who it is said to: `ben.say("Behind us!", { to: ada })`. The two then turn to each other. Short lines, one at a time. Nobody pants, sighs or gasps in words: a model makes heavy breath of it, and people leave the film.
 2. Have the lines spoken by a good voice model, in a list with its price. One voice for each person in the whole film. A shout of one word often fails: "Run!" came out as a long vowel. Take three words.
@@ -33,7 +35,7 @@ Write `night.sound.ts` as the [guide of the soundtrack](https://github.com/Brade
 3. **`places`**: each room with its size and walls. Everything in it gets that echo, and nothing brings its own.
 4. **`contacts`**: what touches what, how fast and how heavy. From the impact log of the scene, or from steps and hits that you find in the takes. **Never place a hit by feeling.** The times of the finished take count, not those of the plan.
 5. **`recordings`**: for what the takes leave out or make too light. Dry ones, near the microphone, with one hit after the other. For each pair of materials four hits or more, because three sound like a machine. Say what they were made of and how heavy it was: the mix then makes the vase lighter and the door heavier.
-6. **`score`**: one piece for the whole film, with its tempo and its first beat measured. `lands` names two to four large moments on which a beat falls. Never one piece for each take.
+6. **`score`**: one piece for the whole film, with its tempo and its first beat measured. `lands` names two to four large moments on which a beat falls. Never one piece for each take. Ask for a film or a trailer whose sound the person likes before you pay for music: two scores that were right in every number were both turned down.
 7. **`silences`**: something quiet, 0.3 to 1 second, before the largest hit. It makes the hit loud, not the fader.
 8. **`cues`** last, for what touches nothing: steam, a roar. Each says in `why` what is seen.
 
