@@ -225,14 +225,19 @@ function cuesOf({ cues = [], seconds: whole }: SoundtrackPlan): readonly Soundtr
   ]);
 }
 
-/** Finds what is wrong with the plan of a soundtrack, in the order in which it is heard. No sound is made for it. */
-export const checkSoundtrack = (plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFinding[] =>
+/** Finds what is wrong with the plan of a soundtrack, in the order in which it is heard. No sound is made for it.
+ * `spoken` has the seconds of a line without the silence before it. */
+export const checkSoundtrack = (
+  plan: SoundtrackPlan,
+  lengths: Lengths,
+  spoken: Lengths = lengths,
+): readonly SoundtrackFinding[] =>
   [
     ...placesOf(plan),
     ...contactsOf(plan),
-    ...linesOf(plan, lengths),
+    ...linesOf(plan, spoken),
     ...cuesOf(plan),
     ...scoreOf(plan, lengths),
     ...quietOf(plan),
-    ...crowdOf(plan, lengths),
+    ...crowdOf(plan, spoken),
   ].toSorted((one, two) => one.at - two.at);

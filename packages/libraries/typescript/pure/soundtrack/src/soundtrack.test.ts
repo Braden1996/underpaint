@@ -11,6 +11,7 @@ import {
   type Place,
   type Recording,
   soundtrack,
+  spokenIn,
   type SoundtrackPlan,
   type SoundtrackRule,
   type Sounds,
@@ -199,4 +200,19 @@ test("the mix is judged by its range, and by whether words come through", () => 
   expect(judge(plan, mixed, { range: 3 }).map(({ rule }) => rule)).toEqual(["flat"]);
   const loud = { ...plan, cues: [{ file: "voice", at: 1, until: 4, why: "a siren", louder: 24 }] };
   expect(judge(loud, mix(loud, sounds), { range: 9 }).map(({ rule }) => rule)).toEqual(["hidden-voice"]);
+});
+
+test("the silence before the words of a recording is no part of the line", () => {
+  const recorded = ringing(300, 2, 1);
+  expect(spokenIn(recorded)).toBeCloseTo(1, 1);
+  const lines = [{ who: "her", words: "Wait for me!", file: "late", at: 4.5 }];
+  const plan = soundtrack({ ...PLAN, lines, voices: { her: "bright" } });
+  expect(
+    checkSoundtrack(
+      plan,
+      () => 2,
+      () => spokenIn(recorded),
+    ),
+  ).toEqual([]);
+  expect(checkSoundtrack(plan, () => 2).map(({ rule }) => rule)).toEqual(["broken-line"]);
 });

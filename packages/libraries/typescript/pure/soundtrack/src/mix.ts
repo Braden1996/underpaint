@@ -153,6 +153,9 @@ function before(sound: Stereo): number {
   );
 }
 
+/** Seconds of a recording of a line from its first sound on, which is what is laid on `at`. */
+export const spokenIn = (sound: Stereo): number => sound[0].length / RATE - before(sound);
+
 function voicesAndCues(desk: Desk, plan: SoundtrackPlan, sounds: Sounds): Mono {
   const talk = new Float32Array(desk.long);
   for (const line of plan.lines ?? []) {

@@ -1,7 +1,16 @@
 import { parseArgs } from "node:util";
 
 import { passes, written } from "@underpaint/film-files";
-import { checkSoundtrack, judge, mix, RATE, type SoundtrackPlan, type Stereo } from "@underpaint/soundtrack";
+import {
+  checkSoundtrack,
+  judge,
+  type Lengths,
+  mix,
+  RATE,
+  type SoundtrackPlan,
+  spokenIn,
+  type Stereo,
+} from "@underpaint/soundtrack";
 
 import { filesOf, measured, rooted, samplesOf, writeMix } from "./files.effect.ts";
 
@@ -37,10 +46,17 @@ async function run(): Promise<number> {
     message: "it cannot be read",
     fix: "save the recording under this name",
   }));
-  const found = checkSoundtrack(plan, (one) => {
-    const samples = sounds.get(one);
-    return samples === undefined ? undefined : samples[0].length / RATE;
-  });
+  const long =
+    (of: (samples: Stereo) => number): Lengths =>
+    (one) => {
+      const samples = sounds.get(one);
+      return samples === undefined ? undefined : of(samples);
+    };
+  const found = checkSoundtrack(
+    plan,
+    long((samples) => samples[0].length / RATE),
+    long(spokenIn),
+  );
   const isGood = passes([...absent, ...found], values.json);
   if (to === undefined || !isGood) {
     return isGood ? 0 : 1;

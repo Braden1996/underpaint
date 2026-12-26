@@ -55,9 +55,10 @@ fn unseen(stage: &Stage<'_>, said: &Said<'_>) -> Option<Finding> {
     let middle = said.start.midpoint(said.end);
     let films = |shot: &&Shot| (shot.from..shot.from + shot.seconds).contains(&middle);
     let shot = stage.scene().shots.iter().find(films)?;
-    let one = seen_of(stage, shot, middle, |_| false).into_iter().find(|one| one.name == said.who)?;
-    let head = one.tall * HEAD;
-    let (message, fix, measured, limit) = match one.turned {
+    let one = seen_of(stage, shot, middle, |_| false).into_iter().find(|one| one.name == said.who);
+    // Somebody who is not in the picture at all has no mouth in it either.
+    let head = one.as_ref().map_or(0.0, |one| one.tall * HEAD);
+    let (message, fix, measured, limit) = match one.and_then(|one| one.turned) {
         Some(turned) if turned.abs() < AWAY && head >= SMALL => return None,
         Some(turned) if turned.abs() < AWAY => {
             let message =
@@ -66,7 +67,7 @@ fn unseen(stage: &Stage<'_>, said: &Said<'_>) -> Option<Finding> {
         }
         turned => {
             let message = format!("{} says \"{}\" and the camera does not see the mouth", said.who, said.line);
-            (message, "film it from the other side", turned.map_or(180.0, f32::abs), AWAY)
+            (message, "film them from the front", turned.map_or(180.0, f32::abs), AWAY)
         }
     };
     Some(Finding {
@@ -88,14 +89,18 @@ mod tests {
     use crate::{Rule, lint};
 
     /// Two people who face the camera and speak, one after the other. `shot` is its size and side, and `reply` when the second begins.
-    fn rules([size, from]: [&str; 2], reply: f32) -> Vec<Rule> {
+    fn rules(shot: [&str; 2], reply: f32) -> Vec<Rule> {
+        rules_of("ada", shot, reply)
+    }
+
+    fn rules_of(of: &str, [size, from]: [&str; 2], reply: f32) -> Vec<Rule> {
         let text = format!(
             r#"{{ "version": 1, "id": "talk", "fps": 24, "look": "A bare stage",
             "cast": [ {{ "id": "ada", "height": 1.7, "at": [0, 0], "facing": 0, "actions": [
                 {{ "kind": "say", "line": "What was that?", "to": "ben", "file": "what.mp3", "start": 1, "end": 2.2 }} ] }},
               {{ "id": "ben", "height": 1.8, "at": [0.9, 0], "facing": 0, "actions": [
                 {{ "kind": "say", "line": "Behind us!", "to": "ada", "start": {reply}, "end": {} }} ] }} ],
-            "shots": [ {{ "id": "both", "from": 0, "seconds": 5, "of": "ada", "size": "{size}", "side": "{from}", "lens": 35 }} ] }}"#,
+            "shots": [ {{ "id": "both", "from": 0, "seconds": 5, "of": "{of}", "size": "{size}", "side": "{from}", "lens": 35 }} ] }}"#,
             reply + 1.0
         );
         let found = lint(&from_json(text.as_bytes()).unwrap());
@@ -117,5 +122,7 @@ mod tests {
     fn a_recording_that_no_lips_can_show_is_found() {
         assert_eq!(rules(["medium", "behind"], 2.6), [Rule::UnseenMouth]);
         assert_eq!(rules(["establishing", "front"], 2.6), [Rule::UnseenMouth]);
+        // So close to one that the other, who speaks, is outside the picture.
+        assert_eq!(rules_of("ben", ["extreme close", "front"], 2.6), [Rule::UnseenMouth]);
     }
 }

@@ -1,7 +1,7 @@
 export { checkSoundtrack, type Lengths, type SoundtrackFinding, type SoundtrackRule } from "./check.ts";
 export { type Contact, contactsOf, isMaterial, type Material, type Read } from "./contact.ts";
 export { type Heard, judge } from "./judge.ts";
-export { mix, type Mixed, type Sounds, type Track, TRACKS } from "./mix.ts";
+export { mix, type Mixed, type Sounds, spokenIn, type Track, TRACKS } from "./mix.ts";
 export {
   type Cue,
   type Line,
