@@ -49,7 +49,7 @@ const LEVELS: Readonly<Record<Track, number>> = {
   hits: -8,
   places: -39,
   score: -29,
-  tension: -24,
+  tension: -22.5,
 };
 /** What steps back while somebody speaks, and while something large happens: the share that goes. */
 const UNDER_VOICE: Readonly<Record<Track, number>> = {

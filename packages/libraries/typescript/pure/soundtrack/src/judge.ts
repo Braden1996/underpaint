@@ -3,8 +3,9 @@ import type { Mixed } from "./mix.ts";
 import type { SoundtrackPlan } from "./plan.ts";
 import { count, decibelsOf, high, lay, low, part, silence, strength } from "./tone.ts";
 
-/** Loudness units between the quiet and the loud parts of a film. Below this an action film feels like one long noise. */
-const RANGE = 6;
+/** Loudness units between the quiet and the loud parts of a film. The takes as they came had 3, the mix that its owner liked best had 5.5, and one with 7.8
+ * was turned down: more is not better. */
+const RANGE = 4;
 /** Decibels by which a voice stands over everything else, where words are understood. */
 const CLEAR = 4;
 

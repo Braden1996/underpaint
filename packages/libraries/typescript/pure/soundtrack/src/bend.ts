@@ -4,6 +4,8 @@ import { inRoom, waves } from "./waves.ts";
 /** Samples that are measured at once. */
 const FRAME = 8192;
 const HALF = FRAME / 2;
+/** Samples that are bent at once. With the length of the way they fill a power of two. */
+const PIECE = 3 * FRAME;
 /** The middles of the bands, in hertz: about a third of an octave each. */
 const BANDS = Array.from({ length: 28 }, (_, index) => 30 * (16_000 / 30) ** (index / 27));
 /** How far a band reaches to both sides, as a factor. */
@@ -60,6 +62,14 @@ export function towards(sound: Stereo, like: Stereo, most: number): Mono {
   );
 }
 
-/** The same sound with its bands moved. It stays as long as it was, and in its place. */
+/** The same sound with its bands moved. It stays as long as it was, and in its place. In pieces, because one long turn takes five times as long. */
 export const bent = (sound: Stereo, way: Mono): Stereo =>
-  eachEar(sound, (one) => inRoom(one, way).slice(HALF, HALF + one.length));
+  eachEar(sound, (one) => {
+    const out = new Float32Array(one.length + FRAME);
+    for (let start = 0; start < one.length; start += PIECE) {
+      for (const [index, value] of inRoom(one.slice(start, start + PIECE), way).entries()) {
+        out[start + index] = (out[start + index] ?? 0) + value;
+      }
+    }
+    return out.slice(HALF, HALF + one.length);
+  });

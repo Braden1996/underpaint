@@ -12,8 +12,8 @@ import {
   TRACKS,
 } from "@underpaint/soundtrack";
 
-/** The loudness of films on the web, in LUFS. */
-const LOUDNESS = -14;
+/** How loud the film is, in LUFS. The web plays up to -14, but there the limiter presses every hit flat. */
+const LOUDNESS = -16;
 /** How loud no sample may ever be: 1 dB under the most that a file holds. */
 const CEILING = 0.89;
 const FFMPEG = ["ffmpeg", "-y", "-v", "error", "-nostdin"];
