@@ -15,5 +15,6 @@
     "@underpaint/block-in-sound",
     "@underpaint/sounds",
   ],
-  "test": { "reads": ["//examples"] },
+  // Four tests plan and draw a whole scene, without optimisation. On a small computer that takes minutes.
+  "test": { "reads": ["//examples"], "timeout": 900 },
 }

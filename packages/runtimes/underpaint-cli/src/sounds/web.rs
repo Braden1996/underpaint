@@ -44,7 +44,7 @@ fn agent() -> Agent {
 
 fn body(mut answer: Response<ureq::Body>, most: u64) -> Result<Vec<u8>, Fault> {
     match answer.status() {
-        StatusCode::TOO_MANY_REQUESTS => Err("no more searches today without an account".into()),
+        StatusCode::TOO_MANY_REQUESTS => Err("it is asked too often just now. Try again in a minute".into()),
         status if status.is_success() => Ok(answer.body_mut().with_config().limit(most).read_to_vec()?),
         status => Err(format!("it answered with {status}").into()),
     }
@@ -70,6 +70,9 @@ pub(super) fn search(store: &Store, address: &str, left: &str) -> Result<(Vec<u8
         return Ok((known, None));
     }
     let answer = agent().get(address).call()?;
+    if answer.status() == StatusCode::TOO_MANY_REQUESTS {
+        return Err("no more new searches today without an account. Words that were searched before still work".into());
+    }
     let left = answer.headers().get(left).and_then(|left| left.to_str().ok()).map(str::to_owned);
     let answer = body(answer, ANSWER)?;
     store.keep_answer(address, &answer)?;
@@ -116,7 +119,14 @@ pub(super) fn file(store: &Store, one: &Found) -> Result<PathBuf, Fault> {
         return Ok(place);
     }
     allowed(source, &one.file)?;
-    let bytes = body(agent().get(&one.file).config().max_redirects(0).build().call()?, FILE)?;
+    let fetch = || agent().get(&one.file).config().max_redirects(0).build().call();
+    let mut answer = fetch()?;
+    if answer.status() == StatusCode::TOO_MANY_REQUESTS {
+        // Wikimedia says so right after a search, and means a moment.
+        thread::sleep(PAUSE);
+        answer = fetch()?;
+    }
+    let bytes = body(answer, FILE)?;
     write(&place, &bytes)?;
     Ok(place)
 }

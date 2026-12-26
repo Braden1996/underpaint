@@ -40,7 +40,7 @@ Take sounds of one room from one recordist, or one bundle, where you can. They s
 - **`shelf`, the best effects.** Folders on this computer. Sonniss gives away large bundles of professional recordings at `sonniss.com/gameaudiogdc`, free for films that earn money, with nobody to name. They are many gigabytes, so ask the person before they load one. Then once: `underpaint sounds shelf <folder> --licence sonniss`. From then on every search looks there, without a limit.
 - **`incompetech`, music.** About 1400 pieces by Kevin MacLeod. Every one has to be named in the credits.
 - **`openverse`, effects of Freesound.** **Ten new searches a day**, and 20 sounds each. Asked again, the same words cost nothing. So read all 20 before you ask again.
-- **`commons`, Wikimedia.** Old classical recordings, nature, history. It is often busy: what gives no answer now may give one in a minute.
+- **`commons`, Wikimedia.** Old classical recordings, nature, history. It is often busy: what gives no answer now may give one in a minute. An old piece is free, but the people who play it have rights too, and only the composer may stand as the author. So open its page before you take it, and see that the recording itself is free.
 
 Nothing fits? Say so, and keep `like`: a made sound in the right place is better than a wrong recording. Other sites, such as Mixkit or Pixabay, have no way in for programs. Tell the person what to look for there, and take what they load with `underpaint sounds add <file> <folder> --licence "Mixkit" --page <address>`.
 
