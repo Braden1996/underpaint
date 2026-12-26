@@ -3,7 +3,7 @@ import type { Second } from "@underpaint/overpaint";
 import type { Contact } from "./contact.ts";
 import type { SoundtrackPlan, TakeSound } from "./plan.ts";
 import { loudnessOf } from "./strike.ts";
-import { count, faded, gainOf, part, type Stereo, strength } from "./tone.ts";
+import { count, faded, gainOf, lay, part, shaped, type Stereo, strength } from "./tone.ts";
 
 /** A contact as loud as this is a large one. */
 const LARGE = 3;
@@ -28,10 +28,19 @@ export const laidContacts = (
 ): readonly Contact[] =>
   contacts.filter(({ at }) => !takes.some((take) => at >= take.at && at < endOfTake(take, lengths(take.file))));
 
-/** The part of a take that is heard, as strong as every other one. */
-export function ownSound(sound: Stereo, { at, from = 0, until, louder = 0 }: TakeSound): Stereo {
+/** The part of a take that is heard, as strong as every other one. Its cries keep the strength that they had beside it. */
+export function ownSound(sound: Stereo, take: TakeSound, cries?: Stereo): Stereo {
+  const { at, from = 0, until, louder = 0 } = take;
   const last = until === undefined ? sound[0].length : count(from + until - at + OVER);
-  const heard = faded(part(sound, count(from), last), OVER, OVER);
+  const cut = (one: Stereo): Stereo => faded(part(one, count(from), last), OVER, OVER);
+  const heard = cut(sound);
   const gain = gainOf(louder) / Math.max(strength(heard), 1e-6);
-  return [heard[0].map((value) => value * gain), heard[1].map((value) => value * gain)];
+  if (cries !== undefined) {
+    const whole = cut(cries);
+    for (const [first, end] of take.cries?.during ?? []) {
+      const [starts, ends] = [count(first - at), count(end - at)];
+      lay(heard, faded(part(whole, starts, ends), OVER, 2 * OVER), starts);
+    }
+  }
+  return shaped(heard, () => gain);
 }

@@ -1,13 +1,16 @@
 import type { Second } from "@underpaint/overpaint";
 
 import { chooser } from "./choose.ts";
-import { echoOf, inRoom } from "./echo.ts";
+import { bent, towards } from "./bend.ts";
+import { echoOf } from "./echo.ts";
 import { isLarge, laidContacts, ownSound } from "./own.ts";
 import { type Place, placeAt, type Recording, type SoundtrackPlan, type Spot, type Stretch } from "./plan.ts";
 import { played } from "./score.ts";
 import { going, loudnessOf, pieces, struck } from "./strike.ts";
+import { tensed } from "./tension.ts";
 import {
   along,
+  lead,
   chance,
   clamp,
   count,
@@ -26,8 +29,9 @@ import {
   type Stereo,
   strength,
 } from "./tone.ts";
+import { inRoom } from "./waves.ts";
 
-export const TRACKS = ["voices", "takes", "steps", "hits", "places", "score"] as const;
+export const TRACKS = ["voices", "takes", "steps", "hits", "places", "score", "tension"] as const;
 
 export type Track = (typeof TRACKS)[number];
 
@@ -45,6 +49,7 @@ const LEVELS: Readonly<Record<Track, number>> = {
   hits: -8,
   places: -39,
   score: -29,
+  tension: -24,
 };
 /** What steps back while somebody speaks, and while something large happens: the share that goes. */
 const UNDER_VOICE: Readonly<Record<Track, number>> = {
@@ -54,6 +59,7 @@ const UNDER_VOICE: Readonly<Record<Track, number>> = {
   hits: 0.38,
   places: 0.35,
   score: 0.55,
+  tension: 0.5,
 };
 const UNDER_BLOW: Readonly<Record<Track, number>> = {
   voices: 0,
@@ -62,8 +68,9 @@ const UNDER_BLOW: Readonly<Record<Track, number>> = {
   hits: 0,
   places: 0.4,
   score: 0.55,
+  tension: 0.5,
 };
-/** Decibels that are left of steps and hits in a silence. Voices stay, and places and the score stop. */
+/** Decibels that are left of steps and hits in a silence. Voices stay, and places and music stop. */
 const HUSH = -14;
 
 /** The tracks while they are filled: the sounds themselves, and what of them goes into each room. */
@@ -80,6 +87,7 @@ const empty = (long: number): Record<Track, Stereo> => ({
   hits: silence(long),
   places: silence(long),
   score: silence(long),
+  tension: silence(long),
 });
 
 /** Puts a sound where the camera sees it: to its side, and softer, duller and with more of the room from far away. */
@@ -162,20 +170,8 @@ function even(sound: Stereo): Stereo {
   return shaped(sound, () => 0.32 / Math.max(power, 1e-6));
 }
 
-/** Seconds of quiet at the start of a recording. */
-function before(sound: Stereo): number {
-  const one = middle(sound);
-  const top = loudest(sound);
-  return (
-    Math.max(
-      0,
-      one.findIndex((value) => Math.abs(value) > top * 0.06),
-    ) / RATE
-  );
-}
-
 /** Seconds of a recording of a line from its first sound on, which is what is laid on `at`. */
-export const spokenIn = (sound: Stereo): number => sound[0].length / RATE - before(sound);
+export const spokenIn = (sound: Stereo): number => sound[0].length / RATE - lead(sound);
 
 function voicesAndCues(desk: Desk, plan: SoundtrackPlan, sounds: Sounds): Mono {
   const talk = new Float32Array(desk.long);
@@ -184,7 +180,7 @@ function voicesAndCues(desk: Desk, plan: SoundtrackPlan, sounds: Sounds): Mono {
       continue;
     }
     const recorded = sounds(line.file);
-    const [skip, one] = [count(before(recorded)), even(high(recorded, 90))];
+    const [skip, one] = [count(lead(recorded)), even(high(recorded, 90))];
     const start = count(line.at) - skip;
     put(desk, plan, "voices", one, start, line, 6);
     talk.fill(1, clamp(start + skip, 0, desk.long), clamp(start + one[0].length, 0, desk.long));
@@ -270,6 +266,26 @@ function stretchOf([left, right]: Stereo): readonly [first: number, last: number
 const inside = (stretches: readonly Stretch[], at: Second): boolean =>
   stretches.some(([from, until]) => at >= from && at < until);
 
+function together(tracks: Readonly<Record<Track, Stereo>>, names: readonly Track[]): Stereo {
+  const all = silence(tracks.voices[0].length);
+  for (const track of names) {
+    lay(all, tracks[track], 0);
+  }
+  return all;
+}
+
+/** Bends some tracks together, so that they have the deep and the bright of another sound. */
+function bend(tracks: Record<Track, Stereo>, names: readonly Track[], like: Stereo, most: number): void {
+  const all = together(tracks, names);
+  if (loudest(all) === 0) {
+    return;
+  }
+  const way = towards(all, like, most);
+  for (const track of names) {
+    tracks[track] = loudest(tracks[track]) === 0 ? tracks[track] : bent(tracks[track], way);
+  }
+}
+
 /** Makes the sound of a film from its plan. The same plan with the same recordings gives the same samples. */
 export function mix(plan: SoundtrackPlan, sounds: Sounds): Mixed {
   const long = count(plan.seconds);
@@ -278,8 +294,10 @@ export function mix(plan: SoundtrackPlan, sounds: Sounds): Mixed {
   const talk = followed(voicesAndCues(desk, plan, sounds), 0.25);
   beds(desk, plan, sounds);
   for (const take of plan.takes ?? []) {
-    lay(desk.dry.takes, ownSound(sounds(take.file), take), count(take.at), gainOf(LEVELS.takes));
+    const cries = take.cries === undefined ? undefined : sounds(take.cries.file);
+    lay(desk.dry.takes, ownSound(sounds(take.file), take, cries), count(take.at), gainOf(LEVELS.takes));
   }
+  lay(desk.dry.tension, tensed(plan, sounds), 0, gainOf(LEVELS.tension));
   if (plan.score !== undefined) {
     const music = held(played(sounds(plan.score.file), plan.score, plan.seconds), plan.score.muffled ?? []);
     lay(desk.dry.score, music, 0, gainOf(LEVELS.score) / Math.max(strength(music), 1e-6));
@@ -305,7 +323,7 @@ export function mix(plan: SoundtrackPlan, sounds: Sounds): Mixed {
     shaped(desk.dry[track], (sample) => {
       const level = course.length === 0 ? 0 : along(course, sample / RATE);
       const quiet = track === "voices" ? 0 : (hush[sample] ?? 0);
-      const least = track === "places" || track === "score" ? 0 : gainOf(HUSH);
+      const least = track === "places" || track === "score" || track === "tension" ? 0 : gainOf(HUSH);
       return (
         gainOf(track === "voices" ? level * 0.35 : level) *
         (1 - UNDER_VOICE[track] * (talk[sample] ?? 0)) *
@@ -320,10 +338,13 @@ export function mix(plan: SoundtrackPlan, sounds: Sounds): Mixed {
     hits: finished("hits"),
     places: finished("places"),
     score: finished("score"),
+    tension: finished("tension"),
   };
-  const all = silence(long);
-  for (const track of TRACKS) {
-    lay(all, tracks[track], 0);
+  const like = plan.tone === undefined ? undefined : sounds(plan.tone);
+  if (like !== undefined) {
+    // First what the separator took from the takes, and then what the rest has added.
+    bend(tracks, ["takes"], like, 5);
+    bend(tracks, ["takes", "steps", "hits", "places", "score", "tension"], like, 3);
   }
-  return { ...tracks, all };
+  return { ...tracks, all: together(tracks, TRACKS) };
 }

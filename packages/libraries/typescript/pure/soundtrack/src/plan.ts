@@ -88,6 +88,33 @@ export interface TakeSound {
   readonly until?: Second;
   /** Decibels more or less than the other takes, which are all brought to one strength. */
   readonly louder?: number;
+  /**
+   * What a separator puts among the voices and that belongs to the film: a roar, a scream. The file is as long as the take's own one, and only the
+   * seconds of the film in `during` are heard, so breath and babble stay out.
+   */
+  readonly cries?: { readonly file: string; readonly during: readonly Stretch[] };
+}
+
+/** A drum that beats while somebody is hunted. */
+export interface Chase {
+  readonly from: Second;
+  readonly until: Second;
+  /** Seconds from one beat to the next, at its start and at its end. Without it they follow the danger. */
+  readonly every?: readonly [first: Second, last: Second];
+}
+
+/** What stands in for music where a tune would be wrong: one low sound, a drum and a rise. All of it follows one curve. */
+export interface Tension {
+  /** How near the danger is over the film: seconds, and 0 (none) to 1 (it has them). At 0 nothing is heard. */
+  readonly danger: readonly (readonly [at: Second, near: number])[];
+  /** A recording of one low tone or chord that goes on. It opens and grows with the danger. */
+  readonly drone?: string | undefined;
+  /** One blow of a drum. Several files are struck together, the first one hardest. */
+  readonly drum?: readonly string[] | undefined;
+  readonly chases?: readonly Chase[];
+  /** A sound that swells. The end of each stretch in `rises` is its loudest moment, so end them just before what they lead to. */
+  readonly riser?: string | undefined;
+  readonly rises?: readonly Stretch[];
 }
 
 export interface SoundtrackPlan {
@@ -101,6 +128,10 @@ export interface SoundtrackPlan {
   readonly contacts?: readonly Contact[];
   readonly recordings?: readonly Recording[];
   readonly score?: Score | undefined;
+  /** In place of a score, or before there is one. */
+  readonly tension?: Tension | undefined;
+  /** The sound of the takes as they came, joined as in the cut. The mix is bent towards its balance of deep and bright. */
+  readonly tone?: string | undefined;
   /** Who speaks with which voice. */
   readonly voices?: Readonly<Record<string, string>>;
   readonly lines?: readonly Line[];

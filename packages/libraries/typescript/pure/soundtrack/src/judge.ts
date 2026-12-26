@@ -74,7 +74,7 @@ export function judge(plan: SoundtrackPlan, mixed: Mixed, { range }: Heard): rea
     });
   }
   const rest = silence(count(plan.seconds));
-  for (const track of ["takes", "steps", "hits", "places", "score"] as const) {
+  for (const track of ["takes", "steps", "hits", "places", "score", "tension"] as const) {
     lay(rest, mixed[track], 0);
   }
   found.push(...smallSpeakers(plan, mixed.score, rest));

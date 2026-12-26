@@ -17,8 +17,10 @@ import {
   type Sounds,
   type Stereo,
 } from "./index.ts";
+import { bent, towards } from "./bend.ts";
 import { laid, stretched } from "./score.ts";
 import { hitOf, struck } from "./strike.ts";
+import { beatsOf } from "./tension.ts";
 import { loudest, part, passed, RATE, strength } from "./tone.ts";
 
 const HALL: Place = { name: "hall", from: 0, size: [3, 3, 12], walls: "wood", floor: "carpet" };
@@ -251,4 +253,86 @@ test("the silence before the words of a recording is no part of the line", () =>
     ),
   ).toEqual([]);
   expect(checkSoundtrack(plan, () => 2).map(({ rule }) => rule)).toEqual(["broken-line"]);
+});
+
+const heard = (tension: SoundtrackPlan["tension"], from: number, until: number): number =>
+  strength(part(mix({ ...PLAN, tension }, sounds).tension, count(from), count(until)));
+
+test("the drone and the drum follow the danger, and a rise ends on its second", () => {
+  const danger = [
+    [0, 0],
+    [1, 0.2],
+    [4, 1],
+    [4.01, 0],
+  ] as const;
+  const beats = beatsOf(danger, { from: 1, until: 4 });
+  const waits = beats.slice(1).map((at, index) => at - (beats[index] ?? 0));
+  expect(waits.at(-1)).toBeLessThan(0.7 * (waits[0] ?? 0));
+  expect(beatsOf(danger, { from: 0, until: 3, every: [1, 0.5] }).at(1)).toBe(1);
+
+  const low = { danger, drone: "rumble" };
+  expect(heard(low, 3, 3.9)).toBeGreaterThan(2 * heard(low, 1, 1.5));
+  expect(heard(low, 4.1, 6)).toBe(0);
+  const drum = { danger, drum: ["door", "low"], chases: [{ from: 1, until: 4 }] };
+  expect(heard(drum, 0, 0.99)).toBe(0);
+  expect(heard(drum, 3, 4)).toBeGreaterThan(2 * heard(drum, 1, 2));
+  const rise = { danger, riser: "late", rises: [[2, 3]] } as const;
+  expect(heard(rise, 0, 1.95)).toBe(0);
+  expect(heard(rise, 3.01, 6)).toBe(0);
+});
+
+test("tension that cannot be played is found", () => {
+  const danger = [
+    [0, 0.2],
+    [5, 0.9],
+  ] as const;
+  const good = { danger, drone: "rumble", drum: ["door"], chases: [{ from: 1, until: 5 }] };
+  expect(rulesOf({ tension: good })).toEqual([]);
+  const bad: readonly SoundtrackPlan["tension"][] = [
+    { ...good, danger: [] },
+    { ...good, danger: [[0, 2]] },
+    { danger },
+    { ...good, drum: [] },
+    { ...good, rises: [[1, 2]] },
+    { ...good, chases: [{ from: 1, until: 9 }] },
+    { ...good, chases: [{ from: 1, until: 5, every: [1, 0.05] }] },
+  ];
+  for (const tension of bad) {
+    expect(rulesOf({ tension })).toEqual(["wrong-tension"]);
+  }
+});
+
+test("a cry is taken back for its seconds only", () => {
+  const cries = { file: "body", during: [[2, 3]] } as const;
+  const { takes } = mix({ ...PLAN, takes: [{ file: "rumble", at: 0, cries }] }, sounds);
+  const above = (from: number, until: number): number => {
+    const one = passed(passed(takes[0], "high", 200), "high", 200);
+    return strength(part([one, one], count(from), count(until)));
+  };
+  expect(above(2.2, 2.8)).toBeGreaterThan(5 * above(0.5, 1.5));
+  expect(above(3.3, 5)).toBeLessThan(0.2 * above(2.2, 2.8));
+  expect(rulesOf({ takes: [{ file: "rumble", at: 0, cries }] })).toEqual([]);
+  expect(rulesOf({ takes: [{ file: "rumble", at: 0, until: 2, cries }] })).toEqual(["past-end"]);
+});
+
+const both = (deep: number, bright: number): Stereo => {
+  const [one, two] = [tone(100, 3)[0], tone(3000, 3)[0]];
+  const sum = one.map((value, index) => value * deep + (two[index] ?? 0) * bright);
+  return [sum, sum.slice()];
+};
+
+const share = ([left]: Stereo): number => {
+  const top = passed(passed(left, "high", 1000), "high", 1000);
+  return strength([top, top]) / strength([left, left]);
+};
+
+test("the mix is bent towards the balance of the takes, and stays in time", () => {
+  const [dull, bright] = [both(1, 0.1), both(1, 0.5)];
+  const out = bent(dull, towards(dull, bright, 5));
+  expect(share(out)).toBeGreaterThan(1.2 * share(dull));
+  expect(out[0].length).toBe(dull[0].length);
+  const click: Stereo = [new Float32Array(count(1)), new Float32Array(count(1))];
+  click[0][20_000] = 1;
+  const [left] = bent(click, towards(dull, dull, 5));
+  expect(left.indexOf(Math.max(...left))).toBe(20_000);
 });
