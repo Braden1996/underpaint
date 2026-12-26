@@ -8,10 +8,11 @@ use std::process::{Command, Stdio};
 use block_in_draw::{Beside, Board, FRAME, Picture, compare};
 use block_in_motion::Stage;
 use block_in_schema::Scene;
-use underpaint_pack::{Judged, Look, Review, boxes, clock, cold, flow, shape};
+use underpaint_pack::{Judged, Look, Review, VERDICT, boxes, clock, closely, cold, flow, shape};
 
 use crate::Fault;
 use crate::beside::{THINGS, load, marks, tell};
+use crate::closely::sheets;
 use crate::film::aspect;
 use crate::people;
 
@@ -56,6 +57,9 @@ pub(crate) fn review(scene: &Scene, video: &str, to: &str, out: &mut impl io::Wr
 
     let to = Path::new(to);
     fs::create_dir_all(to)?;
+    // Where the take is really cut, or else where it should be.
+    let cuts: Vec<f32> = review.cuts.iter().map(|cut| cut.found.unwrap_or(cut.planned)).collect();
+    let sheets = sheets(scene, video, &cuts, to)?;
     let pairs = whens.iter().zip(take.kept).enumerate().map(|(at, (when, made))| Beside {
         shot: when.shot,
         time: when.time,
@@ -72,7 +76,10 @@ pub(crate) fn review(scene: &Scene, video: &str, to: &str, out: &mut impl io::Wr
         let board = Board { columns: 3, width: FRAME, bare };
         fs::write(to.join(name), compare(&stage, aspect(scene), board, pairs)?.png()?)?;
     }
-    fs::write(to.join("questions.md"), cold("film.png", pairs.len()) + &boxes(THINGS))?;
+    fs::write(
+        to.join("questions.md"),
+        cold("film.png", pairs.len()) + &boxes(THINGS) + &closely(&sheets.every, sheets.cuts.as_deref()) + VERDICT,
+    )?;
     let mut measured = serde_json::to_value(&review)?;
     measured["good"] = review.good().into();
     fs::write(to.join("review.json"), serde_json::to_string_pretty(&measured)? + "\n")?;
@@ -224,8 +231,9 @@ fn report(review: &Review, unseen: Option<&str>, to: &Path, out: &mut impl io::W
     }
     writeln!(
         out,
-        "\nFirst give film.png and questions.md, and nothing else, to an AI that has not read the script. You know what was meant, \
-         and see it even where it is not."
+        "\nFirst give film.png, things.png, every-*.png, cuts.png and questions.md, and nothing else, to an AI that has not read the \
+         script, and save what it says as answers.md. You know what was meant, and see it even where it is not. Tell the person \
+         the faults first, and say so when no take is good enough."
     )?;
     writeln!(
         out,

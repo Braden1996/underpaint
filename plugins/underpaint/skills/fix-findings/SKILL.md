@@ -10,9 +10,9 @@ description: Settle the errors, warnings and suggestions that underpaint check r
    `moves-without-cause`, `before-its-cause`, `nothing-holds-it`, `stops-in-air`, `does-not-react`, `even-chase`,
    `walk-through`, `walk-pace`, `forced-step`, `limp-fall`, `even-run`, `copied-pose`, `seems-to-float`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `never-filmed`, `time-jump`, `camera-blocked`,
    `hidden-subject`, `out-of-picture`, `unmet`, `head-cut-off`, `crosses-line`, `jump-cut`, `no-acting`, `only-a-feeling`, `literal-word`, `crowded-shot`.
-   Before anybody pays: `changes-in-words`, `changes-at-once`, `thin-place`, `seems-to-float`. They are warnings for a plan, and `frames` and `pack` refuse the scene until they are settled.
+   Before anybody pays: `changes-in-words`, `changes-at-once`, `thin-place`, `seems-to-float`, `copied-pose`, `hard-moment`, `allowed-for-all`. They are warnings for a plan, and `frames` and `pack` refuse the scene until they are settled.
 3. After a changed walk, move the actions and shots that follow it by the same number of seconds. In TypeScript this happens by itself.
-4. Take the suggestions last: `hard-moment` gives an action score and a `blurs` entry. Write what really happens into its `does`, then look at the seconds with `still --guide plain`.
+4. `hard-moment` names a second in which the guide goes soft and no words say what happens. Write the `act`: which way they face, where hands and feet are, what holds their weight. `underpaint fidelity <scene>` lists every soft shape, and `still --guide plain` shows it.
 5. Check again after each group. Stop when it is quiet, or when only faults that you allowed on purpose are left.
 
 | Finding               | Better than the plain fix                                                                                                   |
@@ -32,7 +32,8 @@ description: Settle the errors, warnings and suggestions that underpaint check r
 | `even-chase`          | `sprint` from the moment they see the hunter. Before it they may hurry                                                      |
 | `copied-pose`         | One `blur` for everybody on that ground, one for what falls, and a little of `"all"`                                        |
 | `seems-to-float`      | The camera rolls with the floor, a little later than the people, and stands ahead or behind them. A blur does not settle it |
-| `hard-moment`         | A suggestion. Write the `blur` where the story is in the move, `allow` it where the shape is                                |
+| `hard-moment`         | Words for these seconds, and not another blur. Where the exact shape is the story, a blur with `amount` 0 keeps it sharp    |
+| `allowed-for-all`     | Take the rule out of every shot, run `check`, and read what it finds. It found our floating people, and nobody saw it       |
 | `inside-prop`         | For a fall: turn the person, so that they fall where there is room                                                          |
 | `walk-through`        | Two walks round a corner need a point at least 0.3 m clear of the prop                                                      |
 | `out-of-reach`        | Move the end of the walk before it, not the time of the reach                                                               |
@@ -51,5 +52,5 @@ description: Settle the errors, warnings and suggestions that underpaint check r
 | `never-filmed`        | End the last shot with `whole(ada.now)`, so that it waits for the script                                                    |
 | `time-jump`           | If the jump is meant, allow it, and end the shot before it on something that comes to rest                                  |
 
-Never use `allow` only to make the report quiet. Write the reason that you would give the director. Tell the person which
+Never use `allow` only to make the report quiet, and never set it in a helper for every shot. In our worst film one line allowed "they lie on the ledge" for all 15 shots, and hid the ten warnings that were right. Write the reason that you would give the director. Tell the person which
 faults you allowed.

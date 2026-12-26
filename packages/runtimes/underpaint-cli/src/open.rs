@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::{env, thread};
 
+use block_in_lint::guided;
 use block_in_schema::{Movie as Book, Scene};
 use rayon::prelude::*;
 use tiny_http::{HTTPVersion, Request, Response, Server, StatusCode};
@@ -179,7 +180,7 @@ impl Desk {
             "/api/scenes" => self.contents(),
             "/api/revision" => Ok(words(200, &self.revision().to_string())),
             "/api/desk" => self.sheet(&asked("scene")),
-            "/api/tracks" => self.scene(&asked("scene")).and_then(|known| json(&tracks(&known.scene))),
+            "/api/tracks" => self.scene(&asked("scene")).and_then(|known| json(&tracks(&guided(&known.scene)))),
             "/api/brief" => self.brief(),
             "/api/library" => self.library(),
             "/api/sound" => self.sound(&asked("scene")),

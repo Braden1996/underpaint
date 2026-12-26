@@ -62,8 +62,10 @@ pub enum Rule {
     CopiedPose,
     /// "Down" turns for somebody, and the camera does not turn with it.
     SeemsToFloat,
-    /// More happens to somebody or something than a grey solid can show.
+    /// More happens to somebody or something than a grey solid can show, and no words say what.
     HardMoment,
+    /// A rule that guards the money is allowed for the whole film at once, or without a reason.
+    AllowedForAll,
     /// A line or an act goes on after the last shot that could show it.
     NeverFilmed,
     /// A thing is turned over, opened or broken where no shot shows it, and looks different after that.
@@ -98,19 +100,23 @@ pub enum Rule {
 
 impl Rule {
     /// Whether pictures and films made in spite of it are money lost. Each of these was paid for once.
-    pub const fn before_paying(self) -> bool {
-        matches!(
-            self,
-            Self::ChangesInWords
-                | Self::ChangesAtOnce
-                | Self::ThinPlace
-                | Self::SeemsToFloat
-                | Self::NothingHoldsIt
-                | Self::MovesWithoutCause
-                | Self::StopsInAir
-                | Self::BeforeItsCause
-        )
+    pub fn before_paying(self) -> bool {
+        Self::GUARDS.contains(&self)
     }
+
+    pub(crate) const GUARDS: [Self; 11] = [
+        Self::ChangesInWords,
+        Self::ChangesAtOnce,
+        Self::ThinPlace,
+        Self::SeemsToFloat,
+        Self::CopiedPose,
+        Self::HardMoment,
+        Self::AllowedForAll,
+        Self::NothingHoldsIt,
+        Self::MovesWithoutCause,
+        Self::StopsInAir,
+        Self::BeforeItsCause,
+    ];
 
     /// The name in `allow` and in a report.
     pub const fn name(self) -> &'static str {
@@ -144,6 +150,7 @@ impl Rule {
             Self::CopiedPose => "copied-pose",
             Self::SeemsToFloat => "seems-to-float",
             Self::HardMoment => "hard-moment",
+            Self::AllowedForAll => "allowed-for-all",
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",
             Self::ChangesInWords => "changes-in-words",

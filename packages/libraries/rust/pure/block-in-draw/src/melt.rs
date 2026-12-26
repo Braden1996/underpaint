@@ -4,8 +4,8 @@
 //! body does not have to fill it.
 
 use block_in_camera::View;
-use block_in_motion::{Loose, Moment, Solid, lerp};
-use glam::{Vec3, Vec4};
+use block_in_motion::{Figure, Loose, Moment, Solid, lerp};
+use glam::{Vec2, Vec3, Vec4};
 
 use crate::mesh::{Corner, Owner};
 use crate::num::{real, whole};
@@ -19,13 +19,16 @@ const WIDE: f32 = 0.16;
 /// How far the whole picture is out of focus at its softest, as a share of its width.
 const ALL: f32 = 0.012;
 /// Pixels. More than this is a cloud, and slow to draw.
-const MOST: f32 = 48.0;
+const MOST: f32 = 90.0;
 
 /// Pushes the surface of a solid out to the block, each point along its own way from the middle of the body.
 pub(crate) fn melt(corners: &mut [Corner], loose: &Loose) {
     let half = loose.size / 2.0;
     let middle = corners.iter().map(|corner| corner.place).sum::<Vec3>() / real(corners.len().max(1));
     for corner in corners {
+        // Above the neck nothing melts.
+        let kept = loose.head.map_or(0.0, |(neck, up)| ((corner.place - neck).dot(up) / 0.05).clamp(0.0, 1.0));
+        let share = loose.share * (1.0 - kept);
         let way = loose.turn.inverse() * (corner.place - middle).normalize_or(Vec3::Z);
         let power = |value: f32, to: f32| libm::powf(value.abs(), to);
         let sides = way / half;
@@ -35,8 +38,8 @@ pub(crate) fn melt(corners: &mut [Corner], loose: &Loose) {
         on.z = (on.z + half.z) * lerp(1.0, loose.front, ahead) - half.z;
         let slope = |axis: usize| power(sides[axis], SQUARE - 1.0).copysign(sides[axis]) / half[axis];
         let normal = loose.turn * Vec3::new(slope(0), slope(1), slope(2)).normalize_or(way);
-        corner.place = corner.place.lerp(loose.centre + loose.turn * on, loose.share);
-        corner.normal = corner.normal.lerp(normal, loose.share).normalize_or(normal);
+        corner.place = corner.place.lerp(loose.centre + loose.turn * on, share);
+        corner.normal = corner.normal.lerp(normal, share).normalize_or(normal);
     }
 }
 
@@ -55,8 +58,21 @@ pub(crate) struct Group {
     pub of: Vec<Owner>,
     /// Metres that the edge fades on each side.
     edge: f32,
+    /// The middle of each head that keeps its form.
+    heads: Vec<Vec3>,
     /// Whether it is one of many things that fall at once.
     pub falls: bool,
+}
+
+/// Metres from the middle of a head that still belong to it, and those over which its edge fades. A crisp ball on a cloud
+/// is one more form to copy, and without any form nobody sees which way they look.
+const HEAD: f32 = 0.135;
+const BROW: f32 = 0.05;
+
+/// The middle of a head that keeps its form above a soft body.
+fn head(person: &Figure) -> Option<Vec3> {
+    let marks = &person.marks;
+    person.loose.and_then(|loose| loose.head).map(|_| marks.chin.midpoint(marks.crown))
 }
 
 /// Every group that is soft now: those of the scene, and everybody who rolls, slides or dives alone.
@@ -67,12 +83,15 @@ pub(crate) fn groups(moment: &Moment) -> Vec<Group> {
         let named = |prop: &Solid| haze.of.iter().any(|name| prop.belongs(name));
         let props = moment.props.iter().enumerate().filter(|(_, prop)| named(prop));
         let of = people.map(|(index, _)| Owner::Person(index)).chain(props.map(|(index, _)| Owner::Prop(index)));
-        groups.push(Group { of: of.collect(), edge: WIDE * haze.share, falls: haze.falls });
+        let of: Vec<Owner> = of.collect();
+        let named = moment.people.iter().enumerate().filter(|(index, _)| of.contains(&Owner::Person(*index)));
+        let heads = named.filter_map(|(_, person)| head(person)).collect();
+        groups.push(Group { of, edge: WIDE * haze.share, heads, falls: haze.falls });
     }
     for (index, person) in moment.people.iter().enumerate() {
         let owner = Owner::Person(index);
         if let Some(loose) = person.loose.filter(|_| !groups.iter().any(|group| group.of.contains(&owner))) {
-            groups.push(Group { of: vec![owner], edge: EDGE * loose.share, falls: false });
+            groups.push(Group { of: vec![owner], edge: EDGE * loose.share, heads: Vec::new(), falls: false });
         }
     }
     groups.retain(|group| !group.of.is_empty());
@@ -117,7 +136,9 @@ pub(crate) fn fade(dots: &mut [Dot], behind: &[Dot], group: &Group, view: &View,
     let colour = |dot: &Dot| if own(dot) { dot.rgb.extend(1.0) } else { Vec4::ZERO };
     let mask: Vec<Vec4> = places.iter().map(|place| colour(&dots[*place])).collect();
     let soft = spread_mask(&mask, wide, low + 1 - top, reach);
-    for (place, soft) in places.into_iter().zip(soft) {
+    let heads = skulls(dots, &places, group, view, width);
+    let heads = heads.map(|(mask, reach)| spread_mask(&mask, wide, low + 1 - top, reach));
+    for (&place, soft) in places.iter().zip(soft) {
         let (dot, back) = (&mut dots[place], &behind[place]);
         let inside = own(dot);
         // What stands in front of the group keeps its own edge.
@@ -127,6 +148,31 @@ pub(crate) fn fade(dots: &mut [Dot], behind: &[Dot], group: &Group, view: &View,
         let under = if inside { back.rgb } else { dot.rgb };
         dot.rgb = under.lerp(soft.truncate() / soft.w, soft.w.min(1.0));
     }
+    for (place, head) in places.into_iter().zip(heads.into_iter().flatten()).filter(|(_, head)| head.w > 1e-4) {
+        let dot = &mut dots[place];
+        dot.rgb = dot.rgb.lerp(head.truncate() / head.w, head.w.min(1.0));
+    }
+}
+
+/// What is seen of the heads that keep their form, over nothing, with a soft edge.
+fn skulls(dots: &[Dot], places: &[usize], group: &Group, view: &View, width: usize) -> Option<(Vec<Vec4>, usize)> {
+    let size = Vec2::new(real(width), real(dots.len() / width.max(1)));
+    // Where each head is in the picture, and how many pixels a metre is there.
+    let heads = group.heads.iter().map(|place| view.project(*place)).filter(|at| at.z > 0.1);
+    let heads: Vec<(Vec2, f32, f32)> = heads
+        .map(|at| ((at.truncate() * Vec2::new(0.5, -0.5) + 0.5) * size, view.lens / 36.0 * size.x / at.z, at.z))
+        .collect();
+    let metre = heads.iter().map(|(_, metre, _)| *metre).reduce(f32::max)?;
+    let seen = places.iter().map(|place| {
+        let (dot, here) = (&dots[*place], Vec2::new(real(place % width), real(place / width)));
+        let own = dot.owner.is_some_and(|owner| group.of.contains(&owner));
+        // The body behind a head is no part of it.
+        let head =
+            |(at, metre, deep): &(Vec2, f32, f32)| at.distance(here) < HEAD * metre && (dot.far - deep).abs() < HEAD;
+        if own && heads.iter().any(head) { dot.rgb.extend(1.0) } else { Vec4::ZERO }
+    });
+    // Three spreads one after the other, so each goes a third of the way.
+    Some((seen.collect(), (whole(BROW * metre) / 3).max(1)))
 }
 
 #[cfg(test)]

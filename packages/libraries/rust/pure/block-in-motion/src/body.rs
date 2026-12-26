@@ -99,6 +99,8 @@ pub struct Loose {
     pub front: f32,
     /// From right, ahead and up to the ways on the stage.
     pub turn: Quat,
+    /// The neck and the way up from it, where the head stays sharp above a soft body.
+    pub head: Option<(Vec3, Vec3)>,
 }
 
 /// The ways ahead and to the right on the ground.

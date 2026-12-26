@@ -30,7 +30,7 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
    Then make that take again, or a piece of four seconds between two good frames, with `underpaint pack night.ts@11-15 <pack> --after <the take before>`, which begins on the last frame that is really there. Never send the take before as a second reference film: the model plays it again.
    Offer the desk: `underpaint open <folder>` prints an address. The person plays the movie, a scene or one shot, looks round the stage and reads the storyboard. It costs nothing.
    `underpaint brief <folder>` is the whole movie in words, for a person or as context for a model. Do not keep a copy: it is worked out from the scripts.
-6. `request.json`, `clay.mp4` and `prompt.txt` belong together, so send them as they are. When you changed one of them, or send files from elsewhere, run `underpaint ready <scene> <video> <prompt.txt>` on them first. It says which guide the film is, and stops you when it is the animatic or an older
+6. `request.json`, `clay.mp4` and `prompt.txt` belong together, so send them as they are. When you changed one of them, or send files from elsewhere, run `underpaint ready <scene> <video> <prompt.txt> --frames <folder>` on them first, or `--no-frames` when no key frame goes along. **Never write a request beside the tool without it**: that is how our worst film was paid for, with two key pictures that `match` refuses. It says which guide the film is, and stops you when it is the animatic or an older
    version, or when words that you added ask for a copy. We once sent the jointed film with the words of the plain one: the people came back as dolls.
 7. Tell the person one price for the pictures and all takes, and the settings, and **wait for a yes**. Two takes of a hard moment are worth their price, and are made at the same time: one take shows what can happen, and
    not what usually does. Draft in the cheapest model that reads a guide film.
@@ -42,7 +42,8 @@ work with any model that takes a reference video.
 
 1. `underpaint review <scene> <video> <folder>` for each. It measures the length, the cuts, and the camera, and the size and place of the people at every key moment.
    **A leap** is one frame that jumps, mostly onto a key frame that does not fit the plan. **Frames that repeat** are what a viewer calls choppy.
-   Give `film.png`, `things.png` and `questions.md` to a fresh agent that has not read the script, before you form a view of your own.
+   Give `film.png`, `things.png`, every `every-*.png`, `cuts.png` and `questions.md` to a fresh agent that has not read the script, before you form a view of your own. Save what it says as `answers.md`. Its last line is a verdict, and `next` reads it.
+   `every-*.png` has four frames of each second, and `cuts.png` both sides of every cut.
 2. **Watch the movement**, at least 8 frames of each second. A still cannot show that somebody moves like a puppet. Ask four things of each
    person: does the weight go from foot to foot, do the hands have something to do, does the reaction come after its cause, is somebody still for longer than a person would be?
 3. Open `review.png`. The plan is above, the take is below. Answer each line of the list with yes or no. **Do not answer from memory: look at
@@ -52,7 +53,9 @@ work with any model that takes a reference video.
 5. Put every take in `takes/` beside the scene, as `<scene>-1.mp4`, and run `underpaint open <folder>`: the person sees each one in step with the plan.
    A note from the desk names the picture, the second and the place: "Take 1 at 8.01 s, 40% across, 30% down". Open that frame of the take before you answer.
 6. Write down what the person says with `underpaint record <scene> <take> bad "their words" --model ... --credits ...`, and the cause once you know it. A take that nobody wrote down is paid for twice.
-7. Report the noes first, each with the shot and the second. Say what you did not check, sound included.
+7. **Faults first, and no praise from stills.** For each person, say what carries the weight in every second: which hands hold, what the feet stand on, whether the body touches what it leans on. For each cut, say what
+   changed in hands, grips and things. When you choose between takes, "none of these is good enough" is a normal answer. We once called a film with a floating man our best, after looking at a few good frames.
+8. Report the noes first, each with the shot and the second. Say what you did not check, sound included.
 
 ## Which repair
 

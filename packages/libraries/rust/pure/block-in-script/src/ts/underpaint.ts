@@ -100,7 +100,7 @@ export function blur(
   start: number,
   end: number,
   does: string,
-  how: Pick<Blur, "amount" | "ease"> = {},
+  how: Pick<Blur, "amount" | "ease" | "head" | "tall" | "shot"> = {},
 ): Blur {
   const names = of === "all" ? [] : [of].flat().map(nameOf);
   return { ...(names.length > 0 && { of: names }), start: round(start), end: round(end), does, ...how };

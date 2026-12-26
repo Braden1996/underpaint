@@ -80,6 +80,7 @@ impl Tumble {
             size,
             front,
             turn: Quat::from_rotation_z(-figure.facing.to_radians()),
+            head: None,
         })
     }
 

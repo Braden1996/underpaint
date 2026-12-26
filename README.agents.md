@@ -57,6 +57,7 @@ finished takes. **Overpaint** (`overpaint`) lays captions, titles and effects ov
 | `underpaint animatic <scene or folder>... <out.mp4>`     | Several scenes, or a whole movie, as one film, joined without a gap. They need the same `picture` and `fps`                                                                                                                                                                                                                                                                                                                                                              |
 | `underpaint prompt <scene>`                              | The words for the video model, as many as it plays, and what they had no room for. `--guide` and `--model` as below                                                                                                                                                                                                                                                                                                                                                      |
 | `underpaint plates <scene> <folder>`                     | The empty place from the camera of every shot, to make its `image` from                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `underpaint fidelity <scene>`                            | Which bodies the guide shows soft, when and why. `--json` for programs                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `underpaint pack <scene> <folder>`                       | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`. `--blur <pixels>` for a soft guide. `--model seedance_2_6` for another model. `--frames <folder>` takes the finished key frames along, `--accept 5.8` one that is not as planned, and `--after <take>` begins on the last frame of a take. It refuses a scene that is too full, and names the takes it fits in                                       |
 | `underpaint words <recording> <script.txt>`              | When each word of a recording is said, to a hundredth of a second. `--cuts 2.5,6.04` names every cut of the film that falls on a word and exits 1. `--json` for programs. English only. The first time it fetches the Montreal Forced Aligner, about 2 GB on disk. Write numbers as they are said                                                                                                                                                                        |
 | `underpaint ready <scene> <video> <prompt.txt>`          | Before you pay: which guide the film is, whether it is this scene as it is now, and words that ask for a copy of the solids. Exit 1 when it should not be sent                                                                                                                                                                                                                                                                                                           |
@@ -352,22 +353,31 @@ A prop with a `body` rests, falls, swings and is pushed by physics, with all tha
 
 ### Soft moments
 
-A video model copies what is sharp in the guide, and works out what is soft. Most of a scene stays sharp, because that keeps the places and the camera. Where
-more happens than a grey solid can show, soften it: a floor that turns into a wall, a door that bursts, a ceiling that comes down.
+A video model copies what is sharp in the guide, and works out what is soft. So the guide shows no more of a body than can be trusted, and Underpaint chooses that by itself, from the scene
+alone: the same scene always gets the same shapes. `underpaint fidelity <scene>` lists each choice with its reason.
 
-**Blur**, in `blurs` of the scene: `start` and `end` on the scene's clock, `does`, and optional `of`, `amount`, `ease`.
+| Moment                                              | Shape in the guide                                                                                 |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Calm, or a run                                      | The plain solid, sharp. It keeps the places and the camera                                         |
+| A fast or violent move: action score of 0.5 or more | A soft block of all the room that the body passes through. It does not tip over with the body      |
+| A straight body that leans like a plank             | The same block, about half as high. Nobody holds themselves so: the pose is a guess                |
+| A close-up, with a head over 28% of the picture     | A soft body, and a head with a soft edge that still says which way they look. No shoulders to copy |
+| A thing that moves too suddenly                     | The thing out of focus                                                                             |
 
-- `of`: the people and props that go soft as one group. A person becomes a block of room, turned the way that they stand. A prop takes along what is on it. Without `of` it is the whole picture.
+A soft shape hides what happens, so **words have to say it**. `hard-moment` stops `frames`, `pack` and `ready` where somebody has a hard moment and no `act`, `how`, event or blur of those seconds says
+what happens. Say which way they face, where their hands and feet are, and what holds their weight. The **action score** goes from 0 to 1. It counts balance, sudden changes of speed, quick turns, fast
+things that come close, and a stumble or a duck by its name. An even run, a rider and a flame stay near 0. It cannot read an `act`, so soften what only words tell yourself.
+
+**Blur**, in `blurs` of the scene, takes the place of a choice: `start` and `end` on the scene's clock, `does`, and optional `of`, `amount`, `ease`, `head`, `tall`, `shot`.
+
+- `of`: the people and props that go soft as one group. A prop takes along what is on it. Without `of` it is the whole picture.
 - `does`: what really happens there. Only the prompt says it, so say where the feet are and what falls where.
-- `amount`: 0 to 1, and 0.8 without it. `ease`: the seconds in which it comes before `start` and goes after `end`, 0.5 without it.
+- `amount`: 0 to 1, and 0.8 without it. **0 keeps somebody sharp** where a soft shape would be chosen, and `does` then says why. `ease`: the seconds in which it comes before `start` and goes after `end`, 0.5 without it.
+- `head`: `true` keeps the form of the head. `tall`: the most metres that the block reaches up, for somebody who crawls or scrambles. `shot`: only in the shot of this name.
 
 Lay them over each other: the people as one group at 0.9, what falls round them as another at 0.6, and `"all"` at 0.4 for the half second in which the room turns.
-`check` suggests where: `hard-moment` gives an **action score** from 0 to 1 for each person, each moving thing and the whole picture, with an entry for `blurs` that is ready but for its `does`.
-The score counts balance, sudden changes of speed, quick turns, fast things that come close, and a stumble or a duck by its name. An even run, a rider and a flame stay near 0. It sees bodies and
-things, and not what an `act` says in words, so soften those moments yourself. It is a suggestion and never stops a scene: change the seconds and the amount, or `allow` it. A soft person has no
-front, so say in `does` which way they face and where their hands and feet are.
 
-`plain` shows all of it, `empty` only props and the whole picture, `jointed` and the animatic none. No paid take has tested the layers yet.
+`plain` shows all of it, `empty` only props and the whole picture, `jointed` and the animatic none. No paid take has tested the chosen shapes yet.
 
 ### Sound
 
@@ -495,7 +505,8 @@ conversation, `cameraHeight` for each low or high angle.
 | `does-not-react`      | warning | Somebody in `answers` does nothing within 1.5 s of the cause                                                                    | `.reacts(cause)`, then a `stunt`, a look or a sprint                 |
 | `copied-pose`         | warning | The ground under somebody leans more than 40 degrees, and the guide is sharp                                                    | The entry for `blurs` in `fix`                                       |
 | `seems-to-float`      | warning | The ground under somebody leans more than 40 degrees, and the camera does not turn with it                                      | The `roll` in `fix`, or a camera along the line that all turns round |
-| `hard-moment`         | suggest | More happens than a solid can show: the action score is 0.5 or more                                                             | The entry for `blurs` in `fix`                                       |
+| `hard-moment`         | warning | The guide goes soft over somebody, and no words say what happens there. For a thing it is a suggestion                          | An `act` or an event of those seconds, or the entry in `fix`         |
+| `allowed-for-all`     | warning | More than two shots allow a rule that guards the money with one and the same reason, or without any                             | Take it out, and allow it only on the shot that `check` names        |
 | `rushed-line`         | warning | More than 3.6 words a second                                                                                                    | Move `end`, or cut words                                             |
 | `camera-blocked`      | error   | The camera is inside a wall, a prop or a person                                                                                 | Take the `side` or `without` in `fix`                                |
 | `hidden-subject`      | error   | Something hides the subject for more than a third of the shot                                                                   | Take the `side` or `without` in `fix`                                |
