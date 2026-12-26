@@ -55,6 +55,7 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 10    | Underpaint | `film-files`          | What the programs that make films share: reading a film that is written as code, ffmpeg, and the print of a check                                                 |
 | 11    | Underpaint | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                                   |
 | 11    | Underpaint | `underpaint_library`  | What a movie keeps: gives each scene its style, setting, words and pictures, and works out which pictures are missing                                             |
+| 11    | Underpaint | `underpaint_sounds`   | Free sounds: what each source is asked and answers, which licences a film may use, and what a recording measures. It reads no file and asks no server             |
 | 12    | Underpaint | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                                                |
 | 12    | Underpaint | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                                                |
 | 12    | Underpaint | `takes`               | The recordings of our own app for the site, each one a file                                                                                                       |
@@ -216,6 +217,15 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
 - **Nothing waits for a voice.** `underpaint open` shows the desk at once, reads the lines one scene after the other, and tells the page when they are there. When it cannot, everything else works and the
   desk says why.
 - **On the desk the pictures follow the sound.** `speakers.tsx` plays one file for each scene, and `player.ts` takes its time from it. On a slow computer pictures are left out, and the sound has no gaps.
+
+### Where real recordings come from
+
+- **`underpaint_sounds` decides, `sounds` in `underpaint_cli` fetches.** The crate turns a search into an address and an answer into a list, judges licences and measures samples. So all of it is tested with real answers of
+  each source and without a network. The command asks the servers, keeps their answers in the user's cache and runs ffmpeg.
+- **A licence that we do not know is no licence.** Share-alike and no-derivatives are refused, because laying a sound under pictures may count as changing it.
+- **`sounds.json` belongs to the movie.** It says where every recording is from, under which licence, and its hash, so credits and proof do not depend on a page that may be gone.
+- **What a server sends is not trusted.** Each source has its own list of hosts, only over https. ffmpeg may open that one file and nothing else. Titles are cut short and lose their control characters, because an agent reads them.
+- **`underpaint mcp` is the command and not the app.** The tools of an agent must not vanish when somebody closes a window. They run the same code as the verbs, so there is one behaviour to test.
 
 ## One film of several takes
 

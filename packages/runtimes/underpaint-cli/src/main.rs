@@ -28,6 +28,7 @@ mod review;
 mod runs;
 mod script;
 mod shelf;
+mod sounds;
 mod stretch;
 mod takes;
 mod tries;
@@ -97,6 +98,17 @@ underpaint match <scene> <folder of key frames>
 underpaint review <scene> <video> <folder>    the finished video beside its plan, moment by moment
 underpaint words <recording> <script.txt> [--cuts <second>,...] [--json]
                                               when each word is said, and which cuts of the film fall on one
+underpaint sounds find <words in quotes> [--music] [--shortest <s>] [--longest <s>] [--movie <folder>]
+                                              free sounds and music that the film may use, from every source at once
+underpaint sounds hear <id>...                fetches sounds and says what they are like, in numbers and a picture
+underpaint sounds take <id>... <movie>        copies them into the movie, and writes down licence and credit
+underpaint sounds add <file> <movie> --licence <mine | cc0 | how you got it> [--author <name>]
+                                              writes down a sound that you have already
+underpaint sounds shelf <folder> --licence <sonniss | ...>
+                                              a folder of recordings on this computer, for every search
+underpaint sounds credits <movie>             who has to be named, and which sounds the film may not use
+underpaint sounds sources                     where sounds come from, and the limits of each
+underpaint mcp                                the sounds as tools for an agent. Its program starts this by itself
 underpaint convert <from> <to>                turn .json into .msgpack, or back
 underpaint schema                             print the JSON Schema of a scene
 
@@ -109,7 +121,13 @@ type Outcome = Result<ExitCode, Fault>;
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    run(&words, &mut io::stdout().lock()).unwrap_or_else(|error| {
+    let done = if words == ["mcp"] {
+        // The server writes from threads of its own, so nobody else may hold the output.
+        sounds::server::serve().map(|()| ExitCode::SUCCESS)
+    } else {
+        run(&words, &mut io::stdout().lock())
+    };
+    done.unwrap_or_else(|error| {
         // Nothing is left to report to when standard error is closed.
         drop(writeln!(io::stderr(), "{error}"));
         ExitCode::from(2)
@@ -188,6 +206,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["words", recording, script, how @ ..] => {
             let good = words::words(recording, script, words::Options::read(how)?, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
+        }
+        ["sounds", verb @ ..] => {
+            let good = sounds::run(verb, out)?;
             Ok(ExitCode::from(u8::from(!good)))
         }
         ["schema"] => {
@@ -294,13 +316,17 @@ fn check(path: &str, how: Told, out: &mut impl io::Write) -> Outcome {
         let good = library::check(path, how, out)?;
         return Ok(ExitCode::from(u8::from(!good)));
     }
-    let found = lint(&read(path)?);
-    if how == Told::Json {
+    let scene = read(path)?;
+    let found = lint(&scene);
+    let allowed = if how == Told::Json {
         writeln!(out, "{}", serde_json::to_string_pretty(&found)?)?;
+        // The list holds what is wrong with the scene, so this goes where a program does not read it as JSON.
+        sounds::check(&scene, path, &mut io::stderr().lock())?
     } else {
         report(&found, how, out)?;
-    }
-    Ok(verdict(&found))
+        sounds::check(&scene, path, out)?
+    };
+    Ok(if allowed { verdict(&found) } else { ExitCode::from(1) })
 }
 
 /// How much of the people the guide film shows.

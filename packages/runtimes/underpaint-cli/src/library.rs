@@ -15,6 +15,8 @@ use crate::{Fault, Told};
 #[derive(Serialize)]
 struct Checked<'a> {
     movie: &'a [Wrong],
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    sounds: Vec<underpaint_sounds::Wrong>,
     scenes: Vec<Scenes<'a>>,
 }
 
@@ -51,11 +53,13 @@ pub(crate) fn check(path: &str, how: Told, out: &mut impl io::Write) -> Result<b
     let movie = Movie::open(Path::new(path))?;
     let scenes = movie.read()?;
     let wrong = wrong(&movie, &scenes);
+    let sounds = crate::sounds::wrong(movie.shelf.root(), &movie.scenes, &scenes)?;
+    let allowed = sounds.is_empty();
     let found: Vec<Vec<Finding>> = scenes.iter().map(lint).collect();
     if how == Told::Json {
         let scenes = movie.scenes.iter().zip(&found);
         let scenes = scenes.map(|(scene, findings)| Scenes { scene, findings }).collect();
-        writeln!(out, "{}", serde_json::to_string_pretty(&Checked { movie: &wrong, scenes })?)?;
+        writeln!(out, "{}", serde_json::to_string_pretty(&Checked { movie: &wrong, sounds, scenes })?)?;
     } else {
         for (name, found) in movie.scenes.iter().zip(&found) {
             writeln!(out, "{name}")?;
@@ -63,6 +67,7 @@ pub(crate) fn check(path: &str, how: Told, out: &mut impl io::Write) -> Result<b
         }
         writeln!(out, "\n{}", movie.title)?;
         report(&wrong, out)?;
+        crate::sounds::tell(&sounds, out)?;
         if !movie.book.library.is_empty() {
             let all = wants(&movie.book, &named(&movie, &scenes));
             let open = all.iter().filter(|want| !want.missing.is_empty()).count();
@@ -74,7 +79,7 @@ pub(crate) fn check(path: &str, how: Told, out: &mut impl io::Write) -> Result<b
         }
     }
     let errors = found.iter().flatten().any(|finding| finding.severity == Severity::Error);
-    Ok(!errors && !wrong.iter().any(|fault| fault.rule.stops()))
+    Ok(allowed && !errors && !wrong.iter().any(|fault| fault.rule.stops()))
 }
 
 /// Everybody and everything that the camera sees, with the pictures that are missing.

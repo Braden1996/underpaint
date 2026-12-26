@@ -132,7 +132,7 @@
       ["@underpaint/cut"],
       // Underpaint, everything round them.
       ["@underpaint/pack", "@underpaint/messages", "@underpaint/film-files"],
-      ["@underpaint/desk", "@underpaint/library", "@underpaint/bridge"],
+      ["@underpaint/desk", "@underpaint/library", "@underpaint/sounds", "@underpaint/bridge"],
       ["@underpaint/design", "@underpaint/brand", "@underpaint/takes"],
       ["@underpaint/overlays"],
       // What runs. Nothing depends on it.
