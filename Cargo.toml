@@ -11,19 +11,19 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-underpaint_bank = { path = "packages/libraries/rust/pure/bank" }
+block_in_bank = { path = "packages/libraries/rust/pure/block-in-bank" }
 underpaint_bridge = { path = "packages/libraries/rust/pure/bridge" }
-underpaint_camera = { path = "packages/libraries/rust/pure/camera" }
+block_in_camera = { path = "packages/libraries/rust/pure/block-in-camera" }
 underpaint_desk = { path = "packages/libraries/rust/pure/desk" }
 underpaint_library = { path = "packages/libraries/rust/pure/library" }
-underpaint_draw = { path = "packages/libraries/rust/pure/draw" }
-underpaint_facts = { path = "packages/libraries/rust/pure/facts" }
-underpaint_lint = { path = "packages/libraries/rust/pure/lint" }
-underpaint_motion = { path = "packages/libraries/rust/pure/motion" }
+block_in_draw = { path = "packages/libraries/rust/pure/block-in-draw" }
+block_in_facts = { path = "packages/libraries/rust/pure/block-in-facts" }
+block_in_lint = { path = "packages/libraries/rust/pure/block-in-lint" }
+block_in_motion = { path = "packages/libraries/rust/pure/block-in-motion" }
 underpaint_pack = { path = "packages/libraries/rust/pure/pack" }
-underpaint_schema = { path = "packages/libraries/rust/pure/schema" }
-underpaint_sound = { path = "packages/libraries/rust/pure/sound" }
-underpaint_script = { path = "packages/libraries/rust/pure/script" }
+block_in_schema = { path = "packages/libraries/rust/pure/block-in-schema" }
+block_in_sound = { path = "packages/libraries/rust/pure/block-in-sound" }
+block_in_script = { path = "packages/libraries/rust/pure/block-in-script" }
 
 fontdue = "0.9"
 # Without `std` every sine is computed by the same code on every system.

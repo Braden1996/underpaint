@@ -1,4 +1,4 @@
-import type { Track } from "@underpaint/stage/scene.ts";
+import type { Track } from "@underpaint/block-in-stage/scene.ts";
 import type { Desk } from "./desk.ts";
 import { type Library, reached } from "./library.ts";
 import { underpaintCli } from "./needs.ts";

@@ -4,10 +4,10 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 
+use block_in_schema::{Movie as Book, Scene};
 use rayon::prelude::*;
 use underpaint_desk::name_of;
 use underpaint_pack::named;
-use underpaint_schema::{Movie as Book, Scene};
 
 use crate::shelf::Shelf;
 use crate::{Fault, book};

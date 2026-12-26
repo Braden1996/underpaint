@@ -5,8 +5,8 @@ import { react } from "@sgt-build/oxlint-config-react";
 const config: ReturnType<typeof compose> = compose(base, react, {
   overrides: [
     {
-      // `voice.rs` starts this script in a folder of the user's cache, where its packages are installed. There are no types for them here.
-      files: ["packages/runtimes/underpaint-cli/src/read-lines.effect.mjs"],
+      // `local.rs` starts these scripts in a folder of the user's cache, where their packages are installed. There are no types for them here.
+      files: ["packages/runtimes/underpaint-cli/src/{find-people,read-lines}.effect.mjs"],
       rules: {
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",

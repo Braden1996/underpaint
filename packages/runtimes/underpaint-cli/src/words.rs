@@ -9,11 +9,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, id};
 use std::{env, fs};
 
+use block_in_sound::{Broken, Word, broken, parts, script, timed};
 use serde::{Deserialize, Serialize};
-use underpaint_sound::{Broken, Word, broken, parts, script, timed};
 
 use crate::Fault;
-use crate::voice::{cache, reason};
+use crate::local::{cache, reason};
 
 const PIXI: &str = "https://github.com/prefix-dev/pixi/releases/download/v0.87.0/pixi-";
 const MODELS: &str = "https://github.com/MontrealCorpusTools/mfa-models/releases/download/";
@@ -212,7 +212,7 @@ fn aligned(home: &Path, recording: &Path, text: &[String], work: &Path) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use underpaint_sound::{Broken, Word};
+    use block_in_sound::{Broken, Word};
 
     use super::{Options, write};
 

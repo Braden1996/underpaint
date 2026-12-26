@@ -12,17 +12,35 @@ Each step ends in something an agent can use, and in a test that says whether to
 | **5. Code mode**    | Write scenes in TypeScript that time themselves, with acting and coverage       | Done. Open: does an agent need fewer turns than with JSON?                                                                                                                                                                                                        |
 | **6. Hand it over** | Get a guide, a prompt and a request, and review the video against its plan      | Works. Sixteen paid takes, below. **Next:** the same scene in a stronger model, and ten takes of one shot, to give a rate and not a hint                                                                                                                          |
 | **7. Bodies**       | Use recorded movement that fits the scene                                       | Walking, running, turning and standing are done, in nine manners. **Next:** recorded sitting, falling and blows. Done when people who do not know the source prefer it to a computed walk                                                                         |
-| **8. See the take** | Have people found in the finished video and compared with the plan              | Done when it finds swapped people and a wrong camera height in takes that people marked                                                                                                                                                                           |
+| **8. See the take** | Have people found in finished pictures and videos and compared with the plan    | Works for sizes, places and numbers of people: `match` and `review`. **Next:** who is who, and how large a head is. Done when it finds swapped people and a wrong camera height in takes that people marked                                                       |
 | **9. Coverage**     | Act once, film from many cameras, compare takes                                 | Works by hand: two shots may film the same seconds. Done when three edits need no change to the acting                                                                                                                                                            |
 | **10. Film desk**   | Show a person the stage, the key frames, the people and the takes on one page   | Works, for looking: `underpaint open` shows a folder of scripts as one movie and follows every change. **Next:** painted key frames beside the grey ones, and notes on a page that runs locally. Done when a person finds a fault there before a take is paid for |
 | **11. Physics**     | Cloth, ropes, and things that knock each other over                             | Done when the same scene gives the same bytes on Linux, macOS and Windows                                                                                                                                                                                         |
 
 Step 6 came before step 7, and that was wrong. This page used to say that the video model gives computed movement weight of its own. It does not. It
 copies how the clay moves, so a walk like a robot stays a walk like a robot. We had judged stills and timings, and a still does not
-show it. Movement is now measured against a real person, in `packages/libraries/rust/pure/motion/src/alive.rs`, and looked at in moving film.
+show it. Movement is now measured against a real person, in `packages/libraries/rust/pure/block-in-motion/src/alive.rs`, and looked at in moving film.
 
 That was true of jointed guides. A guide without limbs has nothing to copy, and the next section shows what that changed. Recorded movement still matters,
 because people judge the animatic.
+
+## What two takes of seventeen seconds showed
+
+On 25 December 2026 one run through three places, with two changes of clothes, a wolf, a floor that turns into a wall and a slide, went to Seedance 2.6 twice, each time with nine key frames that another image model had painted. The person who asked for
+it turned down both. Each cause was there before anybody paid:
+
+| What was wrong                             | The cause                                                                                                                               | What stops it now, before a credit is spent                                               |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Clothes and places changed like a cut      | The change stood in a sentence, without a second and without a picture                                                                  | `changes-in-words`, `outfits`, `scenery`, and a key frame of the middle of each change    |
+| Four leaps                                 | For three of them, key frames whose camera was not the one of the plan. The model lands on each. The fourth, at 4.8 s, is not explained | `match` measures the camera, and `pack --frames` refuses such a picture                   |
+| A trolley came and went                    | The words of the key frame never named it                                                                                               | The words name each thing with a `look`, and `things.png` has a numbered box for it       |
+| Bare corridors                             | The scene said "a hotel corridor"                                                                                                       | `thin-place`                                                                              |
+| A tidy jog where they should have stumbled | Nothing said what the bodies do at that second                                                                                          | `frames` names each such body, and exits 1                                                |
+| Painted pictures                           | Blur in the words, and pictures painted from painted ones                                                                               | The words never name blur. That nobody repaints a repainted picture is only in the skills |
+| Everything at once, and nothing well       | 1,022 words for a model that plays 600                                                                                                  | `pack` refuses, and names the takes the scene fits in                                     |
+
+The check of the camera flags four of nine pictures of the take with the leaps, and one of nine of the other, whose horizon really is another one. The limits were set on these same pictures, so they need other films. **No paid film has been made with
+any of this yet.** The first one says whether it helps.
 
 ## What nine takes showed
 
@@ -88,6 +106,28 @@ not hold a close-up in which no face is seen: there people swapped in two of fiv
 page took the blur for the cure, from one draft of each. The prompt now says who wears what in such a shot. That has not been
 tried on a paid draft yet.
 
+## What measuring the people showed
+
+On 25 December 2026 a painted key frame of a leap was sent back by the person who asked for it: like a painting, and with bodies of the wrong size. The first version of
+`match` was built on that frame, and on two takes of the same run of 17 seconds, which the next section is about.
+
+| Picture                             | Blue, share of the height | Red, share of the height | Verdict of the check                      |
+| ----------------------------------- | ------------------------- | ------------------------ | ----------------------------------------- |
+| The still that was sent back, 7.2 s | 96%, planned 64%          | 63%, planned 42%         | Sent back: the camera is too near         |
+| Second take of the run, 7.2 s       | 63%, planned 64%          | 38%, planned 42%         | As planned                                |
+| Second take, 0.1 s                  | 97%, planned 58%          | 65%, planned 41%         | Sent back. Nobody had noticed this before |
+
+- In the first take nothing was flagged in 14 frames, and in the second 2 of 15 were, both in its first two seconds. People were up to 1.32 times too large elsewhere, and nobody minded, so the limit is 1.4.
+- **The limits were set on these same pictures.** They need takes of other films before anybody trusts them.
+- Two people who are close together came back as one, a woman in the dark at 0.57 of 1, and a shadow on a wall at 0.42. The check allows for all three.
+- It says nothing about the painted look. In the second take the woman also wears her hotel gown in the space station, and no measurement of sizes finds that. The questions for a stranger ask about both.
+
+## What shorter words are, and are not, known to do
+
+On 25 December 2026 the prompt got a limit for each model. The run of 17 seconds went from 964 words to 598, and what went was "Red runs." twenty times, looks at helpers that no viewer can see, and corners that the guide shows.
+The limit of 600 for Seedance 2.6 comes from the two takes of that run, whose words were written by hand at that length. **Nobody has filmed the shorter prompt that Underpaint writes, or painted from a request of `frames`.** The soft plan
+was tried by hand, in one frame with two models.
+
 ## What a run of 17 seconds showed
 
 On 25 December 2026, one unbroken run through four places went to Seedance 2.6, once, for our own film. The person who judged it said that the two
@@ -116,6 +156,10 @@ with the speed and the boots. That version has not been filmed yet.
 **Blur in layers.** In the same run a corridor turned on its side, and for a second the two people floated level in the air, as their solids did. So `blurs` can soften people, props, groups of both and the
 whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk
 shows it with the blobs, by the film camera and from anywhere else. Its light is still that of the scene, and not the even light of the guide film.
+
+**An action score.** `hard-moment` scores how much happens to each person, each thing and the whole picture, and suggests a blur from 0.5 on. Its limits were set on that run of 17 seconds, where it finds
+the gravity turn, the falling beam, the wolf and a duck, much as they had been blurred by hand. In the 18 scenes of another film it is quiet in 11, and speaks up in the charge, the flight and the fights.
+Whether a video model does better with these amounts has not been measured: no take has been paid for with them.
 
 ## Known gaps
 

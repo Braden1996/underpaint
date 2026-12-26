@@ -1,0 +1,19 @@
+[package]
+name = "block_in_lint"
+description = "The rules a scene is held to, and what they report."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+block_in_camera.workspace = true
+block_in_facts.workspace = true
+block_in_motion.workspace = true
+block_in_schema.workspace = true
+
+[lints]
+workspace = true

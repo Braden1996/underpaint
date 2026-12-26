@@ -1,6 +1,6 @@
 /** What `underpaint open` answers and `underpaint desk` writes. All times are seconds of the finished film, and all places are metres. */
 
-import type { Air, Performer, Prop, Triple } from "@underpaint/stage/scene.ts";
+import type { Air, Performer, Prop, Triple } from "@underpaint/block-in-stage/scene.ts";
 
 /** What people of the theatre call it. */
 export type Craft = "blocking" | "business" | "performance" | "dialogue";
@@ -76,7 +76,8 @@ export interface Key {
 
 interface Finding {
   rule: string;
-  severity: string;
+  /** A suggestion says what may look better. Nothing is wrong there. */
+  severity: "error" | "warning" | "suggestion";
   who: string;
   /** The clock of the scene, not of the film. */
   at: number;

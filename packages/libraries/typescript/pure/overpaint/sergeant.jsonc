@@ -1,4 +1,5 @@
 {
   "name": "@underpaint/overpaint",
   "kind": "ts:pure",
+  "tags": ["part:overpaint"],
 }

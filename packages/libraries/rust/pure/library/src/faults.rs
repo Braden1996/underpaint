@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use block_in_schema::{Movie, Scene};
 use serde::Serialize;
-use underpaint_schema::{Movie, Scene};
 
 use crate::{find, references};
 
@@ -140,7 +140,7 @@ fn unused(movie: &Movie, taken: &BTreeSet<&str>) -> Vec<Fault> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Movie, from_json};
+    use block_in_schema::{Movie, from_json};
 
     use super::{Rule, faults};
 

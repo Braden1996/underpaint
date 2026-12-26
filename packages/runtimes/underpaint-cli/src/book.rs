@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use underpaint_schema::Movie;
+use block_in_schema::Movie;
 
 use crate::{Fault, script};
 

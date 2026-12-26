@@ -8,6 +8,7 @@
     "overpaint": "./src/main.effect.ts"
   },
   "dependencies": {
+    "@underpaint/film-files": "workspace:*",
     "@underpaint/overpaint": "workspace:*",
     "playwright-core": "catalog:"
   },

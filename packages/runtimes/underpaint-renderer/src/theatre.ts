@@ -1,11 +1,11 @@
 import { PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-import { type Free, frame, type Lens, type Subject, worth } from "@underpaint/stage/framing.ts";
+import { type Free, frame, type Lens, type Subject, worth } from "@underpaint/block-in-stage/framing.ts";
 import { Glide, type Stand } from "./glide.ts";
-import { type Seat, seated, seatFor, seatOf } from "@underpaint/stage/ride.ts";
-import { Lens as Glass } from "@underpaint/stage/lens.ts";
-import type { Set3D } from "@underpaint/stage/set.ts";
+import { type Seat, seated, seatFor, seatOf } from "@underpaint/block-in-stage/ride.ts";
+import { Lens as Glass } from "@underpaint/block-in-stage/lens.ts";
+import type { Set3D } from "@underpaint/block-in-stage/set.ts";
 import type { Look } from "./machine.ts";
 
 /** A view stays over a cut when it is nearly as good as the best one. */

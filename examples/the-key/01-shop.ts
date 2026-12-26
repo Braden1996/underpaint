@@ -9,7 +9,7 @@ import {
   scene,
   together,
   whole,
-} from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+} from "../../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 import { ada as clockmaker, finn as son, key as brass, shop } from "./movie.ts";
 
 // Ada gives her son the key, and does not ask when he comes back.

@@ -2,10 +2,12 @@
 
 use std::collections::BTreeSet;
 
-use underpaint_facts::{Behind, Lit, behind, seen};
-use underpaint_motion::Stage;
-use underpaint_schema::{Front, Prop, Shot};
+use block_in_facts::{Behind, Lit, behind, seen};
+use block_in_motion::Stage;
+use block_in_schema::{Front, Prop, Shot};
 
+use crate::deed::MINE;
+use crate::trim::Line;
 use crate::words::{capital, named, owned, plain, visible};
 
 /// Metres that a light has to be to one side before a viewer says so.
@@ -28,26 +30,39 @@ fn looks(stage: &Stage<'_>, name: &str) -> Option<String> {
     letters.next().map(|first| first.to_lowercase().chain(letters).collect())
 }
 
-fn middle(stage: &Stage<'_>, shot: &Shot) -> Behind {
-    behind(stage, shot, shot.seconds.mul_add(0.5, shot.from))
+fn wall(stage: &Stage<'_>, shot: &Shot, share: f32) -> Behind {
+    behind(stage, shot, shot.seconds.mul_add(share, shot.from))
 }
 
 /// Everything that fills the background of some shot, by name.
 pub(crate) fn walls(stage: &Stage<'_>) -> BTreeSet<String> {
-    let all = stage.scene().shots.iter().flat_map(|shot| middle(stage, shot).thirds);
+    let all = stage.scene().shots.iter().flat_map(|shot| wall(stage, shot, 0.5).thirds);
     let high = |name: &String| prop(stage, name).is_some_and(|prop| prop.size[2] > 1.8);
     all.flatten().filter(high).collect()
 }
 
+/// When the room is looked at.
+#[derive(Clone, Copy)]
+pub(crate) enum At {
+    /// For the film of a whole shot.
+    Middle,
+    /// For one picture, after this share of the shot. What moves by itself is told with the people there.
+    Share(f32),
+}
+
 /// The room as this camera sees it. A model that is not told builds a new one after every cut.
-pub(crate) fn setting(stage: &Stage<'_>, shot: &Shot, image: Option<usize>) -> Option<String> {
+pub(crate) fn setting(stage: &Stage<'_>, shot: &Shot, at: At, image: Option<usize>) -> Vec<Line> {
     let mut lines = Vec::new();
     if let Some(number) = image {
-        lines.push(format!(
+        lines.push(Line::always(format!(
             "Image {number} is the same room from this camera: keep its walls, its things and its light."
-        ));
+        )));
     }
-    let behind = middle(stage, shot);
+    let (share, still) = match at {
+        At::Middle => (0.5, false),
+        At::Share(share) => (share, true),
+    };
+    let behind = wall(stage, shot, share);
     let mut walls: Vec<(String, Vec<&str>)> = Vec::new();
     for (third, side) in behind.thirds.iter().zip(["on the left", "in the middle", "on the right"]) {
         let Some(look) = third.as_deref().and_then(|name| looks(stage, name)) else { continue };
@@ -56,27 +71,42 @@ pub(crate) fn setting(stage: &Stage<'_>, shot: &Shot, image: Option<usize>) -> O
             None => walls.push((look, vec![side])),
         }
     }
-    let mut told: Vec<String> = walls
+    let told: Vec<String> = walls
         .iter()
         .map(|(look, sides)| match sides.as_slice() {
             [side] if walls.len() > 1 => format!("{side} {look}"),
             _ => look.clone(),
         })
         .collect();
-    let people = visible(stage, shot, 0.5);
+    let walled = !told.is_empty();
+    if walled {
+        lines.push(Line { weight: MINE - 1, text: format!("Behind them: {}.", told.join("; ")) });
+    }
+    let mut told = Vec::new();
+    let people = visible(stage, shot, share);
     let things = behind.things.iter().filter(|(name, _)| {
-        prop(stage, name).is_some_and(|prop| prop.look.is_some() && prop.size[2] < 1.8) && *name != shot.of
+        let fits = |prop: &Prop| prop.look.is_some() && prop.size[2] < 1.8 && (prop.does.is_none() || !still);
+        prop(stage, name).is_some_and(fits) && *name != shot.of
     });
-    told.extend(things.map(|(name, across)| {
+    for (name, across) in things {
         let near = people.iter().find(|one| (one.across - across).abs() < 0.2);
         let place = near.map_or_else(|| side(*across).to_owned(), |one| format!("right behind {}", named(&one.name)));
-        format!("the {} {place}", owned(stage.scene(), name))
-    }));
-    if !told.is_empty() {
-        lines.push(format!("Behind them: {}.", told.join("; ")));
+        // Nobody knows what "splinter 3" is. Its look says it, and six of them are told once.
+        let called = owned(stage.scene(), name);
+        let clear = called.split(' ').count() < 3 && !called.split(' ').any(|word| word.len() < 2);
+        let what = if clear { format!("the {called}") } else { looks(stage, name).unwrap_or(called) };
+        let line = format!("{what} {place}");
+        if !told.contains(&line) {
+            told.push(line);
+        }
     }
-    lines.extend(behind.lights.first().filter(|lit| !lit.shown).map(light));
-    (!lines.is_empty()).then(|| lines.join(" "))
+    if !told.is_empty() {
+        let start = if walled { "Also there" } else { "Behind them" };
+        lines.push(Line { weight: MINE - 5, text: format!("{start}: {}.", told.join("; ")) });
+    }
+    let light = behind.lights.first().filter(|lit| !lit.shown).map(light);
+    lines.extend(light.map(|text| Line { weight: MINE - 5, text }));
+    lines
 }
 
 const fn side(across: f32) -> &'static str {
@@ -124,8 +154,8 @@ pub(crate) fn states(stage: &Stage<'_>, shot: &Shot) -> Option<String> {
         let mark = prop.front.as_deref()?;
         let holder = named(who);
         let turned = seen(stage, shot, start).into_iter().find(|one| one.name == prop.id).and_then(|one| one.turned);
-        let camera = match turned {
-            Some(turned) if turned < 75.0 => format!(", and the camera sees {mark}"),
+        let sees = match turned {
+            Some(turned) if turned < 75.0 => return Some(format!("The camera sees {mark} of the {name}.")),
             Some(turned) if turned > 105.0 => {
                 let back = prop.back.as_deref().unwrap_or("only its back");
                 format!(", and the camera sees {back}")
@@ -136,7 +166,7 @@ pub(crate) fn states(stage: &Stage<'_>, shot: &Shot) -> Option<String> {
             Front::Holder => format!("faces {holder}"),
             Front::Away => format!("faces away from {holder}"),
         };
-        Some(format!("{} of the {name} {toward}{camera}.", capital(mark)))
+        Some(format!("{} of the {name} {toward}{sees}.", capital(mark)))
     });
     let lines: Vec<String> = lines.collect();
     (!lines.is_empty()).then(|| lines.join(" "))

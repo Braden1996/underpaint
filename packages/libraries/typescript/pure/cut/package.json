@@ -1,0 +1,17 @@
+{
+  "name": "@underpaint/cut",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A film made of takes, written as code: joined, mended, in one light and one look, with one sound. And the check of it. It opens no file.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@underpaint/overpaint": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  },
+  "sideEffects": false
+}

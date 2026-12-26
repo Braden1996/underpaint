@@ -5,10 +5,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use underpaint_motion::Stage;
+use block_in_motion::Stage;
+use block_in_schema::Scene;
+use block_in_sound::heard;
 use underpaint_pack::{Craft, clock, handled, named, sentence, shots};
-use underpaint_schema::Scene;
-use underpaint_sound::heard;
 
 use crate::sight::sights;
 
@@ -183,7 +183,7 @@ fn common(scenes: &[Scene]) -> Vec<&str> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Level, Noise, Scene, Sound, from_json};
+    use block_in_schema::{Level, Noise, Scene, Sound, from_json};
 
     use super::{brief, handled, name_of};
 

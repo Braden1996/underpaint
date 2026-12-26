@@ -9,11 +9,14 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+libm.workspace = true
+rayon.workspace = true
 serde.workspace = true
-underpaint_draw.workspace = true
-underpaint_facts.workspace = true
-underpaint_motion.workspace = true
-underpaint_schema.workspace = true
+block_in_camera.workspace = true
+block_in_draw.workspace = true
+block_in_facts.workspace = true
+block_in_motion.workspace = true
+block_in_schema.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

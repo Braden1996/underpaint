@@ -5,11 +5,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::{env, fs, io, process};
 
+use block_in_draw::{Picture, Slate, slate};
+use block_in_schema::Scene;
+use block_in_sound::{Heard, RATE, Recordings, Said, Stereo, heard, mix, said};
 use underpaint_desk::name_of;
-use underpaint_draw::{Picture, Slate, slate};
 use underpaint_pack::named;
-use underpaint_schema::Scene;
-use underpaint_sound::{Heard, RATE, Recordings, Said, Stereo, heard, mix, said};
 
 use crate::film::{For, film};
 use crate::movie::Movie;
@@ -163,7 +163,7 @@ pub(crate) fn save(sound: &Stereo, folder: &Path) -> Result<String, Fault> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Level, Noise, Scene, Sound, from_json};
+    use block_in_schema::{Level, Noise, Scene, Sound, from_json};
 
     use super::{Captions, clock, lost, seconds};
 

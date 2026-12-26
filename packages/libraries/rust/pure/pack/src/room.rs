@@ -1,6 +1,6 @@
 //! What the soft block in the plain guide means.
 
-use underpaint_schema::{Action, Scene, Stunt};
+use block_in_schema::{Action, Scene, Stunt};
 
 use crate::words::{clock, colour, named};
 

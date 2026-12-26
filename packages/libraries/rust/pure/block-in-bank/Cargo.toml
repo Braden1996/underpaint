@@ -1,0 +1,14 @@
+[package]
+name = "block_in_bank"
+description = "Recordings of how a real person stands, walks, turns and runs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+
+[lints]
+workspace = true

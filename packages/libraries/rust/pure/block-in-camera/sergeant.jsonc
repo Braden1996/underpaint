@@ -1,0 +1,8 @@
+{
+  "name": "@underpaint/block-in-camera",
+  "kind": "rust:lib",
+  "tags": ["part:block-in"],
+  "dependencies": ["@underpaint/block-in-motion", "@underpaint/block-in-schema"],
+  // What the tests read from outside this crate.
+  "test": { "reads": ["//examples/gate.scene.json", "//examples/letter.scene.json"] },
+}

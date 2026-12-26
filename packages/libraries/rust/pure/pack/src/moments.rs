@@ -1,17 +1,22 @@
 //! The acting of one shot as sentences, and when each one starts.
 
-use underpaint_schema::Shot;
+use block_in_schema::Shot;
 
-use crate::deeds::{Deed, stop};
+use crate::deed::Deed;
+use crate::deeds::stop;
 use crate::words::{capital, clock, sentence};
 
 /// A shot this long says when things happen. In a shorter one their order is enough. One run of 17 seconds that was told
 /// second by second came back in step with its plan.
 const LONG: f32 = 8.0;
 
-/// What happens in a shot. `film` is the second of the film at which it starts.
-pub(crate) fn told(shot: &Shot, deeds: &[Deed], film: f32) -> Vec<String> {
-    if shot.seconds < LONG && shot.events.is_empty() { in_order(deeds) } else { by_the_clock(shot, deeds, film) }
+/// What happens in a shot. `hidden` is what the soft parts of the guide do not show. `film` is the second of the film at which it starts.
+pub(crate) fn told(shot: &Shot, deeds: &[Deed], hidden: &[(f32, String)], film: f32) -> Vec<String> {
+    if shot.seconds < LONG && shot.events.is_empty() && hidden.is_empty() {
+        in_order(deeds)
+    } else {
+        by_the_clock(shot, deeds, hidden, film)
+    }
 }
 
 /// Two things that one person does in a row make one sentence, so that they run into each other.
@@ -33,12 +38,13 @@ fn in_order(deeds: &[Deed]) -> Vec<String> {
 }
 
 /// Each moment with its second. Things that start together share one.
-fn by_the_clock(shot: &Shot, deeds: &[Deed], film: f32) -> Vec<String> {
+fn by_the_clock(shot: &Shot, deeds: &[Deed], hidden: &[(f32, String)], film: f32) -> Vec<String> {
     let last = shot.from + shot.seconds;
     let mut all: Vec<(f32, String)> =
         deeds.iter().map(|deed| (deed.start, format!("{} {}{}", deed.who, deed.does, stop(&deed.does)))).collect();
     let events = shot.events.iter().filter(|event| (shot.from..last).contains(&event.time));
     all.extend(events.map(|event| (event.time, sentence(&capital(event.what.trim())))));
+    all.extend(hidden.iter().map(|(time, what)| (*time, sentence(&capital(what.trim())))));
     all.sort_by(|a, b| a.0.max(shot.from).total_cmp(&b.0.max(shot.from)));
     let mut before = None;
     all.into_iter()
@@ -59,8 +65,8 @@ fn by_the_clock(shot: &Shot, deeds: &[Deed], film: f32) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Guide;
-    use underpaint_schema::from_json;
+    use block_in_draw::Guide;
+    use block_in_schema::from_json;
 
     /// The words for somebody who runs round a corner and rolls, in a shot of so many seconds.
     fn words(seconds: u8, more: &str) -> String {

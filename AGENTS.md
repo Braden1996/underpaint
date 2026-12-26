@@ -16,11 +16,13 @@ Before you call a change finished:
 Rules:
 
 - A crate depends only on the layers above it in `sergeant.jsonc`.
-- The types in `underpaint_schema` are the one source of truth. Never write a second copy by hand.
+- The types in `block_in_schema` are the one source of truth. Never write a second copy by hand.
 - The same scene gives the same bytes on every machine. No clock, no random numbers without a seed, no order from a
   hash map.
 - A finding names who, when, and one fix that works. Add a scene to the tests that has the fault, and check that a
   good scene stays quiet.
+- A package of the 3D engine begins with `block-in`, and one of Overpaint with `overpaint`. Its `sergeant.jsonc` has the tag of its part, such as `part:block-in`. Overpaint and the cut never use Block-in. Joining and repairing takes belongs to the cut, and whatever lies on top of a film
+  to Overpaint.
 - What runs goes into `packages/runtimes`, and nothing depends on it. Everything else is a library: Rust in `packages/libraries/rust/pure`, and what pages are
   made of in `packages/libraries/typescript/dom`. A new one gets a line in the layers of `sergeant.jsonc`.
 - No `any`, no `!` and no `as` without a `// SAFETY:` line that says why. A rule is turned off in `oxlint.config.ts`, for one file, with a

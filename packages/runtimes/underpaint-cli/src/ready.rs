@@ -2,12 +2,15 @@
 
 use std::fs;
 use std::io;
+use std::path::Path;
 
+use block_in_camera::view;
+use block_in_draw::{Guide, Picture, clay};
+use block_in_motion::Stage;
+use block_in_schema::Scene;
 use rayon::prelude::*;
-use underpaint_camera::view;
-use underpaint_draw::{Guide, Picture, clay};
-use underpaint_motion::Stage;
-use underpaint_schema::Scene;
+use serde::Deserialize;
+use underpaint_pack::{SEEDANCE_2_5, Video};
 
 use crate::Fault;
 use crate::film::aspect;
@@ -25,6 +28,7 @@ const KINDS: [(Guide, &str); 3] =
 
 /// Says what the film is and what is wrong with it or with its words. The answer is whether both can be sent.
 pub(crate) fn ready(scene: &Scene, video: &str, words: &str, out: &mut impl io::Write) -> Result<bool, Fault> {
+    let model = model(Path::new(words))?;
     let words = fs::read_to_string(words).map_err(|error| format!("{words}: {error}"))?;
     let planned: f32 = scene.shots.iter().map(|shot| shot.seconds).sum();
     let fps = f32::from(scene.fps.max(1));
@@ -50,12 +54,22 @@ pub(crate) fn ready(scene: &Scene, video: &str, words: &str, out: &mut impl io::
              the animatic is for people, and a video model copies the bodies in it"
         )),
     }
-    wrong.extend(underpaint_pack::ready(&words, known.map(|(guide, _)| guide)));
+    wrong.extend(underpaint_pack::ready(&words, known.map(|(guide, _)| guide), &model));
     for line in &wrong {
         writeln!(out, "error {line}")?;
     }
     writeln!(out, "{}", if wrong.is_empty() { "ready to send" } else { "do not send this yet" })?;
     Ok(wrong.is_empty())
+}
+
+/// The model of the request beside the words. Words without a request are for the model that is taken when nobody names one.
+fn model(words: &Path) -> Result<Video, Fault> {
+    #[derive(Deserialize)]
+    struct Request {
+        model: String,
+    }
+    let Ok(request) = fs::read(words.with_file_name("request.json")) else { return Ok(SEEDANCE_2_5) };
+    Ok(Video::named(&serde_json::from_slice::<Request>(&request)?.model)?)
 }
 
 /// The guide that the frames look most like, when they look like any.

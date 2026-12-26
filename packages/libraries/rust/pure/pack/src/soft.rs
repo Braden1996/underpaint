@@ -1,78 +1,59 @@
 //! What the soft parts of a guide mean: the scene's own blurs, in words.
 
-use underpaint_draw::Guide;
-use underpaint_schema::{Blur, Scene};
+use block_in_draw::Guide;
+use block_in_schema::{Blur, Scene, Shot};
 
-use crate::words::{capital, clock, colour, list, named, plain, sentence};
+use crate::words::{clock, list};
 
-/// Things that are named one by one. More than that are "and the things round them".
-const NAMED: usize = 5;
-
-/// Says for each blur that a shot shows what is soft, when, and what really happens there.
+/// Says when the guide is soft, and that nothing there is a shape to copy. What happens is told with the acting.
 pub(crate) fn blurs(scene: &Scene, guide: Guide) -> String {
-    let mut lines = Vec::new();
+    let mut spans: Vec<(f32, f32)> = Vec::new();
     let mut film = 0.0;
     for shot in &scene.shots {
         let last = shot.from + shot.seconds;
-        let mut blurs: Vec<&Blur> = scene.blurs.iter().collect();
-        blurs.sort_by(|a, b| a.start.total_cmp(&b.start));
-        for blur in blurs {
-            let (start, end) = blur.span();
-            if end <= shot.from || start >= last || blur.amount <= 0.0 {
-                continue;
+        let mut inside: Vec<(f32, f32)> = (scene.blurs.iter())
+            .filter(|blur| blur.amount > 0.0 && shows(scene, blur, guide))
+            .map(Blur::span)
+            .filter(|(start, end)| *end > shot.from && *start < last)
+            .map(|(start, end)| (start.max(shot.from) - shot.from + film, end.min(last) - shot.from + film))
+            .collect();
+        inside.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (start, end) in inside {
+            match spans.last_mut().filter(|(_, before)| start <= *before + 0.05) {
+                Some(before) => before.1 = before.1.max(end),
+                None => spans.push((start, end)),
             }
-            let Some(who) = who(scene, blur, guide) else { continue };
-            let at = |time: f32| clock((time.clamp(shot.from, last) - shot.from) + film);
-            lines.push(format!(
-                " From {} to {} seconds {who} out of focus. What happens there: {}",
-                at(start),
-                at(end),
-                sentence(&capital(&blur.does)),
-            ));
         }
         film += shot.seconds;
     }
-    if lines.is_empty() {
+    if spans.is_empty() {
         return String::new();
     }
-    lines.push(
-        " What is out of focus is no look and no shape to copy: the finished film is sharp there. It marks only roughly \
-         where things are, how big they are and how fast they go. Every detail of it comes from these words."
-            .to_owned(),
-    );
-    lines.concat()
+    let spans: Vec<String> =
+        spans.iter().map(|(start, end)| format!("from {} to {}", clock(*start), clock(*end))).collect();
+    format!(
+        " Some of it is out of focus {} seconds. That is no look and no shape to copy: the finished film is sharp there. It marks \
+         only roughly where things are, how big they are and how fast they go, and the words below say what happens.",
+        list(&spans)
+    )
 }
 
-fn who(scene: &Scene, blur: &Blur, guide: Guide) -> Option<String> {
-    if blur.of.is_empty() {
-        return Some("the whole picture goes".to_owned());
-    }
-    let mut names = Vec::new();
-    for name in &blur.of {
-        match scene.cast.iter().position(|person| person.id == *name) {
-            Some(index) if guide == Guide::Plain => {
-                names.push(format!("the {} solid ({})", colour(index), named(name)));
-            }
-            // The empty guide shows nobody.
-            Some(_) => {}
-            None => names.push(format!("the {}", plain(name))),
-        }
-    }
-    if names.len() > NAMED {
-        names.truncate(NAMED - 1);
-        names.push("the things round them".to_owned());
-    }
-    match names.len() {
-        0 => None,
-        1 => Some(format!("{} goes", list(&names))),
-        _ => Some(format!("{} go", list(&names))),
-    }
+/// What happens where a shot of the guide is soft, with the second of the scene.
+pub(crate) fn hidden(scene: &Scene, shot: &Shot) -> Vec<(f32, String)> {
+    let inside = scene.blurs.iter().filter(|blur| (shot.from..shot.from + shot.seconds).contains(&blur.start));
+    inside.map(|blur| (blur.start, blur.does.clone())).collect()
+}
+
+/// The empty guide shows nobody, so nobody is soft in it.
+fn shows(scene: &Scene, blur: &Blur, guide: Guide) -> bool {
+    let person = |name: &String| scene.cast.iter().any(|person| person.id == *name);
+    guide != Guide::Empty || blur.of.is_empty() || !blur.of.iter().all(person)
 }
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Guide;
-    use underpaint_schema::{Blur, Scene, from_json};
+    use block_in_draw::Guide;
+    use block_in_schema::{Blur, Scene, from_json};
 
     use super::blurs;
 
@@ -87,10 +68,8 @@ mod tests {
     #[test]
     fn the_words_say_what_the_soft_picture_hides() {
         let whole = blurs(&scene(&[]), Guide::Plain);
-        assert!(
-            whole.contains("the whole picture goes out of focus. What happens there: The hall turns over."),
-            "{whole}"
-        );
+        assert!(whole.contains("out of focus from 0.5 to 2.5 seconds"), "{whole}");
+        assert!(crate::prompt(&scene(&[]), Guide::Plain).contains("The hall turns over."));
         assert!(whole.contains("the finished film is sharp there"), "{whole}");
     }
 
@@ -98,7 +77,7 @@ mod tests {
     fn an_empty_guide_does_not_speak_of_people() {
         let mut scene = scene(&[]);
         scene.blurs[0].of = vec![scene.cast[0].id.clone()];
-        assert!(blurs(&scene, Guide::Plain).contains("solid ("));
+        assert!(blurs(&scene, Guide::Plain).contains("out of focus"));
         assert_eq!(blurs(&scene, Guide::Empty), "");
     }
 }

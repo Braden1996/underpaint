@@ -1,0 +1,95 @@
+//! The scene: every type an agent can write, and how it is stored.
+//!
+//! These types are the one source of truth. The JSON Schema, and the TypeScript types that come
+//! from it, are printed from here, so an editor, the linter and the renderer cannot disagree.
+//!
+//! Distances are metres and times are seconds. A place on the ground is `[east, north]`. A
+//! bearing is in degrees, clockwise from north.
+
+mod blur;
+mod change;
+mod expect;
+mod manner;
+mod moved;
+mod movie;
+mod paint;
+mod shot;
+mod sound;
+mod stage;
+mod store;
+mod stunt;
+
+pub use blur::Blur;
+pub use change::{Outfit, Scenery, Turning, Worn};
+pub use expect::{Expect, Way};
+pub use manner::{Hand, Manner, Pace, Pose};
+pub use moved::{Build, Key, Stand};
+pub use movie::{Entry, Kind, Made, Movie, Own, Placed, Reference, Sequence, Setting, Shows, Style, Version};
+pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
+pub use shot::{Angle, Move, Operator, Shot, Side, Size};
+pub use sound::{Level, Noise, Reader, Sound, Voice};
+pub use stage::{Action, Form, Front, Grip, Ground, Performer, Prop, Spot};
+pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
+pub use stunt::{Event, Stunt};
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// The version of the scene format that this crate reads and writes.
+pub const VERSION: u16 = 1;
+
+/// One scene: a stage, the people on it, and the shots that film them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Scene {
+    /// The scene format, always 1 for now.
+    pub version: u16,
+    /// A short name in kebab-case, used for file names.
+    pub id: String,
+    /// Frames in each second of the finished film.
+    pub fps: u16,
+    /// The width and height of the film in pixels. Both are even.
+    #[serde(default = "wide_picture")]
+    pub picture: [u16; 2],
+    /// How the finished film looks: the place, the light and the style. For the video model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<String>,
+    /// A finished picture of the place and the light, as a path from the scene file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    /// A finished picture of the sky, when `image` does not show it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sky: Option<String>,
+    /// The set of the movie's library that the scene plays in, and its version: "shop" or "shop/night".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<String>,
+    /// The places that the scene goes through without a cut, from the first on. `look` then says only what is true of all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenery: Vec<Scenery>,
+    #[serde(default)]
+    pub light: Light,
+    #[serde(default)]
+    pub ground: Floor,
+    /// Walls, doors, tables and everything else that does not act.
+    #[serde(default)]
+    pub props: Vec<Prop>,
+    /// The people, and what each one does.
+    #[serde(default)]
+    pub cast: Vec<Performer>,
+    /// The shots in the order they are cut together.
+    #[serde(default)]
+    pub shots: Vec<Shot>,
+    /// What is heard besides the spoken lines.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sounds: Vec<Sound>,
+    /// Where the guide film goes soft. Ordinary moments need none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blurs: Vec<Blur>,
+    /// What must be true when the scene is filmed. `check` proves each one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expect: Vec<Expect>,
+}
+
+const fn wide_picture() -> [u16; 2] {
+    [1280, 536]
+}

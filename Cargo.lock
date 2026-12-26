@@ -319,6 +319,104 @@ dependencies = [
 ]
 
 [[package]]
+name = "block_in_bank"
+version = "0.0.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
+name = "block_in_camera"
+version = "0.0.0"
+dependencies = [
+ "block_in_motion",
+ "block_in_schema",
+ "glam",
+ "libm",
+]
+
+[[package]]
+name = "block_in_draw"
+version = "0.0.0"
+dependencies = [
+ "block_in_camera",
+ "block_in_motion",
+ "block_in_schema",
+ "fontdue",
+ "glam",
+ "libm",
+ "png 0.18.1",
+ "rayon",
+ "tiny-skia",
+]
+
+[[package]]
+name = "block_in_facts"
+version = "0.0.0"
+dependencies = [
+ "block_in_camera",
+ "block_in_motion",
+ "block_in_schema",
+ "glam",
+ "libm",
+ "serde",
+]
+
+[[package]]
+name = "block_in_lint"
+version = "0.0.0"
+dependencies = [
+ "block_in_camera",
+ "block_in_facts",
+ "block_in_motion",
+ "block_in_schema",
+ "glam",
+ "serde",
+]
+
+[[package]]
+name = "block_in_motion"
+version = "0.0.0"
+dependencies = [
+ "block_in_bank",
+ "block_in_schema",
+ "glam",
+ "libm",
+]
+
+[[package]]
+name = "block_in_schema"
+version = "0.0.0"
+dependencies = [
+ "rmp-serde",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "block_in_script"
+version = "0.0.0"
+dependencies = [
+ "block_in_schema",
+ "schemars 1.2.3",
+ "serde_json",
+]
+
+[[package]]
+name = "block_in_sound"
+version = "0.0.0"
+dependencies = [
+ "block_in_camera",
+ "block_in_motion",
+ "block_in_schema",
+ "glam",
+ "libm",
+ "rayon",
+ "serde",
+]
+
+[[package]]
 name = "blocking"
 version = "1.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4592,13 +4690,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "underpaint_bank"
-version = "0.0.0"
-dependencies = [
- "glam",
-]
-
-[[package]]
 name = "underpaint_bridge"
 version = "0.0.0"
 dependencies = [
@@ -4608,103 +4699,54 @@ dependencies = [
 ]
 
 [[package]]
-name = "underpaint_camera"
-version = "0.0.0"
-dependencies = [
- "glam",
- "libm",
- "underpaint_motion",
- "underpaint_schema",
-]
-
-[[package]]
 name = "underpaint_cli"
 version = "0.0.0"
 dependencies = [
+ "block_in_camera",
+ "block_in_draw",
+ "block_in_facts",
+ "block_in_lint",
+ "block_in_motion",
+ "block_in_schema",
+ "block_in_script",
+ "block_in_sound",
  "rayon",
  "schemars 1.2.3",
  "serde",
  "serde_json",
  "tiny_http",
- "underpaint_camera",
  "underpaint_desk",
- "underpaint_draw",
- "underpaint_facts",
  "underpaint_library",
- "underpaint_lint",
- "underpaint_motion",
  "underpaint_pack",
- "underpaint_schema",
- "underpaint_script",
- "underpaint_sound",
 ]
 
 [[package]]
 name = "underpaint_desk"
 version = "0.0.0"
 dependencies = [
+ "block_in_camera",
+ "block_in_draw",
+ "block_in_facts",
+ "block_in_motion",
+ "block_in_schema",
+ "block_in_sound",
  "glam",
  "rayon",
  "serde",
- "underpaint_camera",
- "underpaint_draw",
- "underpaint_facts",
- "underpaint_motion",
  "underpaint_pack",
- "underpaint_schema",
- "underpaint_sound",
-]
-
-[[package]]
-name = "underpaint_draw"
-version = "0.0.0"
-dependencies = [
- "fontdue",
- "glam",
- "libm",
- "png 0.18.1",
- "rayon",
- "tiny-skia",
- "underpaint_camera",
- "underpaint_motion",
- "underpaint_schema",
-]
-
-[[package]]
-name = "underpaint_facts"
-version = "0.0.0"
-dependencies = [
- "glam",
- "libm",
- "serde",
- "underpaint_camera",
- "underpaint_motion",
- "underpaint_schema",
 ]
 
 [[package]]
 name = "underpaint_library"
 version = "0.0.0"
 dependencies = [
+ "block_in_facts",
+ "block_in_motion",
+ "block_in_schema",
  "rayon",
  "serde",
  "serde_json",
- "underpaint_facts",
- "underpaint_motion",
  "underpaint_pack",
- "underpaint_schema",
-]
-
-[[package]]
-name = "underpaint_lint"
-version = "0.0.0"
-dependencies = [
- "glam",
- "serde",
- "underpaint_camera",
- "underpaint_facts",
- "underpaint_motion",
- "underpaint_schema",
 ]
 
 [[package]]
@@ -4727,58 +4769,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "underpaint_motion"
-version = "0.0.0"
-dependencies = [
- "glam",
- "libm",
- "underpaint_bank",
- "underpaint_schema",
-]
-
-[[package]]
 name = "underpaint_pack"
 version = "0.0.0"
 dependencies = [
- "glam",
- "serde",
- "serde_json",
- "underpaint_draw",
- "underpaint_facts",
- "underpaint_motion",
- "underpaint_schema",
-]
-
-[[package]]
-name = "underpaint_schema"
-version = "0.0.0"
-dependencies = [
- "rmp-serde",
- "schemars 1.2.3",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "underpaint_script"
-version = "0.0.0"
-dependencies = [
- "schemars 1.2.3",
- "serde_json",
- "underpaint_schema",
-]
-
-[[package]]
-name = "underpaint_sound"
-version = "0.0.0"
-dependencies = [
+ "block_in_camera",
+ "block_in_draw",
+ "block_in_facts",
+ "block_in_motion",
+ "block_in_schema",
  "glam",
  "libm",
  "rayon",
  "serde",
- "underpaint_camera",
- "underpaint_motion",
- "underpaint_schema",
+ "serde_json",
 ]
 
 [[package]]

@@ -16,6 +16,13 @@
         "syncpack": "15.6.0",
       },
     },
+    "packages/libraries/typescript/bun/film-files": {
+      "name": "@underpaint/film-files",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/libraries/typescript/dom/brand": {
       "name": "@underpaint/brand",
       "version": "0.0.0",
@@ -65,8 +72,8 @@
         "@types/bun": "catalog:",
       },
     },
-    "packages/libraries/typescript/dom/stage": {
-      "name": "@underpaint/stage",
+    "packages/libraries/typescript/dom/block-in-stage": {
+      "name": "@underpaint/block-in-stage",
       "version": "0.0.0",
       "dependencies": {
         "three": "catalog:",
@@ -74,6 +81,16 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/three": "catalog:",
+      },
+    },
+    "packages/libraries/typescript/pure/cut": {
+      "name": "@underpaint/cut",
+      "version": "0.0.0",
+      "dependencies": {
+        "@underpaint/overpaint": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
       },
     },
     "packages/libraries/typescript/pure/overpaint": {
@@ -90,12 +107,26 @@
         "@underpaint/overpaint": "workspace:*",
       },
     },
+    "packages/runtimes/cut": {
+      "name": "@underpaint/cut-render",
+      "version": "0.0.0",
+      "bin": {
+        "underpaint-cut": "./src/main.effect.ts",
+      },
+      "dependencies": {
+        "@underpaint/cut": "workspace:*",
+        "@underpaint/film-files": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/runtimes/marketing": {
       "name": "@underpaint/marketing",
       "version": "0.0.0",
       "dependencies": {
         "@underpaint/brand": "workspace:*",
-        "@underpaint/stage": "workspace:*",
+        "@underpaint/block-in-stage": "workspace:*",
         "astro": "catalog:",
         "shiki": "catalog:",
         "three": "catalog:",
@@ -113,6 +144,7 @@
         "overpaint": "./src/main.effect.ts",
       },
       "dependencies": {
+        "@underpaint/film-files": "workspace:*",
         "@underpaint/overpaint": "workspace:*",
         "playwright-core": "catalog:",
       },
@@ -134,7 +166,7 @@
         "@stylexjs/stylex": "catalog:",
         "@underpaint/bridge": "workspace:*",
         "@underpaint/design": "workspace:*",
-        "@underpaint/stage": "workspace:*",
+        "@underpaint/block-in-stage": "workspace:*",
         "@xstate/react": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -559,7 +591,13 @@
 
     "@underpaint/bridge": ["@underpaint/bridge@workspace:packages/libraries/typescript/dom/bridge"],
 
+    "@underpaint/cut": ["@underpaint/cut@workspace:packages/libraries/typescript/pure/cut"],
+
+    "@underpaint/cut-render": ["@underpaint/cut-render@workspace:packages/runtimes/cut"],
+
     "@underpaint/design": ["@underpaint/design@workspace:packages/libraries/typescript/dom/design"],
+
+    "@underpaint/film-files": ["@underpaint/film-files@workspace:packages/libraries/typescript/bun/film-files"],
 
     "@underpaint/main": ["@underpaint/main@workspace:packages/runtimes/underpaint-main"],
 
@@ -575,7 +613,7 @@
 
     "@underpaint/renderer": ["@underpaint/renderer@workspace:packages/runtimes/underpaint-renderer"],
 
-    "@underpaint/stage": ["@underpaint/stage@workspace:packages/libraries/typescript/dom/stage"],
+    "@underpaint/block-in-stage": ["@underpaint/block-in-stage@workspace:packages/libraries/typescript/dom/block-in-stage"],
 
     "@underpaint/takes": ["@underpaint/takes@workspace:packages/libraries/typescript/pure/takes"],
 

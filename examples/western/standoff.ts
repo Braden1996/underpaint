@@ -1,5 +1,5 @@
-import type { Scene } from "../../packages/libraries/rust/pure/script/src/ts/schema.ts";
-import { actor, scene, soft, way } from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+import type { Scene } from "../../packages/libraries/rust/pure/block-in-script/src/ts/schema.ts";
+import { actor, scene, soft, way } from "../../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 import { hat, looks, street } from "./street.ts";
 
 // Coverage: eight cameras film the same four seconds. Nobody has to walk twice for it, so try every one of them.
@@ -17,7 +17,7 @@ const allow = { "time-jump": "Every camera films the same seconds: this is cover
 
 const film: Scene = scene({
   id: "standoff",
-  look: "A western street, late in the day",
+  look: "A western street, late in the day: sun-bleached timber fronts with crooked signs, a boardwalk with a broken plank, a water trough, hitching rails, dust and wheel tracks on the ground, long low sunlight from one end of the street",
   light: { sky: "golden", haze: 0.22, sun: [318, 27] },
   ground: { material: "sand" },
   props: [...street, ...hat(ruth, "#4a3324"), ...hat(cole, "#15161a")],

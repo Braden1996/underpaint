@@ -1,5 +1,5 @@
 /* The change: a road that belonged to nobody has a rider on it. Things that move and carry, and a camera on a path. */
-import type { Scene } from "../packages/libraries/rust/pure/script/src/ts/schema.ts";
+import type { Scene } from "../packages/libraries/rust/pure/block-in-script/src/ts/schema.ts";
 import {
   actor,
   beast,
@@ -10,7 +10,7 @@ import {
   scene,
   soft,
   way,
-} from "../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+} from "../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 
 const PASSES = 2.4;
 const END = 6;
@@ -57,7 +57,7 @@ const film: Scene = scene({
   id: "the-rider",
   light: { sky: "dusk", sun: [250, 6], haze: 0.35 },
   ground: { material: "earth" },
-  look: "A muddy road over a moor at dusk",
+  look: "A muddy road over a moor at dusk: deep wheel ruts full of rain water, heather and wet stones on both sides, a low broken wall, mist in the hollows, the last grey light behind the hills",
   props: [post, arm, lamp, ...wolf.props],
   cast: [rider],
   shots: cut({
