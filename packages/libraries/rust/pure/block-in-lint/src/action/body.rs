@@ -25,6 +25,13 @@ const DANGER: (f32, f32) = (2.5, 8.0);
 const NEAR: (f32, f32) = (0.6, 3.0);
 /// How much a move counts that the scene names. The grey body hardly shows it.
 const NAMED: f32 = 0.7;
+/// Degrees from upright at which a straight body is a plank that somebody tipped, and those at which it lies.
+const PLANK: (f32, f32) = (30.0, 42.0);
+const LIES: (f32, f32) = (76.0, 86.0);
+/// Degrees between the legs and the trunk. A real body bends at the hips before it leans that far.
+const BENT: (f32, f32) = (12.0, 30.0);
+/// How much a plank counts.
+const GUESS: f32 = 0.7;
 /// Seconds in which a move that is named begins and ends.
 const ROUND: f32 = 0.2;
 
@@ -36,6 +43,7 @@ pub(super) enum Why {
     Whirl,
     Danger,
     Named,
+    Plank,
 }
 
 impl Why {
@@ -45,13 +53,20 @@ impl Why {
             Self::Push => "the body changes its speed at once",
             Self::Whirl => "the body whirls round",
             Self::Danger => "something fast comes close",
+            Self::Plank => "the body leans like a plank, and nobody holds themselves so. The pose is a guess",
             Self::Named => "a stumble or a duck is more than the solid shows",
         }
     }
 }
 
 /// The score at each look, and its strongest reason.
-pub(super) fn body(person: &Performer, index: usize, looks: &[Look], things: &[Thing<'_>]) -> Vec<(f32, Why)> {
+pub(super) fn body(
+    person: &Performer,
+    index: usize,
+    looks: &[Look],
+    things: &[Thing<'_>],
+    downs: &[Vec3],
+) -> Vec<(f32, Why)> {
     let figures: Vec<&Figure> = looks.iter().filter_map(|look| look.moment.people.get(index)).collect();
     if figures.len() != looks.len() {
         return Vec::new();
@@ -81,12 +96,21 @@ pub(super) fn body(person: &Performer, index: usize, looks: &[Look], things: &[T
             (own * 0.7 * ramp(whirls[at], WHIRL.0, WHIRL.1), Why::Whirl),
             (own * 0.7 * threats[at], Why::Danger),
             (named(person, look.time), Why::Named),
+            (own * plank(figures[at], trunks[at], downs[at]), Why::Plank),
         ];
         let shown = if look.shows(middles[at], 1.3) { 1.0 } else { 0.0 };
         scores.push(shown * either(&shares.map(|(share, _)| share)));
         reasons.push(shares.into_iter().max_by(|a, b| a.0.total_cmp(&b.0)).map_or(Why::Push, |(_, why)| why));
     }
     calm(&scores, 2).into_iter().zip(reasons).collect()
+}
+
+/// How much somebody stands there like a plank that was tipped over, from 0 to 1.
+fn plank(figure: &Figure, trunk: Vec3, down: Vec3) -> f32 {
+    let legs = (figure.marks.waist - figure.marks.feet).normalize_or(trunk);
+    let lean = legs.angle_between(-down).to_degrees();
+    let bent = legs.angle_between(trunk).to_degrees();
+    GUESS * ramp(lean, PLANK.0, PLANK.1) * (1.0 - ramp(lean, LIES.0, LIES.1)) * (1.0 - ramp(bent, BENT.0, BENT.1))
 }
 
 /// Metres from the lower foot up to the hips.

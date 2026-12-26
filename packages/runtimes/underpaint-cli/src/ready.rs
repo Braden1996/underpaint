@@ -6,6 +6,7 @@ use std::path::Path;
 
 use block_in_camera::view;
 use block_in_draw::{Guide, Picture, clay};
+use block_in_lint::guided;
 use block_in_motion::Stage;
 use block_in_schema::Scene;
 use rayon::prelude::*;
@@ -14,7 +15,9 @@ use underpaint_pack::{SEEDANCE_2_5, Video};
 
 use crate::Fault;
 use crate::film::aspect;
+use crate::gate;
 use crate::review::watch;
+use crate::stretch::split;
 
 /// Frames of the film that are looked at.
 const LOOKS: u16 = 12;
@@ -26,8 +29,32 @@ const SPARE: f32 = 0.15;
 const KINDS: [(Guide, &str); 3] =
     [(Guide::Plain, "the plain guide"), (Guide::Jointed, "the jointed guide"), (Guide::Empty, "the empty guide")];
 
+/// Holds the key frames that go along against the plan, and refuses those that nobody has measured or looked at. A request that
+/// is written by hand passes no other gate, and a take copies what is wrong in a key frame.
+pub(crate) fn pictures(scene: &Scene, path: &str, how: &[&str], out: &mut impl io::Write) -> Result<(), Fault> {
+    gate::pass(scene, path)?;
+    let whole;
+    let scene = if let (file, Some(_)) = split(path) {
+        whole = crate::read(file)?;
+        &whole
+    } else {
+        scene
+    };
+    match how {
+        ["--frames", folder] => {
+            let good = gate::finished(scene, path, folder, &[], out)?;
+            Ok(writeln!(out, "{} key frames are measured, looked at and as planned", good.len())?)
+        }
+        ["--no-frames"] => Ok(()),
+        _ => Err("say which key frames go along, with --frames <folder>, or that none does, with --no-frames. Each has to be \
+                  measured and looked at before anybody pays: a take copies what is wrong in it"
+            .into()),
+    }
+}
+
 /// Says what the film is and what is wrong with it or with its words. The answer is whether both can be sent.
 pub(crate) fn ready(scene: &Scene, video: &str, words: &str, out: &mut impl io::Write) -> Result<bool, Fault> {
+    let scene = &guided(scene);
     let model = model(Path::new(words))?;
     let words = fs::read_to_string(words).map_err(|error| format!("{words}: {error}"))?;
     let planned: f32 = scene.shots.iter().map(|shot| shot.seconds).sum();

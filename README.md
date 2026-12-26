@@ -37,12 +37,12 @@ So Underpaint draws both, from the same scene:
 
 ![The same seconds of one tavern scene, twice. On the left with firelight, wooden planks and dressed people. On the right a red and a blue solid without arms or legs move through the same grey room.](docs/brand/two-films.webp)
 
-|            | The animatic                                              | The guide                                                         |
-| ---------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| For        | People who judge the film, and agents that look           | The video model                                                   |
-| Shows      | Materials, five skies, lamps with shadows, clothes, faces | One plain solid for each person, in one colour, and a grey place  |
-| Sounds     | Voices, sound effects, and captions of both               | Nothing                                                           |
-| Leaves out | Nothing                                                   | Arms, legs and faces. The model copies them, and people get stiff |
+|            | The animatic                                              | The guide                                                                                                              |
+| ---------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| For        | People who judge the film, and agents that look           | The video model                                                                                                        |
+| Shows      | Materials, five skies, lamps with shadows, clothes, faces | One plain solid for each person, in one colour, and a grey place. In close-ups and hard moments it goes soft by itself |
+| Sounds     | Voices, sound effects, and captions of both               | Nothing                                                                                                                |
+| Leaves out | Nothing                                                   | Arms, legs and faces. The model copies them, and people get stiff                                                      |
 
 The guide holds what has to be exact: the camera, the cuts, and who is where. **The acting travels in words**, and that is half of what
 you write. `underpaint prompt` turns the scene into those words.

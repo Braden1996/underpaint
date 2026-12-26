@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use block_in_draw::Guide;
-use block_in_lint::{Finding, lint};
+use block_in_lint::{Finding, guided, lint};
 use block_in_schema::Scene;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -75,11 +75,12 @@ pub(crate) struct Drawn {
 
 /// The scene with nothing beside it yet.
 pub(crate) fn sheet(scene: &Scene, name: &str) -> Sheet {
+    let guide = guided(scene);
     Sheet {
         script: name.to_owned(),
-        desk: desk(scene),
+        desk: desk(&guide),
         findings: lint(scene),
-        prompt: underpaint_pack::prompt(scene, Guide::default()),
+        prompt: underpaint_pack::prompt(&guide, Guide::default()),
         stills: Vec::new(),
         thumbs: Vec::new(),
         takes: Vec::new(),
@@ -199,7 +200,7 @@ fn put(
         Ok::<(), Fault>(())
     })?;
     fs::write(to.join("desk.json"), serde_json::to_vec(&sheet)?)?;
-    fs::write(to.join("tracks.json"), serde_json::to_vec(&tracks(scene))?)?;
+    fs::write(to.join("tracks.json"), serde_json::to_vec(&tracks(&guided(scene)))?)?;
     let (shots, keys) = (scene.shots.len(), sheet.desk.keys.len());
     writeln!(out, "{}: {shots} shots, {keys} key frames, {} takes", to.display(), takes.len())?;
     Ok(())

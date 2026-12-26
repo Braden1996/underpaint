@@ -3,8 +3,10 @@
 mod animatic;
 mod beside;
 mod book;
+mod closely;
 mod desk;
 mod facts;
+mod fidelity;
 mod film;
 mod frames;
 mod gate;
@@ -41,7 +43,7 @@ use std::process::ExitCode;
 use std::{env, error, fs, path::Path};
 
 use block_in_draw::Guide;
-use block_in_lint::{Finding, Severity, lint};
+use block_in_lint::{Finding, Severity, guided, lint};
 use block_in_schema::{Movie, Scene, from_json, from_msgpack, to_json, to_msgpack};
 
 use crate::runs::Runs;
@@ -64,6 +66,7 @@ underpaint tries <scene or folder> [--json]   everything that was paid for, what
 underpaint check <scene or folder> [--all | --json]
                                               find what is wrong, and how to fix it
 underpaint library <scene or folder> [--json] who and what the camera sees, and which pictures are missing
+underpaint fidelity <scene> [--json]          which bodies the guide shows soft, when and why
 underpaint facts <scene> [--json]             what every shot shows, in words and numbers
 underpaint impacts <scene> [--json]           what hits, slides, tears and breaks, when, where and how hard, and every step
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
@@ -84,7 +87,8 @@ underpaint brief <scene or folder>            the whole movie in words, worked o
 underpaint open <scene or folder>             the desk: play the movie, look round, compare takes. Follows every change
 underpaint desk <scene or folder> <to> [<take>...]
                                               the same as files, for a page that needs no server
-underpaint ready <scene> <video> <prompt.txt>  the film and the words that you are about to pay for: is it the right film?
+underpaint ready <scene> <video> <prompt.txt> --frames <folder> | --no-frames
+                                              all that you are about to pay for: is it the right film, and are its key frames good?
 underpaint frames <scene> <folder>            for each key frame its plan, its pictures and its words, for an image model
                  [--at <second>,...] [--model <image model>] [--plan soft | sharp]
 underpaint match <scene> <seconds> <picture> <folder> [--json]
@@ -143,6 +147,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             facts::write(&read(path)?, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
         }
+        ["fidelity", path] | ["fidelity", path, "--json"] | ["fidelity", "--json", path] => {
+            fidelity::write(&read(path)?, words.len() == 3, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
         ["impacts", path] | ["impacts", path, "--json"] | ["impacts", "--json", path] => {
             impacts::write(&read(path)?, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
@@ -166,7 +174,9 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["still", path, seconds, to] | ["still", path, seconds, to, "--guide", _] => {
             let guide = words.get(5).map(|name| guide(name)).transpose()?;
-            fs::write(to, film::still(&read(path)?, seconds.parse()?, guide)?)?;
+            let scene = read(path)?;
+            let scene = if guide.is_some() { guided(&scene) } else { scene };
+            fs::write(to, film::still(&scene, seconds.parse()?, guide)?)?;
             Ok(ExitCode::SUCCESS)
         }
         ["animatic", paths @ .., to] if !paths.is_empty() => {
@@ -223,7 +233,7 @@ fn for_models(words: &[&str], out: &mut impl io::Write) -> Outcome {
     match words {
         ["prompt", path, how @ ..] => {
             let how = pack::Options::read(how)?;
-            let words = underpaint_pack::write(&read(path)?, how.guide, &how.model);
+            let words = underpaint_pack::write(&guided(&read(path)?), how.guide, &how.model);
             writeln!(out, "{}", words.text)?;
             pack::count(&words, &how.model, out)?;
             Ok(ExitCode::SUCCESS)
@@ -278,8 +288,10 @@ fn for_models(words: &[&str], out: &mut impl io::Write) -> Outcome {
             let good = review::review(&read(path)?, video, to, out)?;
             Ok(ExitCode::from(u8::from(!good)))
         }
-        ["ready", path, video, words] => {
-            let good = ready::ready(&read(path)?, video, words, out)?;
+        ["ready", path, video, words, how @ ..] => {
+            let scene = read(path)?;
+            ready::pictures(&scene, path, how, out)?;
+            let good = ready::ready(&scene, video, words, out)?;
             Ok(ExitCode::from(u8::from(!good)))
         }
         _ => Err(format!("I do not know that command.\n\n{HELP}").into()),

@@ -4,10 +4,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use block_in_lint::{Finding, Severity, lint};
+use block_in_lint::{Finding, Rule, Severity, lint};
 use block_in_schema::Scene;
 
 use crate::Fault;
+use crate::closely::judged;
 use crate::measured;
 use crate::print::when;
 use crate::stretch::split;
@@ -31,6 +32,8 @@ pub(crate) struct Folder {
     pub painted: Option<PathBuf>,
     /// Whether somebody who has not read the script has answered about this picture, and not about one before it.
     pub answered: bool,
+    /// Whether they said that it is not usable.
+    pub refused: bool,
     /// Whether a person takes this picture as it is.
     pub accepted: bool,
 }
@@ -43,13 +46,21 @@ pub(crate) fn painted(of: &Path) -> Option<PathBuf> {
 /// What stands between this scene and any payment.
 pub(crate) fn open(scene: &Scene) -> Vec<Finding> {
     let mut found = lint(scene);
-    found.retain(|one| one.severity == Severity::Error || one.rule.before_paying());
+    found
+        .retain(|one| one.severity == Severity::Error || one.severity == Severity::Warning && one.rule.before_paying());
     found
 }
 
 /// Refuses a scene from which pictures or films would be money lost.
 pub(crate) fn pass(scene: &Scene, path: &str) -> Result<(), Fault> {
-    let found = open(scene);
+    // A stretch of a film is held to the reasons of all of it.
+    let mut found = match split(path) {
+        (file, Some(_)) => open(&crate::read(file)?),
+        _ => Vec::new(),
+    };
+    found.retain(|one| one.rule == Rule::AllowedForAll);
+    let whole = found.len();
+    found.extend(open(scene).into_iter().filter(|one| whole == 0 || one.rule != Rule::AllowedForAll));
     let errors = found.iter().filter(|one| one.severity == Severity::Error).count();
     if errors > 0 {
         return Err(format!("{path}: {errors} errors. Run `underpaint check` first").into());
@@ -61,11 +72,18 @@ pub(crate) fn pass(scene: &Scene, path: &str) -> Result<(), Fault> {
         format!("{:<17}{} at {:.1} s: {}\n  fix: {}", one.rule.name(), one.who, one.at, one.message, one.fix)
     });
     let told: Vec<String> = told.collect();
+    let Some(first) = found.iter().find(|one| one.rule != Rule::AllowedForAll) else {
+        return Err(format!(
+            "{path}: settle this before anybody pays for a picture or a film\n\n{}",
+            told.join("\n\n")
+        )
+        .into());
+    };
     Err(format!(
-        "{path}: settle this before anybody pays for a picture or a film\n\n{}\n\nWhen it is meant so, give the shot \"allow\": \
+        "{path}: settle this before anybody pays for a picture or a film\n\n{}\n\nWhen it is meant so, give this one shot \"allow\": \
          {{ \"{}\": \"why\" }}",
         told.join("\n\n"),
-        found[0].rule.name()
+        first.rule.name()
     )
     .into())
 }
@@ -85,8 +103,17 @@ pub(crate) fn folders(of: &Path) -> Result<Vec<Folder>, Fault> {
         let Some(time) = name.split_once('-').and_then(|(time, _)| time.parse().ok()) else { continue };
         let painted = painted(&path);
         let about = |name: &str| painted.as_deref().is_some_and(|made| when(&path.join(name)) >= when(made));
-        let (answered, accepted) = (about(ANSWERS), about(ACCEPTED));
-        all.push(Folder { time, path, painted, answered, accepted });
+        // Answers without a verdict are not finished.
+        let verdict = about(ANSWERS).then(|| judged(&path.join(ANSWERS))).flatten();
+        let accepted = about(ACCEPTED);
+        all.push(Folder {
+            time,
+            path,
+            painted,
+            answered: verdict.is_some(),
+            refused: verdict == Some(false),
+            accepted,
+        });
     }
     all.sort_by(|a, b| a.time.total_cmp(&b.time));
     Ok(all)
@@ -120,7 +147,7 @@ pub(crate) fn finished(
             writeln!(
                 out,
                 "{folder}: nobody who does not know the script has looked at it. Give its things.png and questions.md to a fresh \
-                 AI, and save what it says there as {ANSWERS}"
+                 AI, and save what it says there as {ANSWERS}, with its verdict on the last line"
             )?;
         }
         if one.accepted || one.answered && measured::wrong(&one)?.is_empty() {
@@ -171,7 +198,7 @@ mod tests {
         let to = std::env::temp_dir().join(format!("underpaint-gate-{}", std::process::id()));
         fs::create_dir_all(to.join("5.80-runs")).unwrap();
         fs::create_dir_all(to.join("notes")).unwrap();
-        let write = |name: &str| fs::write(to.join("5.80-runs").join(name), "x").unwrap();
+        let write = |name: &str| fs::write(to.join("5.80-runs").join(name), "VERDICT: usable").unwrap();
         write("answers.md");
         std::thread::sleep(std::time::Duration::from_millis(20));
         write("painted.jpg");
@@ -180,6 +207,12 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(20));
         write("answers.md");
         assert!(folders(&to).unwrap()[0].answered);
+        // An answer that ends without a verdict is none, and a bad one holds the picture back.
+        fs::write(to.join("5.80-runs/answers.md"), "Two people run.").unwrap();
+        assert!(!folders(&to).unwrap()[0].answered);
+        fs::write(to.join("5.80-runs/answers.md"), "She floats.\nVERDICT: not usable").unwrap();
+        let one = folders(&to).unwrap().remove(0);
+        assert!(one.answered && one.refused);
         fs::remove_dir_all(&to).unwrap();
     }
 }
