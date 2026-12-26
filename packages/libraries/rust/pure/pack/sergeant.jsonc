@@ -9,5 +9,5 @@
     "@underpaint/block-in-schema",
   ],
   // What the tests read from outside this crate.
-  "test": { "reads": ["//examples/gate.scene.json", "//examples/letter.scene.json"] },
+  "test": { "reads": ["//examples/gate.scene.json", "//examples/ledge.scene.json", "//examples/letter.scene.json"] },
 }

@@ -197,6 +197,16 @@ export class Actor {
     return this.#add({ kind: "reach", at: nameOf(at), hand: "right", start, end, ...how }, seconds + 1.2);
   }
 
+  /**
+   * Closes a hand round the wrist of somebody. When they do the same back, each holds the wrist of the other:
+   * `blue.grip(red, "left", 3); red.grip(blue, "right", 3)`.
+   */
+  grip(who: Named, hand: Hand, seconds: number, how?: string): this {
+    const start = round(this.now + 0.6);
+    const what = { kind: "reach", at: nameOf(who), spot: "wrist", hand } as const;
+    return this.#add({ ...what, start, end: round(start + seconds), ...(how && { how }) }, seconds + 0.6);
+  }
+
   /** Hits somebody or something. It lands 0.6 seconds from now, and `now` is then that moment. */
   strike(at: Named, how: Partial<Of<"strike", "at" | "start">> = {}): this {
     const start = round(this.now + 0.6);
@@ -213,6 +223,20 @@ export class Actor {
   pose(pose: Of<"pose", never>["pose"], seconds: number, on?: Named): this {
     const end = round(this.now + seconds);
     return this.#add({ kind: "pose", pose, ...(on && { on: nameOf(on) }), start: this.now, end }, seconds + 1);
+  }
+
+  /**
+   * Drops, hangs by both hands from the nearest top edge of a prop for some seconds, and comes up over it, on the front, to
+   * a place on top. A hand that does something meanwhile lets go. Stand them beside the prop, as high as its top.
+   */
+  hang(from: Named, seconds: number, up: Spot): this {
+    const [start, end] = [this.now, round(this.now + seconds)];
+    const place = reachable(this.place, up);
+    this.#add({ kind: "pose", pose: "hang", on: nameOf(from), start, end }, seconds);
+    this.#add({ kind: "pose", pose: "prone", start: round(end + 0.2), end: round(end + 1.8) }, 0);
+    this.#add({ kind: "walk", to: place, pace: "walk", start: round(end + 0.2), end: round(end + 1.6) }, 2.7);
+    this.place = place;
+    return this;
   }
 
   /** Is in a pose when the scene starts, and stays in it until `end`: `nora.already("sit", 9, bench)`. */

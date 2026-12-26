@@ -1,6 +1,6 @@
 //! One thing that somebody does, and how much it matters.
 
-use block_in_schema::{Action, Pace, Pose, Scene, Shot};
+use block_in_schema::{Action, Pace, Pose, Scene, Shot, Spot};
 use serde::Serialize;
 
 use crate::deeds::stop;
@@ -76,7 +76,14 @@ pub(crate) fn weight(scene: &Scene, action: &Action) -> u8 {
     match action {
         Action::Say { .. } => MINE + 2,
         // These change the story: something is hit, given, opened or fallen over.
-        Action::Strike { .. } | Action::Give { .. } | Action::Open { .. } | Action::Stunt { .. } => MINE + 1,
+        // And without the hands on an edge or a wrist, a model films somebody who floats beside the wall.
+        Action::Strike { .. }
+        | Action::Give { .. }
+        | Action::Open { .. }
+        | Action::Stunt { .. }
+        | Action::Pose { pose: Pose::Hang, .. }
+        | Action::Reach { spot: Spot::Wrist, .. } => MINE + 1,
+        Action::Pose { pose: Pose::Prone, on: Some(_), .. } => MINE,
         _ if action.told().is_some() => MINE,
         Action::Act { .. } | Action::Change { .. } => MINE,
         Action::Pose { pose: Pose::Crouch | Pose::Bow, .. } => MINE - 2,

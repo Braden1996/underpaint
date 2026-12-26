@@ -3,8 +3,9 @@
 use block_in_schema::Grip;
 use glam::{Quat, Vec3};
 
-use crate::act::Touch;
+use crate::act::{Posture, Touch};
 use crate::body::{Cue, Frame, Part};
+use crate::hold::hold;
 use crate::joint::bend;
 use crate::time::{lerp, smooth};
 
@@ -18,6 +19,12 @@ pub(crate) struct Torso {
     /// How far the head goes with a lean, from 0 to 1.
     pub stiff: f32,
     pub turn: Quat,
+    /// The turn of what is above the waist.
+    pub chest: Quat,
+    /// How far the body leans, how far the back bends on from the waist, and how far one shoulder is up, in radians.
+    pub pitch: f32,
+    pub curl: f32,
+    pub roll: f32,
 }
 
 /// The thigh and the shin, and the upper arm and the forearm, as shares of the height.
@@ -88,9 +95,13 @@ pub(crate) fn settle(
         Some(sign * (0.4 * touch.back - 0.35 * touch.share))
     });
     let twist = Quat::from_rotation_z(-wound.sum::<f32>());
-    let turn = Quat::from_axis_angle(frame.right, -lean) * twist;
     let stiff = smooth((lean.abs() - 0.6) / 0.6).max(posture.bow * 0.6).max(hit.abs() * 0.7);
-    Torso { hips: at, axis, up: turn * Vec3::Z, ahead: turn * frame.ahead, stiff, turn }
+    let (up, ahead, turn) = (Vec3::Z, frame.ahead, Quat::IDENTITY);
+    let mut torso = Torso { hips: at, axis, up, ahead, stiff, turn, chest: turn, pitch: lean, curl: 0.0, roll: 0.0 };
+    hold(cue, frame, floor, tall, &mut torso, (ankles, toes));
+    // On the front, the neck holds the head up.
+    torso.stiff = lerp(torso.stiff, 0.35, posture.prone).min(1.0 - posture.hang);
+    torso.turned(frame, twist)
 }
 
 /// How far a body leans, in radians, before its arm is long enough. To a place that stays out of
@@ -145,6 +156,11 @@ impl Body<'_> {
         let astride = self.frame.right * (self.sign * 0.7 * self.cue.posture.ride);
         let ahead = ((toes - ankle).normalize_or(self.frame.ahead) * 0.05 + recorded)
             .lerp(self.frame.ahead + Vec3::Z * lie + astride, low);
+        // On a floor the knees go out to the sides. Against a wall they go to the wall.
+        let Posture { prone, hang, .. } = self.cue.posture;
+        let flat = prone.max(hang);
+        let aside = self.frame.right * self.sign;
+        let ahead = ahead.lerp(aside.lerp(self.frame.ahead * 0.5 + aside, hang), flat);
         let knee = bend(hip, ankle, tall * LEG[0], tall * LEG[1], ahead);
         limb(Part::Thigh, hip, knee, 0.052, 0.034);
         limb(Part::Shin, knee, ankle, 0.034, 0.022);
@@ -157,10 +173,10 @@ impl Body<'_> {
         let ball = toes + up * 0.006 * tall;
         // Close to the ground the toes are level. In the air they go on with the foot.
         let level = (along.with_z(0.0) + self.frame.ahead * 0.3).normalize_or(along);
-        let near = 1.0 - smooth((toes.z / tall - 0.012) / 0.03);
-        let flat = if along.z < 0.0 { along.lerp(level, near).normalize_or(level) } else { along };
+        let near = (1.0 - smooth((toes.z / tall - 0.012) / 0.03)) * (1.0 - flat);
+        let end = if along.z < 0.0 { along.lerp(level, near).normalize_or(level) } else { along };
         limb(Part::Foot, heel, ball, 0.025, 0.02);
-        limb(Part::Foot, ball, ball + flat.lerp(along, lie) * 0.045 * tall, 0.02, 0.014);
+        limb(Part::Foot, ball, ball + end.lerp(along, lie) * 0.045 * tall, 0.02, 0.014);
     }
 
     /// Where the hand is when it reaches for nothing, from the shoulder and as a share of the height.
@@ -189,7 +205,9 @@ impl Body<'_> {
                 let part = if self.side == self.cue.index % 2 { 0.3 } else { 0.75 };
                 let speaks = ahead * 0.19 + aside * 0.045 + hang * 0.16 + beat;
                 let rest = recorded.lerp(speaks, posture.gesture * part);
-                rest.lerp(sits, posture.sit).lerp(lies, posture.lie.max(posture.kneel))
+                let rest = rest.lerp(sits, posture.sit).lerp(lies, posture.lie.max(posture.kneel));
+                // On the front, the hands are on the floor beside the shoulders.
+                rest.lerp(self.frame.ahead * 0.13 + aside * 0.09 - Vec3::Z * 0.13, posture.prone)
             }
         }
     }
@@ -235,11 +253,15 @@ impl Body<'_> {
     fn hand(&self, wrist: Vec3, palm: Vec3, limb: &mut Limb<'_>) {
         let (tall, side) = (self.tall, self.side);
         let touch = self.cue.touches[side];
-        let closed = self.cue.grips[side].is_some() || touch.is_some_and(|touch| touch.fist);
+        let closed = self.cue.grips[side].is_some() || touch.is_some_and(|touch| touch.fist || touch.shut);
         let flat = touch.map_or(0.0, |touch| touch.share);
         let inward = -self.frame.right * self.sign;
         let knuckles = wrist + palm * tall * 0.048;
-        let curl = if closed {
+        // Over an edge the fingers bend away from the arm, on to the top.
+        let holds = touch.map_or(0.0, |touch| touch.holds);
+        let curl = if holds > 0.5 {
+            self.frame.ahead * 0.045
+        } else if closed {
             inward * 0.026 - palm * 0.012
         } else {
             (palm * 0.04 + inward * 0.016).lerp(self.torso.up * 0.045, flat)

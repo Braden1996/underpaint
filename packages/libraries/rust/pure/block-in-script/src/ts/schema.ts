@@ -651,7 +651,11 @@ export type Pose =
   /** Astride a saddle or a back, right above the place where they stand, with a leg on each side. */
   | "ride"
   /** On the back. With nothing to lie on, this is also a fall. */
-  | "lie";
+  | "lie"
+  /** On the front, with the hips on the floor and the chest up. With `on`, the chest is at the edge ahead of them, and bends down over it as far as a hand has to reach: to haul somebody up. */
+  | "prone"
+  /** By both hands from the nearest top edge of `on`, with the body below it and the feet against the wall, if there is one. A hand that does something else lets go. After it they come up over the edge. */
+  | "hang";
 
 /** A plain form that stands in for a wall, a door, a table or a tree. */
 export interface Prop {
@@ -894,7 +898,9 @@ export type Spot =
   /** The nearer shoulder. */
   | "shoulder"
   /** The nearer hand. */
-  | "hand";
+  | "hand"
+  /** Closes the hand round the nearer wrist. When two people do this to each other, each holds the wrist of the other. */
+  | "wrist";
 
 /** Where a camera is at one second, and what it looks at. Places are `[east, north, up]`, in metres. */
 export interface Stand {

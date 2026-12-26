@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "id": "ledge",
+  "fps": 24,
+  "ground": {
+    "material": "stone",
+    "colour": "#444444"
+  },
+  "props": [
+    {
+      "id": "floor",
+      "at": [0, 0],
+      "lift": 8,
+      "size": [0.02, 0.02, 0.01],
+      "guide": []
+    },
+    {
+      "id": "ledge",
+      "at": [0, 3],
+      "lift": 7,
+      "size": [6, 6, 1],
+      "material": "stone",
+      "colour": "#8a8377",
+      "look": "A broad ledge of worn flagstones"
+    },
+    {
+      "id": "cliff",
+      "at": [0, 3],
+      "size": [6, 6, 7],
+      "material": "stone",
+      "colour": "#57534c"
+    }
+  ],
+  "cast": [
+    {
+      "id": "red",
+      "height": 1.72,
+      "at": [0.28, -0.5],
+      "facing": 0,
+      "on": "floor",
+      "wears": {
+        "top": "#a2402c"
+      },
+      "actions": [
+        {
+          "kind": "pose",
+          "pose": "hang",
+          "on": "ledge",
+          "start": 0.5,
+          "end": 5,
+          "how": "her weight snaps the arms straight"
+        },
+        {
+          "kind": "look",
+          "at": "blue",
+          "start": 1.0
+        },
+        {
+          "kind": "reach",
+          "at": "blue",
+          "spot": "wrist",
+          "hand": "right",
+          "start": 3,
+          "end": 5.7,
+          "how": "the boots scrape for a hold"
+        },
+        {
+          "kind": "walk",
+          "pace": "walk",
+          "to": [0.45, 0.9],
+          "start": 5.2,
+          "end": 6.6
+        },
+        {
+          "kind": "pose",
+          "pose": "prone",
+          "start": 5.2,
+          "end": 7
+        },
+        {
+          "kind": "act",
+          "does": "gets a knee under her and comes up, breathing hard",
+          "start": 6.9,
+          "end": 7.9
+        }
+      ],
+      "look": "A woman of 35 with short dark hair, in a rust-red canvas jacket and boots"
+    },
+    {
+      "id": "blue",
+      "height": 1.84,
+      "at": [-0.3, 1.4],
+      "facing": 180,
+      "on": "floor",
+      "wears": {
+        "top": "#24407c"
+      },
+      "actions": [
+        {
+          "kind": "pose",
+          "pose": "prone",
+          "on": "ledge",
+          "start": 1.2,
+          "end": 6.4,
+          "how": "in one rush, so that the dust jumps"
+        },
+        {
+          "kind": "look",
+          "at": "red",
+          "start": 1
+        },
+        {
+          "kind": "reach",
+          "at": "red",
+          "spot": "wrist",
+          "hand": "left",
+          "start": 3,
+          "end": 5.7
+        }
+      ],
+      "look": "A lean man of 38 with short black hair, in a dark blue wool jumper"
+    }
+  ],
+  "shots": [
+    {
+      "id": "catches",
+      "from": 0,
+      "seconds": 4,
+      "of": "red",
+      "size": "full",
+      "lens": 28,
+      "path": [
+        {
+          "time": 0,
+          "eye": [5, -4.4, 8.6],
+          "at": [0, 0.2, 7.9]
+        }
+      ]
+    },
+    {
+      "id": "hauls",
+      "from": 4,
+      "seconds": 4,
+      "of": "red",
+      "size": "full",
+      "lens": 28,
+      "path": [
+        {
+          "time": 4,
+          "eye": [-4.4, -3.6, 9.4],
+          "at": [0, 0.4, 7.9]
+        }
+      ]
+    }
+  ]
+}

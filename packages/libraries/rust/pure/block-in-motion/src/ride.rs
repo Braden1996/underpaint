@@ -31,7 +31,7 @@ impl Base {
             Spot::Chest => (marks.chest, figure.chest, marks.shoulders - marks.chest),
             Spot::Shoulder => (marks.shoulders, figure.chest, marks.shoulders - marks.chest),
             Spot::Waist => (marks.waist, figure.chest, marks.chest - marks.waist),
-            Spot::Hand => (figure.hands[1], figure.chest, Vec3::Z),
+            Spot::Hand | Spot::Wrist => (figure.hands[1], figure.chest, Vec3::Z),
         };
         let right = ahead.cross(up).normalize_or(Vec3::X);
         let up = right.cross(ahead).normalize_or(Vec3::Z);

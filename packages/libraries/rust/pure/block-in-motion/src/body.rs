@@ -7,6 +7,7 @@ use glam::{Quat, Vec2, Vec3};
 use crate::act::{Posture, Touch};
 use crate::attend::Attention;
 use crate::choose::whole;
+use crate::hold::Edge;
 use crate::joint::{forward, right_of, turn_between};
 use crate::limbs::{Arm, Body, LEG, settle};
 use crate::plant::Feet;
@@ -119,6 +120,9 @@ pub(crate) struct Cue {
     pub posture: Posture,
     /// The place under the hips of somebody who sits or lies.
     pub seat: Option<Vec3>,
+    /// What they hang from, and the edge that they lie at on the front.
+    pub edge: Option<Edge>,
+    pub brink: Option<Edge>,
     /// How hard they were just hit, and from which way.
     pub jolt: Vec3,
     /// Metres to the body of somebody who stands in front. A held thing stays on this side of them.
@@ -141,7 +145,8 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
     let Attention { facing, gaze, nod, share: looks } = cue.attention;
     // Somebody who speaks nods a little with each word that matters.
     let nod = nod - 0.05 * posture.stress;
-    let low = posture.sit.max(posture.kneel).max(posture.lie);
+    let lying = posture.prone.max(posture.hang);
+    let low = posture.sit.max(posture.kneel).max(posture.lie).max(lying);
     let frame = Frame { ahead: forward(facing), right: right_of(facing) };
     let pose = &recorded.pose;
     let way = |point: Vec3| frame.right * point.x + frame.ahead * point.y + Vec3::Z * point.z;
@@ -156,9 +161,10 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
     let hips_at = hips(recorded_hips + shift, axis, &ankles, tall);
     let torso = settle(cue, &frame, axis, hips_at, tall, (&mut ankles, &mut toes));
     // The upper body leans over less than the hips go aside, as it does in life.
+    let spine = way(pose.at(Joint::Waist) - pose.at(Joint::Hips)) * tall;
     let upper = |joint: Joint| {
         let point = way(pose.at(joint) - pose.at(Joint::Hips)) * tall - shift * (1.6 * (pose.at(joint).z - 0.55));
-        torso.hips + torso.turn * point
+        torso.out(point, spine)
     };
     let (waist, chest, neck) = (upper(Joint::Waist), upper(Joint::Chest), upper(Joint::Neck));
     // The shoulders fall away from the neck.
@@ -166,7 +172,7 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
 
     // The skull is stiff: when the face goes up, the crown goes back.
     let level_face = forward(gaze);
-    let head = Quat::IDENTITY.lerp(torso.turn, torso.stiff);
+    let head = Quat::IDENTITY.lerp(torso.chest, torso.stiff);
     let looking = looks * 0.85;
     let own = Quat::from_axis_angle(Vec3::Z, turn_between(gaze, facing).to_radians());
     let aim = |recorded: Vec3, wanted: Vec3| (own * way(recorded)).lerp(wanted, looking).normalize_or(wanted);
@@ -198,20 +204,22 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
 
     let mut hands = [Vec3::ZERO; 2];
     let mut points = [Vec3::Z; 2];
-    let arms = [Joint::Shoulder, Joint::Elbow, Joint::Wrist].map(|joint| {
-        [0, 1].map(|side| torso.hips + torso.turn * way(pose.pair(joint, side) - pose.at(Joint::Hips)) * tall)
-    });
+    let arms = [Joint::Shoulder, Joint::Elbow, Joint::Wrist]
+        .map(|joint| [0, 1].map(|side| torso.out(way(pose.pair(joint, side) - pose.at(Joint::Hips)) * tall, spine)));
     for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
         let body = Body { cue, frame: &frame, torso: &torso, tall, side, sign };
         let hip = torso.hips + torso.axis * (sign * 0.052 * tall);
         let knee = way(pose.pair(Joint::Knee, side) - pose.pair(Joint::Ankle, side).midpoint(pose.at(Joint::Hips)));
         body.leg(hip, ankles[side], toes[side], (knee, low), &mut limb);
         let [shoulder, elbow, end] = arms.map(|pair| pair[side]);
-        let arm = Arm { shoulder, elbow, wrist: end, fingers: torso.turn * way(pose.pair(Joint::Fingers, side)) };
+        let arm = Arm { shoulder, elbow, wrist: end, fingers: torso.chest * way(pose.pair(Joint::Fingers, side)) };
         limb(Part::Trunk, chest + torso.up * tall * 0.01, shoulder, 0.076, 0.036);
         (hands[side], points[side]) = body.arm(neck, &arm, &mut limb);
     }
 
+    let ground = ground.extend(0.0);
+    let ground = ground.lerp(ankles[0].midpoint(ankles[1]) - Vec3::Z * (0.04 * tall), lying);
+    let thighs = torso.hips - Vec3::Z * tall * 0.16;
     let marks = Marks {
         crown,
         brow: eyes + tilt * skull * 0.03,
@@ -221,18 +229,16 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
         chest,
         // The waist of the clothes is a little below the joint.
         waist: torso.hips.lerp(waist, 0.6),
-        thighs: torso.hips - Vec3::Z * tall * 0.16,
-        feet: ground.extend(0.0),
+        thighs: thighs.lerp(torso.hips.lerp(ground, 0.35), lying),
+        feet: ground,
     };
-    let place = ground.extend(0.0);
-    let id = person.id.clone();
     Figure {
-        id,
+        id: person.id.clone(),
         height: person.height,
         trunk: tall,
         skull,
         wide: build.wide,
-        place,
+        place: ground,
         facing,
         gaze,
         marks,
