@@ -68,9 +68,7 @@ pub(crate) fn timed(does: &str) -> bool {
 pub(crate) fn said(scene: &Scene) -> &'static str {
     let speaks = |action: &Action| matches!(action, Action::Say { .. });
     match scene.cast.iter().flat_map(|person| &person.actions).any(speaks) {
-        true if scene.cast.len() > 1 => {
-            " Only one person speaks at a time, and the lips form each word. Whoever does not speak keeps their mouth closed."
-        }
+        true if scene.cast.len() > 1 => " One person speaks at a time, other mouths closed.",
         true => " The lips form each word.",
         false => "",
     }
@@ -108,7 +106,7 @@ mod tests {
             text.contains("At 3 seconds: Ben turns to Ada and says, in the voice of audio 2: \"Behind us!\""),
             "{text}"
         );
-        assert!(text.contains("Only one person speaks at a time"), "{text}");
+        assert!(text.contains("One person speaks at a time"), "{text}");
         assert!(!text.contains("glances at"), "the look is told twice: {text}");
     }
 
