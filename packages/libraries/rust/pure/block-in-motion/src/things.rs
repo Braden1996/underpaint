@@ -3,6 +3,7 @@
 use block_in_schema::{Action, Hand, Prop};
 
 use crate::body::Figure;
+use crate::falls::whole;
 use crate::ride::{Base, formed, stood};
 use crate::solid::{Guise, Solid, in_hand};
 use crate::stage::Stage;
@@ -42,6 +43,9 @@ impl Stage<'_> {
 
     /// A prop that no hand has: on its carrier, or where it lies.
     pub(crate) fn unheld(&self, prop: &Prop, time: f32, people: &[Figure]) -> Solid {
+        if let Some(solid) = self.fallen(prop, time) {
+            return solid;
+        }
         let Some(name) = &prop.on else { return self.lying(prop, time) };
         if let Some(person) = people.iter().find(|person| person.id == *name) {
             return stood(prop, time, Some((name, Base::body(person, prop.spot.unwrap_or_default()))));
@@ -49,11 +53,23 @@ impl Stage<'_> {
         let carrier = self.scene.props.iter().find(|one| one.id == *name && one.on.as_ref() != Some(&prop.id));
         let carrier = carrier.map(|carrier| self.solid(carrier, time, people));
         let root = carrier.as_ref().map(|carrier| (carrier.root.as_deref().unwrap_or(name), Base::of(carrier)));
-        stood(prop, time, root)
+        let mut solid = stood(prop, time, root);
+        // The parts of something that broke are in its heap.
+        let whole = self.falls.as_ref().and_then(|falls| Some(falls.broken(&whole(self.scene, prop)?.id, time)));
+        solid.size *= (1.0 - whole.unwrap_or(0.0)).max(0.001);
+        solid
+    }
+
+    /// Where physics has taken it.
+    fn fallen(&self, prop: &Prop, time: f32) -> Option<Solid> {
+        self.falls.as_ref()?.solid(self.scene, prop, time)
     }
 
     /// A prop that nobody holds: where it was put, where it fell, or how far it has swung open.
     pub(crate) fn lying(&self, prop: &Prop, time: f32) -> Solid {
+        if let Some(solid) = self.fallen(prop, time) {
+            return solid;
+        }
         let solid = self.swung(prop, time);
         let last = self.keeps.iter().filter(|keep| keep.prop == prop.id && keep.end <= time);
         let Some(keep) = last.max_by(|a, b| a.end.total_cmp(&b.end)) else { return solid };

@@ -7,6 +7,7 @@
 //! bearing is in degrees, clockwise from north.
 
 mod blur;
+mod cause;
 mod change;
 mod expect;
 mod manner;
@@ -20,6 +21,7 @@ mod store;
 mod stunt;
 
 pub use blur::Blur;
+pub use cause::{Body, Cause, Joint, Pull};
 pub use change::{Outfit, Scenery, Turning, Worn};
 pub use expect::{Expect, Way};
 pub use manner::{Hand, Manner, Pace, Pose};
@@ -82,6 +84,10 @@ pub struct Scene {
     /// What is heard besides the spoken lines.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<Sound>,
+    /// What makes things happen: gravity turns, a wedge is kicked out. A scene that has any is held to it: each thing that
+    /// moves then needs a `body`, or a `movedBy` that says what moves it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub causes: Vec<Cause>,
     /// Where the guide film goes soft. Ordinary moments need none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blurs: Vec<Blur>,

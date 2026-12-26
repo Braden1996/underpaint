@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use block_in_motion::Stage;
-use block_in_schema::{Action, Hand, Pace, Performer, Prop, Scene, Shot, Spot};
+use block_in_schema::{Action, Hand, Performer, Prop, Scene, Shot, Spot};
 use glam::Vec2;
 
 use crate::deed::{Craft, Deed, MINE, weight};
@@ -191,7 +191,7 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
             let how = how.map_or_else(String::new, |how| format!(", {how}"));
             return Some(format!("says{how}: \"{line}\""));
         }
-        Action::Walk { to, pace: Pace::Run, start, end, .. } if corner(person, *start, *to).is_some() => {
+        Action::Walk { to, pace, start, end, .. } if pace.runs() && corner(person, *start, *to).is_some() => {
             let way = corner(person, *start, *to).unwrap_or_default();
             format!("takes the corner to the {way} and runs on{}", goal(stage, person, Vec2::from(*to), *end))
         }
@@ -240,6 +240,8 @@ fn goal(stage: &Stage<'_>, walker: &Performer, to: Vec2, end: f32) -> String {
     let people = scene.cast.iter().filter(|person| person.id != walker.id && still(&person.id).unwrap_or(true));
     let people = people.filter_map(|person| Some((person.id.as_str(), stage.place(&person.id, end)?.distance(to))));
     let props = scene.props.iter().filter(|prop| prop.look.is_some() && prop.size[2] > 0.3 && prop.size[0] < 2.5);
+    // What falls about is not where anybody goes, and is no longer there.
+    let props = props.filter(|prop| prop.body.is_none());
     let props =
         props.map(|prop| (prop.id.as_str(), Vec2::from(prop.at).distance(to) - prop.size[0].min(prop.size[1]) / 2.0));
     // Somebody who stops beside a person and a table went to the person.

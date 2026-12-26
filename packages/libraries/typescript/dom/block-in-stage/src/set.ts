@@ -241,10 +241,23 @@ export class Set3D {
   focus(camera: PerspectiveCamera, through: boolean): Focus | undefined {
     const frame = this.#frame;
     if (!frame || this.#dress !== "guide" || this.#only) return undefined;
-    const blurs = (this.scene.scene.blurs ?? []).map(({ of = [] }, index) => ({
+    const { blurs: told = [], props } = this.scene.scene;
+    const blurs = told.map(({ of = [] }, index) => ({
       of: this.#belonging(...of),
       share: frame.soft?.at(index) ?? 0,
     }));
+    // Everything that falls now is one layer, because dozens of layers are too slow to look at.
+    const softs = frame.soft?.slice(told.length) ?? [];
+    const falling = props
+      .filter(({ body }) => body)
+      .flatMap(({ id }, index) => {
+        const share = softs.at(index) ?? 0;
+        return share > 0 ? [{ id, share }] : [];
+      });
+    if (falling.length > 0) {
+      const of = this.#belonging(...falling.map(({ id }) => id));
+      blurs.push({ of, share: Math.max(...falling.map(({ share }) => share)) });
+    }
     const loose = this.#people.map(
       ({ group }, index) => [group.name, blockOf(frame.loose?.at(index))?.share ?? 0] as const,
     );

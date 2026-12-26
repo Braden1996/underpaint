@@ -120,7 +120,7 @@
     "layers": [
       // Block-in, the 3D engine.
       ["@underpaint/block-in-schema"],
-      ["@underpaint/block-in-bank"],
+      ["@underpaint/block-in-bank", "@underpaint/block-in-physics"],
       ["@underpaint/block-in-motion", "@underpaint/block-in-script"],
       ["@underpaint/block-in-camera"],
       ["@underpaint/block-in-facts", "@underpaint/block-in-draw", "@underpaint/block-in-sound"],

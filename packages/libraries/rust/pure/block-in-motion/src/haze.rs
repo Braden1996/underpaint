@@ -4,6 +4,7 @@ use block_in_schema::{Blur, Scene};
 use glam::{Mat3, Quat, Vec3};
 
 use crate::body::{Figure, Loose};
+use crate::stage::Stage;
 use crate::time::smooth;
 
 /// The room of somebody whose pose does not count: across, from back to front and from foot to crown, for each metre
@@ -17,6 +18,8 @@ pub struct Haze {
     pub of: Vec<String>,
     /// From 0 to 1.
     pub share: f32,
+    /// Whether it is one thing that falls, and not a group of the scene.
+    pub falls: bool,
 }
 
 /// How soft this blur is at one moment, from 0 to 1.
@@ -41,9 +44,22 @@ fn whole(scene: &Scene, of: &[String]) -> Vec<String> {
 }
 
 /// Everything that is soft now.
-pub(crate) fn hazes(scene: &Scene, time: f32) -> Vec<Haze> {
-    let all = scene.blurs.iter().map(|blur| Haze { of: whole(scene, &blur.of), share: softness(blur, time) });
-    all.filter(|haze| haze.share > 0.0).collect()
+pub(crate) fn hazes(stage: &Stage<'_>, time: f32) -> Vec<Haze> {
+    let scene = stage.scene;
+    let told =
+        scene.blurs.iter().map(|blur| Haze { of: whole(scene, &blur.of), share: softness(blur, time), falls: false });
+    let falling =
+        stage.falling(time).map(|(name, share)| Haze { of: whole(scene, &[name.to_owned()]), share, falls: true });
+    told.chain(falling).filter(|haze| haze.share > 0.0).collect()
+}
+
+impl Stage<'_> {
+    /// How soft each thing with a weight is now, from 0 to 1, in the order of the scene.
+    pub fn falling(&self, time: f32) -> impl Iterator<Item = (&str, f32)> {
+        let falls = self.falls.as_deref();
+        let bodies = self.scene.props.iter().filter(|prop| prop.body.is_some());
+        bodies.map(move |prop| (prop.id.as_str(), falls.map_or(0.0, |falls| falls.soft(&prop.id, time))))
+    }
 }
 
 /// The block of room for somebody who is soft. It stands or lies as they do.

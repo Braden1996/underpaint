@@ -44,15 +44,25 @@ pub(crate) fn drawn(scene: &Scene) -> Result<String, Fault> {
     for prop in &mut plan.props {
         blank(&mut prop.look);
         blank(&mut prop.does);
+        prop.moved_by = None;
     }
     for shot in &mut plan.shots {
         blank(&mut shot.story);
         shot.events.iter_mut().for_each(|event| event.what.clear());
     }
     plan.blurs.iter_mut().for_each(|blur| blur.does.clear());
+    for cause in &mut plan.causes {
+        cause.does.clear();
+        cause.answers.clear();
+    }
     plan.sounds.clear();
     plan.expect.clear();
-    Ok(hash(&to_json(&plan)?))
+    let mut bytes = to_json(&plan)?;
+    // Another solver takes the same scene to another place.
+    if plan.props.iter().any(|prop| prop.body.is_some()) {
+        bytes.extend(block_in_motion::PHYSICS.to_le_bytes());
+    }
+    Ok(hash(&bytes))
 }
 
 fn bare(plan: &mut Scene) {

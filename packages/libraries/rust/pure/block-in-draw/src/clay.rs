@@ -61,7 +61,16 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
     let mut all = dots(moment, view, width, height, guide, &[]);
     // Whoever wants joints wants every gesture sharp.
     if guide != Guide::Jointed {
-        for group in groups(moment) {
+        let (falling, others): (Vec<_>, Vec<_>) = groups(moment).into_iter().partition(|group| group.falls);
+        // Dozens of things fall at once, so what is behind all of them is drawn once.
+        if !falling.is_empty() {
+            let of: Vec<Owner> = falling.iter().flat_map(|group| group.of.iter().copied()).collect();
+            let behind = dots(moment, view, width, height, guide, &of);
+            for group in &falling {
+                fade(&mut all, &behind, group, view, width);
+            }
+        }
+        for group in others {
             let behind = dots(moment, view, width, height, guide, &group.of);
             fade(&mut all, &behind, &group, view, width);
         }
