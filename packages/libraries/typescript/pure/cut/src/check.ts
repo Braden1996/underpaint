@@ -78,7 +78,10 @@ function filesOf(
       continue;
     }
     const long = seen.pictures.length / rate;
-    if ((until ?? 0) > long + 0.5 / rate || from >= long) {
+    if (from < 0) {
+      const message = `the film wants ${file} from ${seconds(from)}, and it begins at 0 s`;
+      found.push(wrong("past-end", message, "begin at 0 s or later, with `from` in seconds of the take"));
+    } else if ((until ?? 0) > long + 0.5 / rate || from >= long) {
       const message = `${file} is ${seconds(long)} long, and the film wants it from ${seconds(from)} to ${seconds(until ?? long)}`;
       found.push(wrong("past-end", message, `take a piece that ends at ${seconds(long)} or before`));
     }

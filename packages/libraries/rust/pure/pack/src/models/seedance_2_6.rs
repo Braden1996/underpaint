@@ -29,6 +29,14 @@ pub(super) const SEEDANCE_2_6: Video = Video {
             says: "It can put the clothes of one place on somebody in another place, from the first second on.",
             tries: 2,
         },
+        Habit {
+            says: "It gives its start image back about 1.5% wider and 3% taller, and up to 4% lighter or darker.",
+            tries: 6,
+        },
+        Habit {
+            says: "With five events in four seconds it leaps to its key frames and misses its end image.",
+            tries: 1,
+        },
         Habit { says: "Without a last line that rules them out, captions can appear.", tries: 0 },
     ],
 };

@@ -9,6 +9,9 @@ use crate::tumble::Tumble;
 
 /// Seconds that it takes to get up to speed, and to stop: two short steps.
 const RAMP: f32 = 0.9;
+/// The same for a sprint, and the seconds on each side of the moment at which a run becomes one.
+const DRIVE: f32 = 1.5;
+const SHIFT: f32 = 0.65;
 /// Seconds in which somebody stops or starts to look at something with their whole body.
 const TURN: f32 = 0.6;
 /// Two walks with no more than this between them, in seconds, are one walk with a corner.
@@ -39,6 +42,15 @@ pub(crate) struct Walk {
 }
 
 impl Walk {
+    /// Seconds on each side of the corner to the next walk in which it is rounded off. A body that has to get faster needs
+    /// longer than one that only turns.
+    fn rounded(&self, next: &Self) -> f32 {
+        if self.pace == next.pace || ![self.pace, next.pace].contains(&Pace::Sprint) {
+            return CORNER;
+        }
+        SHIFT.min((self.end - self.start) / 2.0).min((next.end - next.start) / 2.0)
+    }
+
     /// Metres done at this second.
     pub(crate) fn done(&self, time: f32) -> f32 {
         let whole = (self.end - self.start).max(1e-3);
@@ -142,7 +154,7 @@ impl Track {
         let length = from.distance(to);
         let bearing = bearing_of(to - from);
         turns.push((start, 0.55, bearing));
-        let ramp = RAMP.min((end - start).max(0.0) / 3.0);
+        let ramp = if pace == Pace::Sprint { DRIVE } else { RAMP }.min((end - start).max(0.0) / 3.0);
         let mut walk = Walk { start, end, from, to, pace, bearing, length, ramps: [ramp; 2] };
         if let Some(last) = self.walks.last_mut()
             && start - last.end < JOIN
@@ -169,13 +181,14 @@ impl Track {
     }
 
     pub(crate) fn place(&self, time: f32) -> Vec2 {
-        let corner = self.walks.windows(2).map(|pair| pair[1].start).find(|corner| {
-            let joined = self.walks.iter().any(|walk| walk.start.total_cmp(corner).is_eq() && walk.ramps[0] <= 0.0);
-            joined && (time - corner).abs() < CORNER
+        let corner = self.walks.windows(2).find_map(|pair| {
+            let (before, after) = (pair.first()?, pair.last()?);
+            let wide = before.rounded(after);
+            (after.ramps[0] <= 0.0 && (time - after.start).abs() < wide).then_some((after.start, wide))
         });
-        let Some(corner) = corner else { return self.line(time) };
-        let share = (time - corner + CORNER) / (2.0 * CORNER);
-        let (from, turn, to) = (self.line(corner - CORNER), self.line(corner), self.line(corner + CORNER));
+        let Some((corner, wide)) = corner else { return self.line(time) };
+        let share = (time - corner + wide) / (2.0 * wide);
+        let (from, turn, to) = (self.line(corner - wide), self.line(corner), self.line(corner + wide));
         from.lerp(turn, share).lerp(turn.lerp(to, share), share)
     }
 

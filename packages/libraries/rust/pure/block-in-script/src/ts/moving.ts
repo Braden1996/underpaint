@@ -152,6 +152,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
     ...cloth,
     ...(how.look && { look: how.look }),
     does: gait(how),
+    movedBy: "its own legs",
     guide: solids(how, [wide, long, deep]),
     moves: keys(from, to, (time) => {
       const { at, facing = 0, lift = 0, tilt = [0, 0] } = how.way(time);

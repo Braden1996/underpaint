@@ -14,5 +14,6 @@
     "@underpaint/block-in-script",
     "@underpaint/block-in-sound",
   ],
-  "test": { "reads": ["//examples"] },
+  // One test looks for people in a picture, and fetches the finder the first time.
+  "test": { "reads": ["//examples"], "network": true },
 }

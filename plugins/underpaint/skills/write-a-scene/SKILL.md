@@ -47,10 +47,25 @@ fall into seventeen seconds, and got none of them.
 Read `moving.ts`. `keys` moves a thing, `part` puts one thing on another, and `beast` makes a wolf, a horse or a wyvern that runs.
 
 - **Build a machine from the parts that move.** A compass is a case in a hand, a dial `on` the case, and gems `on` the dial. Turn the dial and the gems go round.
-- **Write one clock.** `const PRESS = 9.2;` once, and use it for the hand, the dial, the light and the camera. A cause that moves then takes its effects with it.
+- **Name each cause.** `const press = cause("press", { at: ada.now, by: ada, of: dial, does: "Ada presses the dial" })`. The light, the camera and everybody who sees it take their seconds from `press.at`, and each comes a little later. A number that
+  everything shares makes everything happen at once, and then people seem to know what is coming.
 - Light comes after its cause. `shine: soft(time, TURN + 0.6, TURN + 0.9)` lights a gem when the turn has ended, and not before.
 - Give a thing that comes in later a place far below the ground until then, and look at the frame before it comes.
 - A film of several scenes: one file each, what they share (people, a room, a compass) in files beside them, and `underpaint animatic a.ts b.ts film.mp4`.
+
+### What falls, swings, breaks or is pushed
+
+Never animate a fall by hand. In our own film a stone door came down in two moves, because two keys stood where one weight belonged.
+
+1. Write the event: `const kick = cause("kick", { at: blue.now, by: blue, of: wedge, push: [2, 1, 0.5], does: "Blue kicks the wedge out", answers: [red] })`.
+2. Give a `body` to what answers: `body: { until: kick.id, joint: { kind: "rail", along: [0, 0, 1] } }`. No `moves`. Things of several parts: `asOne`.
+3. Let people notice, and never before: `red.reacts(kick).dive(gap)`. First the thing moves, 0.2 s later the person, then the camera.
+4. A close call goes into `expect`: `{ kind: "misses", what: "slab", who: "red" }`. The check finds the second for it.
+5. `underpaint impacts scene.ts` tells what hit what, and when. Put sounds and cuts on those seconds.
+
+Leave `bounce` alone. How a thing tumbles is for the video model. When it falls, where it lands and how heavy it is, is for you.
+
+**Somebody who is hunted sprints**: `.go("sprint", door)`. `run` looks like a jog. Say what they do about the hunter: `.lookBack(wolf)`, a stumble, a turn to each other. The hunter comes nearer and falls back.
 
 ### What changes while the camera runs
 
@@ -110,6 +125,7 @@ the line, who stands on the left. Three to six of them.
 | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | `walk([0.1, 1.15])`, worked out by hand                | `walk(wren)`                                                                    |
 | Five people who all start at second 0                  | One starts, and the others answer                                               |
+| A lamp with keys for its fall                          | A lamp with a `body`, and a cause that sets it free                             |
 | `story: "Osric is shocked by the letter"`              | `.act("turns the letter to the light and sees the seal, and the breath stops")` |
 | Twenty props "for detail"                              | Eight that matter, and the detail in the `look` of the place                    |
 | `look: "First a station, then a hotel"`                | `scenery`, with the seconds and the way from one to the other                   |

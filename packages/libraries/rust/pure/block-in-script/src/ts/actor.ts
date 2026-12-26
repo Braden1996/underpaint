@@ -5,8 +5,8 @@ import type { Named, Place, Spot } from "./stage.ts";
 /** Everything about one kind of action that the script does not work out. */
 type Of<Kind extends Action["kind"], Known extends string> = Omit<Extract<Action, { kind: Kind }>, "kind" | Known>;
 
-/** Metres in one second. Each is the middle of what the check allows. */
-const SPEED: Record<Pace, number> = { stroll: 0.8, walk: 1.35, run: 3.4 };
+/** Metres in one second. Each is well inside what the check allows. */
+const SPEED: Record<Pace, number> = { stroll: 0.8, walk: 1.35, run: 3.4, sprint: 7.2 };
 
 /** Seconds that somebody needs to say a line, with a breath before it. */
 export function spoken(line: string): number {
@@ -99,6 +99,22 @@ export class Actor {
    */
   glance(at: Named, seconds = 0.8): this {
     return this.#add({ kind: "look", at: nameOf(at), start: this.now, end: round(this.now + seconds) }, 0);
+  }
+
+  /**
+   * Looks right behind for a moment and runs on: `red.lookBack(wolf)`. The whole upper body turns, and it costs half a step. A
+   * glance is only the head.
+   */
+  lookBack(at: Named, seconds = 1): this {
+    return this.glance(at, seconds).how("head, shoulders and chest twisted right round, half a step lost");
+  }
+
+  /**
+   * Notices something that happens and does something about it, and never before it. It takes 0.15 to 0.25 seconds to
+   * notice: `red.reacts(crash).go("sprint", door)`. Name her in the `answers` of the cause as well.
+   */
+  reacts(cause: { readonly at: number }, after = 0.2): this {
+    return this.at(round(cause.at + after));
   }
 
   /** Rolls sideways to a place: under a door that comes down. */

@@ -53,6 +53,11 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
             }
         }
     }
+    for cause in &scene.causes {
+        for name in cause.by.iter().chain(&cause.of).chain(&cause.answers) {
+            point(&cause.id, cause.at, name);
+        }
+    }
     for blur in &scene.blurs {
         for name in &blur.of {
             point("blurs", blur.start, name);
@@ -76,6 +81,14 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
         for name in expect.names() {
             point("expect", 0.0, name);
         }
+    }
+    let causes: BTreeSet<&str> = scene.causes.iter().map(|cause| cause.id.as_str()).collect();
+    let waits = scene.props.iter().filter_map(|prop| Some((&prop.id, prop.body.as_ref()?.until.as_ref()?)));
+    let follows = scene.causes.iter().filter_map(|cause| Some((&cause.id, cause.after.as_ref()?)));
+    for (who, name) in waits.chain(follows).filter(|(_, name)| !causes.contains(name.as_str())) {
+        let fix = nearest(&causes, name)
+            .map_or_else(|| format!("add a cause \"{name}\""), |near| format!("write \"{near}\""));
+        found.push(finding(Rule::UnknownName, who, 0.0, format!("no cause is named \"{name}\""), fix));
     }
     let shots: BTreeSet<&str> = scene.shots.iter().map(|shot| shot.id.as_str()).collect();
     for name in scene.expect.iter().filter_map(block_in_schema::Expect::shot).filter(|name| !shots.contains(name)) {

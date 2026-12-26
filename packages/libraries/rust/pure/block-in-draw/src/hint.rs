@@ -17,7 +17,7 @@ const SPREAD: f32 = 0.035;
 
 /// Draws what this camera sees, with everybody as a soft shape. Their shadows stay.
 pub fn hint(stage: &Stage<'_>, moment: &Moment, view: &View, width: usize, height: usize) -> Picture {
-    let draw = |moment: &Moment| frame(stage.scene(), moment, view, width, height, Detail::Fine);
+    let draw = |moment: &Moment| frame(stage.scene(), moment, view, width, height, Detail::Edges);
     let full = draw(moment);
     let mut empty = moment.clone();
     empty.people.clear();
@@ -65,7 +65,7 @@ mod tests {
         let stage = Stage::new(&scene);
         let shot = scene.shots.iter().find(|shot| shot.id == "denies").unwrap();
         let (moment, camera) = (stage.filmed(shot, shot.from), view(&stage, shot, shot.from, 2.0).unwrap());
-        let sharp = frame(&scene, &moment, &camera, 320, 160, Detail::Fine);
+        let sharp = frame(&scene, &moment, &camera, 320, 160, Detail::Edges);
         let soft = hint(&stage, &moment, &camera, 320, 160);
         let kept = sharp.rgb.iter().zip(&soft.rgb).filter(|(one, other)| one == other).count();
         let part = kept * 100 / sharp.rgb.len();

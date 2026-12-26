@@ -19,6 +19,7 @@ underpaint_library = { path = "packages/libraries/rust/pure/library" }
 block_in_draw = { path = "packages/libraries/rust/pure/block-in-draw" }
 block_in_facts = { path = "packages/libraries/rust/pure/block-in-facts" }
 block_in_lint = { path = "packages/libraries/rust/pure/block-in-lint" }
+block_in_physics = { path = "packages/libraries/rust/pure/block-in-physics" }
 block_in_motion = { path = "packages/libraries/rust/pure/block-in-motion" }
 underpaint_pack = { path = "packages/libraries/rust/pure/pack" }
 block_in_schema = { path = "packages/libraries/rust/pure/block-in-schema" }
@@ -30,6 +31,8 @@ fontdue = "0.9"
 glam = { version = "0.30", default-features = false, features = ["libm"] }
 libm = "0.2"
 png = "0.18"
+# The same bytes on every processor. That feature cannot be had together with `simd8`.
+rapier3d = { version = "0.36.1", features = ["enhanced-determinism"] }
 rayon = "1"
 tiny_http = "0.12"
 rmp-serde = "1"
@@ -161,6 +164,16 @@ opt-level = 3
 
 [profile.test]
 opt-level = 0
+
+# Tests draw whole films. Without this, one that packs a take needs minutes on four cores.
+[profile.test.package.block_in_draw]
+opt-level = 3
+
+[profile.test.package.block_in_motion]
+opt-level = 3
+
+[profile.test.package.block_in_physics]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

@@ -18,6 +18,8 @@ pub(crate) struct Beat {
     pub facing: f32,
     /// Whether they run, and not walk.
     pub runs: bool,
+    /// Whether they run as fast as they can.
+    pub sprints: bool,
 }
 
 /// A way over the ground from one moment on: how far to the right and ahead, as a share of the
@@ -37,6 +39,7 @@ impl Course {
             place: Vec2::ZERO,
             facing: 0.0,
             runs: false,
+            sprints: false,
         })
     }
 
@@ -45,7 +48,7 @@ impl Course {
         let (ahead, right) = (forward(here.facing).truncate(), right_of(here.facing).truncate());
         AHEAD.map(|seconds| {
             let there = self.at(beat + beats(seconds));
-            let gone = (there.place - here.place) / self.tall;
+            let gone = (there.place - here.place) / self.tall * self.asked(beat);
             [right.dot(gone), ahead.dot(gone), turn_between(here.facing, there.facing).to_radians()]
         })
     }

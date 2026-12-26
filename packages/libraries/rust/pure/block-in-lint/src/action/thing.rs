@@ -31,7 +31,9 @@ pub(super) struct Thing<'a> {
 }
 
 pub(super) fn things<'a>(scene: &'a Scene, looks: &'a [Look]) -> Vec<Thing<'a>> {
-    let all = scene.props.iter().enumerate().filter(|(_, prop)| in_guide(prop));
+    // What falls by its weight is soft already, and is meant to be sudden.
+    let own = |prop: &Prop| block_in_motion::weighed(scene, prop).is_none();
+    let all = scene.props.iter().enumerate().filter(|(_, prop)| in_guide(prop) && own(prop));
     all.filter_map(|(index, prop)| {
         let solids: Vec<&Solid> = looks.iter().filter_map(|look| look.moment.props.get(index)).collect();
         // What somebody holds or wears belongs to them. The legs of a wolf are not in the guide where one solid stands for it.

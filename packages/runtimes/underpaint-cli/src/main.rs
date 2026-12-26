@@ -9,13 +9,18 @@ mod film;
 mod frames;
 mod gate;
 mod http;
+mod impacts;
 mod library;
 mod local;
+mod measured;
 mod movie;
 mod next;
 mod open;
 mod pack;
+mod painting;
 mod people;
+mod prepare;
+mod print;
 mod ready;
 mod review;
 mod runs;
@@ -24,6 +29,7 @@ mod shelf;
 mod stretch;
 mod takes;
 mod tries;
+mod uploads;
 mod voice;
 mod words;
 
@@ -42,7 +48,13 @@ use crate::runs::Runs;
 const HELP: &str = "\
 underpaint init <folder>                      typed helpers and a first scene, in TypeScript
 underpaint next <scene or folder> [--json] [--model <video model>]
-                                              the one thing to do now, and whether it costs money
+                                              everything that can be done now, at once, and what of it costs money
+underpaint prepare <scene or folder> [--model <video model>] [--image-model <image model>]
+                 [--guide <kind>] [--at <second>,...]
+                                              every request for a picture or a take, in the order in which they can be
+                                              made, and one list of what to upload. Makes only what has changed
+underpaint uploaded <scene or folder> <file>=<its name at the service>...
+                                              writes that name into every request that needs the file
 underpaint agree <scene> <their words>        write down that a person said yes to the plan as it is now
 underpaint record <scene> <file> good | bad <their words>
                  [--model <model>] [--credits <price>] [--cause <what caused it>]
@@ -52,6 +64,7 @@ underpaint check <scene or folder> [--all | --json]
                                               find what is wrong, and how to fix it
 underpaint library <scene or folder> [--json] who and what the camera sees, and which pictures are missing
 underpaint facts <scene> [--json]             what every shot shows, in words and numbers
+underpaint impacts <scene> [--json]           what hits, slides, tears and breaks, when, where and how hard, and every step
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
@@ -75,6 +88,8 @@ underpaint frames <scene> <folder>            for each key frame its plan, its p
                  [--at <second>,...] [--model <image model>] [--plan soft | sharp]
 underpaint match <scene> <seconds> <picture> <folder> [--json]
                                               a painted key frame beside its plan: the size and place of everybody in it
+underpaint match <scene> <folder of key frames>
+                                              all of them together
 underpaint review <scene> <video> <folder>    the finished video beside its plan, moment by moment
 underpaint words <recording> <script.txt> [--cuts <second>,...] [--json]
                                               when each word is said, and which cuts of the film fall on one
@@ -108,6 +123,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["facts", path] | ["facts", path, "--json"] | ["facts", "--json", path] => {
             facts::write(&read(path)?, words.len() == 3, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["impacts", path] | ["impacts", path, "--json"] | ["impacts", "--json", path] => {
+            impacts::write(&read(path)?, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["init", folder] => {
@@ -191,6 +210,14 @@ fn for_models(words: &[&str], out: &mut impl io::Write) -> Outcome {
             next::tell(path, &next::Options::read(how)?, out)?;
             Ok(ExitCode::SUCCESS)
         }
+        ["prepare", path, how @ ..] => {
+            let good = prepare::prepare(path, &prepare::Options::read(how)?, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
+        }
+        ["uploaded", path, pairs @ ..] => {
+            uploads::uploaded(path, pairs, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
         ["record", path, file, verdict @ ("good" | "bad"), said, how @ ..] => {
             tries::record(&read(path)?, path, (file, *verdict == "good", said), tries::Options::read(how)?, out)?;
             Ok(ExitCode::SUCCESS)
@@ -216,6 +243,10 @@ fn for_models(words: &[&str], out: &mut impl io::Write) -> Outcome {
         ["pack", path, to, how @ ..] => {
             pack::pack(&read(path)?, path, to, &pack::Options::read(how)?, out)?;
             Ok(ExitCode::SUCCESS)
+        }
+        ["match", path, frames] => {
+            let good = measured::all(&read(path)?, frames, out)?;
+            Ok(ExitCode::from(u8::from(!good)))
         }
         ["match", path, seconds, picture, to, how @ ..] if matches!(how, [] | ["--json"]) => {
             let good = beside::beside(&read(path)?, seconds.parse()?, picture, to, !how.is_empty(), out)?;

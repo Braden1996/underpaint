@@ -3,9 +3,10 @@
 use std::collections::BTreeSet;
 
 use block_in_camera::View;
-use block_in_facts::{camera, seen, whole};
+use block_in_facts::{camera, seen, seen_of, whole};
 use block_in_motion::Stage;
 use block_in_schema::{Action, Performer, Scene, Shot};
+use rayon::prelude::*;
 use underpaint_pack::{deeds, named};
 
 use crate::happening::{blank, happenings};
@@ -235,13 +236,15 @@ impl<'a> Look<'a> {
             .collect();
         let (mut time, mut clear) = (self.inside(moment.time), 0.0_f32);
         let mut top = f32::MIN;
-        for at in times {
+        let looked = times.into_par_iter().map(|at| {
             #[expect(
                 clippy::cast_precision_loss,
                 reason = "a film is far shorter than the hours that lose a millisecond"
             )]
             let at = at as f32 / 1000.0;
-            let seen = self.clear(&moment.about, at);
+            (at, self.clear(&moment.about, at))
+        });
+        for (at, seen) in looked.collect::<Vec<_>>() {
             // Between two frames that are as clear, the one nearer to the moment.
             let worth = (at - moment.time).abs().mul_add(-0.2, seen);
             if worth > top {
@@ -255,7 +258,7 @@ impl<'a> Look<'a> {
         if about.is_empty() {
             return if blank(self, time) { 0.0 } else { 0.5 };
         }
-        let all = seen(self.stage, self.shot, time);
+        let all = seen_of(self.stage, self.shot, time, |id| about.contains(&id));
         let each = about.iter().map(|name| {
             all.iter().find(|one| one.name == *name).map_or(0.0, |one| {
                 if one.person {

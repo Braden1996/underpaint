@@ -3,6 +3,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::cause::Body;
 use crate::change::Outfit;
 use crate::manner::{Hand, Manner, Pace, Pose};
 use crate::moved::{Build, Key};
@@ -51,6 +52,12 @@ pub struct Prop {
     /// How it moves by itself: a gem that lights, a dial that turns, a ship. In order of `time`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub moves: Vec<Key>,
+    /// What moves it when its `moves` do: "its engine", "a spell". Whatever has no such thing falls, and needs a `body`.
+    #[serde(default, rename = "movedBy", skip_serializing_if = "Option::is_none")]
+    pub moved_by: Option<String>,
+    /// Its real weight. Physics then says how it rests, falls, swings and slides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<Body>,
     /// Who or what this is in the movie's library, and in which version: "ada" or "ada/travelling". The look and the
     /// picture then come from there, unless they stand here too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
