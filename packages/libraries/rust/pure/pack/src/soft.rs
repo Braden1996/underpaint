@@ -12,7 +12,7 @@ pub(crate) fn blurs(scene: &Scene, guide: Guide) -> String {
     for shot in &scene.shots {
         let last = shot.from + shot.seconds;
         let mut inside: Vec<(f32, f32)> = (scene.blurs.iter())
-            .filter(|blur| blur.amount > 0.0 && shows(scene, blur, guide))
+            .filter(|blur| blur.amount > 0.0 && blur.films(Some(&shot.id)) && shows(scene, blur, guide))
             .map(Blur::span)
             .filter(|(start, end)| *end > shot.from && *start < last)
             .map(|(start, end)| (start.max(shot.from) - shot.from + film, end.min(last) - shot.from + film))
@@ -41,6 +41,8 @@ pub(crate) fn blurs(scene: &Scene, guide: Guide) -> String {
 /// What happens where a shot of the guide is soft, with the second of the scene.
 pub(crate) fn hidden(scene: &Scene, shot: &Shot) -> Vec<(f32, String)> {
     let inside = scene.blurs.iter().filter(|blur| (shot.from..shot.from + shot.seconds).contains(&blur.start));
+    // What was chosen by itself has no words, and the reason to keep somebody sharp is not for the model.
+    let inside = inside.filter(|blur| blur.amount > 0.0 && !blur.does.trim().is_empty() && blur.films(Some(&shot.id)));
     inside.map(|blur| (blur.start, blur.does.clone())).collect()
 }
 
@@ -60,8 +62,17 @@ mod tests {
     fn scene(of: &[&str]) -> Scene {
         let mut scene = from_json(&std::fs::read("../../../../../examples/gate.scene.json").unwrap()).unwrap();
         let of = of.iter().map(|name| (*name).to_owned()).collect();
-        scene.blurs =
-            vec![Blur { of, start: 1.0, end: 2.0, ease: 0.5, amount: 0.8, head: false, tall: None, does: "the hall turns over".into() }];
+        scene.blurs = vec![Blur {
+            of,
+            start: 1.0,
+            end: 2.0,
+            ease: 0.5,
+            amount: 0.8,
+            head: false,
+            tall: None,
+            shot: None,
+            does: "the hall turns over".into(),
+        }];
         scene
     }
 

@@ -68,9 +68,12 @@ pub fn track(scene: &Scene, stage: &Stage<'_>, shot: &Shot) -> Track {
             } else {
                 Vec::new()
             },
-            soft: (scene.blurs.iter().map(|blur| short(softness(blur, time))))
-                .chain(stage.falling(time).map(|(_, share)| short(share)))
-                .collect(),
+            soft: (scene
+                .blurs
+                .iter()
+                .map(|blur| if blur.films(Some(&shot.id)) { short(softness(blur, time)) } else { 0.0 }))
+            .chain(stage.falling(time).map(|(_, share)| short(share)))
+            .collect(),
         });
     }
     Track { parts, frames }
@@ -112,7 +115,9 @@ fn thing(prop: &Prop, whole: Option<&Prop>, solid: &Solid) -> Vec<f32> {
 fn block(loose: &Loose) -> Vec<f32> {
     let ways = [Vec3::X, Vec3::Y, Vec3::Z].map(|way| loose.turn * way);
     let places = flat(&[loose.centre, loose.size, ways[0], ways[1], ways[2]]);
-    [short(loose.share), short(loose.front)].into_iter().chain(places).collect()
+    // A head that keeps its form: the neck, and the way up from it.
+    let head = loose.head.map(|(neck, up)| flat(&[neck, up]));
+    [short(loose.share), short(loose.front)].into_iter().chain(places).chain(head.into_iter().flatten()).collect()
 }
 
 fn flat(places: &[Vec3]) -> impl Iterator<Item = f32> + use<> {
@@ -197,7 +202,17 @@ mod tests {
 
         let (start, of) = (shot.from + shot.seconds - 0.5, vec![scene.cast[0].id.clone()]);
         let does = "the table goes over".to_owned();
-        scene.blurs = vec![Blur { of, start, end: start + 9.0, ease: 0.5, amount: 0.8, head: false, tall: None, does }];
+        scene.blurs = vec![Blur {
+            of,
+            start,
+            end: start + 9.0,
+            ease: 0.5,
+            amount: 0.8,
+            head: false,
+            tall: None,
+            shot: None,
+            does,
+        }];
         let track = track(&scene, &Stage::new(&scene), &shot);
         let (first, last) = (&track.frames[0], track.frames.last().unwrap());
         assert!(first.loose.is_empty() && first.soft == [0.0]);

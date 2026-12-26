@@ -7,7 +7,9 @@ const EDGE = 0.09;
 const WIDE = 0.16;
 /** How far the whole picture is out of focus at its softest, and how far any edge may fade, as shares of its width. */
 const ALL = 0.012;
-const MOST = 48 / 1280;
+const MOST = 90 / 1280;
+/** Metres above the neck in which the body stops to melt, where the head keeps its form. */
+const NECK = 0.05;
 
 /** The block of room that takes the place of a body: where it is, its size, and the way to its right, ahead and up. */
 export interface Block {
@@ -18,6 +20,8 @@ export interface Block {
   /** How high its front end is, as a share of the back. */
   front: number;
   ways: readonly [right: Triple, ahead: Triple, up: Triple];
+  /** The neck and the way up from it, where the head keeps its form above a soft body. */
+  head?: { neck: Triple; up: Triple };
 }
 
 const dot = ([a, b, c]: Triple, [x, y, z]: Triple): number => a * x + b * y + c * z;
@@ -36,11 +40,12 @@ export const blockOf = (numbers: readonly number[] = []): Block | undefined => {
     const [x = 0, y = 0, z = 0] = rest.slice(from, from + 3);
     return [x, y, z];
   };
-  return { share, front, middle: triple(0), size: triple(3), ways: [triple(6), triple(9), triple(12)] };
+  const head = rest.length > 15 && { head: { neck: triple(15), up: triple(18) } };
+  return { share, front, middle: triple(0), size: triple(3), ways: [triple(6), triple(9), triple(12)], ...head };
 };
 
 /** Pushes a place of the body out to the block, along its own way from the middle of the body. */
-export const pushed = (place: Triple, body: Triple, { share, middle, size, front, ways }: Block): Triple => {
+export const pushed = (place: Triple, body: Triple, { share, middle, size, front, ways, head }: Block): Triple => {
   const away: Triple = [place[0] - body[0], place[1] - body[1], place[2] - body[2]];
   const [right, ahead, up] = [dot(away, ways[0]), dot(away, ways[1]), dot(away, ways[2])];
   const [wide, deep, high] = size;
@@ -56,7 +61,8 @@ export const pushed = (place: Triple, body: Triple, { share, middle, size, front
     middle[1] + r[1] * x + a[1] * y + u[1] * z,
     middle[2] + r[2] * x + a[2] * y + u[2] * z,
   ];
-  return mixed(place, on, share);
+  const above = head ? dot(place, head.up) - dot(head.neck, head.up) : 0;
+  return mixed(place, on, share * (1 - Math.min(1, Math.max(0, above / NECK))));
 };
 
 /** Things that are out of focus together, and how many metres their edge fades. */

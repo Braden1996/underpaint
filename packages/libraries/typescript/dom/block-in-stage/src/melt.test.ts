@@ -29,6 +29,14 @@ describe("a body that melts into a block", () => {
     expect(blockOf([])).toBeUndefined();
   });
 
+  test("keeps the head above a soft body", () => {
+    const head = blockOf([1, 1, 5, 0, 1, 1, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5, 0, 0, 1]);
+    expect(head?.head).toEqual({ neck: [0, 0, 1.5], up: [0, 0, 1] });
+    if (!head) return;
+    expect(pushed([0.1, 0, 1.7], [0, 0, 0.9], head)).toEqual([0.1, 0, 1.7]);
+    expect(pushed([0.1, 0, 1.2], [0, 0, 0.9], head)[0]).toBeGreaterThan(4);
+  });
+
   test("lies down where the ground is a wall", () => {
     const lying: Block = {
       ...block,

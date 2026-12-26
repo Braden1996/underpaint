@@ -153,12 +153,18 @@ export interface Blur {
   end: number;
   /** What really happens there. The prompt says it, because the film no longer shows it: "the corridor turns on its side, and they run on along the wall, feet on the wallpaper". */
   does: string;
-  /** How soft, from 0 to 1. At 1 a person is a block of room without a pose. Without it: `0.8`. */
+  /** How soft, from 0 to 1. At 1 a person is a block of room without a pose. 0 keeps them sharp where Underpaint would choose a soft shape by itself, and `does` then says why. Without it: `0.8`. */
   amount?: number;
   /** Seconds in which it comes before `start`, and goes after `end`. Without it: `0.5`. */
   ease?: number;
+  /** Whether the head keeps its form, with a soft edge, and only the body melts. For a close-up, where a sharp body is filmed with the outline of the solid. Underpaint chooses it there by itself. */
+  head?: boolean;
   /** The people and props that go soft together, as one group. A prop takes along what is on it. Without any name it is the whole picture. */
   of?: string[];
+  /** The one shot that it is for, by its name. Without it, every shot that films these seconds is soft. */
+  shot?: string;
+  /** The most metres that a body reaches up from its lowest place, for somebody who scrambles, crawls or goes down on their knees where the solid stands upright. */
+  tall?: number;
 }
 
 /** A real weight. The prop then rests, falls, swings and is pushed as physics says, together with all that is `on` it, and needs no `moves`. The guide film shows it a little soft while it falls, so that the video model finds the detail. */

@@ -117,8 +117,12 @@ impl<'a> Stage<'a> {
         shots.chain(self.tracks.iter().map(Track::end)).fold(0.0, f32::max)
     }
 
-    /// Everything on the stage at one moment.
+    /// Everything on the stage at one moment, without what is soft for one shot only.
     pub fn at(&self, time: f32) -> Moment {
+        self.seen(time, None)
+    }
+
+    fn seen(&self, time: f32, shot: Option<&str>) -> Moment {
         // Hands go to other people, so everybody first stands as if nobody reached for anything.
         let mut people: Vec<Figure> = (0..self.tracks.len()).map(|index| self.figure(index, time, [None; 2])).collect();
         let reaching = |contact: &Contact<'_>| contact.share(time) != (0.0, 0.0);
@@ -131,12 +135,16 @@ impl<'a> Stage<'a> {
             people = settled.collect();
         }
         let props = self.solids(time, &people);
-        Moment { people, props, hazes: hazes(self, time) }
+        for (index, figure) in people.iter_mut().enumerate().filter(|(_, figure)| figure.loose.is_none()) {
+            let at = |time: f32| self.figure(index, time, [None, None]);
+            figure.loose = room(self.scene, figure, (time, shot), &at);
+        }
+        Moment { people, props, hazes: hazes(self, time, shot) }
     }
 
     /// Everything on the stage as one shot films it.
     pub fn filmed(&self, shot: &Shot, time: f32) -> Moment {
-        let mut moment = self.at(time);
+        let mut moment = self.seen(time, Some(&shot.id));
         for prop in &mut moment.props {
             prop.away = shot.without.contains(&prop.id);
         }
@@ -187,17 +195,8 @@ impl<'a> Stage<'a> {
         self.takes[index].at(time).feet.balls
     }
 
-    pub(crate) fn figure(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
-        let mut figure = self.sharp(index, time, touches);
-        if figure.loose.is_none() {
-            let at = |time: f32| self.sharp(index, time, [None, None]);
-            figure.loose = room(self.scene, &figure, time, &at);
-        }
-        figure
-    }
-
     /// Somebody without the blurs of the scene.
-    fn sharp(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
+    pub(crate) fn figure(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
         let person = &self.scene.cast[index];
         let track = &self.tracks[index];
         let hit = jolt(&self.scene.cast, &person.id, time);

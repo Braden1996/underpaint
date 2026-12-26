@@ -31,7 +31,7 @@ mod turning;
 mod words;
 
 pub use around::Thing;
-pub use cold::{boxes, cold};
+pub use cold::{VERDICT, boxes, closely, cold};
 pub use deed::{Craft, Deed};
 pub use deeds::{deeds, handled, thing};
 pub use fit::{Found, Judged, Pair, Wrong, found, shape};

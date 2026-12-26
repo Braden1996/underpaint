@@ -8,7 +8,7 @@ use std::process::Command;
 use block_in_draw::{Beside, Board, Mark, Picture, compare};
 use block_in_motion::Stage;
 use block_in_schema::Scene;
-use underpaint_pack::{Found, Judged, boxes, clock, cold, named, shape};
+use underpaint_pack::{Found, Judged, VERDICT, boxes, clock, cold, named, shape};
 
 use crate::Fault;
 use crate::film::aspect;
@@ -98,6 +98,7 @@ pub(crate) fn write(
         fs::write(to.join(THINGS), compare(&stage, aspect(scene), Board { bare: true, ..board }, &pair)?.png()?)?;
         questions.push_str(&boxes(THINGS));
     }
+    questions.push_str(VERDICT);
     fs::write(to.join("questions.md"), questions)?;
     Ok(answers)
 }

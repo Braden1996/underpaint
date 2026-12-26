@@ -43,10 +43,10 @@ fn whole(scene: &Scene, of: &[String]) -> Vec<String> {
 }
 
 /// Everything that is soft now.
-pub(crate) fn hazes(stage: &Stage<'_>, time: f32) -> Vec<Haze> {
+pub(crate) fn hazes(stage: &Stage<'_>, time: f32, shot: Option<&str>) -> Vec<Haze> {
     let scene = stage.scene;
-    let told =
-        scene.blurs.iter().map(|blur| Haze { of: whole(scene, &blur.of), share: softness(blur, time), falls: false });
+    let here = scene.blurs.iter().filter(|blur| blur.films(shot));
+    let told = here.map(|blur| Haze { of: whole(scene, &blur.of), share: softness(blur, time), falls: false });
     let falling =
         stage.falling(time).map(|(name, share)| Haze { of: whole(scene, &[name.to_owned()]), share, falls: true });
     told.chain(falling).filter(|haze| haze.share > 0.0).collect()
@@ -69,8 +69,14 @@ const GIRTH: f32 = 0.16;
 
 /// The block of room for somebody who is soft: all that the body passes through about now. It does not turn with the
 /// body, because a block that tips over is filmed as a person who tips over like a post.
-pub(crate) fn room(scene: &Scene, figure: &Figure, time: f32, at: &dyn Fn(f32) -> Figure) -> Option<Loose> {
-    let own = scene.blurs.iter().filter(|blur| blur.of.contains(&figure.id) && softness(blur, time) > 0.0);
+pub(crate) fn room(
+    scene: &Scene,
+    figure: &Figure,
+    (time, shot): (f32, Option<&str>),
+    at: &dyn Fn(f32) -> Figure,
+) -> Option<Loose> {
+    let own = scene.blurs.iter().filter(|blur| blur.films(shot) && blur.of.contains(&figure.id));
+    let own = own.filter(|blur| softness(blur, time) > 0.0);
     let blur = own.max_by(|a, b| softness(a, time).total_cmp(&softness(b, time)))?;
     let share = softness(blur, time);
     if blur.head {
@@ -149,5 +155,35 @@ mod tests {
         assert!(moment.people[0].loose.is_some_and(|loose| (loose.share - moment.hazes[0].share).abs() < 1e-6));
         // The whole picture is a second layer over them.
         assert!(moment.hazes[1].of.is_empty() && moment.hazes[1].share < moment.hazes[0].share);
+    }
+
+    #[test]
+    fn a_soft_body_fills_the_room_of_its_move_and_does_not_tip_over() {
+        let text = r#"{ "version": 1, "id": "tips", "fps": 24,
+            "props": [ { "id": "board", "at": [0, 0], "size": [1, 1, 0.1], "moves": [ { "time": 1, "tilt": [0, 0] }, { "time": 1.6, "tilt": [80, 0] } ] } ],
+            "cast": [ { "id": "blue", "height": 1.7, "at": [0, 0], "facing": 0, "on": "board" } ],
+            "shots": [ { "id": "sees", "from": 0, "seconds": 3, "of": "blue", "size": "full", "lens": 35 },
+                { "id": "again", "from": 0, "seconds": 3, "of": "blue", "size": "wide", "lens": 35 } ],
+            "blurs": [ { "of": ["blue"], "start": 1, "end": 1.6, "amount": 1, "tall": 1.2, "shot": "sees", "does": "falls" } ] }"#;
+        let scene: Scene = from_json(text.as_bytes()).unwrap();
+        let stage = Stage::new(&scene);
+        let loose = |shot: usize, time: f32| stage.filmed(&scene.shots[shot], time).people[0].loose;
+        let block = loose(0, 1.3).unwrap();
+        assert!((block.turn * glam::Vec3::Z).z > 0.999, "{block:?}");
+        assert!(block.size.z <= 1.2 + 1e-4 && block.size.x.max(block.size.y) > 1.0, "{block:?}");
+        // Another camera on the same seconds, and the stage itself, know nothing of it.
+        assert!(loose(1, 1.3).is_none() && stage.at(1.3).people[0].loose.is_none());
+        assert!(stage.filmed(&scene.shots[1], 1.3).hazes.is_empty());
+    }
+
+    #[test]
+    fn a_head_keeps_its_place_above_a_soft_body() {
+        let mut scene = scene();
+        scene.blurs[0].head = true;
+        let stage = Stage::new(&scene);
+        let person = &stage.at(2.5).people[0];
+        let (neck, up) = person.loose.and_then(|loose| loose.head).unwrap();
+        let above = |place: glam::Vec3| (place - neck).dot(up);
+        assert!(above(person.marks.crown) > 0.15 && above(person.marks.shoulders) < 0.0, "{person:?}");
     }
 }

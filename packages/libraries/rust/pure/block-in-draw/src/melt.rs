@@ -58,16 +58,18 @@ pub(crate) struct Group {
     pub of: Vec<Owner>,
     /// Metres that the edge fades on each side.
     edge: f32,
-    /// The middle of each head that stays sharp.
+    /// The middle of each head that keeps its form.
     heads: Vec<Vec3>,
     /// Whether it is one of many things that fall at once.
     pub falls: bool,
 }
 
-/// Metres from the middle of a head that still belong to it.
+/// Metres from the middle of a head that still belong to it, and those over which its edge fades. A crisp ball on a cloud
+/// is one more form to copy, and without any form nobody sees which way they look.
 const HEAD: f32 = 0.135;
+const BROW: f32 = 0.05;
 
-/// The middle of a head that stays sharp above a soft body.
+/// The middle of a head that keeps its form above a soft body.
 fn head(person: &Figure) -> Option<Vec3> {
     let marks = &person.marks;
     person.loose.and_then(|loose| loose.head).map(|_| marks.chin.midpoint(marks.crown))
@@ -134,21 +136,11 @@ pub(crate) fn fade(dots: &mut [Dot], behind: &[Dot], group: &Group, view: &View,
     let colour = |dot: &Dot| if own(dot) { dot.rgb.extend(1.0) } else { Vec4::ZERO };
     let mask: Vec<Vec4> = places.iter().map(|place| colour(&dots[*place])).collect();
     let soft = spread_mask(&mask, wide, low + 1 - top, reach);
-    // Where each head is in the picture, and how many pixels a metre is there.
-    let size = Vec2::new(real(width), real(height));
-    let heads = group.heads.iter().map(|place| view.project(*place)).filter(|at| at.z > 0.1);
-    let heads: Vec<(Vec2, f32, f32)> = heads
-        .map(|at| ((at.truncate() * Vec2::new(0.5, -0.5) + 0.5) * size, view.lens / 36.0 * real(width) / at.z, at.z))
-        .collect();
-    for (place, soft) in places.into_iter().zip(soft) {
+    let heads = skulls(dots, &places, group, view, width);
+    let heads = heads.map(|(mask, reach)| spread_mask(&mask, wide, low + 1 - top, reach));
+    for (&place, soft) in places.iter().zip(soft) {
         let (dot, back) = (&mut dots[place], &behind[place]);
         let inside = own(dot);
-        let here = Vec2::new(real(place % width), real(place / width));
-        // The body behind a head is no part of it.
-        let head = |(at, metre, deep): &(Vec2, f32, f32)| at.distance(here) < HEAD * metre && (dot.far - deep).abs() < HEAD;
-        if inside && heads.iter().any(head) {
-            continue;
-        }
         // What stands in front of the group keeps its own edge.
         if soft.w <= 1e-4 || (!inside && dot.far < near) {
             continue;
@@ -156,6 +148,31 @@ pub(crate) fn fade(dots: &mut [Dot], behind: &[Dot], group: &Group, view: &View,
         let under = if inside { back.rgb } else { dot.rgb };
         dot.rgb = under.lerp(soft.truncate() / soft.w, soft.w.min(1.0));
     }
+    for (place, head) in places.into_iter().zip(heads.into_iter().flatten()).filter(|(_, head)| head.w > 1e-4) {
+        let dot = &mut dots[place];
+        dot.rgb = dot.rgb.lerp(head.truncate() / head.w, head.w.min(1.0));
+    }
+}
+
+/// What is seen of the heads that keep their form, over nothing, with a soft edge.
+fn skulls(dots: &[Dot], places: &[usize], group: &Group, view: &View, width: usize) -> Option<(Vec<Vec4>, usize)> {
+    let size = Vec2::new(real(width), real(dots.len() / width.max(1)));
+    // Where each head is in the picture, and how many pixels a metre is there.
+    let heads = group.heads.iter().map(|place| view.project(*place)).filter(|at| at.z > 0.1);
+    let heads: Vec<(Vec2, f32, f32)> = heads
+        .map(|at| ((at.truncate() * Vec2::new(0.5, -0.5) + 0.5) * size, view.lens / 36.0 * size.x / at.z, at.z))
+        .collect();
+    let metre = heads.iter().map(|(_, metre, _)| *metre).reduce(f32::max)?;
+    let seen = places.iter().map(|place| {
+        let (dot, here) = (&dots[*place], Vec2::new(real(place % width), real(place / width)));
+        let own = dot.owner.is_some_and(|owner| group.of.contains(&owner));
+        // The body behind a head is no part of it.
+        let head =
+            |(at, metre, deep): &(Vec2, f32, f32)| at.distance(here) < HEAD * metre && (dot.far - deep).abs() < HEAD;
+        if own && heads.iter().any(head) { dot.rgb.extend(1.0) } else { Vec4::ZERO }
+    });
+    // Three spreads one after the other, so each goes a third of the way.
+    Some((seen.collect(), (whole(BROW * metre) / 3).max(1)))
 }
 
 #[cfg(test)]

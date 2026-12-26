@@ -5,6 +5,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use block_in_lint::guided;
 use block_in_motion::Stage;
 use block_in_schema::Scene;
 use rayon::prelude::*;
@@ -109,7 +110,7 @@ impl Prepared {
         let model = Video::named(&asked.model)?;
         let (keys, takes) = rayon::join(
             || underpaint_desk::keys(&Stage::new(scene)),
-            || takes(scene, crate::guide(&asked.guide).unwrap_or_default(), &model),
+            || takes(&guided(scene), crate::guide(&asked.guide).unwrap_or_default(), &model),
         );
         let joins = shared(scene, &takes);
         let keys = keys.iter().filter(|key| key.paint).map(|key| key.film).chain(asked.also.iter().copied());

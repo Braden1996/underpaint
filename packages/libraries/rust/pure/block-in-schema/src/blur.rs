@@ -21,17 +21,21 @@ pub struct Blur {
     /// Seconds in which it comes before `start`, and goes after `end`.
     #[serde(default = "half")]
     pub ease: f32,
-    /// How soft, from 0 to 1. At 1 a person is a block of room without a pose.
+    /// How soft, from 0 to 1. At 1 a person is a block of room without a pose. 0 keeps them sharp where Underpaint would
+    /// choose a soft shape by itself, and `does` then says why.
     #[serde(default = "most")]
     pub amount: f32,
-    /// Whether the head stays sharp and only the body goes soft. For a close-up, where a sharp body is filmed with the
-    /// outline of the solid.
+    /// Whether the head keeps its form, with a soft edge, and only the body melts. For a close-up, where a sharp body is
+    /// filmed with the outline of the solid. Underpaint chooses it there by itself.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub head: bool,
     /// The most metres that a body reaches up from its lowest place, for somebody who scrambles, crawls or goes down
     /// on their knees where the solid stands upright.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tall: Option<f32>,
+    /// The one shot that it is for, by its name. Without it, every shot that films these seconds is soft.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shot: Option<String>,
     /// What really happens there. The prompt says it, because the film no longer shows it: "the corridor turns on its
     /// side, and they run on along the wall, feet on the wallpaper".
     pub does: String,
@@ -46,6 +50,11 @@ const fn most() -> f32 {
 }
 
 impl Blur {
+    /// Whether it counts in this shot, or for no shot at all, on the stage.
+    pub fn films(&self, shot: Option<&str>) -> bool {
+        self.shot.is_none() || self.shot.as_deref() == shot
+    }
+
     /// The seconds at which it begins to come and has gone.
     pub fn span(&self) -> (f32, f32) {
         (self.start - self.ease.max(0.0), self.end + self.ease.max(0.0))
