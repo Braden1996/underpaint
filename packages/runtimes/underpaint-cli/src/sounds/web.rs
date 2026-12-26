@@ -24,6 +24,8 @@ const FILE: u64 = 512 * 1024 * 1024;
 /// How often a busy source is asked, and the pause between.
 const TRIES: usize = 2;
 const PAUSE: Duration = Duration::from_secs(2);
+/// The longest wait before a file, in seconds, that nobody has to be told about.
+const SHORT: u64 = 15;
 
 #[expect(deprecated, reason = "the other one is built with a C compiler, and the desktop app has this one already")]
 /// A browser of ours. It trusts whom the system trusts, and names neither the film nor anybody who makes it.
@@ -125,10 +127,13 @@ pub(super) fn file(store: &Store, one: &Found) -> Result<PathBuf, Fault> {
     if let Some(asked) = asked.filter(|asked| store.answer(&pause, Duration::from_secs(*asked)).is_some()) {
         return Err(patience(source, asked).into());
     }
-    let answer = agent().get(&one.file).config().max_redirects(0).build().call()?;
-    if answer.status() == StatusCode::TOO_MANY_REQUESTS {
-        let asked = answer.headers().get("retry-after").and_then(|asked| asked.to_str().ok()?.parse().ok());
-        let asked = asked.unwrap_or(60);
+    let fetch = || agent().get(&one.file).config().max_redirects(0).build().call();
+    let mut answer = fetch()?;
+    if let Some(asked) = wait(&answer).filter(|asked| *asked <= SHORT) {
+        thread::sleep(Duration::from_secs(asked + 1));
+        answer = fetch()?;
+    }
+    if let Some(asked) = wait(&answer) {
         store.keep_answer(&pause, asked.to_string().as_bytes())?;
         return Err(patience(source, asked).into());
     }
@@ -137,9 +142,15 @@ pub(super) fn file(store: &Store, one: &Found) -> Result<PathBuf, Fault> {
     Ok(place)
 }
 
+/// The seconds that a server asks us to wait, when it gives nothing before.
+fn wait(answer: &Response<ureq::Body>) -> Option<u64> {
+    let asked = answer.headers().get("retry-after").and_then(|asked| asked.to_str().ok()?.parse().ok());
+    (answer.status() == StatusCode::TOO_MANY_REQUESTS).then(|| asked.unwrap_or(60))
+}
+
 fn patience(source: Source, asked: u64) -> String {
-    let minutes = asked.div_ceil(60);
-    format!("{} gives no more files for about {minutes} min. Take one from another source, or wait", source.name())
+    let long = if asked < 60 { format!("{asked} s") } else { format!("{} min", asked.div_ceil(60)) };
+    format!("{} gives no more files for up to {long}. Take one from another source, or wait", source.name())
 }
 
 /// The kind of a file, from its name. Everything else is fetched as an MP3, and ffmpeg looks for itself.
