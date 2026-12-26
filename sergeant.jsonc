@@ -94,8 +94,9 @@
       "examples/*.ts",
       "examples/*/*.ts",
       "**/*.effect.mjs",
-      // Started by hand: the programs that make one film of takes and lay an overlay over it, and the overlays.
+      // Started by hand: the programs that make one film of takes, mix its sound and lay an overlay over it, and the overlays.
       "packages/runtimes/cut/src/main.effect.ts",
+      "packages/runtimes/soundtrack/src/main.effect.ts",
       "packages/runtimes/overpaint/src/main.effect.ts",
       "packages/libraries/typescript/dom/overlays/src/*.ts",
       "packages/libraries/typescript/pure/takes/src/*.ts",
@@ -116,6 +117,7 @@
     "rules": [
       { "from": "part:overpaint", "forbid": ["part:block-in"] },
       { "from": "part:cut", "forbid": ["part:block-in"] },
+      { "from": "part:soundtrack", "forbid": ["part:block-in"] },
     ],
     "layers": [
       // Block-in, the 3D engine.
@@ -130,6 +132,8 @@
       ["@underpaint/overpaint-stage"],
       // The cut, where takes become one film.
       ["@underpaint/cut"],
+      // The soundtrack, everything that the finished film lets people hear.
+      ["@underpaint/soundtrack"],
       // Underpaint, everything round them.
       ["@underpaint/pack", "@underpaint/messages", "@underpaint/film-files"],
       ["@underpaint/desk", "@underpaint/library", "@underpaint/bridge"],
@@ -142,6 +146,7 @@
         "@underpaint/marketing",
         "@underpaint/overpaint-render",
         "@underpaint/cut-render",
+        "@underpaint/soundtrack-render",
       ],
       ["@underpaint/main"],
     ],
