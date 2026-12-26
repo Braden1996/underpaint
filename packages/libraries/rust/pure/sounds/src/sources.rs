@@ -40,7 +40,9 @@ impl Source {
             Self::Incompetech => {
                 "about 1400 pieces of music by Kevin MacLeod, with mood, tempo and instruments. CC BY 4.0"
             }
-            Self::Commons => "Wikimedia Commons: classical music, nature, history. Much of it is spoken words",
+            Self::Commons => {
+                "Wikimedia Commons: classical music, nature, history. Much of it is spoken words. After a few files it gives none for ten minutes"
+            }
             Self::Openverse => {
                 "Freesound's effects, by the search of Openverse. 10 searches a day without an account, 20 sounds each, \
                  and smaller copies than on Freesound itself"

@@ -26,7 +26,7 @@ const TRIES: usize = 2;
 const PAUSE: Duration = Duration::from_secs(2);
 
 #[expect(deprecated, reason = "the other one is built with a C compiler, and the desktop app has this one already")]
-/// A browser of ours. It trusts whom the system trusts, and names the program and nobody who uses it.
+/// A browser of ours. It trusts whom the system trusts, and names neither the film nor anybody who makes it.
 fn agent() -> Agent {
     let tls = TlsConfig::builder()
         .root_certs(RootCerts::PlatformVerifier)
@@ -35,7 +35,7 @@ fn agent() -> Agent {
     let set = Agent::config_builder()
         .tls_config(tls)
         .https_only(true)
-        .user_agent(concat!("underpaint/", env!("CARGO_PKG_VERSION")))
+        .user_agent("sound-library/1.0")
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_global(Some(Duration::from_mins(5)))
         .http_status_as_error(false);
@@ -119,16 +119,27 @@ pub(super) fn file(store: &Store, one: &Found) -> Result<PathBuf, Fault> {
         return Ok(place);
     }
     allowed(source, &one.file)?;
-    let fetch = || agent().get(&one.file).config().max_redirects(0).build().call();
-    let mut answer = fetch()?;
+    // Wikimedia lets somebody without an account have a few files, and then asks for minutes of patience.
+    let pause = format!("pause of {}", source.name());
+    let asked = store.answer(&pause, Duration::MAX).and_then(|asked| String::from_utf8(asked).ok()?.parse().ok());
+    if let Some(asked) = asked.filter(|asked| store.answer(&pause, Duration::from_secs(*asked)).is_some()) {
+        return Err(patience(source, asked).into());
+    }
+    let answer = agent().get(&one.file).config().max_redirects(0).build().call()?;
     if answer.status() == StatusCode::TOO_MANY_REQUESTS {
-        // Wikimedia says so right after a search, and means a moment.
-        thread::sleep(PAUSE);
-        answer = fetch()?;
+        let asked = answer.headers().get("retry-after").and_then(|asked| asked.to_str().ok()?.parse().ok());
+        let asked = asked.unwrap_or(60);
+        store.keep_answer(&pause, asked.to_string().as_bytes())?;
+        return Err(patience(source, asked).into());
     }
     let bytes = body(answer, FILE)?;
     write(&place, &bytes)?;
     Ok(place)
+}
+
+fn patience(source: Source, asked: u64) -> String {
+    let minutes = asked.div_ceil(60);
+    format!("{} gives no more files for about {minutes} min. Take one from another source, or wait", source.name())
 }
 
 /// The kind of a file, from its name. Everything else is fetched as an MP3, and ffmpeg looks for itself.
