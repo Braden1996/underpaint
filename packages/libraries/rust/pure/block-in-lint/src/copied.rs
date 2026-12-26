@@ -1,5 +1,6 @@
 //! Poses that a grey solid cannot show, and that a video model would copy as they are.
 
+use block_in_facts::camera;
 use block_in_motion::Stage;
 use block_in_schema::{Performer, Shot};
 use glam::Vec3;
@@ -32,11 +33,11 @@ fn leans(stage: &Stage<'_>, shot: &Shot, person: &Performer) -> Option<Finding> 
     let times = std::iter::successors(Some(shot.from), |time| Some(time + STEP));
     for time in times.take_while(|time| *time < shot.from + shot.seconds) {
         let moment = stage.at(time);
-        let lean = moment
-            .props
-            .iter()
-            .find(|prop| Some(&prop.id) == person.on.as_ref())
-            .map_or(0.0, |ground| ground.axes[2].angle_between(Vec3::Z).to_degrees());
+        let lean = moment.props.iter().find(|prop| Some(&prop.id) == person.on.as_ref()).map_or(0.0, |ground| {
+            // A camera that rolls with the floor shows them upright, with their feet on the ground.
+            let seen = camera(stage, shot, time).map_or(Vec3::Z, |view| view.up);
+            ground.axes[2].angle_between(Vec3::Z).min(ground.axes[2].angle_between(seen)).to_degrees()
+        });
         let soft = moment.hazes.iter().any(|haze| haze.of.is_empty() || haze.of.contains(&person.id));
         if lean > LEAN && !soft {
             worst = worst.max(lean);

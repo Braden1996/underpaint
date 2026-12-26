@@ -35,6 +35,16 @@ pub enum Expect {
     Faces { who: String, to: String, time: f32 },
     /// A prop is in somebody's hand.
     Holds { who: String, prop: String, time: f32 },
+    /// A close call: something with a `body` falls or slides past somebody, and the nearest that it comes to their skin is
+    /// between these metres. When it is not, `check` works out the second at which its cause has to come.
+    Misses {
+        what: String,
+        who: String,
+        #[serde(default = "hair")]
+        least: f32,
+        #[serde(default = "arm")]
+        most: f32,
+    },
 }
 
 /// A way in the picture.
@@ -45,6 +55,14 @@ pub enum Way {
     Right,
     Nearer,
     Farther,
+}
+
+const fn hair() -> f32 {
+    0.03
+}
+
+const fn arm() -> f32 {
+    0.4
 }
 
 const fn nearly_all() -> f32 {
@@ -63,7 +81,7 @@ impl Expect {
             | Self::Fills { shot, .. }
             | Self::Goes { shot, .. }
             | Self::CameraHeight { shot, .. } => Some(shot),
-            Self::Near { .. } | Self::Faces { .. } | Self::Holds { .. } => None,
+            Self::Near { .. } | Self::Faces { .. } | Self::Holds { .. } | Self::Misses { .. } => None,
         }
     }
 
@@ -82,6 +100,7 @@ impl Expect {
             Self::CameraHeight { .. } => vec![],
             Self::Near { who, to, .. } | Self::Faces { who, to, .. } => vec![who, to],
             Self::Holds { who, prop, .. } => vec![who, prop],
+            Self::Misses { what, who, .. } => vec![what, who],
         }
     }
 }

@@ -5,13 +5,16 @@
 
 mod acting;
 mod action;
+mod causes;
 mod changes;
+mod chase;
 mod clip;
 mod continuity;
 mod copied;
 mod cut;
 mod expect;
 mod finding;
+mod misses;
 mod moved;
 mod names;
 mod running;
@@ -20,6 +23,7 @@ mod sound;
 mod touch;
 mod upright;
 mod walk;
+mod weights;
 
 pub use finding::{Finding, Rule, Severity};
 
@@ -47,6 +51,9 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(running::check(scene));
     found.extend(copied::check(&stage));
     found.extend(upright::check(&stage));
+    found.extend(weights::check(&stage));
+    found.extend(causes::check(&stage));
+    found.extend(chase::check(&stage));
     let hard = action::check(&stage, &found);
     found.extend(hard);
     found.extend(sound::check(scene));

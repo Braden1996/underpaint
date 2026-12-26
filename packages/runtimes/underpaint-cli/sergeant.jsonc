@@ -15,6 +15,6 @@
     "@underpaint/block-in-sound",
     "@underpaint/sounds",
   ],
-  // Four tests plan and draw a whole scene, without optimisation. On a small computer that takes minutes.
-  "test": { "reads": ["//examples"], "timeout": 900 },
+  // One test looks for people in a picture, and fetches the finder the first time.
+  "test": { "reads": ["//examples"], "network": true },
 }

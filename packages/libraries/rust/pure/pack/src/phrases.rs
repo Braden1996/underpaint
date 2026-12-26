@@ -72,6 +72,7 @@ pub(crate) const fn goes(pace: Pace) -> &'static str {
         Pace::Stroll => "strolls",
         Pace::Walk => "walks",
         Pace::Run => "runs",
+        Pace::Sprint => "sprints flat out",
     }
 }
 

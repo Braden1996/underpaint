@@ -7,6 +7,7 @@ use crate::choose::{HOLD, Moment, choose, whole};
 use crate::course::Course;
 use crate::joint::{forward, right_of};
 use crate::plant::{Feet, plant};
+use crate::sprint::sprint;
 use crate::time::smooth;
 
 /// Beats in which a body goes over from one recording to another.
@@ -32,7 +33,8 @@ pub(crate) struct Recorded {
 impl Take {
     pub(crate) fn new(course: &Course, manner: u8, person: usize) -> Self {
         let chosen = choose(course, manner, person);
-        let (poses, down) = blend(&chosen, course.beats.len());
+        let (mut poses, mut down) = blend(&chosen, course.beats.len());
+        sprint(course, person, &mut poses, &mut down);
         let feet = plant(course, &poses, &down);
         Self { poses, feet, astray: chosen.iter().map(|moment| moment.astray).collect() }
     }

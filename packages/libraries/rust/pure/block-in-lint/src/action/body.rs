@@ -1,7 +1,7 @@
 //! How much happens to one person: balance, sudden changes of speed, and what comes near.
 
 use block_in_motion::{Bone, Figure, Part};
-use block_in_schema::{Action, Pace, Performer, Pose, Stunt};
+use block_in_schema::{Action, Performer, Pose, Stunt};
 use glam::Vec3;
 
 use super::Look;
@@ -120,7 +120,7 @@ fn rides(person: &Performer, time: f32) -> bool {
 fn named(person: &Performer, time: f32) -> f32 {
     let runs = |time: f32| {
         person.actions.iter().any(
-            |action| matches!(action, Action::Walk { pace: Pace::Run, start, end, .. } if *start < time && time < *end),
+            |action| matches!(action, Action::Walk { pace, start, end, .. } if pace.runs() && *start < time && time < *end),
         )
     };
     let moves = person.actions.iter().filter_map(|action| {

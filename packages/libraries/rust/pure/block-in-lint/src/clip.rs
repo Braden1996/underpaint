@@ -36,7 +36,10 @@ pub(crate) fn check(stage: &Stage<'_>, walks: &[Finding]) -> Vec<Finding> {
             for (prop, plan) in moment.props.iter().zip(&scene.props) {
                 // Sparks and threads of light are no bodies.
                 let light = plan.glow.is_some_and(|glow| glow.reach <= 0.0);
-                if light || prop.open() || own(prop) {
+                // The solver keeps loose things and people apart, and pushes what they run into.
+                let loose = block_in_motion::weighed(scene, plan)
+                    .is_some_and(|whole| whole.body.as_ref().is_some_and(|body| body.joint.is_none()));
+                if light || loose || prop.open() || own(prop) {
                     continue;
                 }
                 let whole = prop.root.as_deref().unwrap_or(&prop.id);
