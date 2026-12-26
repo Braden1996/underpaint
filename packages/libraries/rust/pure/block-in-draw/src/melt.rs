@@ -60,6 +60,8 @@ pub(crate) struct Group {
     edge: f32,
     /// The middle of each head that stays sharp.
     heads: Vec<Vec3>,
+    /// Whether it is one of many things that fall at once.
+    pub falls: bool,
 }
 
 /// Metres from the middle of a head that still belong to it.
@@ -82,12 +84,12 @@ pub(crate) fn groups(moment: &Moment) -> Vec<Group> {
         let of: Vec<Owner> = of.collect();
         let named = moment.people.iter().enumerate().filter(|(index, _)| of.contains(&Owner::Person(*index)));
         let heads = named.filter_map(|(_, person)| head(person)).collect();
-        groups.push(Group { of, edge: WIDE * haze.share, heads });
+        groups.push(Group { of, edge: WIDE * haze.share, heads, falls: haze.falls });
     }
     for (index, person) in moment.people.iter().enumerate() {
         let owner = Owner::Person(index);
         if let Some(loose) = person.loose.filter(|_| !groups.iter().any(|group| group.of.contains(&owner))) {
-            groups.push(Group { of: vec![owner], edge: EDGE * loose.share, heads: Vec::new() });
+            groups.push(Group { of: vec![owner], edge: EDGE * loose.share, heads: Vec::new(), falls: false });
         }
     }
     groups.retain(|group| !group.of.is_empty());
@@ -116,18 +118,32 @@ pub(crate) fn fade(dots: &mut [Dot], behind: &[Dot], group: &Group, view: &View,
     if reach == 0 {
         return;
     }
+    // Only the part of the picture round the group changes. Three times the reach is as far as its colour gets.
+    let (mut left, mut right, mut top, mut low) = (width, 0, height, 0);
+    for (index, _) in dots.iter().enumerate().filter(|(_, dot)| own(dot)) {
+        let (column, row) = (index % width, index / width);
+        (left, right, top, low) = (left.min(column), right.max(column), top.min(row), low.max(row));
+    }
+    let room = 3 * reach + 1;
+    let (left, top) = (left.saturating_sub(room), top.saturating_sub(room));
+    let (right, low) = ((right + room).min(width - 1), (low + room).min(height - 1));
+    let wide = right + 1 - left;
+    let places: Vec<usize> =
+        (top..=low).flat_map(|row| (left..=right).map(move |column| row * width + column)).collect();
     // The colour of the group goes on past its edge, and gets weaker there.
-    let mask: Vec<Vec4> = dots.iter().map(|dot| if own(dot) { dot.rgb.extend(1.0) } else { Vec4::ZERO }).collect();
-    let soft = spread_mask(&mask, width, height, reach);
+    let colour = |dot: &Dot| if own(dot) { dot.rgb.extend(1.0) } else { Vec4::ZERO };
+    let mask: Vec<Vec4> = places.iter().map(|place| colour(&dots[*place])).collect();
+    let soft = spread_mask(&mask, wide, low + 1 - top, reach);
     // Where each head is in the picture, and how many pixels a metre is there.
     let size = Vec2::new(real(width), real(height));
     let heads = group.heads.iter().map(|place| view.project(*place)).filter(|at| at.z > 0.1);
     let heads: Vec<(Vec2, f32, f32)> = heads
         .map(|at| ((at.truncate() * Vec2::new(0.5, -0.5) + 0.5) * size, view.lens / 36.0 * real(width) / at.z, at.z))
         .collect();
-    for (index, ((dot, back), soft)) in dots.iter_mut().zip(behind).zip(soft).enumerate() {
+    for (place, soft) in places.into_iter().zip(soft) {
+        let (dot, back) = (&mut dots[place], &behind[place]);
         let inside = own(dot);
-        let here = Vec2::new(real(index % width), real(index / width));
+        let here = Vec2::new(real(place % width), real(place / width));
         // The body behind a head is no part of it.
         let head = |(at, metre, deep): &(Vec2, f32, f32)| at.distance(here) < HEAD * metre && (dot.far - deep).abs() < HEAD;
         if inside && heads.iter().any(head) {

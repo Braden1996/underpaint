@@ -114,7 +114,7 @@ mod tests {
     fn the_types_say_what_the_schema_says() {
         let types = types();
         for line in [
-            "export type Pace = \"stroll\" | \"walk\" | \"run\";",
+            "export type Pace = \"stroll\" | \"walk\" | \"run\" | \"sprint\";",
             "  at: [number, number];",
             "  size: [number, number, number];",
             "  glow?: Glow;",

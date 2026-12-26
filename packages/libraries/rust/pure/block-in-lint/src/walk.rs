@@ -25,6 +25,7 @@ const fn limits(pace: Pace) -> (f32, f32) {
         Pace::Stroll => (0.4, 1.0),
         Pace::Walk => (0.9, 1.9),
         Pace::Run => (2.0, 6.5),
+        Pace::Sprint => (5.5, 9.5),
     }
 }
 

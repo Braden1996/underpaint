@@ -9,6 +9,7 @@ mod film;
 mod frames;
 mod gate;
 mod http;
+mod impacts;
 mod library;
 mod local;
 mod measured;
@@ -63,6 +64,7 @@ underpaint check <scene or folder> [--all | --json]
                                               find what is wrong, and how to fix it
 underpaint library <scene or folder> [--json] who and what the camera sees, and which pictures are missing
 underpaint facts <scene> [--json]             what every shot shows, in words and numbers
+underpaint impacts <scene> [--json]           what hits, slides, tears and breaks, when, where and how hard, and every step
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
 underpaint plan <scene> <out.png>             the stage from above, with walks and cameras
 underpaint still <scene> <seconds> <out.png>  one frame, by its time in the film
@@ -121,6 +123,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["facts", path] | ["facts", path, "--json"] | ["facts", "--json", path] => {
             facts::write(&read(path)?, words.len() == 3, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["impacts", path] | ["impacts", path, "--json"] | ["impacts", "--json", path] => {
+            impacts::write(&read(path)?, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["init", folder] => {

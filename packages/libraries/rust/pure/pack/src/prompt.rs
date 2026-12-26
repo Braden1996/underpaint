@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use block_in_draw::Guide;
 use block_in_facts::{Seen, seen};
 use block_in_motion::Stage;
-use block_in_schema::{Action, Angle, Move, Operator, Pace, Prop, Scene, Shot, Size};
+use block_in_schema::{Action, Angle, Move, Operator, Prop, Scene, Shot, Size};
 
 use crate::Of;
 use crate::deeds::deeds;
@@ -88,7 +88,7 @@ impl<'a> Part<'a> {
             start,
             lines: describe(stage, shot, number, start, image),
             deeds,
-            hidden: hidden(stage.scene(), shot),
+            hidden: hidden(stage.scene(), shot).into_iter().chain(crate::falls::happens(stage, shot)).collect(),
         }
     }
 
@@ -111,8 +111,8 @@ const RUN: f32 = 3.0;
 fn running(scene: &Scene) -> f32 {
     let runs = scene.cast.iter().map(|person| {
         let runs = person.actions.iter().filter_map(|action| {
-            let Action::Walk { pace: Pace::Run, start, end, .. } = action else { return None };
-            Some(end - start)
+            let Action::Walk { pace, start, end, .. } = action else { return None };
+            pace.runs().then_some(end - start)
         });
         runs.sum::<f32>()
     });
@@ -170,7 +170,7 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
     let stands = stands + &solids(scene, guide);
     let low = if guide == Guide::Plain { crate::room::rooms(scene) } else { String::new() };
     let soft = if guide == Guide::Jointed { String::new() } else { crate::soft::blurs(scene, guide) };
-    let stands = stands + &low + &soft;
+    let stands = stands + &low + &soft + &crate::falls::rule(stage, guide);
     let real = if scene.cast.is_empty() {
         ""
     } else {

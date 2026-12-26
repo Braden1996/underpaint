@@ -154,7 +154,11 @@ fn expected(scene: &Scene, expect: &Expect) -> Option<String> {
             };
             format!("{} goes {way}.", name(what))
         }
-        Expect::CameraHeight { .. } | Expect::Near { .. } | Expect::Faces { .. } | Expect::Holds { .. } => return None,
+        Expect::CameraHeight { .. }
+        | Expect::Near { .. }
+        | Expect::Faces { .. }
+        | Expect::Holds { .. }
+        | Expect::Misses { .. } => return None,
     };
     let mut letters = line.chars();
     letters.next().map(|first| first.to_uppercase().chain(letters).collect())
