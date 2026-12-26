@@ -11,6 +11,8 @@ pub const SEEDANCE_2_5: Video = Video {
     fps: [24, 60],
     pixels: [409_600, 8_295_044],
     images: 30,
+    recordings: 10,
+    recording: [2.0, 30.0],
     // The cheap draft. A finished draft can be made again at full size.
     first: "480p",
     shapes: SHAPES,

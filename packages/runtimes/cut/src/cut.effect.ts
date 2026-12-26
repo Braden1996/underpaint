@@ -8,6 +8,7 @@ import {
   type CutFinding,
   cutsOf,
   type Graph,
+  ownSounds,
   picturesOf,
   placed,
   type Placed,
@@ -110,7 +111,8 @@ export async function watch(cut: Cut): Promise<Measured> {
   const { rate, sound } = cut.plan;
   const files = [...new Set(cut.clips.flatMap(({ file, mends }) => [file, ...mends.map((mend) => mend.file)]))];
   const seen = new Map(await Promise.all(files.map(async (file) => [file, await measure(file, rate)] as const)));
-  const found = [...checkCut(cut, (file) => seen.get(file))];
+  const look = (file: string): Seen | undefined => seen.get(file);
+  const found = [...ownSounds(cut, look), ...checkCut(cut, look)];
   if (sound !== undefined && !(await Bun.file(sound).exists())) {
     const fix = "save the recording under this name";
     found.unshift({ rule: "not-there", severity: "error", who: sound, at: 0, message: "it cannot be read", fix });

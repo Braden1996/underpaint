@@ -132,8 +132,12 @@ export type Action =
       line: string;
       start: number;
       end: number;
+      /** A recording of the line, by its path from the scene. It goes with the request, so that the lips and the voice in the film are those of the recording. */
+      file?: string;
       /** How the actor plays it: body, breath, weight and cause. Only the video model reads it. */
       how?: string;
+      /** The person that it is said to. They are turned to while it is said. */
+      to?: string;
     }
   /** Act: what an actor does that the grey stage does not show, as a sentence without the name. "wipes both palms on the apron". Only the video model and the review read it. */
   | {

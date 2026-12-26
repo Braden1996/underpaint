@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use block_in_camera::view;
 use block_in_draw::Guide;
 use block_in_motion::Stage;
-use block_in_schema::{Operator, Scene, Shot, Stand};
+use block_in_schema::{Action, Operator, Scene, Shot, Stand};
 use rayon::prelude::*;
 
 use crate::Video;
@@ -209,7 +209,11 @@ fn seam(scene: &Scene, cuts: &[f32], film: f32) -> f32 {
     let busy = |start: f32, end: f32| start - CALM < time && time < end + CALM;
     let changes = scene.cast.iter().flat_map(|one| &one.outfits).any(|one| busy(one.start, one.end))
         || scene.scenery.iter().any(|one| busy(one.start, one.end))
-        || scene.blurs.iter().any(|one| busy(one.start, one.end));
+        || scene.blurs.iter().any(|one| busy(one.start, one.end))
+        || scene.cast.iter().flat_map(|one| &one.actions).any(|one| {
+            // Half a line in each of two takes is no line.
+            matches!(one, Action::Say { start, end, .. } if busy(*start, *end))
+        });
     if changes { BUSY } else { JOIN }
 }
 

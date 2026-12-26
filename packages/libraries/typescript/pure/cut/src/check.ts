@@ -10,6 +10,7 @@ export type CutRule =
   | "loud-jump"
   | "not-there"
   | "other-light"
+  | "own-sounds"
   | "past-end"
   | "shown-twice"
   | "small";
@@ -297,4 +298,19 @@ export function checkCut(cut: Cut, look: Look): readonly CutFinding[] {
   return [...files, ...rules, ...film.flatMap((one) => mended(one, rate, look))].toSorted(
     (one, two) => one.at - two.at,
   );
+}
+
+/** Every take plays its own sound. A model gives each of them other music, another room and other steps, also when it is told not to. */
+export function ownSounds({ plan, clips }: Cut, look: Look): readonly CutFinding[] {
+  const heard = new Set(
+    clips.map(({ file }) => file).filter((file) => (look(file)?.loud ?? []).some((loud) => loud > SILENCE)),
+  );
+  const isMixed = plan.sound !== undefined && plan.under === undefined;
+  if (heard.size < 2 || isMixed) {
+    return [];
+  }
+  const message = `${heard.size} takes bring sounds of their own, each with other music and another room`;
+  const fix =
+    "make one sound for the whole film with `underpaint-soundtrack`, and give it as `sound` without `under`. Its `takes` keep their steps and hits, parted from their music";
+  return [{ rule: "own-sounds", severity: "warning", who: "the film", at: 0, message, fix }];
 }

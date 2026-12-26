@@ -4,6 +4,7 @@ use block_in_schema::Shot;
 
 use crate::deed::Deed;
 use crate::deeds::stop;
+use crate::voices::timed;
 use crate::words::{capital, clock, sentence};
 
 /// A shot this long says when things happen. In a shorter one their order is enough. One run of 17 seconds that was told
@@ -12,7 +13,8 @@ const LONG: f32 = 8.0;
 
 /// What happens in a shot. `hidden` is what the soft parts of the guide do not show. `film` is the second of the film at which it starts.
 pub(crate) fn told(shot: &Shot, deeds: &[Deed], hidden: &[(f32, String)], film: f32) -> Vec<String> {
-    if shot.seconds < LONG && shot.events.is_empty() && hidden.is_empty() {
+    let spoken = deeds.iter().any(|deed| timed(&deed.does));
+    if !spoken && shot.seconds < LONG && shot.events.is_empty() && hidden.is_empty() {
         in_order(deeds)
     } else {
         by_the_clock(shot, deeds, hidden, film)

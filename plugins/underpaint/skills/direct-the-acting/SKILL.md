@@ -13,13 +13,14 @@ The grey film holds people in their places as plain solids. It shows no arms on 
 Take one thing that happens. Write what the **body** does, what **causes** it, how much **weight** it has, and what is **late**. Not all four each time. Two are
 usually enough.
 
-| Flat                | Directed                                                                  | What it uses |
-| ------------------- | ------------------------------------------------------------------------- | ------------ |
-| looks at the letter | turns the letter to the firelight and sees the seal, and the breath stops | cause, body  |
-| walks to Wren       | `walk(wren).how("heavy on tired feet, wiping both palms on the apron")`   | weight, body |
-| turns round         | `look(wren).how("over one shoulder first, the rest of the body late")`    | late         |
-| says it nervously   | `say("I have no brother.").how("quietly, a little too fast")`             | sound of it  |
-| is sad              | lets both shoulders sink a little, and folds the paper too small          | body         |
+| Flat                | Directed                                                                    | What it uses            |
+| ------------------- | --------------------------------------------------------------------------- | ----------------------- |
+| looks at the letter | turns the letter to the firelight and sees the seal, and the breath stops   | cause, body             |
+| walks to Wren       | `walk(wren).how("heavy on tired feet, wiping both palms on the apron")`     | weight, body            |
+| turns round         | `look(wren).how("over one shoulder first, the rest of the body late")`      | late                    |
+| says it nervously   | `say("I have no brother.").how("quietly, a little too fast")`               | sound of it             |
+| says it to somebody | `say("Behind us!", { to: ada })`, and with a recording `file: "behind.mp3"` | both turn, the lips fit |
+| is sad              | lets both shoulders sink a little, and folds the paper too small            | body                    |
 
 ## How to find the line
 

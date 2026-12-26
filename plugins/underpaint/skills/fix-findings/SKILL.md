@@ -8,7 +8,7 @@ description: Settle the errors, warnings and suggestions that underpaint check r
 1. `underpaint check <file> --json`.
 2. Settle them in this order, because the first ones cause the later ones: `duplicate-name`, `unknown-name`, `carried-in-circles`, `keys-out-of-order`,
    `moves-without-cause`, `before-its-cause`, `nothing-holds-it`, `nothing-holds-them`, `stops-in-air`, `does-not-react`, `even-chase`,
-   `walk-through`, `walk-pace`, `forced-step`, `limp-fall`, `even-run`, `copied-pose`, `seems-to-float`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `never-filmed`, `time-jump`, `camera-blocked`,
+   `walk-through`, `walk-pace`, `forced-step`, `limp-fall`, `even-run`, `copied-pose`, `seems-to-float`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `talk-over`, `unseen-mouth`, `never-filmed`, `time-jump`, `camera-blocked`,
    `hidden-subject`, `out-of-picture`, `unmet`, `head-cut-off`, `crosses-line`, `jump-cut`, `no-acting`, `only-a-feeling`, `literal-word`, `crowded-shot`.
    Before anybody pays: `changes-in-words`, `changes-at-once`, `thin-place`, `seems-to-float`, `copied-pose`, `hard-moment`, `allowed-for-all`. They are warnings for a plan, and `frames` and `pack` refuse the scene until they are settled.
 3. After a changed walk, move the actions and shots that follow it by the same number of seconds. In TypeScript this happens by itself.
@@ -38,6 +38,8 @@ description: Settle the errors, warnings and suggestions that underpaint check r
 | `inside-prop`         | For a fall: turn the person, so that they fall where there is room                                                                |
 | `walk-through`        | Two walks round a corner need a point at least 0.3 m clear of the prop                                                            |
 | `out-of-reach`        | Move the end of the walk before it, not the time of the reach                                                                     |
+| `talk-over`           | Wait for the other to end. If they must cut each other off, leave `file` out for both and mix the voices                          |
+| `unseen-mouth`        | A closer size, or a camera on the other side. A line that nobody sees spoken belongs in the soundtrack, without `file`            |
 | `rushed-line`         | Cut words first. A shorter line is nearly always the better line                                                                  |
 | `unmet`               | Ask which is wrong, the camera or the acting. Never change the expectation to fit the scene                                       |
 | `hidden-subject`      | If a person is in the way, moving that person half a metre often gives a better picture                                           |
