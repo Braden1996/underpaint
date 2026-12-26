@@ -143,7 +143,7 @@ impl<'a> Stage<'a> {
         }
         let props = self.solids(time, &people);
         for (index, figure) in people.iter_mut().enumerate().filter(|(_, figure)| figure.loose.is_none()) {
-            let at = |time: f32| self.figure(index, time, [None, None]);
+            let at = |time: f32| self.figure(index, time, self.clings(index, time));
             figure.loose = room(self.scene, figure, (time, shot), &at);
         }
         Moment { people, props, hazes: hazes(self, time, shot) }

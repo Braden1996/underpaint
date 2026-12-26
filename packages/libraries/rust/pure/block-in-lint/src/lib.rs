@@ -114,6 +114,7 @@ mod tests {
     fn a_hard_scene_is_quiet() {
         assert_eq!(lint(&read(&std::fs::read("../../../../../examples/letter.scene.json").unwrap())), []);
         assert_eq!(lint(&read(&std::fs::read("../../../../../examples/manners.scene.json").unwrap())), []);
+        assert_eq!(lint(&read(&std::fs::read("../../../../../examples/ledge.scene.json").unwrap())), []);
     }
 
     /// The tavern scene with one change, and the only rule that it breaks.

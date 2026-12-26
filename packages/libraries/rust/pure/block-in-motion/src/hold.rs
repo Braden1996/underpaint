@@ -18,7 +18,7 @@ const NEAR: f32 = 1.2;
 const BACK: f32 = 0.17;
 /// The hips and the ankles of somebody who hangs, below the edge.
 const HIPS: f32 = 0.6;
-const ANKLES: f32 = 0.94;
+const ANKLES: f32 = 1.07;
 
 /// The top edge of a prop, where somebody is at it. Seen from what carries them.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,9 +54,9 @@ impl Edge {
     /// The ankle and the ball of one foot of somebody who hangs here: against the wall, or loose.
     fn foot(&self, side: f32, hips: Vec3, tall: f32) -> (Vec3, Vec3) {
         if self.wall {
-            // Nobody has both feet at one height.
-            let high = 0.03_f32.mul_add(side, -ANKLES);
-            let ankle = (self.out * 0.095 + Vec3::Z * high + self.right() * (side * 0.1)) * tall;
+            // The weight pulls the legs long. Nobody has both feet at one height.
+            let high = 0.025_f32.mul_add(side, -ANKLES);
+            let ankle = (self.out * 0.095 + Vec3::Z * high + self.right() * (side * 0.06)) * tall;
             let ankle = ankle + self.place + (hips - self.place).project_onto(self.right());
             return (ankle, ankle + (Vec3::Z * 0.03 - self.out * 0.055) * tall);
         }
@@ -86,9 +86,9 @@ pub(crate) fn hold(
         let hips = hips + Vec3::Z * (0.078 * tall);
         torso.hips = torso.hips.lerp(hips, share);
         for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
-            // One knee is drawn up, to push from.
-            let far = if side == 0 { 0.47 } else { 0.4 };
-            let ankle = hips - (frame.ahead * far + Vec3::Z * 0.025) * tall + frame.right * (sign * 0.1 * tall);
+            // The legs lie long, and one is bent a little.
+            let far = if side == 0 { 0.485 } else { 0.465 };
+            let ankle = hips - (frame.ahead * far + Vec3::Z * 0.025) * tall + frame.right * (sign * 0.08 * tall);
             ankles[side] = ankles[side].lerp(ankle, share);
             let toe = ankle - (frame.ahead * 0.045 + Vec3::Z * 0.038) * tall;
             toes[side] = toes[side].lerp(toe, share);

@@ -183,6 +183,23 @@ mod tests {
     }
 
     #[test]
+    fn whoever_hangs_or_hauls_is_soft_from_the_drop_to_the_top() {
+        let scene = from_json(&std::fs::read("../../../../../examples/ledge.scene.json").unwrap()).unwrap();
+        let guided = guided(&scene);
+        let stage = block_in_motion::Stage::new(&guided);
+        for step in 0_u8..=26 {
+            let time = f32::from(step).mul_add(0.2, 0.9);
+            let shot = scene.shots.iter().find(|shot| time < shot.from + shot.seconds).unwrap();
+            let people = stage.filmed(shot, time).people;
+            assert!(people[0].loose.is_some_and(|loose| loose.share > 0.6), "red at {time}");
+            assert!(time < 1.6 || people[1].loose.is_some_and(|loose| loose.share > 0.6), "blue at {time}");
+        }
+        // The block goes up to the edge that the hands hold.
+        let block = stage.filmed(&scene.shots[0], 2.4).people[0].loose.unwrap();
+        assert!((block.centre.z + block.size.z / 2.0 - 8.0).abs() < 0.05, "{block:?}");
+    }
+
+    #[test]
     fn what_the_scene_says_goes_first() {
         for size in ["full", "close"] {
             let mut scene = scene(size, 55.0);

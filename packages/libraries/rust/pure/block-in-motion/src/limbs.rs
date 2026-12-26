@@ -3,7 +3,7 @@
 use block_in_schema::Grip;
 use glam::{Quat, Vec3};
 
-use crate::act::Touch;
+use crate::act::{Posture, Touch};
 use crate::body::{Cue, Frame, Part};
 use crate::hold::hold;
 use crate::joint::bend;
@@ -156,9 +156,11 @@ impl Body<'_> {
         let astride = self.frame.right * (self.sign * 0.7 * self.cue.posture.ride);
         let ahead = ((toes - ankle).normalize_or(self.frame.ahead) * 0.05 + recorded)
             .lerp(self.frame.ahead + Vec3::Z * lie + astride, low);
-        // Against a wall or a floor the knees go out to the sides.
-        let flat = self.cue.posture.prone.max(self.cue.posture.hang);
-        let ahead = ahead.lerp(self.frame.right * self.sign + Vec3::Z * 0.3 * self.cue.posture.hang, flat);
+        // On a floor the knees go out to the sides. Against a wall they go to the wall.
+        let Posture { prone, hang, .. } = self.cue.posture;
+        let flat = prone.max(hang);
+        let aside = self.frame.right * self.sign;
+        let ahead = ahead.lerp(aside.lerp(self.frame.ahead * 0.5 + aside, hang), flat);
         let knee = bend(hip, ankle, tall * LEG[0], tall * LEG[1], ahead);
         limb(Part::Thigh, hip, knee, 0.052, 0.034);
         limb(Part::Shin, knee, ankle, 0.034, 0.022);

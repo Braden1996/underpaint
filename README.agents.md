@@ -314,7 +314,7 @@ A thing is picked up at the `start` of a `hold` and falls at its `end`. When it 
 **An edge.** `pose` `hang` with `on` puts both hands on the nearest top edge of that prop and the body close to the wall below it, with the feet on the wall if there is one. A hand that reaches, or that holds
 something, lets go of the edge, and the prompt then names the hand that is left. At its `end` they come up over the edge. `pose` `prone` lies on the front with the hips on the floor. With `on`, the chest is at
 the edge ahead of them, and the back bends down over it only as far as a hand has to reach. `reach` with `spot` `wrist` closes the hand round a wrist. When both do it, each has the wrist of the other. Every
-shot then says the same hand and the same wrist. `examples/ledge.scene.json` has all of it: somebody drops, hangs, is gripped and is hauled up.
+shot then says the same hand and the same wrist. The plain guide goes soft by itself from the drop until they are up again, because a model copies the legs of a solid here. `examples/ledge.scene.json` has all of it: somebody drops, hangs, is gripped and is hauled up.
 
 Every action can have `how`: the way it is played, in a few words. It goes into the prompt beside the action.
 

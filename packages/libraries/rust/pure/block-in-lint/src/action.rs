@@ -158,8 +158,12 @@ pub(crate) fn hard(stage: &Stage<'_>, shot: &Shot) -> Vec<Hard> {
     let looks = looks(stage, shot);
     let things = things(scene, &looks);
     let downs: Vec<Vec3> = looks.iter().map(|look| stage.pull(look.time)).collect();
-    let people: Vec<Vec<(f32, Why)>> =
-        scene.cast.iter().enumerate().map(|(index, person)| body(person, index, &looks, &things, &downs)).collect();
+    let people: Vec<Vec<(f32, Why)>> = scene
+        .cast
+        .iter()
+        .enumerate()
+        .map(|(index, person)| body(person, (index, &scene.cast), &looks, &things, &downs))
+        .collect();
 
     let mut bodies = Vec::new();
     for (person, scores) in scene.cast.iter().zip(&people) {

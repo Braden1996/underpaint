@@ -216,6 +216,10 @@ pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
                 Pose::Prone => &mut posture.prone,
             };
             *held = held.max(share);
+            if *pose == Pose::Prone {
+                // Down and up again over the knees, and not like a plank.
+                posture.crouch = posture.crouch.max(3.6 * share * (1.0 - share));
+            }
             if *pose == Pose::Ride {
                 posture.ride = posture.ride.max(share);
             }

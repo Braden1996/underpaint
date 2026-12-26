@@ -1,7 +1,7 @@
 //! How much happens to one person: balance, sudden changes of speed, and what comes near.
 
 use block_in_motion::{Bone, Figure, Part};
-use block_in_schema::{Action, Performer, Pose, Stunt};
+use block_in_schema::{Action, Performer, Pose, Spot, Stunt};
 use glam::Vec3;
 
 use super::Look;
@@ -54,7 +54,7 @@ impl Why {
             Self::Whirl => "the body whirls round",
             Self::Danger => "something fast comes close",
             Self::Plank => "the body leans like a plank, and nobody holds themselves so. The pose is a guess",
-            Self::Named => "a stumble or a duck is more than the solid shows",
+            Self::Named => "the scene names a move that is more than the solid shows",
         }
     }
 }
@@ -62,7 +62,7 @@ impl Why {
 /// The score at each look, and its strongest reason.
 pub(super) fn body(
     person: &Performer,
-    index: usize,
+    (index, cast): (usize, &[Performer]),
     looks: &[Look],
     things: &[Thing<'_>],
     downs: &[Vec3],
@@ -95,7 +95,7 @@ pub(super) fn body(
             (own * 0.6 * ramp(pushes[at], PUSH.0, PUSH.1), Why::Push),
             (own * 0.7 * ramp(whirls[at], WHIRL.0, WHIRL.1), Why::Whirl),
             (own * 0.7 * threats[at], Why::Danger),
-            (named(person, look.time), Why::Named),
+            (named(person, cast, look.time), Why::Named),
             (own * plank(figures[at], trunks[at], downs[at]), Why::Plank),
         ];
         let shown = if look.shows(middles[at], 1.3) { 1.0 } else { 0.0 };
@@ -139,9 +139,9 @@ fn rides(person: &Performer, time: f32) -> bool {
     })
 }
 
-/// A stumble, or somebody who gets low on the run: the scene names it, and the solid only bends a little. A roll, a slide
-/// and a dive are blocks of room by themselves.
-fn named(person: &Performer, time: f32) -> f32 {
+/// A stumble, somebody who gets low on the run, and all that happens at an edge: the scene names it, and the solid only
+/// bends a little. A roll, a slide and a dive are blocks of room by themselves.
+fn named(person: &Performer, cast: &[Performer], time: f32) -> f32 {
     let runs = |time: f32| {
         person.actions.iter().any(
             |action| matches!(action, Action::Walk { pace, start, end, .. } if pace.runs() && *start < time && time < *end),
@@ -155,6 +155,26 @@ fn named(person: &Performer, time: f32) -> f32 {
         };
         (matches!(action, Action::Stunt { .. }) || runs(*start)).then_some((*start, *end))
     });
+    let moves = moves.chain(edges(person, cast));
     let share = |(start, end): (f32, f32)| ramp(time, start - ROUND, start) * (1.0 - ramp(time, end, end + ROUND));
     NAMED * moves.map(share).fold(0.0, f32::max)
+}
+
+/// Seconds in which somebody comes up over an edge, and in which somebody gets up from the front.
+const UP: (f32, f32) = (1.5, 0.9);
+
+/// From when to when somebody hangs, lies at an edge, or is one of two who hold on to each other. A model that sees the
+/// legs or the outline of a solid here copies them, also while nobody moves.
+fn edges<'a>(person: &'a Performer, cast: &'a [Performer]) -> impl Iterator<Item = (f32, f32)> + 'a {
+    let own = person.actions.iter().filter_map(|action| {
+        let Action::Pose { pose, on: Some(_), start, end, .. } = action else { return None };
+        let up = if *pose == Pose::Hang { UP.0 } else { UP.1 };
+        matches!(pose, Pose::Hang | Pose::Prone).then_some((*start, end + up))
+    });
+    let grips = cast.iter().flat_map(|one| one.actions.iter().map(move |action| (one, action)));
+    let grips = grips.filter_map(|(one, action)| {
+        let Action::Reach { at, spot: Spot::Wrist, start, end, .. } = action else { return None };
+        (one.id == person.id || *at == person.id).then_some((*start, *end))
+    });
+    own.chain(grips)
 }
