@@ -1,8 +1,9 @@
 {
   "name": "underpaint",
   "version": "0.0.0",
-  "description": "Skills that teach an agent to write a scene, direct its acting and its shots, and settle every fault before a video model paints it.",
+  "description": "Skills that teach an agent to write a scene, direct its acting and its shots, and settle every fault before a video model paints it. With tools that find free sounds and music.",
   "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Underpaint",
     "shortDescription": "Direct the shot in code. Let the model paint it.",

@@ -34,7 +34,7 @@ Write `night.sound.ts` as the [guide of the soundtrack](https://github.com/Brade
 2. **`idea`**: one sentence. "Everything is far away until the door falls." Every sound that does not serve it goes out.
 3. **`places`**: each room with its size and walls. Everything in it gets that echo, and nothing brings its own.
 4. **`contacts`**: what touches what, how fast and how heavy. From the impact log of the scene, or from steps and hits that you find in the takes. **Never place a hit by feeling.** The times of the finished take count, not those of the plan.
-5. **`recordings`**: for the seconds without a take. Dry ones, near the microphone, with one hit after the other. For each pair of materials four hits or more, because three sound like a machine. Say what they were made of and how heavy it was: the mix then makes the vase lighter and the door heavier.
+5. **`recordings`**: for the seconds without a take. `find-the-sound` finds them, with their licences. Dry ones, near the microphone, with one hit after the other. For each pair of materials four hits or more, because three sound like a machine. Say what they were made of and how heavy it was: the mix then makes the vase lighter and the door heavier.
 6. **`score`**: one piece for the whole film, with its tempo and its first beat measured. `lands` names two to four large moments on which a beat falls. Never one piece for each take. Ask for a film or a trailer whose sound the person likes before you pay for music: two scores that were right in every number were both turned down.
 7. **`silences`**: something quiet, 0.3 to 1 second, before the largest hit. It makes the hit loud, not the fader.
 8. **`cues`** last, for what touches nothing: steam, a roar. Each says in `why` what is seen.

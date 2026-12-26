@@ -179,6 +179,17 @@ sounds: [
 It comes from where the thing is in the picture, steps back while somebody speaks, and stands in words under the picture together with the lines. The guide for the video model
 stays silent and has no words on it. These are stand-ins, there to judge the timing and the story: the finished film gets real voices and real sounds.
 
+Underpaint also finds the real sounds, free ones, from places that let a film use them:
+
+```sh
+underpaint sounds find "wood door creak" --longest 10
+underpaint sounds hear <id>                 # loudness, background noise, when it strikes, how long it rings on, and a picture
+underpaint sounds take <id> my-film         # into the movie, with its licence. `sounds credits my-film` prints whom to thank
+```
+
+They come from Freesound through [Openverse](https://openverse.org), from [Wikimedia Commons](https://commons.wikimedia.org), from [Incompetech](https://incompetech.com), and from any folder of your own, such
+as the bundles that [Sonniss](https://sonniss.com/gameaudiogdc) gives away. None of them needs an account. Only the words of your search leave the computer. A sound whose licence could bind or stop your film is not shown.
+
 The first film with a spoken line loads the model and what runs it, once: about 500 MB on disk. Without a network the animatic is made all the same, with captions and sounds and no voices, and says so.
 
 When a real voice is recorded, `underpaint words take.mp3 script.txt --cuts 4.4,9.2` says when each word is spoken and names every cut that falls on one, with the nearest pause. The
@@ -327,29 +338,30 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 
 ## What it does
 
-| Part             | What it does                                                                                                                                                                | State                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| **Code mode**    | Scenes in TypeScript that time themselves: people who walk to each other, relations in place of numbers, coverage that cannot cross the line                                | Works                                                                                |
-| **Acting**       | What people do beyond the stage, and how they play everything, in words that are timed and checked                                                                          | Works                                                                                |
-| **Actions**      | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall, speak, roll, slide, dive and stumble. Hands land where they go, and it is proved           | Works. Sitting, falls and blows are computed                                         |
-| **Checks**       | 48 rules for people, hands, doors, acting, lines, sounds, cameras, rooms and cuts                                                                                           | Works                                                                                |
-| **Expectations** | 12 kinds of things that must be true, proved on every check                                                                                                                 | Works                                                                                |
-| **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away                                             | Works                                                                                |
-| **Animatic**     | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                                               | Works                                                                                |
-| **Sound**        | 42 sound effects made in code, 28 English voices from a model on your own computer, captions of both, all in place and in balance                                           | Works, as a stand-in. Not a finished mix                                             |
-| **Soundtrack**   | One mix for the whole film: steps and hits from what touches, changed by weight and speed, rooms, one music laid on the picture, recorded voices                            | Works on one film of 32 seconds. Nobody has set its limits by ear yet                |
-| **Lip sync**     | Recorded lines go with the request, each with its speaker, its listener and its second                                                                                      | Works. One paid take with two lines, both on the right lips                          |
-| **Guides**       | One plain solid for each person and each animal, nobody at all, or jointed bodies. Each with its own prompt and request                                                     | Works. Requests for Seedance 2.5, 2.6 and 2.6 Flash. Muse Video 2 was driven by hand |
-| **Review**       | People, length and cuts, camera, leaps and missing things in pictures and videos, plan above take, a list for each shot, questions for a stranger                           | Works for sizes and places. Not yet: who is who, or if it looks filmed               |
-| **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                                                    | Works, for looking. Scenes are changed in their script                               |
-| **Library**      | One `movie.ts` with the style, and every character, prop, set and sky described and pictured once. It says which pictures are still missing                                 | Works. Pictures are made elsewhere                                                   |
-| **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                                                           | Works, with a request for each. Not yet tried against other choices in paid takes    |
-| **Agent plugin** | Skills for a whole film, writing, acting, shooting, repairing and reviewing, the look, the library, the key frames, the sound and the finish. For Claude, ChatGPT and Codex | Works, 11 skills, and 1 for a style                                                  |
-| **Changes**      | Clothes that turn into others and places that give way, each with its seconds, its words and a picture of its middle                                                        | Works in plans and requests. Not yet: the desk, a paid take                          |
-| **Tries**        | Every paid picture and take, its price, what a person said, and what caused it. The next request begins with that                                                           | Works                                                                                |
-| **Next step**    | `underpaint next` says all that can be done now, and `underpaint prepare` makes what is free. Both stop what is not ready before money goes into it                         | Works. Not yet tried by an agent that did not know it                                |
-| **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                                                  | Works                                                                                |
-| **Physics**      | Things with a weight that fall, swing, slide, break and knock each other over, each from a named cause. Cloth and ropes are next                                            | Works in plans and guides. Not yet: a paid take                                      |
+| Part              | What it does                                                                                                                                                                 | State                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **Code mode**     | Scenes in TypeScript that time themselves: people who walk to each other, relations in place of numbers, coverage that cannot cross the line                                 | Works                                                                             |
+| **Acting**        | What people do beyond the stage, and how they play everything, in words that are timed and checked                                                                           | Works                                                                             |
+| **Actions**       | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall, speak, roll, slide, dive and stumble. Hands land where they go, and it is proved            | Works. Sitting, falls and blows are computed                                      |
+| **Checks**        | 48 rules for people, hands, doors, acting, lines, sounds, cameras, rooms and cuts                                                                                            | Works                                                                             |
+| **Expectations**  | 12 kinds of things that must be true, proved on every check                                                                                                                  | Works                                                                             |
+| **Camera**        | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away                                              | Works                                                                             |
+| **Animatic**      | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                                                | Works                                                                             |
+| **Sound**         | 42 sound effects made in code, 28 English voices from a model on your own computer, captions of both, all in place and in balance                                            | Works, as a stand-in. Not a finished mix                                          |
+| **Sound library** | Free recordings and music from four sources, each with its licence checked, measured before it is chosen, and named in the credits                                           | Works. An agent chooses by numbers and cannot hear                                |
+| **Soundtrack**    | One mix for the whole film: steps and hits from what touches, changed by weight and speed, rooms, one music laid on the picture, recorded voices                             | Works on one film of 32 seconds. Nobody has set its limits by ear yet             |
+| **Lip sync**      | Recorded lines go with the request, each with its speaker, its listener and its second                                                                                       | Works. One paid take with two lines, both on the right lips                       |
+| **Guides**        | One plain solid for each person and each animal, nobody at all, or jointed bodies. Each with its own prompt and request                                                      | Works. Requests for Seedance 2.5 and 2.6. Muse Video 2 was driven by hand         |
+| **Review**        | People, length and cuts, camera, leaps and missing things in pictures and videos, plan above take, a list for each shot, questions for a stranger                            | Works for sizes and places. Not yet: who is who, or if it looks filmed            |
+| **Desk**          | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                                                     | Works, for looking. Scenes are changed in their script                            |
+| **Library**       | One `movie.ts` with the style, and every character, prop, set and sky described and pictured once. It says which pictures are still missing                                  | Works. Pictures are made elsewhere                                                |
+| **Key frames**    | The few frames that are worth a picture for the video model, each with its reason                                                                                            | Works, with a request for each. Not yet tried against other choices in paid takes |
+| **Agent plugin**  | Skills for a whole film, writing, acting, shooting, repairing and reviewing, the look, the library, the key frames, the sounds and the finish. For Claude, ChatGPT and Codex | Works, 12 skills, and 1 for a style                                               |
+| **Changes**       | Clothes that turn into others and places that give way, each with its seconds, its words and a picture of its middle                                                         | Works in plans and requests. Not yet: the desk, a paid take                       |
+| **Tries**         | Every paid picture and take, its price, what a person said, and what caused it. The next request begins with that                                                            | Works                                                                             |
+| **Next step**     | `underpaint next` says all that can be done now, and `underpaint prepare` makes what is free. Both stop what is not ready before money goes into it                          | Works. Not yet tried by an agent that did not know it                             |
+| **Bodies**        | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                                                   | Works                                                                             |
+| **Physics**       | Things with a weight that fall, swing, slide, break and knock each other over, each from a named cause. Cloth and ropes are next                                             | Works in plans and guides. Not yet: a paid take                                   |
 
 We read what is out there before we built this. [Prior art](docs/prior-art.md) says what each tool does well, and what we did not find in any
 of them.
@@ -379,6 +391,8 @@ To install the skills in Claude Code:
 /plugin marketplace add Braden1996/underpaint
 /plugin install underpaint@underpaint
 ```
+
+With the skills come the tools that find sounds. Claude Code starts them as `underpaint mcp`, so the `underpaint` command has to be on your search path.
 
 No skill leads on art style. For somebody who asks for a certain look there are optional [style skills](docs/style-skills.md): the first is photoreal CGI.
 

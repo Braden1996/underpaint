@@ -1,0 +1,5 @@
+{
+  "name": "@underpaint/sounds",
+  "kind": "rust:lib",
+  "dependencies": [],
+}

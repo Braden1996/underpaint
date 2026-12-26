@@ -13,6 +13,7 @@
     "@underpaint/block-in-schema",
     "@underpaint/block-in-script",
     "@underpaint/block-in-sound",
+    "@underpaint/sounds",
   ],
   // Some draw the films of whole takes, without the speed of a release. One looks for people in a picture, and fetches the finder the first time.
   "test": { "reads": ["//examples"], "network": true, "timeout": 600 },

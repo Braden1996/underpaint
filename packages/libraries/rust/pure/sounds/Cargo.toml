@@ -1,0 +1,17 @@
+[package]
+name = "underpaint_sounds"
+description = "Free sounds and music for a film: where they come from, what their licences allow, and what they are like."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+libm.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
