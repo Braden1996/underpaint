@@ -19,18 +19,14 @@ export const endOfTake = ({ at, from = 0, until }: TakeSound, long: Second | und
 /**
  * The contacts that are made anew.
  *
- * A take that plays has its steps and small hits already, all in one room. The same ones twice are two people in two rooms. A large one is laid under it,
- * because models make those too light.
+ * A take that plays has its steps and hits already, all in one room. The same ones twice are two people in two rooms. We once laid only the large ones under
+ * it, for weight, and people heard loud noises that did not belong there.
  */
 export const laidContacts = (
   { contacts = [], takes = [] }: SoundtrackPlan,
   lengths: (file: string) => Second | undefined,
 ): readonly Contact[] =>
-  contacts.filter(
-    (contact) =>
-      isLarge(contact) ||
-      !takes.some((take) => contact.at >= take.at && contact.at < endOfTake(take, lengths(take.file))),
-  );
+  contacts.filter(({ at }) => !takes.some((take) => at >= take.at && at < endOfTake(take, lengths(take.file))));
 
 /** The part of a take that is heard, as strong as every other one. */
 export function ownSound(sound: Stereo, { at, from = 0, until, louder = 0 }: TakeSound): Stereo {

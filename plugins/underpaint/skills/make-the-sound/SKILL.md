@@ -1,13 +1,13 @@
 ---
 name: make-the-sound
-description: Give a film one coherent sound - the takes' own steps and hits without their music, weight from what really touches, one piece of music laid on the picture, voices that are recorded and spoken to somebody, one room - instead of the sounds that each take brings. Use when a film sounds cheap, muddled or like pieces, when people speak, or before takes with spoken lines are paid for.
+description: Give a film one coherent sound - the takes' own steps and hits without their music, new ones only where a take has none, one piece of music laid on the picture, voices that are recorded and spoken to somebody, one room - instead of the sounds that each take brings. Use when a film sounds cheap, muddled or like pieces, when people speak, or before takes with spoken lines are paid for.
 ---
 
 # Make the sound
 
 A video model gives every take a sound of its own: other music, another room, somebody who pants. Seven takes of one film had about five keys in them, although every prompt said "No music". **But its steps, hits and rooms are good, and belong to
-its picture.** We once threw all of it away and built every step anew from recordings. That was in time and clean, and the person who paid for it called it cheap: it lost what made the takes sound like cinema. So keep the effects, and make the music, the
-voices and the weight yourself. This order is new, and no finished film has proved it yet: write down what people say about it.
+its picture.** We once threw all of it away and built every step anew from recordings. That was in time and clean, and the person who paid for it called it cheap: it lost what made the takes sound like cinema. So keep the effects, and make only the music and the
+voices yourself. Lay no booms or heavy hits under them: we did that at five large moments, and the person heard loud noises that spoiled the film. This order is new, and no finished film has proved it yet: write down what people say about it.
 
 **You cannot hear.** Say so. Measure what can be measured, and let the person judge the rest. Say the price of every voice and every piece of music, and wait for a yes.
 
@@ -34,7 +34,7 @@ Write `night.sound.ts` as the [guide of the soundtrack](https://github.com/Brade
 2. **`idea`**: one sentence. "Everything is far away until the door falls." Every sound that does not serve it goes out.
 3. **`places`**: each room with its size and walls. Everything in it gets that echo, and nothing brings its own.
 4. **`contacts`**: what touches what, how fast and how heavy. From the impact log of the scene, or from steps and hits that you find in the takes. **Never place a hit by feeling.** The times of the finished take count, not those of the plan.
-5. **`recordings`**: for what the takes leave out or make too light. Dry ones, near the microphone, with one hit after the other. For each pair of materials four hits or more, because three sound like a machine. Say what they were made of and how heavy it was: the mix then makes the vase lighter and the door heavier.
+5. **`recordings`**: for the seconds without a take. Dry ones, near the microphone, with one hit after the other. For each pair of materials four hits or more, because three sound like a machine. Say what they were made of and how heavy it was: the mix then makes the vase lighter and the door heavier.
 6. **`score`**: one piece for the whole film, with its tempo and its first beat measured. `lands` names two to four large moments on which a beat falls. Never one piece for each take. Ask for a film or a trailer whose sound the person likes before you pay for music: two scores that were right in every number were both turned down.
 7. **`silences`**: something quiet, 0.3 to 1 second, before the largest hit. It makes the hit loud, not the fader.
 8. **`cues`** last, for what touches nothing: steam, a roar. Each says in `why` what is seen.

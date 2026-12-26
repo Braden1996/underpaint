@@ -204,7 +204,7 @@ test("the mix is judged by its range, and by whether words come through", () => 
   expect(judge(loud, mix(loud, sounds), { range: 9 }).map(({ rule }) => rule)).toEqual(["hidden-voice"]);
 });
 
-test("a take that plays keeps its own steps, and only a large blow is laid under it", () => {
+test("a take that plays keeps its own steps and hits, and nothing is laid under them", () => {
   const step: Contact = { at: 1, kind: "step", what: "ada", of: ["leather", "carpet"], mass: 60, speed: 2 };
   const slab: Contact = { at: 2, kind: "hit", what: "slab", of: ["stone", "wood"], mass: 200, speed: 4 };
   const stone: Recording = { file: "door", kind: "hit", of: ["stone", "wood"], mass: 100, speed: 3 };
@@ -217,7 +217,7 @@ test("a take that plays keeps its own steps, and only a large blow is laid under
   const mixed = mix(plan, sounds);
   expect(strength(part(mixed.steps, 0, count(4)))).toBe(0);
   expect(strength(part(mixed.steps, count(5), count(5.3)))).toBeGreaterThan(0);
-  expect(strength(part(mixed.hits, count(2), count(2.3)))).toBeGreaterThan(0);
+  expect(strength(part(mixed.hits, 0, count(4)))).toBe(0);
   expect(toneOf(part(mixed.takes, count(1), count(3)))).toBeCloseTo(220, -1);
   expect(strength(part(mixed.takes, count(4.1), count(6)))).toBe(0);
   const takes = [{ file: "music", at: 0, until: 6 }];

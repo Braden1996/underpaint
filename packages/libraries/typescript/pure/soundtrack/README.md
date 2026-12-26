@@ -26,8 +26,7 @@ export default soundtrack({
 });
 ```
 
-- **`takes`** are the steps, hits and noises that the video model gave to each take, parted from its music and its voices: `{ file, at, from, until }`, with the seconds of the cut. Where one plays it leads. Its small contacts are not made a second time, and large ones are laid under it for their
-  weight. All takes are brought to one strength, and `louder` moves one.
+- **`takes`** are the steps, hits and noises that the video model gave to each take, parted from its music and its voices: `{ file, at, from, until }`, with the seconds of the cut. Where one plays, no contact is made a second time, not even a large one: added weight was heard as loud noises that do not belong there. All takes are brought to one strength, and `louder` moves one.
 - **`contacts`** come from the physics of the scene or from steps and hits that were found in the takes. `contactsOf` reads the log that `underpaint impacts <scene> --json` writes, or a list. A `measured` time counts more than the planned `time`. `film` turns
   the seconds of a scene into those of the film.
 - **A recording is chosen and then changed.** The mix takes the one whose materials, weight and speed are nearest, and never the same hit twice in a row. It parts the blow from the ringing: a heavier thing rings lower and longer, and a faster one has
