@@ -86,7 +86,8 @@ pub(crate) fn room(
     match shape {
         Some(Likeness::Body) => None,
         Some(Likeness::Box) => Some(boxed(figure, blur, soft, &|away| at(time + away))),
-        _ if figure.loose.is_some() => figure.loose,
+        // Whoever asks for a blob gets one in a stunt too.
+        None if figure.loose.is_some() => figure.loose,
         Some(Likeness::Blob) | None => {
             let blur = blur?;
             if blur.head {

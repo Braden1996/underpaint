@@ -78,6 +78,10 @@ pub fn part(scene: &Scene, [from, to]: [f32; 2]) -> Scene {
         (first.start, first.end) = (start, start);
     }
     part.blurs.retain(|one| one.start < end && one.end > start);
+    let left = |name: &String| {
+        scene.shots.iter().any(|shot| shot.id == *name) && !part.shots.iter().any(|shot| shot.id == *name)
+    };
+    part.guide.retain(|one| !one.shot.as_ref().is_some_and(left));
     part.sounds.retain(|one| one.start < end);
     // What the whole scene has proved.
     part.expect.clear();
@@ -222,7 +226,7 @@ mod tests {
     use block_in_camera::view;
     use block_in_draw::Guide;
     use block_in_motion::Stage;
-    use block_in_schema::{Scene, from_json};
+    use block_in_schema::{Detail, Scene, from_json};
 
     use super::{part, takes};
     use crate::SEEDANCE_2_5;
@@ -247,6 +251,16 @@ mod tests {
                 assert!(a.ahead.dot(b.ahead) > 0.9995 && a.up.dot(b.up) > 0.9995, "{} at {time}", shot.id);
             }
         }
+    }
+
+    #[test]
+    fn what_is_set_for_another_shot_stays_behind() {
+        let mut whole = letter();
+        let of = |shot: &str| Detail { shot: Some(shot.to_owned()), blur: Some(0.5), ..Detail::default() };
+        let (first, last) = (whole.shots[0].clone(), whole.shots.last().unwrap().id.clone());
+        whole.guide = vec![of(&first.id), of(&last), of("nowhere")];
+        // A name that no shot ever had is still a mistake.
+        assert_eq!(part(&whole, [0.0, first.seconds]).guide, [of(&first.id), of("nowhere")]);
     }
 
     #[test]
