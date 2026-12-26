@@ -110,7 +110,7 @@ pub(crate) fn passing(scene: &Scene, shot: &Shot, start: f32) -> Vec<String> {
 }
 
 /// The first part of a description: "a grand hotel" of "a grand hotel, green walls, brass lamps".
-fn first(look: &str) -> String {
+pub(crate) fn first(look: &str) -> String {
     look.split([',', ';', '.', ':']).next().unwrap_or(look).trim().to_owned()
 }
 
@@ -192,7 +192,7 @@ mod tests {
         let scene = changing();
         let shot = scene.shots.iter().find(|shot| shot.id == "enters").unwrap();
         let files = |time: f32| {
-            let one = paint(&scene, shot, time, &NANO_BANANA_3, false).unwrap();
+            let one = paint(&scene, shot, time, &NANO_BANANA_3, false, &[]).unwrap();
             (one.medias.into_iter().skip(1).map(|media| media.file).collect::<Vec<_>>(), one.prompt)
         };
         let (images, words) = files(shot.from + 1.0);
@@ -213,7 +213,7 @@ mod tests {
         assert!(words.contains("is the sky where no other is named"), "{words}");
         let shot = scene.shots.iter().find(|shot| shot.id == "enters").unwrap();
         let has = |time: f32, file: &str| {
-            let one = paint(&scene, shot, time, &NANO_BANANA_3, false).unwrap();
+            let one = paint(&scene, shot, time, &NANO_BANANA_3, false, &[]).unwrap();
             one.medias.iter().any(|media| media.file == file)
         };
         assert!(has(shot.from + 0.1, "dusk.jpg") && !has(shot.from + 0.1, "night.jpg"));

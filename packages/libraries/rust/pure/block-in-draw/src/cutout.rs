@@ -100,7 +100,7 @@ fn side_of(scene: &Scene, moment: &Moment, view: &View, [width, height]: [usize;
             if hit.is_some() {
                 let across = (real(column) + 0.5) / real(w) * 2.0 - 1.0;
                 let up = 1.0 - (real(row) + 0.5) / real(h) * 2.0;
-                light += develop(set.see(hit, view.ray(across, up)));
+                light += develop(set.see(hit, view.ray(across, up), 1.0));
                 there += 1.0;
             }
         }

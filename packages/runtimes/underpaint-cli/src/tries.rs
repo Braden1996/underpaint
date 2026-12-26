@@ -10,7 +10,8 @@ use block_in_schema::Scene;
 use serde::{Deserialize, Serialize};
 
 use crate::Fault;
-use crate::next::{fingerprint, folder};
+use crate::next::folder;
+use crate::print::fingerprint;
 use crate::stretch::split;
 
 const BOOK: &str = "tries.json";

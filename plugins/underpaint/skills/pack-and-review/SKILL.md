@@ -7,7 +7,8 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 
 ## Before you pay
 
-1. `underpaint next <scene>` says "pack". Then the check is quiet, the person has said yes to the plan, and every key frame is as planned.
+1. `underpaint prepare <scene>` has packed every take, in `work/<scene>/pack`, or in a folder for each stretch of a scene that is too full for one: `work/<scene>/0-6/pack`. `underpaint next <scene>` lists each take as soon as its own pictures are good. **Send all that it lists in one call.** No take waits for another: each ends on the
+   key frame that the next one begins on.
 2. **Pick the guide.** It is the grey film that the model sees.
 
    | Guide     | Shows                                      | Use it                                                                                  |
@@ -16,27 +17,25 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
    | `empty`   | The place and the camera, nobody in it     | One person alone, or when a take still looks stiff. With two people the places get lost |
    | `jointed` | Bodies with arms and legs                  | A gesture that has to be exact. One model copied the stiff arms                         |
 
-3. **Pick the model.** `underpaint models` says what each one takes and what it is known for, and how often we saw that. Then `underpaint pack <scene> <folder>`, with `--model` for another than Seedance 2.5, and with `--guide empty` or `--guide jointed` if you must. Read `prompt.txt` from start to end. Open `clay.mp4`, or a
-   few of its frames, and compare: every sentence has to be true. `pack` also lists what the words had no room for. When one of those lines matters, write it in
+3. **Pick the model.** `underpaint models` says what each one takes and what it is known for, and how often we saw that. Name it once, `underpaint prepare <scene> --model seedance_2_6`, with `--guide empty` or `--guide jointed` if you must. Read `prompt.txt` from start to end. Open `clay.mp4`, or a
+   few of its frames, and compare: every sentence has to be true. `prepare` also lists what the words had no room for. When one of those lines matters, write it in
    the scene as an `act`: those are never left out.
 4. Give the scene and each person an `image`, or take them from the library of `movie.ts` with `fill-the-library`: its chosen pictures then go along by themselves. Pictures keep the room and the faces the same in every shot. For the place, start from an
    empty `still` of your own scene, so that doors and fire stand where the scene has them.
    For a second angle on the same room, `underpaint plates` draws the empty place from every camera. Have each one painted with the picture of the place as its
    model, and give it to the shot as its `image`.
-5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those with `underpaint frames` and `paint-key-frames`, one file each, and never a grid: models copy a
-   grid as a collage. Three to six for one clip.
-   Then `underpaint match <scene> <seconds> <picture> <folder>` for each, with the second that `keys` names. A picture that fails does not go along: a wrong picture makes a wrong film.
-   `pack --frames <folder>` takes the good ones along, tells the model the second of each, and refuses the others.
-   **A scene that is too full for one take is refused**, with the takes that it fits in: `underpaint pack night.ts@0-5 <to>`, then `night.ts@5-11 <to> --after <the first take>`, which begins on the last frame of the first. Settle a
-   take before you order the next one, because every fault in it goes on. No paid film has been made in this way yet.
+5. `underpaint keys <scene>` names the moments that tell the story, and says which few are worth a painted picture. Paint those with `paint-key-frames`, one file each, and never a grid: models copy a
+   grid as a collage. Three to six for one clip. A picture that fails holds its take back: a wrong picture makes a wrong film.
+   **One large event for every four seconds.** A take with five of them in four seconds leapt to its key frames and missed its last picture. Look at the last frame of each take beside the key frame that it should end on: a take that did not get there does not join.
+   Then make that take again, or a piece of four seconds between two good frames, with `underpaint pack night.ts@11-15 <pack> --after <the take before>`, which begins on the last frame that is really there. Never send the take before as a second reference film: the model plays it again.
    Offer the desk: `underpaint open <folder>` prints an address. The person plays the movie, a scene or one shot, looks round the stage and reads the storyboard. It costs nothing.
    `underpaint brief <folder>` is the whole movie in words, for a person or as context for a model. Do not keep a copy: it is worked out from the scripts.
-6. `underpaint ready <scene> <video> <prompt.txt>` on the very files that you will upload. It says which guide the film is, and stops you when it is the animatic or an older
+6. `request.json`, `clay.mp4` and `prompt.txt` belong together, so send them as they are. When you changed one of them, or send files from elsewhere, run `underpaint ready <scene> <video> <prompt.txt>` on them first. It says which guide the film is, and stops you when it is the animatic or an older
    version, or when words that you added ask for a copy. We once sent the jointed film with the words of the plain one: the people came back as dolls.
-7. Tell the person the price and the settings, and **wait for a yes**. Ask for at least two takes of a short clip: one take shows what can happen, and
+7. Tell the person one price for the pictures and all takes, and the settings, and **wait for a yes**. Two takes of a hard moment are worth their price, and are made at the same time: one take shows what can happen, and
    not what usually does. Draft in the cheapest model that reads a guide film.
 
-`request.json` holds the settings for the model. Upload `clay.mp4` as the reference video, and the pictures in the order that it lists. The same three things
+`request.json` holds the settings for the model, and each file with its role: `video_references` for the guide, `image_references` for pictures, `start_image` and `end_image` for the frames that takes share. Keep their order. The same three things
 work with any model that takes a reference video.
 
 ## When the takes are back

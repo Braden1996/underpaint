@@ -5,6 +5,7 @@ use block_in_draw::usual;
 use block_in_facts::{Seen, behind, seen_of};
 use block_in_schema::{Action, Blur, Colour, Level, Material, Prop, Scene, Sound};
 use glam::Vec3;
+use rayon::prelude::*;
 use underpaint_pack::named;
 
 use crate::chance::{Chance, Look, Moment};
@@ -166,7 +167,7 @@ impl Filled {
 fn places(look: &Look<'_>) -> Vec<Chance> {
     let times = looks(look);
     let props = &look.stage.scene().props;
-    let grounds: Vec<Vec<Filled>> = times.iter().map(|time| background(look, props, *time)).collect();
+    let grounds: Vec<Vec<Filled>> = times.par_iter().map(|time| background(look, props, *time)).collect();
     let fresh: Vec<(f32, f32)> = times.iter().enumerate().map(|(index, time)| (*time, news(&grounds, index))).collect();
     let mut found = Vec::new();
     for stretch in fresh.split(|(_, new)| *new < ELSEWHERE) {
@@ -231,9 +232,11 @@ fn entries(look: &Look<'_>) -> Vec<Chance> {
     let moves = |id: &str| props.iter().any(|prop| prop.id == id && prop.look.is_some() && !prop.moves.is_empty());
     let mut known: Vec<String> = Vec::new();
     let mut found = Vec::new();
-    for time in looks(look) {
+    let all: Vec<(f32, Vec<Seen>)> =
+        looks(look).into_par_iter().map(|time| (time, seen_of(look.stage, look.shot, time, moves))).collect();
+    for (time, seen) in all {
         let there = |one: &Seen| one.tall > NOTICED && one.shown > 0.3;
-        for one in seen_of(look.stage, look.shot, time, moves).into_iter().filter(there) {
+        for one in seen.into_iter().filter(there) {
             if known.contains(&one.name) {
                 continue;
             }

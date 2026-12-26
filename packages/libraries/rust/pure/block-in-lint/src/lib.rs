@@ -18,6 +18,7 @@ mod running;
 mod sight;
 mod sound;
 mod touch;
+mod upright;
 mod walk;
 
 pub use finding::{Finding, Rule, Severity};
@@ -45,6 +46,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(acting::check(scene));
     found.extend(running::check(scene));
     found.extend(copied::check(&stage));
+    found.extend(upright::check(&stage));
     let hard = action::check(&stage, &found);
     found.extend(hard);
     found.extend(sound::check(scene));

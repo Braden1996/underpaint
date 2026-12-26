@@ -371,6 +371,7 @@ dependencies = [
  "block_in_motion",
  "block_in_schema",
  "glam",
+ "libm",
  "serde",
 ]
 

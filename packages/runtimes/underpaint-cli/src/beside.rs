@@ -8,14 +8,14 @@ use std::process::Command;
 use block_in_draw::{Beside, Board, Mark, Picture, compare};
 use block_in_motion::Stage;
 use block_in_schema::Scene;
-use underpaint_pack::{Judged, boxes, clock, cold, named, shape};
+use underpaint_pack::{Found, Judged, boxes, clock, cold, named, shape};
 
 use crate::Fault;
 use crate::film::aspect;
 use crate::people;
 
 /// The width at which a picture is measured and shown.
-const WIDTH: usize = 1040;
+pub(crate) const WIDTH: usize = 1040;
 /// The picture with a numbered box where the plan has each of its things.
 pub(crate) const THINGS: &str = "things.png";
 
@@ -29,26 +29,11 @@ pub(crate) fn beside(
     json: bool,
     out: &mut impl io::Write,
 ) -> Result<bool, Fault> {
-    let (index, time) = at(scene, seconds)?;
-    let shot = &scene.shots[index];
-    let stage = Stage::new(scene);
-    let (judged, made) = judge(scene, seconds, picture)?;
-
+    let made = load(picture, WIDTH)?;
+    let found = people::find(&[&made])?;
+    let judged = judged(scene, seconds, &made, found.first().map_or(&[], Vec::as_slice))?;
     let to = Path::new(to);
-    fs::create_dir_all(to)?;
-    let label = format!("{} at {} s: the plan above, the picture below", shot.id, clock(seconds));
-    let pair = [Beside { shot: index, time, label, marks: marks(&judged), made }];
-    let board = Board { columns: 1, width: WIDTH, bare: false };
-    fs::write(to.join("match.png"), compare(&stage, aspect(scene), board, &pair)?.png()?)?;
-    let answers = serde_json::to_string_pretty(&judged)?;
-    fs::write(to.join("match.json"), format!("{answers}\n"))?;
-    let name = Path::new(picture).file_name().map_or_else(|| picture.into(), |name| name.to_string_lossy());
-    let mut questions = cold(&name, 1);
-    if !judged.things.is_empty() {
-        fs::write(to.join(THINGS), compare(&stage, aspect(scene), Board { bare: true, ..board }, &pair)?.png()?)?;
-        questions.push_str(&boxes(THINGS));
-    }
-    fs::write(to.join("questions.md"), questions)?;
+    let answers = write(scene, seconds, picture, (&judged, made), to)?;
     if json {
         writeln!(out, "{answers}")?;
         return Ok(judged.wrong.is_empty());
@@ -75,18 +60,46 @@ pub(crate) fn beside(
     Ok(judged.wrong.is_empty())
 }
 
-/// Everything that a machine can measure in a finished picture, and the picture.
-pub(crate) fn judge(scene: &Scene, seconds: f32, picture: &str) -> Result<(Judged, Picture), Fault> {
+/// Everything that a machine can measure in a finished picture.
+pub(crate) fn judged(scene: &Scene, seconds: f32, made: &Picture, found: &[Found]) -> Result<Judged, Fault> {
     let (index, time) = at(scene, seconds)?;
     let shot = &scene.shots[index];
-    let made = load(picture, WIDTH)?;
-    let found = people::find(&[&made])?;
     let stage = Stage::new(scene);
-    let mut judged = Judged::best(&stage, shot, &[time], found.first().map_or(&[], Vec::as_slice))
-        .with_things(&stage, shot, time)
-        .with_room(&stage, shot, &[time], &made);
+    let mut judged = Judged::best(&stage, shot, &[time], found).with_things(&stage, shot, time).with_room(
+        &stage,
+        shot,
+        &[time],
+        made,
+    );
     judged.wrong.splice(0..0, shape(scene.picture, [made.width, made.height]));
-    Ok((judged, made))
+    Ok(judged)
+}
+
+/// Writes what was measured: for a person, for a program, and for a stranger. The answer is the text for the program.
+pub(crate) fn write(
+    scene: &Scene,
+    seconds: f32,
+    picture: &str,
+    (judged, made): (&Judged, Picture),
+    to: &Path,
+) -> Result<String, Fault> {
+    let (index, time) = at(scene, seconds)?;
+    let stage = Stage::new(scene);
+    fs::create_dir_all(to)?;
+    let label = format!("{} at {} s: the plan above, the picture below", scene.shots[index].id, clock(seconds));
+    let pair = [Beside { shot: index, time, label, marks: marks(judged), made }];
+    let board = Board { columns: 1, width: WIDTH, bare: false };
+    fs::write(to.join("match.png"), compare(&stage, aspect(scene), board, &pair)?.png()?)?;
+    let answers = serde_json::to_string_pretty(judged)?;
+    fs::write(to.join("match.json"), format!("{answers}\n"))?;
+    let name = Path::new(picture).file_name().map_or_else(|| picture.into(), |name| name.to_string_lossy());
+    let mut questions = cold(&name, 1);
+    if !judged.things.is_empty() {
+        fs::write(to.join(THINGS), compare(&stage, aspect(scene), Board { bare: true, ..board }, &pair)?.png()?)?;
+        questions.push_str(&boxes(THINGS));
+    }
+    fs::write(to.join("questions.md"), questions)?;
+    Ok(answers)
 }
 
 /// Each person in numbers, then what is wrong. How to repair it is said once for each kind of fault.

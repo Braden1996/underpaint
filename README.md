@@ -258,7 +258,11 @@ denies, 8.5 to 10.3 s of the film
 
 ### Hand it over, and check what comes back
 
-`underpaint next <folder>` says which step comes now, and stops a scene, a picture or a take that is not ready before money goes into it.
+`underpaint next <folder>` says everything that can be done now, and stops a scene, a picture or a take that is not ready before money goes into it.
+
+`underpaint prepare <folder>` makes everything that is free in one go. It reads from the scene who wears what, and where, and works out which pictures need another one first. The others can be painted at the same time. A long scene is filmed in several
+takes, and each ends on the very picture that the next one begins on, so all of them can be made at the same time too. Asked again, it makes only what has changed. It also writes one list of files to upload, each of them once.
+Underpaint itself talks to no service and has no account: you or your agent send the requests.
 
 `underpaint pack` writes the guide, a prompt and a request that the video model accepts. The prompt says which colour stands for whom, and
 then, shot by shot, the camera, who is on which side, what is behind them, which side of the letter we see, what they do and how they play it. A model drops
@@ -340,7 +344,7 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Agent plugin** | Skills for a whole film, writing, acting, shooting, repairing and reviewing, the look, the library, the key frames and the finish. For Claude, ChatGPT and Codex  | Works, 10 skills, and 1 for a style                                               |
 | **Changes**      | Clothes that turn into others and places that give way, each with its seconds, its words and a picture of its middle                                              | Works in plans and requests. Not yet: the desk, a paid take                       |
 | **Tries**        | Every paid picture and take, its price, what a person said, and what caused it. The next request begins with that                                                 | Works                                                                             |
-| **Next step**    | `underpaint next` says what to do now, and stops a scene, a picture or a take that is not ready before money goes into it                                         | Works. Not yet tried by an agent that did not know it                             |
+| **Next step**    | `underpaint next` says all that can be done now, and `underpaint prepare` makes what is free. Both stop what is not ready before money goes into it               | Works. Not yet tried by an agent that did not know it                             |
 | **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                                        | Works                                                                             |
 | **Physics**      | Cloth, ropes and things that knock each other over                                                                                                                | Designed                                                                          |
 

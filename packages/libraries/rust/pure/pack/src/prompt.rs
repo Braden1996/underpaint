@@ -1,6 +1,8 @@
 //! The prompt. The guide film says where, when and from which side. The words say who these people
 //! are and how they act, because a model that reads measurements films measurements.
 
+use std::collections::BTreeSet;
+
 use block_in_draw::Guide;
 use block_in_facts::{Seen, seen};
 use block_in_motion::Stage;
@@ -209,16 +211,15 @@ fn place(stage: &Stage<'_>, picture: impl Fn(Of<'_>) -> Option<usize>) -> String
     }
     lines.extend(turning::places(scene, &picture));
     // What no shot shows is left out, because the model then puts it somewhere.
-    let shown = |prop: &&Prop| {
-        let times = scene.shots.iter().flat_map(|shot| [0.05, 0.5, 0.95].map(|share| (shot, share)));
-        times.into_iter().any(|(shot, share)| {
-            let all = seen(stage, shot, shot.seconds.mul_add(share, shot.from));
-            all.iter().any(|one| one.name == prop.id && one.shown > 0.2)
-        })
-    };
+    let times = scene.shots.iter().flat_map(|shot| [0.05, 0.5, 0.95].map(|share| (shot, share)));
+    let there: BTreeSet<String> = times
+        .flat_map(|(shot, share)| seen(stage, shot, shot.seconds.mul_add(share, shot.from)))
+        .filter(|one| one.shown > 0.2)
+        .map(|one| one.name)
+        .collect();
     // Each shot says which walls it has behind it.
     let walls = walls(stage);
-    let shown = |prop: &&Prop| !walls.contains(&prop.id) && shown(prop);
+    let shown = |prop: &&Prop| !walls.contains(&prop.id) && there.contains(&prop.id);
     let things = scene.props.iter().filter(|prop| prop.look.is_some() || prop.image.is_some()).filter(shown);
     let things: Vec<String> = things
         .map(|prop| {
