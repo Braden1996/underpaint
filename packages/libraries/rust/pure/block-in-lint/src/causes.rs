@@ -53,7 +53,7 @@ fn order(all: &[Cause], cause: &Cause) -> Option<Finding> {
 }
 
 /// What somebody does by themselves. A line or a breath may well start just before.
-fn starts(action: &Action) -> Option<f32> {
+const fn starts(action: &Action) -> Option<f32> {
     match action {
         Action::Walk { start, .. }
         | Action::Stunt { start, .. }

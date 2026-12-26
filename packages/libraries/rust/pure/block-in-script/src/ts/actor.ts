@@ -106,9 +106,7 @@ export class Actor {
    * glance is only the head.
    */
   lookBack(at: Named, seconds = 1): this {
-    return this.glance(at, seconds).how(
-      "head, shoulders and chest twisted right round, one arm flung out, half a step lost",
-    );
+    return this.glance(at, seconds).how("head, shoulders and chest twisted right round, half a step lost");
   }
 
   /**

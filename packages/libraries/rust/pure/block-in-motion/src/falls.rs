@@ -66,7 +66,7 @@ impl Falls {
         let axes = [turn * Vec3::X, turn * Vec3::Y, turn * Vec3::Z];
         let flat = axes[1].truncate();
         let facing = if flat.length() > 0.1 { bearing_of(flat) } else { prop.facing };
-        let solid = Solid { centre, axes, facing, ..resting(prop) };
+        let solid = Solid { centre, facing, axes, ..resting(prop) };
         let broken = self.broken(&prop.id, time);
         Some(if broken > 0.0 { heap::heap(solid, pull(scene, time).0, broken) } else { solid })
     }

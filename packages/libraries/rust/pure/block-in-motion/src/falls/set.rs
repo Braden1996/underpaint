@@ -91,7 +91,7 @@ impl<'a, 'b> Set<'a, 'b> {
         let scene = stage.scene;
         let moving =
             scene.props.iter().filter(|prop| solid(prop) && !worn(scene, prop) && whole(scene, prop).is_none());
-        let moving = moving.filter(|prop| goes(scene, prop)).collect();
+        let moving = moving.filter(|prop| goes(scene, prop) && !limb(scene, prop)).collect();
         Self { stage, loose, moving }
     }
 
@@ -168,6 +168,13 @@ fn worn(scene: &Scene, prop: &Prop) -> bool {
 fn chain<'a>(scene: &'a Scene, prop: &'a Prop) -> impl Iterator<Item = &'a Prop> {
     let on = |prop: &Prop| scene.props.iter().find(|one| Some(&one.id) == prop.on.as_ref());
     std::iter::successors(Some(prop), move |one| on(one)).take(scene.props.len())
+}
+
+/// Whether it is a leg, a tail or a wheel of something that goes: it swings by keys of its own. The trunk does the pushing, as
+/// a shin at a gallop would throw a table through the roof.
+fn limb(scene: &Scene, prop: &Prop) -> bool {
+    let carrier = chain(scene, prop).skip(1).find(|one| solid(one));
+    carrier.is_some_and(|carrier| goes(scene, carrier))
 }
 
 /// Whether it goes anywhere by its keys, or somebody opens it.

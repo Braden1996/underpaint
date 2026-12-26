@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use block_in_draw::Guide;
 use block_in_facts::{Seen, seen};
 use block_in_motion::Stage;
-use block_in_schema::{Action, Angle, Move, Operator, Prop, Scene, Shot, Size};
+use block_in_schema::{Action, Angle, Move, Operator, Pace, Prop, Scene, Shot, Size};
 
 use crate::Of;
 use crate::deeds::deeds;
@@ -69,7 +69,10 @@ fn ending(scene: &Scene) -> String {
     // A scene that asks for slow motion must not be told in the last line that there is none.
     let slow = scene.shots.iter().filter_map(|shot| shot.story.as_ref()).any(|story| story.contains("slow motion"));
     let pace = if slow { "Real time, except where a shot says slow motion." } else { "Real time, no slow motion." };
-    let uneven = if running(scene) >= RUN {
+    let sprints = |action: &Action| matches!(action, Action::Walk { pace: Pace::Sprint, .. });
+    let uneven = if scene.cast.iter().flat_map(|person| &person.actions).any(sprints) {
+        " Whoever sprints runs for their life and never jogs: long driving strides, high knees, both feet off the ground between steps."
+    } else if running(scene) >= RUN {
         " People run as people do: a long stride and then a short one, a shoulder that swings out for balance, a head that turns."
     } else {
         ""
@@ -88,7 +91,7 @@ impl<'a> Part<'a> {
             start,
             lines: describe(stage, shot, number, start, image),
             deeds,
-            hidden: hidden(stage.scene(), shot).into_iter().chain(crate::falls::happens(stage, shot)).collect(),
+            hidden: crate::falls::happens(stage, shot).into_iter().chain(hidden(stage.scene(), shot)).collect(),
         }
     }
 

@@ -66,7 +66,9 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
         if !falling.is_empty() {
             let of: Vec<Owner> = falling.iter().flat_map(|group| group.of.iter().copied()).collect();
             let behind = dots(moment, view, width, height, guide, &of);
-            falling.iter().for_each(|group| fade(&mut all, &behind, group, view, width));
+            for group in &falling {
+                fade(&mut all, &behind, group, view, width);
+            }
         }
         for group in others {
             let behind = dots(moment, view, width, height, guide, &group.of);

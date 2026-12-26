@@ -22,7 +22,7 @@ pub(crate) fn pose(place: Place) -> Pose {
     Pose::from_parts(into(place.centre), turned(place.turn))
 }
 
-pub(crate) fn place(pose: &Pose) -> Place {
+pub(crate) const fn place(pose: &Pose) -> Place {
     let turn = pose.rotation;
     Place { centre: out(pose.translation), turn: Quat::from_xyzw(turn.x, turn.y, turn.z, turn.w) }
 }

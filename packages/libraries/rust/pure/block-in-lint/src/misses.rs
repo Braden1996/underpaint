@@ -1,7 +1,7 @@
 //! A close call: something falls past somebody, near enough to frighten and far enough to live. When it does not, other
 //! seconds for its cause are tried, and the one that works is named.
 
-use block_in_motion::{Figure, Solid, Stage, weighed};
+use block_in_motion::{Figure, Kind, Solid, Stage, weighed};
 use block_in_schema::{Expect, Prop, Scene};
 
 /// Looks in each second. A stone door goes 6 metres in one, and so 5 centimetres between two of them.
@@ -22,7 +22,11 @@ pub(crate) fn nearest(stage: &Stage<'_>, what: &str, who: &str) -> Option<(f32, 
         let moment = stage.at(time);
         Some((gap(moment.people.get(person)?, moment.props.get(index)?), time))
     });
-    gaps.min_by(|a, b| a.0.total_cmp(&b.0))
+    let nearest = gaps.min_by(|a, b| a.0.total_cmp(&b.0));
+    // What the solver counts as a blow would be heard and told as one, so it is no miss.
+    let blows = stage.impacts();
+    let blow = blows.iter().find(|hit| hit.kind == Kind::Hit && hit.what == what && hit.with == who);
+    nearest.map(|(gap, time)| blow.map_or((gap, time), |hit| (gap.min(0.0), hit.start)))
 }
 
 /// Metres between the skin of a body and a thing.

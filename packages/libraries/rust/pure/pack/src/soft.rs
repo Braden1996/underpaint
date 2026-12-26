@@ -41,7 +41,12 @@ pub(crate) fn blurs(scene: &Scene, guide: Guide) -> String {
 /// What happens where a shot of the guide is soft, with the second of the scene.
 pub(crate) fn hidden(scene: &Scene, shot: &Shot) -> Vec<(f32, String)> {
     let inside = scene.blurs.iter().filter(|blur| (shot.from..shot.from + shot.seconds).contains(&blur.start));
-    inside.map(|blur| (blur.start, blur.does.clone())).collect()
+    // The guide goes soft a little before a cause, and the words must not: what follows from it is told after it.
+    let when = |blur: &Blur| {
+        let causes = scene.causes.iter().map(|cause| cause.at);
+        causes.filter(|at| (blur.start..blur.end).contains(at)).reduce(f32::min).unwrap_or(blur.start)
+    };
+    inside.map(|blur| (when(blur), blur.does.clone())).collect()
 }
 
 /// The empty guide shows nobody, so nobody is soft in it.

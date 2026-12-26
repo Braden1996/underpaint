@@ -113,12 +113,12 @@ fn posed(recorded: &Pose, stride: f32) -> Pose {
         // An arm goes with the other leg.
         let swing = -libm::sinf((stride + late + 0.13).fract() * std::f32::consts::TAU);
         let shoulder = recorded.pair(Joint::Shoulder, side) + up - Vec3::Y * (0.028 * swing);
-        let (sin, cos) = libm::sincosf(-lerp(-1.15, 0.8, swing.mul_add(0.5, 0.5)));
+        let (sin, cos) = libm::sincosf(-lerp(-1.15, 0.6, swing.mul_add(0.5, 0.5)));
         let elbow = shoulder + Vec3::new(sign * 0.12, -sin, -cos).normalize() * ARM[0];
         // The elbow is closed in front and opens a little behind.
         let (fore_sin, fore_cos) =
-            libm::sincosf(lerp(-1.15, 0.8, swing.mul_add(0.5, 0.5)) + lerp(1.35, 1.85, swing.mul_add(0.5, 0.5)));
-        let fore = Vec3::new(-sign * 0.22 * swing.max(0.0), fore_sin, -fore_cos).normalize();
+            libm::sincosf(lerp(-1.15, 0.6, swing.mul_add(0.5, 0.5)) + lerp(1.35, 1.85, swing.mul_add(0.5, 0.5)));
+        let fore = Vec3::new(-sign * 0.12 * swing.max(0.0), fore_sin, -fore_cos).normalize();
         pose.0[Joint::Shoulder as usize + side] = shoulder;
         pose.0[Joint::Elbow as usize + side] = elbow;
         pose.0[Joint::Wrist as usize + side] = elbow + fore * ARM[1];
