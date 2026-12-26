@@ -42,15 +42,13 @@ vec3 through(vec2 p){vec2 u=(p-near_.xy)/near_.zw;
  vec2 s=p/size;float d=beyond(s,inner);u.x-=d*exp(-d*d/.0009)*.5*innerLit;
  // The detailed film is bright already, so the line burns less here than on the stage.
  return turned(row(2.,u),row(0.,u),s,inner,innerLit*.45,size.y/size.x);}
-// The guide as a set at night: a blue lamp at the left, a red one at the right, and it goes dark toward the words.
-vec3 night(vec3 c,vec2 u){float most=max(c.r,max(c.g,c.b));float colour=smoothstep(.1,.5,(most-min(c.r,min(c.g,c.b)))/(most+.02));
- vec3 lamp=mix(vec3(.05,.09,.27),vec3(.29,.055,.05),smoothstep(.12,.9,u.x))+vec3(.05)*(1.-abs(u.x-.5)*1.4);
- return mix(c*lamp*1.5,c*.62,colour);}
+// Both sets are lit already. Here it gets later in the evening: a little blue at the left, a little red at the right.
+vec3 night(vec3 c,vec2 u){vec3 lamp=mix(vec3(.55,.66,1.),vec3(1.,.6,.56),smoothstep(.1,.9,u.x));return c*mix(lamp,vec3(1.),.45)*.72;}
 vec3 stage(vec2 q){vec2 p=frame.xy+(q-near_.xy)*frame.zw/near_.zw;vec2 u=(p-frame.xy)/frame.zw;
  vec2 s=p/size;
  float d=beyond(s,front);
  vec2 bent=u;bent.x-=d*exp(-d*d/.0009)*.8*lit;
- vec3 blobs=night(row(1.,bent),u),detailed=night(row(2.,bent),u)*.8;
+ vec3 blobs=night(row(1.,bent),u),detailed=night(row(2.,bent),u);
  vec3 c=lit>0.?turned(blobs,detailed,s,front,lit*(1.-grown),size.y/size.x):(front>.5?detailed:blobs);
  return mix(vec3(.0017,.00197,.0026),c,smoothstep(.02,.42,u.y)*smoothstep(1.02,.9,u.y*.92));}
 void main(){
@@ -84,8 +82,8 @@ void main(){
   colour=mix(colour,seen,shown*smoothstep(.8,-.8,d));
  }
  colour=mix(colour,dark,dim);
- colour+=(noise(p+fract(time)*91.)-.5)*.005;
- paint=vec4(pow(max(colour,vec3(0.)),vec3(1./2.2)),1.);
+ // Just enough grain that the dark shows no bands.
+ paint=vec4(pow(max(colour,vec3(0.)),vec3(1./2.2))+(noise(p+fract(time)*91.)-.5)/160.,1.);
 }`;
 
 /** One piece of glass, in pixels of the page. */
