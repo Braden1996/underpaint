@@ -21,6 +21,10 @@ const MONTH: Duration = Duration::from_hours(24 * 30);
 /// Bytes of an answer, and of a file.
 const ANSWER: u64 = 32 * 1024 * 1024;
 const FILE: u64 = 512 * 1024 * 1024;
+/// What most sources are told.
+const NAME: &str = "sound-library/1.0";
+/// Wikimedia wants every program to say what it is and where somebody can ask about it, and slows down those that do not.
+const OPEN: &str = concat!("underpaint/", env!("CARGO_PKG_VERSION"), " (https://underpaint.xyz)");
 /// How often a busy source is asked, and the pause between.
 const TRIES: usize = 2;
 const PAUSE: Duration = Duration::from_secs(2);
@@ -29,7 +33,7 @@ const SHORT: u64 = 15;
 
 #[expect(deprecated, reason = "the other one is built with a C compiler, and the desktop app has this one already")]
 /// A browser of ours. It trusts whom the system trusts, and names neither the film nor anybody who makes it.
-fn agent() -> Agent {
+fn agent(name: &str) -> Agent {
     let tls = TlsConfig::builder()
         .root_certs(RootCerts::PlatformVerifier)
         .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
@@ -37,7 +41,7 @@ fn agent() -> Agent {
     let set = Agent::config_builder()
         .tls_config(tls)
         .https_only(true)
-        .user_agent("sound-library/1.0")
+        .user_agent(name)
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_global(Some(Duration::from_mins(5)))
         .http_status_as_error(false);
@@ -57,7 +61,7 @@ pub(super) fn catalogue(store: &Store, address: &str) -> Result<Vec<u8>, Fault> 
     if let Some(known) = store.answer(address, DAY) {
         return Ok(known);
     }
-    match agent().get(address).call().map_err(Fault::from).and_then(|answer| body(answer, ANSWER)) {
+    match agent(NAME).get(address).call().map_err(Fault::from).and_then(|answer| body(answer, ANSWER)) {
         Ok(new) => {
             store.keep_answer(address, &new)?;
             Ok(new)
@@ -71,7 +75,7 @@ pub(super) fn search(store: &Store, address: &str, left: &str) -> Result<(Vec<u8
     if let Some(known) = store.answer(address, MONTH) {
         return Ok((known, None));
     }
-    let answer = agent().get(address).call()?;
+    let answer = agent(NAME).get(address).call()?;
     if answer.status() == StatusCode::TOO_MANY_REQUESTS {
         return Err("no more new searches today without an account. Words that were searched before still work".into());
     }
@@ -90,7 +94,7 @@ pub(super) fn patient(
     if let Some(known) = store.answer(address, MONTH) {
         return Ok(read(&known)?);
     }
-    let agent = agent();
+    let agent = agent(OPEN);
     let mut said = String::new();
     for each in 0..TRIES {
         if each > 0 {
@@ -127,7 +131,8 @@ pub(super) fn file(store: &Store, one: &Found) -> Result<PathBuf, Fault> {
     if let Some(asked) = asked.filter(|asked| store.answer(&pause, Duration::from_secs(*asked)).is_some()) {
         return Err(patience(source, asked).into());
     }
-    let fetch = || agent().get(&one.file).config().max_redirects(0).build().call();
+    let name = if source == Source::Commons { OPEN } else { NAME };
+    let fetch = || agent(name).get(&one.file).config().max_redirects(0).build().call();
     let mut answer = fetch()?;
     if let Some(asked) = wait(&answer).filter(|asked| *asked <= SHORT) {
         thread::sleep(Duration::from_secs(asked + 1));
