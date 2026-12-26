@@ -247,10 +247,13 @@ export class Set3D {
       share: frame.soft?.at(index) ?? 0,
     }));
     // Everything that falls now is one layer, because dozens of layers are too slow to look at.
-    const softs = props
+    const softs = frame.soft?.slice(told.length) ?? [];
+    const falling = props
       .filter(({ body }) => body)
-      .map(({ id }, index) => ({ id, share: frame.soft?.at(told.length + index) ?? 0 }));
-    const falling = softs.filter(({ share }) => share > 0);
+      .flatMap(({ id }, index) => {
+        const share = softs.at(index) ?? 0;
+        return share > 0 ? [{ id, share }] : [];
+      });
     if (falling.length > 0) {
       const of = this.#belonging(...falling.map(({ id }) => id));
       blurs.push({ of, share: Math.max(...falling.map(({ share }) => share)) });

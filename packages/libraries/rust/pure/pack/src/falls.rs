@@ -6,12 +6,12 @@
 use block_in_draw::Guide;
 use block_in_facts::camera;
 use block_in_motion::{Impact, Kind, Stage};
-use block_in_schema::Shot;
+use block_in_schema::{Expect, Shot};
 
 use crate::words::{capital, plain, sentence};
 
 /// The most falls that one shot tells. A model that reads about ten things films none of them well.
-const MOST: usize = 3;
+const MOST: usize = 2;
 /// Joules from which on a blow is worth a sentence: a chair that falls from a table.
 const HEAVY: f32 = 40.0;
 
@@ -22,8 +22,8 @@ pub(crate) fn rule(stage: &Stage<'_>, guide: Guide) -> String {
     if guide == Guide::Jointed || !stage.impacts().iter().any(|hit| inside(hit.start)) {
         return String::new();
     }
-    " What falls is soft in it, which gives only its place, its way and when it lands. It falls faster and faster, never hangs, lands \
-     once with its whole weight and stays down. Nothing moves before what makes it move."
+    " What falls is soft in it: take from it the place, the way and when it lands, once and with its whole weight. Nothing moves before its \
+     cause."
         .to_owned()
 }
 
@@ -46,14 +46,16 @@ pub(crate) fn happens(stage: &Stage<'_>, shot: &Shot) -> Vec<(f32, String)> {
         // The heaviest blow of each thing is the one that is seen, and of ten equal things one is enough.
         match hits.iter_mut().find(|one| kin(&one.what) == kin(&hit.what)) {
             Some(one) if (energy(one), seen(stage, shot, one)) < (energy(hit), seen(stage, shot, hit)) => {
-                one.clone_from(hit)
+                one.clone_from(hit);
             }
             Some(_) => {}
             None => hits.push(hit.clone()),
         }
     }
     hits.retain(|hit| seen(stage, shot, hit));
-    hits.sort_by(|a, b| energy(b).total_cmp(&energy(a)));
+    // A close call is what the shot is about, however light the thing is.
+    let close = |hit: &Impact| !missed(stage, &hit.what).is_empty();
+    hits.sort_by(|a, b| close(b).cmp(&close(a)).then(energy(b).total_cmp(&energy(a))));
     hits.truncate(MOST);
     told.extend(hits.iter().map(|hit| (hit.start, landing(stage, hit, &all))));
     told.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -68,6 +70,15 @@ fn seen(stage: &Stage<'_>, shot: &Shot, hit: &Impact) -> bool {
     })
 }
 
+/// Whom it passes, as the scene expects it to.
+fn missed(stage: &Stage<'_>, thing: &str) -> String {
+    let who = stage.scene().expect.iter().find_map(|expect| {
+        let Expect::Misses { what, who, .. } = expect else { return None };
+        (what == thing).then_some(who)
+    });
+    who.map_or_else(String::new, |who| format!(", and misses {} by a hand", crate::words::named(who)))
+}
+
 fn landing(stage: &Stage<'_>, hit: &Impact, all: &[Impact]) -> String {
     let scene = stage.scene();
     let tears = all.iter().any(|one| one.kind == Kind::Tear && one.what == hit.what && one.start <= hit.start);
@@ -77,7 +88,7 @@ fn landing(stage: &Stage<'_>, hit: &Impact, all: &[Impact]) -> String {
     let onto = if scene.cast.iter().any(|person| person.id == hit.with) {
         format!(" on {}", crate::words::named(&hit.with))
     } else {
-        String::new()
+        missed(stage, &hit.what)
     };
     let name = kin(&hit.what);
     let many = scene.props.iter().filter(|prop| prop.body.is_some() && kin(&prop.id) == name).count() > 1;

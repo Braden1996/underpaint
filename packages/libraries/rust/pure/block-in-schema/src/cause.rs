@@ -122,6 +122,6 @@ mod tests {
     fn an_empty_body_is_the_usual_one() {
         let read: Body = serde_json::from_str("{}").unwrap();
         assert_eq!(read, Body::default());
-        assert!(serde_json::from_str::<Body>(r#"{ "heavy": true }"#).is_err());
+        serde_json::from_str::<Body>(r#"{ "heavy": true }"#).unwrap_err();
     }
 }

@@ -28,6 +28,8 @@ const DULL: f32 = 5.0;
 const STIR: f32 = 0.35;
 /// The fastest that something goes up after a touch, in metres in a second, and the seconds in which a push counts more.
 const LOW: f32 = 0.8;
+/// The fastest that something goes after a touch if it was slower before, in metres in a second.
+const FAST: f32 = 6.0;
 const THROWN: f32 = 0.6;
 /// Seconds in which what somebody lets go of falls past them.
 const PAST: f32 = 0.4;
@@ -192,9 +194,9 @@ impl<W: World> Run<'_, W> {
             };
             let holder = one.carried.iter().find(|(from, to, _)| (*from..*to).contains(&(time + STEP)));
             // At its first and its last moment only one end of the way is in the hand.
-            let there = state.hand.and_then(|[now, next]| match (now, next) {
-                (Some(now), Some(next)) => Some(between(now, next, share)),
-                (one, other) => one.or(other),
+            let there = state.hand.and_then(|hand| match hand {
+                [Some(now), Some(next)] => Some(between(now, next, share)),
+                [one, other] => one.or(other),
             });
             if holder.is_some() {
                 if !state.held {
@@ -242,9 +244,12 @@ impl<W: World> Run<'_, W> {
                 continue;
             }
             self.tear(index, time, past);
+            let contact = touching::strongest(&self.built, handle);
+            if contact.is_some() {
+                self.tame(index, time, gravity.pull, before.length());
+            }
             let now = self.speed(handle);
             let blow = (now - before - gravity.pull * STEP).length();
-            let contact = touching::strongest(&self.built, handle);
             let state = &mut self.states[index];
             if state.cause.is_none() && now.length().max(blow) > MOVES {
                 let by = contact.as_ref().and_then(|contact| {
@@ -265,9 +270,6 @@ impl<W: World> Run<'_, W> {
             if let Some(contact) = contact.filter(|_| blow > BLOW) {
                 self.hit(index, (time, blow), &contact, past);
             }
-            if contact.is_some() {
-                self.keep_low(index, time, gravity.pull);
-            }
             let state = &self.states[index];
             let calm = time - state.hit < CALM && state.hit >= 0.0 || past.broken[index].is_some();
             if let Some(body) = self.built.world.bodies.get_mut(handle) {
@@ -277,17 +279,18 @@ impl<W: World> Run<'_, W> {
     }
 
     /// Somebody who runs into a table pushes it with more than they weigh, because nothing pushes them. So what is touched
-    /// goes aside and not up: a table that flies is an answer that no video model would give.
-    fn keep_low(&mut self, index: usize, time: f32, pull: Vec3) {
+    /// goes aside and not up, and no faster than a runner: a table that flies is an answer that no video model would give.
+    fn tame(&mut self, index: usize, time: f32, pull: Vec3, before: f32) {
         let (one, (handle, _)) = (&self.loose[index], self.built.loose[index]);
         let pushed = one.pushes.iter().any(|push| (0.0..THROWN).contains(&(time - push.time)));
         let Some(body) = self.built.world.bodies.get_mut(handle).filter(|_| !pushed && one.link.is_none()) else {
             return;
         };
         let (speed, up) = (out(body.linvel()), (-pull).normalize_or_zero());
-        let over = speed.dot(up) - LOW;
-        if over > 0.0 {
-            body.set_linvel(into(speed - up * over), true);
+        let low = speed - up * (speed.dot(up) - LOW).max(0.0);
+        let calm = low.clamp_length_max(before.max(FAST));
+        if calm != speed {
+            body.set_linvel(into(calm), true);
         }
     }
 
