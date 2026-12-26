@@ -2,10 +2,18 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 import { ended } from "@underpaint/film-files";
-import { type Mixed, RATE, type SoundtrackPlan, type Stereo, TRACKS } from "@underpaint/soundtrack";
+import {
+  type Mixed,
+  RATE,
+  type SoundtrackPlan,
+  type Stereo,
+  type TakeSound,
+  type Tension,
+  TRACKS,
+} from "@underpaint/soundtrack";
 
-/** The loudness of films on the web, in LUFS. */
-const LOUDNESS = -14;
+/** How loud the film is, in LUFS. The web plays up to -14, but there the limiter presses every hit flat. */
+const LOUDNESS = -16;
 /** How loud no sample may ever be: 1 dB under the most that a file holds. */
 const CEILING = 0.89;
 const FFMPEG = ["ffmpeg", "-y", "-v", "error", "-nostdin"];
@@ -27,6 +35,22 @@ export async function samplesOf(file: string): Promise<Stereo | undefined> {
   return [ear(0), ear(1)];
 }
 
+type Rooted = (path: string) => string;
+
+const takeFrom = (take: TakeSound, whole: Rooted): TakeSound => {
+  const file = whole(take.file);
+  return take.cries === undefined
+    ? { ...take, file }
+    : { ...take, file, cries: { ...take.cries, file: whole(take.cries.file) } };
+};
+
+const tensionFrom = (tension: Tension, whole: Rooted): Tension => ({
+  ...tension,
+  drone: tension.drone === undefined ? undefined : whole(tension.drone),
+  drum: tension.drum?.map(whole),
+  riser: tension.riser === undefined ? undefined : whole(tension.riser),
+});
+
 /** The same plan with whole paths, so that it does not matter where the program runs. */
 export function rooted(plan: SoundtrackPlan, file: string): SoundtrackPlan {
   const whole = (path: string): string => resolve(dirname(file), path);
@@ -35,21 +59,37 @@ export function rooted(plan: SoundtrackPlan, file: string): SoundtrackPlan {
   return {
     ...plan,
     places: plan.places.map((place) => (place.bed === undefined ? place : { ...place, bed: whole(place.bed) })),
-    takes: (plan.takes ?? []).map(filed),
+    takes: (plan.takes ?? []).map((take) => takeFrom(take, whole)),
     recordings: (plan.recordings ?? []).map(filed),
     lines: (plan.lines ?? []).map(filed),
     cues: (plan.cues ?? []).map(filed),
     score: plan.score === undefined ? undefined : filed(plan.score),
+    tone: plan.tone === undefined ? undefined : whole(plan.tone),
+    tension: plan.tension === undefined ? undefined : tensionFrom(plan.tension, whole),
   };
 }
 
 /** Every file that a plan names. */
-export const filesOf = ({ places, takes, recordings, lines, cues, score }: SoundtrackPlan): readonly string[] => [
+export const filesOf = ({
+  places,
+  takes,
+  recordings,
+  lines,
+  cues,
+  score,
+  tension,
+  tone,
+}: SoundtrackPlan): readonly string[] => [
   ...new Set(
     [
       ...places.map(({ bed }) => bed),
       ...[...(takes ?? []), ...(recordings ?? []), ...(lines ?? []), ...(cues ?? [])].map(({ file }) => file),
+      ...(takes ?? []).map(({ cries }) => cries?.file),
       score?.file,
+      tone,
+      tension?.drone,
+      tension?.riser,
+      ...(tension?.drum ?? []),
     ].filter((file) => file !== undefined),
   ),
 ];

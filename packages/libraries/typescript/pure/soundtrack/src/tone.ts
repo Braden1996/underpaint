@@ -122,3 +122,14 @@ export function along(curve: readonly (readonly [at: number, value: number])[], 
   }
   return before[1] + ((after[1] - before[1]) * (at - before[0])) / (after[0] - before[0]);
 }
+
+/** Seconds of quiet at the start of a recording. */
+export function lead(sound: Stereo): number {
+  const top = loudest(sound);
+  return (
+    Math.max(
+      0,
+      middle(sound).findIndex((value) => Math.abs(value) > top * 0.06),
+    ) / RATE
+  );
+}

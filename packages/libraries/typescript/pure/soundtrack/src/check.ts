@@ -6,6 +6,7 @@ import { endOfTake, laidContacts } from "./own.ts";
 import type { Line, SoundtrackPlan } from "./plan.ts";
 import { laid } from "./score.ts";
 import { loudnessOf } from "./strike.ts";
+import { FASTEST } from "./tension.ts";
 
 export type SoundtrackRule =
   | "bent-music"
@@ -24,7 +25,8 @@ export type SoundtrackRule =
   | "same-again"
   | "talk-over"
   | "thin"
-  | "too-many";
+  | "too-many"
+  | "wrong-tension";
 
 export type SoundtrackFinding = Finding<SoundtrackRule>;
 
@@ -151,6 +153,14 @@ function takesOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFin
         say("past-end", "error", take.file, take.at, message, "set its `at`, `from` and `until` as in the cut"),
       );
     }
+    const voiced = take.cries === undefined ? undefined : lengths(take.cries.file);
+    const heard = Math.min(ends, voiced === undefined ? ends : take.at + voiced - (take.from ?? 0));
+    const lost = take.cries?.during.find(([from, until]) => from < take.at || until > heard + 0.1 || until <= from);
+    if (lost !== undefined) {
+      const message = `a cry is asked for from ${seconds(lost[0])} to ${seconds(lost[1])}, and the take and its voices are there from ${seconds(take.at)} to ${seconds(heard)}`;
+      const fix = "give `during` in seconds of the film, inside those of the take";
+      found.push(say("past-end", "error", take.cries?.file ?? take.file, lost[0], message, fix));
+    }
     if (next !== undefined && ends > next.at + 0.2) {
       const message = `it goes on until ${seconds(ends)}, and ${next.file} begins at ${seconds(next.at)}: two rooms at once`;
       found.push(say("too-many", "warning", take.file, next.at, message, `end it with \`until: ${next.at}\``));
@@ -186,6 +196,48 @@ function scoreOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFin
   return found;
 }
 
+const wrong = (at: Second, message: string, fix: string): SoundtrackFinding =>
+  say("wrong-tension", "error", "tension", at, message, fix);
+
+/** A curve, beats and rises that can be played, and a recording for each of them. */
+function tensionOf({ tension, seconds: whole }: SoundtrackPlan): readonly SoundtrackFinding[] {
+  if (tension === undefined) {
+    return [];
+  }
+  const { danger, drone, drum = [], chases = [], riser, rises = [] } = tension;
+  const found: SoundtrackFinding[] = [];
+  const odd = danger.find(([at, near], index) => near < 0 || near > 1 || at <= (danger[index - 1]?.[0] ?? -1));
+  if (danger.length === 0 || odd !== undefined) {
+    const message = "`danger` is no curve from 0 to 1 in the order of the film, so nothing knows how near it is";
+    found.push(wrong(odd?.[0] ?? 0, message, "write pairs such as `[[0, 0.2], [9.9, 0.9], [10, 0]]`"));
+  }
+  if (drone === undefined && chases.length === 0 && rises.length === 0) {
+    found.push(wrong(0, "it has a curve and nothing that plays it", "add a `drone`, or a `drum` with its `chases`"));
+  }
+  const [chase] = chases;
+  if (chase !== undefined && drum.length === 0) {
+    found.push(wrong(chase.from, "a chase has no drum", "add a recording of one blow to `drum`"));
+  }
+  const [rise] = rises;
+  if (rise !== undefined && riser === undefined) {
+    found.push(wrong(rise[0], "something rises and there is no sound for it", "add a recording as `riser`"));
+  }
+  const stretches = [...rises, ...chases.map(({ from, until }) => [from, until] as const)];
+  for (const [from, until] of stretches) {
+    if (until <= from || until > whole + 0.05) {
+      const message = `it goes from ${seconds(from)} to ${seconds(until)}, and the film ends at ${seconds(whole)}`;
+      found.push(wrong(from, message, "give the seconds of the film, the earlier one first"));
+    }
+  }
+  for (const { from, every } of chases) {
+    if (every !== undefined && Math.min(...every) < FASTEST) {
+      const message = `beats every ${seconds(Math.min(...every))} are a buzz and no drum`;
+      found.push(wrong(from, message, `wait ${FASTEST} s or more in \`every\``));
+    }
+  }
+  return found;
+}
+
 const isPeak = (contact: Contact): boolean => contact.kind !== "step" && loudnessOf(contact) >= PEAK;
 
 /** A loud moment is loud because of the quiet before it. */
@@ -206,7 +258,9 @@ function quietOf(plan: SoundtrackPlan): readonly SoundtrackFinding[] {
 
 /** How many kinds of sound are heard at once. Ears hold about five. */
 function crowdOf(plan: SoundtrackPlan, lengths: Lengths): readonly SoundtrackFinding[] {
-  const always = Number(plan.score !== undefined) + Number(plan.places.some(({ bed }) => bed !== undefined));
+  const always =
+    Number(plan.score !== undefined || plan.tension !== undefined) +
+    Number(plan.places.some(({ bed }) => bed !== undefined));
   const events = [
     ...laidContacts(plan, lengths).map(({ at, what, kind }) => ({
       from: at,
@@ -266,6 +320,7 @@ export const checkSoundtrack = (
     ...linesOf(plan, spoken),
     ...cuesOf(plan),
     ...scoreOf(plan, lengths),
+    ...tensionOf(plan),
     ...quietOf(plan),
     ...crowdOf(plan, spoken),
   ].toSorted((one, two) => one.at - two.at);
