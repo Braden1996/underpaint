@@ -128,7 +128,7 @@ impl Tumble {
 
 #[cfg(test)]
 mod tests {
-    use block_in_schema::{Scene, from_json};
+    use block_in_schema::{Detail, Likeness, Scene, from_json};
 
     use crate::{Figure, Stage};
 
@@ -196,5 +196,9 @@ mod tests {
             assert!(loose(0.6).unwrap().share > 0.99);
         }
         assert_eq!(body("stumble", 0.6).loose, None);
+        // Whoever is set as a blob stays one.
+        let mut set = scene("dive");
+        set.guide = vec![Detail { shape: Some(Likeness::Blob), ..Detail::default() }];
+        assert_eq!(Stage::new(&set).at(3.6).people[0].loose, None);
     }
 }
