@@ -3,10 +3,11 @@
 use std::collections::BTreeSet;
 
 use block_in_motion::Stage;
-use block_in_schema::{Action, Hand, Performer, Prop, Scene, Shot, Spot};
+use block_in_schema::{Action, Hand, Performer, Pose, Prop, Scene, Shot, Spot};
 use glam::Vec2;
 
 use crate::deed::{Craft, Deed, MINE, weight};
+use crate::grips::{grip, hangs, hauls};
 use crate::phrases::{behind, corner, goes, poses, rests, tumbles};
 use crate::turning::dressing;
 use crate::words::{aim, named, owned, plain, subject, visible};
@@ -110,11 +111,8 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
                     None
                 }
                 Action::Say { .. } if carried.is_some() => Some("is still speaking".to_owned()),
-                Action::Pose { pose, on, .. } if start < shot.from - 0.5 && shown.contains(&person.id) => {
-                    let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", owned(scene, prop)));
-                    let how = action.told().filter(|_| carried.is_none());
-                    let how = how.map_or_else(String::new, |how| format!(", {how}"));
-                    Some(format!("{}{on}{how}", rests(*pose)))
+                _ if goes_over(action, shot, &shown) && shown.contains(&person.id) => {
+                    still(stage, person, action, (shot, carried.is_some()))
                 }
                 // The next stretch of the same way says it.
                 Action::Walk { .. }
@@ -157,10 +155,39 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
             deeds.extend(does.map(|does| Deed { who: named(&person.id), does, craft, line, start, end, weight, pace }));
         }
     }
+    deeds.extend(hauls(stage, shot).filter(|deed| shown.iter().any(|id| named(id) == deed.who)));
     deeds.extend(dressing(scene, shot, |id| shown.contains(id)));
     once(stage, &mut deeds);
     deeds.sort_by(|a, b| a.start.max(shot.from).total_cmp(&b.start.max(shot.from)));
     deeds
+}
+
+/// Whether somebody is in a pose, or has somebody else by the wrist, from before the shot on.
+fn goes_over(action: &Action, shot: &Shot, shown: &BTreeSet<String>) -> bool {
+    let (start, _) = action.time();
+    let poses = matches!(action, Action::Pose { .. }) && start < shot.from - 0.5;
+    let grips = matches!(action, Action::Reach { at, spot: Spot::Wrist, .. } if shown.contains(at));
+    poses || (grips && start < shot.from)
+}
+
+/// What somebody is still in when a shot starts: a pose, or a grip. `told` is whether the shot before said how.
+fn still(stage: &Stage<'_>, person: &Performer, action: &Action, (shot, told): (&Shot, bool)) -> Option<String> {
+    let scene = stage.scene();
+    let (start, _) = action.time();
+    let how = action.told().filter(|_| !told).map_or_else(String::new, |how| format!(", {how}"));
+    if let Action::Reach { at, hand, .. } = action {
+        // A grip is told in the same words in every shot, or the hands change places at the cut.
+        return Some(format!("keeps {}", grip(stage, person, at, *hand, shot.from.max(start))?));
+    }
+    let Action::Pose { pose, on, .. } = action else { return None };
+    let on = on.as_ref();
+    if let Some(on) = on.filter(|_| *pose == Pose::Hang) {
+        let hangs = hangs(stage, person, shot.from.max(start + 1.0))?;
+        return Some(format!("hangs from the edge of {} {hangs}{how}", subject(scene, on)));
+    }
+    let on = on.filter(|_| *pose != Pose::Prone);
+    let on = on.map_or_else(String::new, |prop| format!(" on the {}", owned(scene, prop)));
+    Some(format!("{}{on}{how}", rests(*pose)))
 }
 
 /// Leaves out what another sentence says already.
@@ -197,6 +224,9 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
         }
         Action::Stunt { stunt, .. } => tumbles(*stunt).to_owned(),
         Action::Walk { to, pace, end, .. } => format!("{}{}", goes(*pace), goal(stage, person, Vec2::from(*to), *end)),
+        Action::Reach { at, spot: Spot::Wrist, hand, start, .. } if scene.cast.iter().any(|one| one.id == *at) => {
+            format!("gets {}", grip(stage, person, at, *hand, *start)?)
+        }
         Action::Reach { at, spot, hand, .. } => {
             format!("puts the {} hand on {}", side(*hand), spot_of(scene, at, *spot))
         }
@@ -218,6 +248,13 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
         Action::Strike { at, spot, hand, start, .. } => {
             let with = weapon(stage, person, *hand, *start);
             format!("hits {} with {with}, and the blow lands", spot_of(scene, at, *spot))
+        }
+        Action::Pose { pose: Pose::Hang, on: Some(on), start, .. } => {
+            let hangs = hangs(stage, person, start + 1.0)?;
+            format!("drops, catches the edge of {} and hangs {hangs}", subject(scene, on))
+        }
+        Action::Pose { pose: Pose::Prone, start, .. } if stage.at_edge(&person.id, *start) => {
+            "throws themselves flat on their front, the hips and legs on the floor and the chest at the edge".to_owned()
         }
         Action::Pose { pose, on, .. } => {
             let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", owned(scene, prop)));
@@ -257,7 +294,7 @@ fn weapon(stage: &Stage<'_>, person: &Performer, with: Hand, time: f32) -> Strin
     held.map_or_else(|| format!("the {} hand", side(with)), |held| format!("the {}", plain(held.prop)))
 }
 
-const fn side(hand: Hand) -> &'static str {
+pub(crate) const fn side(hand: Hand) -> &'static str {
     match hand {
         Hand::Left => "left",
         Hand::Right => "right",
@@ -274,6 +311,7 @@ fn spot_of(scene: &Scene, at: &str, spot: Spot) -> String {
         Spot::Chest => "chest",
         Spot::Waist => "waist",
         Spot::Hand => "hand",
+        Spot::Wrist => "wrist",
     };
     format!("the {spot} of {}", named(at))
 }

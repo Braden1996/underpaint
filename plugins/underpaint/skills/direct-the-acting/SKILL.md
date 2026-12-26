@@ -54,6 +54,8 @@ A run that is told in one line comes back as a loop. Give every two to four seco
 - A corner: a palm off the wall, a foot that slides out. Build the way with corners, and not as one straight hall.
 - Something in the way: `stumble(...)`, a shoulder that clips a door frame.
 - A way down that is a choice: `roll(...)`, `slide(...)`, `dive(...)`. **Never `lie` after a run**: it is a body that is let go, and a model films it flat on the back.
+- An edge: `red.hang(ledge, 5, [0, 1])` and not somebody who is carried through the air beside it. Both hands hold, and one lets go only to take a hand. Whoever helps lies down for it, `blue.pose("prone", 5, ledge)`,
+  with the hips on the floor, and `blue.grip(red, "left", 3)` holds one wrist from the catch to the top. Film the drop, the hold and the haul as three shots, and let nobody change hands at a cut.
 - The block in the guide only says where a slide is, so the words carry all of it. Say the speed first, then the feet, then how far back they lean, then how they get up:
   `slide(...).how("still at full speed, grit and water spraying off the boots, the coat dragging behind")`. Our first paid slide said "drops onto one hip, lower leg folded under, one hand on the
   floor, chest and head up", and came back as exactly that: a crouch on one knee. Leave out what a crouch has too.

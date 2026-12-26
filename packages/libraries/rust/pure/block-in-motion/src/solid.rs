@@ -4,7 +4,7 @@ use block_in_schema::{Grip, Hand, Prop, Shape, Spot};
 use glam::{Vec2, Vec3};
 
 use crate::act::Keep;
-use crate::body::Figure;
+use crate::body::{Figure, Part};
 use crate::joint::{forward, right_of};
 
 /// A prop at one moment.
@@ -133,6 +133,12 @@ pub(crate) fn on_body(other: &Figure, spot: Spot, from: Vec3) -> Vec3 {
         Spot::Hand => {
             let [left, right] = other.hands;
             if left.distance_squared(from) < right.distance_squared(from) { left } else { right }
+        }
+        Spot::Wrist => {
+            let arms = other.bones.iter().filter(|bone| bone.part == Part::Forearm);
+            let wrists = arms.map(|arm| arm.to.lerp(arm.from, 0.12));
+            let nearest = wrists.min_by(|a, b| a.distance_squared(from).total_cmp(&b.distance_squared(from)));
+            nearest.unwrap_or(other.hands[1])
         }
     }
 }

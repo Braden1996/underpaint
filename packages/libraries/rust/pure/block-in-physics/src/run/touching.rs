@@ -17,36 +17,43 @@ pub(super) struct Contact {
     pub spin: f32,
 }
 
+/// Metres in a second that something driven can go past a thing before that counts as a jump.
+const JOLT: f32 = 4.0;
+
 pub(super) fn strongest(built: &Built, handle: RigidBodyHandle) -> Option<Contact> {
     let world = &built.world;
-    let body = world.bodies.get(handle)?;
+    let own = world.bodies.get(handle)?;
     let mut most: Option<(f32, ColliderHandle, Vec3, Vec3)> = None;
-    for own in body.colliders() {
-        for pair in world.narrow_phase.contact_pairs_with(*own) {
+    for part in own.colliders() {
+        for pair in world.narrow_phase.contact_pairs_with(*part) {
             let push = pair.total_impulse_magnitude();
             if push <= 0.0 || most.is_some_and(|(most, ..)| most >= push) {
                 continue;
             }
-            let other = if pair.collider1 == *own { pair.collider2 } else { pair.collider1 };
+            let other = if pair.collider1 == *part { pair.collider2 } else { pair.collider1 };
             let first = world.colliders.get(pair.collider1)?;
             let deepest = pair.find_deepest_contact();
-            let at = deepest.map_or_else(|| body.translation(), |(_, point)| *first.position() * point.local_p1);
+            let at = deepest.map_or_else(|| own.translation(), |(_, point)| *first.position() * point.local_p1);
             let normal = pair.manifolds().first().map_or(Vec3::ZERO, |manifold| out(manifold.data.normal));
             most = Some((push, other, out(at), normal));
         }
     }
     let (_, other, at, normal) = most?;
     let other = world.colliders.get(other)?;
-    let theirs = other
-        .parent()
-        .and_then(|parent| world.bodies.get(parent))
-        .filter(|body| !body.is_fixed())
-        .map_or(Vec3::ZERO, |body| out(body.linvel()));
+    let theirs = other.parent().and_then(|parent| world.bodies.get(parent)).filter(|body| !body.is_fixed()).map_or(
+        Vec3::ZERO,
+        |body| {
+            // What the scene drives may change its pose from one step to the next. That is no speed at which anything
+            // slides along it.
+            let speed = out(body.linvel());
+            if body.is_kinematic() { speed.clamp_length_max(out(own.linvel()).length() + JOLT) } else { speed }
+        },
+    );
     let owner = usize::try_from(other.user_data).ok().filter(|owner| *owner < built.owners.len())?;
     Some(Contact {
         owner,
         at,
-        along: (out(body.linvel()) - theirs).reject_from(normal.try_normalize().unwrap_or(Vec3::Z)).length(),
-        spin: out(body.angvel()).length(),
+        along: (out(own.linvel()) - theirs).reject_from(normal.try_normalize().unwrap_or(Vec3::Z)).length(),
+        spin: out(own.angvel()).length(),
     })
 }
