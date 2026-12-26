@@ -65,7 +65,8 @@ finished takes. **The soundtrack** (`underpaint-soundtrack`) makes one sound for
 | `underpaint animatic <scene or folder>... <out.mp4>`     | Several scenes, or a whole movie, as one film, joined without a gap. They need the same `picture` and `fps`                                                                                                                                                                                                                                                                                                                                                              |
 | `underpaint prompt <scene>`                              | The words for the video model, as many as it plays, and what they had no room for. `--guide` and `--model` as below                                                                                                                                                                                                                                                                                                                                                      |
 | `underpaint plates <scene> <folder>`                     | The empty place from the camera of every shot, to make its `image` from                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `underpaint fidelity <scene>`                            | Which bodies the guide shows soft, when and why. `--json` for programs                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `underpaint fidelity <scene>`                            | The shape and the blur of everybody in the guide, shot by shot, and why. `--json` for programs                                                                                                                                                                                                                                                                                                                                                                           |
+| `underpaint look <scene>`                                | How far light, materials, place, depth and their agreement are decided, 0 to 100 for each shot, and what to settle first. `--json` for programs                                                                                                                                                                                                                                                                                                                          |
 | `underpaint pack <scene> <folder>`                       | `clay.mp4` (the guide), `prompt.txt` and `request.json` for the video model. `--guide plain`, `empty` or `jointed`. `--blur <pixels>` for a soft guide. `--model seedance_2_6` for another model. `--frames <folder>` takes the finished key frames along, `--accept 5.8` one that is not as planned, and `--after <take>` begins on the last frame of a take. It refuses a scene that is too full, and names the takes it fits in                                       |
 | `underpaint words <recording> <script.txt>`              | When each word of a recording is said, to a hundredth of a second. `--cuts 2.5,6.04` names every cut of the film that falls on a word and exits 1. `--json` for programs. English only. The first time it fetches the Montreal Forced Aligner, about 2 GB on disk. Write numbers as they are said                                                                                                                                                                        |
 | `underpaint ready <scene> <video> <prompt.txt>`          | Before you pay: which guide the film is, whether it is this scene as it is now, and words that ask for a copy of the solids. Exit 1 when it should not be sent                                                                                                                                                                                                                                                                                                           |
@@ -82,7 +83,7 @@ finished takes. **The soundtrack** (`underpaint-soundtrack`) makes one sound for
 
 `<scene>@5-10` is the stretch from 5 to 10 seconds of its film, in every command that takes a scene. People, things and the camera are at each moment where they are in the whole.
 
-`frames` and `pack` cost nothing, but what follows them does. So they refuse a scene with an error, with `changes-in-words`, `changes-at-once`, `thin-place` or `seems-to-float`, and `pack` refuses key frames that are not as planned.
+`frames` and `pack` cost nothing, but what follows them does. So they refuse a scene with an error, with `changes-in-words`, `changes-at-once`, `thin-place`, `no-light` or `seems-to-float`, and `pack` refuses key frames that are not as planned.
 
 To make one film of several takes, write a [cut](packages/libraries/typescript/pure/cut/README.md): it joins them, mends a bad piece, and gives them one light, one look and one sound. The [soundtrack](packages/libraries/typescript/pure/soundtrack/README.md) makes that sound: the takes' own steps and hits, new ones only where a take has none, voices and rooms. Begin with `tension` and not with music: one curve, `danger`, drives a low drone, a drum and rises, and `wrong-tension` says what of it cannot be played. `cries` takes a roar back from the voices of a take, and `tone` keeps the deep and the bright of the takes as they came. A `score` is for when somebody wants a tune. To put captions, titles, notes, letters or a code panel over a finished film, write an overlay. Both are code with a check of their own: for the second see [Overpaint](packages/libraries/typescript/pure/overpaint/README.md). It also films a page that somebody uses, with a cursor and a camera that goes along.
 
@@ -218,6 +219,7 @@ them, and a walk to a prop stops clear of it.
 | `between(one, other, side)`                  | `.both`, `.over(who)` and `.single(who)`, all from one side of the line             |
 | `sound(caption, { start, of, like, … })`     | One sound for `sounds`. `of` takes the thing and not its name                       |
 | `blur(of, start, end, does, { amount })`     | One moment for `blurs`. `of` is a list of people and props, or `"all"`              |
+| `shows(of, { shape, blur, shot, why })`      | One entry for `guide`: how much the guide shows of somebody, or of `\"all\"`        |
 | `whole(second)`                              | The next whole second, which is where a clip for a video model must end             |
 | `bearing`, `toward`, `reachable`             | A bearing, a place some metres on the way, a place in front of something            |
 
@@ -366,6 +368,20 @@ A prop with a `body` rests, falls, swings and is pushed by physics, with all tha
 - People are not thrown by physics. Give them a `stunt`, a `pose` or a `sprint` that answers to the cause.
 - A close call is an expectation: `misses`. When a thing hits, or passes too far away, the check tries other seconds for the cause and names the one that works.
 
+### The look score
+
+`underpaint look <scene>` says how far the look of each shot is decided, and never how the plan is painted: textures in the guide would be copied. A picture of the place settles the first three.
+
+| Part      | Points | Full when                                                                                   |
+| --------- | ------ | ------------------------------------------------------------------------------------------- |
+| Light     | 25     | The words name its source, 15, and its colour or how hard it is, 10                         |
+| Materials | 20     | Every surface that fills over 6% of the picture has a `look`                                |
+| Place     | 25     | There is a finished picture of it, 15, and 24 words that carry something, 10                |
+| Depth     | 15     | Something is nearer than the subject, and something is far behind. A close-up needs neither |
+| Agrees    | 15     | The words and the plan name the same time of day and the same materials                     |
+
+It is advice while you work. It cannot see whether a picture is good. Paying stops only at `no-light` and `no-picture`, and `allow` with a reason lets a shot pass.
+
 ### Soft moments
 
 A video model copies what is sharp in the guide, and works out what is soft. So the guide shows no more of a body than can be trusted, and Underpaint chooses that by itself, from the scene
@@ -383,7 +399,22 @@ A soft shape hides what happens, so **words have to say it**. `hard-moment` stop
 what happens. Say which way they face, where their hands and feet are, and what holds their weight. The **action score** goes from 0 to 1. It counts balance, sudden changes of speed, quick turns, fast
 things that come close, and a stumble or a duck by its name. An even run, a rider and a flame stay near 0. It cannot read an `act`, so soften what only words tell yourself.
 
-**Blur**, in `blurs` of the scene, takes the place of a choice: `start` and `end` on the scene's clock, `does`, and optional `of`, `amount`, `ease`, `head`, `tall`, `shot`.
+**Shape and blur are two settings**, and each can be left to Underpaint alone. An entry in `guide` of the scene, or of `movie.ts` for the whole film, sets one or both:
+`guide: [shows([mara, tom], { shape: "box", shot: "leap" }), shows(mara, { blur: 0.4 })]`.
+
+| `shape` | What the guide shows                                                 | For                                                                 |
+| ------- | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `box`   | An upright box in their colour: place, size and height, and no front | Fights, falls, rescues. Say in an `act` which way they face         |
+| `blob`  | One solid with a head that shows which way they look                 | Talk, looks, calm moves                                             |
+| `body`  | Arms and legs                                                        | A pose that has to be exact. The model copies it, stiffness and all |
+
+- By itself, Underpaint takes a `blob` for whoever speaks or is close to the camera, a `box` for whoever is in hard moments for half of a shot or more, and otherwise a `blob`. It never takes a `body`.
+- `blur` goes from 0 to 1, works on every shape for the whole shot, and may name a prop. 0 keeps somebody sharp.
+- The closest entry counts, for the shape and for the blur alone: somebody in one shot, then somebody, then a shot, then everybody. `why` is for people.
+- In the desk, a press on the track "Guide" changes the shape or the blur for a shot, a scene or the film. That is written to `guide.json` beside the scenes, and goes before an equally close entry in a script.
+- `record` writes the shapes of a paid take into `tries.json`.
+
+**Blur for a few seconds**, in `blurs` of the scene, takes the place of a choice: `start` and `end` on the scene's clock, `does`, and optional `of`, `amount`, `ease`, `head`, `tall`, `shot`.
 
 - `of`: the people and props that go soft as one group. A prop takes along what is on it. Without `of` it is the whole picture.
 - `does`: what really happens there. Only the prompt says it, so say where the feet are and what falls where.
@@ -525,6 +556,9 @@ conversation, `cameraHeight` for each low or high angle.
 | `does-not-react`      | warning          | Somebody in `answers` does nothing within 1.5 s of the cause                                                                    | `.reacts(cause)`, then a `stunt`, a look or a sprint                               |
 | `copied-pose`         | warning          | The ground under somebody leans more than 40 degrees, and the guide is sharp                                                    | The entry for `blurs` in `fix`                                                     |
 | `seems-to-float`      | warning          | The ground under somebody leans more than 40 degrees, and the camera does not turn with it                                      | The `roll` in `fix`, or a camera along the line that all turns round               |
+| `box-hides-face`      | warning          | Somebody who speaks or is close was set to a `box`, and no `act` says which way they face                                       | An `act`, or `shape: "blob"`                                                       |
+| `no-light`            | when paying      | Nothing says where the light of a place comes from. Only what costs money refuses it                                            | A source, its side and its colour in `look`, or an `image`                         |
+| `no-picture`          | when paying      | `ready --no-frames`, and no picture shows the place                                                                             | `image` of the scene, or key frames                                                |
 | `hard-moment`         | warning          | The guide goes soft over somebody, and no words say what happens there. For a thing it is a suggestion                          | An `act` or an event of those seconds, or the entry in `fix`                       |
 | `allowed-for-all`     | warning          | More than two shots allow a rule that guards the money with one and the same reason, or without any                             | Take it out, and allow it only on the shot that `check` names                      |
 | `rushed-line`         | warning          | More than 3.6 words a second                                                                                                    | Move `end`, or cut words                                                           |
@@ -571,7 +605,7 @@ They do not judge the story. Open the sheet and check:
 `pack` writes for Seedance 2.5, or with `--model seedance_2_6` for Seedance 2.6, or `seedance_2_6_flash` for its cheap sister: 4 to 30 whole seconds, 24 to 60 frames a second. It refuses a scene that does not fit and says why. The first
 has a cheap draft at 480p. The second starts at 720p.
 
-- **Keep the guide plain.** It is the default: one solid for each person, without arms or legs. In nine takes it gave the best acting and kept everybody in
+- **Keep the guide plain.** It is the default: one solid or box for each person, without arms or legs. In nine takes it gave the best acting and kept everybody in
   place. `jointed` made one model copy stiff arms. `empty` is for one person alone: two people lost their places. Never add detail to a guide.
   `--blur 6` hides the edges of the solids as well. It is not the default: once it kept people apart better, and once two people swapped. Compare two takes of each before you rely on it.
 - **At most 400 words** for Seedance 2.5, better 350, and 600 for Seedance 2.6. Past that, a model leaves things out, and you do not choose which. So `prompt` chooses, and says what it left out: first walks and

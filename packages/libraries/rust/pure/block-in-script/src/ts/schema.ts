@@ -230,6 +230,19 @@ export type Cut =
   /** Closed, down to the ankle. */
   | "robe";
 
+/** How much the guide film shows of some people. Whatever nobody says, Underpaint chooses by itself. The closest one counts, for the shape and for the blur alone: somebody in one shot, then somebody, then a shot, then the whole scene. Of two that are as close, the later one counts. */
+export interface Detail {
+  /** How soft the edges are, from 0 to 1, all the time. It does not change the shape. 0 keeps them sharp also where Underpaint would blur them. For a few seconds of a shot, use `blurs`. */
+  blur?: number;
+  /** The people that it is about. Without any name it is everybody. A prop may stand here for its blur. */
+  of?: string[];
+  shape?: Likeness;
+  /** The one shot that it is for, by its name. Without it, every shot. */
+  shot?: string;
+  /** Why it is so. For people, and not for the video model. */
+  why?: string;
+}
+
 /** Something that happens at one moment of a shot and belongs to nobody in the cast: a door bursts, a wolf hits a wall. */
 export interface Event {
   /** The scene's clock. */
@@ -340,6 +353,8 @@ export interface Form {
   size: [number, number, number];
   /** The middle of its base: right and ahead. Without it: `[0.0,0.0]`. */
   at?: [number, number];
+  /** A colour of its own, for something that plays a part: the words then call it by that colour. Without it, it is grey. */
+  colour?: Colour;
   /** Without it: `0`. */
   lift?: number;
   /** Without it: `"block"`. */
@@ -433,6 +448,15 @@ export interface Light {
   /** Where the sun or the moon stands: its bearing, and its height in degrees. */
   sun?: [number, number];
 }
+
+/** The shape that stands for somebody in the guide film. A video model copies what it sees, so each shape shows only what has to come out exactly. */
+export type Likeness =
+  /** An upright box in their colour: where they are, how big and how high. For a fight, a fall or a rescue. It has no front, so the words have to say which way they face. */
+  | "box"
+  /** One solid with a head on it, which shows which way they look. For talk, looks and calm moves. */
+  | "blob"
+  /** A body with arms and legs. The model copies its pose, stiffness and all, so it is for a pose that has to be exact. */
+  | "body";
 
 /** How somebody stands and walks. Each one is a recording of a real person. */
 export type Manner =
@@ -1091,6 +1115,8 @@ export interface Scene {
   expect?: Expect[];
   /** Without it: `{"material":"earth"}`. */
   ground?: Floor;
+  /** How much the guide film shows of whom, where that is not left to Underpaint. */
+  guide?: Detail[];
   /** A finished picture of the place and the light, as a path from the scene file. */
   image?: string;
   /** Without it: `{"haze":0.0,"sky":"day"}`. */
@@ -1115,6 +1141,8 @@ export interface Scene {
 
 /** A movie: what `movie.ts` or `movie.json` holds, beside the scenes. Everything in it may be left out. */
 export interface Movie {
+  /** How much the guide film shows of whom, in every scene. What a scene says itself goes before what is as close here. */
+  guide?: Detail[];
   /** Everybody and everything that the movie shows. Each is described and pictured once. */
   library?: Entry[];
   /** Scenes that belong to no sequence. They stand after the sequences. Without this and without sequences, every scene of the folder is in the movie, in the order of the file names. */

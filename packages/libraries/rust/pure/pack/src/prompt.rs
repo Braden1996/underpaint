@@ -19,7 +19,7 @@ use crate::soft::hidden;
 use crate::trim::{Line, Part, lighter, tidy};
 use crate::turning;
 use crate::voices::numbered;
-use crate::words::{capital, clock, colour, list, named, plain, sentence, visible};
+use crate::words::{capital, clock, colour, list, named, plain, sentence, shade, visible};
 
 /// The words that go with the guide, and what they had no room for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -132,7 +132,8 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
     };
     let stands = stands.replace(" .", ".").replace(" :", ":");
     let stands = stands + &solids(scene, guide);
-    let low = if guide == Guide::Plain { crate::room::rooms(scene) } else { String::new() };
+    let low =
+        if guide == Guide::Plain { crate::soft::shapes(scene) + &crate::room::rooms(scene) } else { String::new() };
     let soft = if guide == Guide::Jointed { String::new() } else { crate::soft::blurs(scene, guide) };
     let stands = stands + &low + &soft + &crate::falls::rule(stage, guide);
     let real = if scene.cast.is_empty() {
@@ -148,7 +149,15 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
 /// The animals and the machines that are only solids in the plain guide.
 fn solids(scene: &Scene, guide: Guide) -> String {
     let is_solid = |prop: &&Prop| prop.look.is_some() && prop.guide.as_ref().is_some_and(|forms| !forms.is_empty());
-    let all: Vec<String> = scene.props.iter().filter(is_solid).map(|prop| format!("the {}", plain(&prop.id))).collect();
+    let named = |prop: &Prop| {
+        // "The wolf (the black solid)" is found at once among grey ones.
+        let own = prop.guide.iter().flatten().find_map(|form| form.colour);
+        own.map_or_else(
+            || format!("the {}", plain(&prop.id)),
+            |own| format!("the {} (the {} solid)", plain(&prop.id), shade(own)),
+        )
+    };
+    let all: Vec<String> = scene.props.iter().filter(is_solid).map(named).collect();
     match (guide, all.as_slice()) {
         (Guide::Jointed | Guide::Empty, _) | (_, []) => String::new(),
         (_, [one]) => {

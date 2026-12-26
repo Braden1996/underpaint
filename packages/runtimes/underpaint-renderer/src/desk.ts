@@ -85,6 +85,40 @@ interface Finding {
   fix: string;
 }
 
+/** What stands for somebody in the guide film: a box, one solid with a head, or a body with arms and legs. */
+export type Likeness = "box" | "blob" | "body";
+
+/** What stands for somebody in one shot, and why. */
+export interface Shown {
+  who: string;
+  shot: string;
+  shape: Likeness;
+  /** How soft it is all through the shot, from 0 to 1. */
+  blur: number;
+  /** Whether somebody chose it. The other is Underpaint's choice. */
+  shapeByHand: boolean;
+  blurByHand: boolean;
+  /** From when to when Underpaint makes them soft by itself, on the clock of the scene. */
+  soft: [number, number][];
+  why: string;
+}
+
+/** A choice for the guide film. Nothing in the place of a value gives it back to Underpaint. */
+export interface Choice {
+  scene: string;
+  shot: string;
+  who: string;
+  reach: "shot" | "scene" | "film";
+  set: { shape: Likeness | null } | { blur: number | null };
+}
+
+/** How far the look is decided, from 0 to 100, and what is missing, the most useful first. */
+interface LookScore {
+  score: number;
+  shots: { shot: string; score: number; parts: [string, number][] }[];
+  gaps: { part: string; worth: number; shots: string[]; at: number; message: string; fix: string }[];
+}
+
 export interface Plan {
   id: string;
   /** The person or thing that the shot is about. */
@@ -127,6 +161,8 @@ export interface Desk {
   handled: string[];
   air: Air;
   findings: Finding[];
+  shown: Shown[];
+  look: LookScore;
   prompt: string;
   /** One picture for each key frame, and the same small. */
   stills: string[];

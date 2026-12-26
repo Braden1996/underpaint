@@ -35,7 +35,7 @@ fall into seventeen seconds, and got none of them.
 - The most important place is `[0, 0]`. Metres, `[east, north]`.
 - Add only what somebody touches, hides behind, walks round, is lit by or is framed by. Five to ten things. Give each a `look`.
 - **Few solids are no reason for a bare room.** Everything else stands in the `look` of the place: at least five things that one could touch, what is on the walls, the floor and the ceiling, what is worn, and where the light
-  comes from. "A hotel corridor" gives an empty corridor. "Green damask over dark panelling, brass lamps, numbered doors, side tables with wilting flowers, a worn red runner" gives a hotel. `thin-place` counts.
+  comes from. "A hotel corridor" gives an empty corridor. "Green damask over dark panelling, brass lamps, numbered doors, side tables with wilting flowers, a worn red runner" gives a hotel. `thin-place` counts. `underpaint look <scene>` scores light, materials, place and depth, and names what to settle first.
 - Walls have a `look` too, by side: `room("tavern", …, { look: { north: "Ochre plaster", east: "Rough stone" } })`. Every shot is told what is behind it.
 - When there is a finished picture of the place already, build the stage from it: the fire, the table and the door where the picture has them.
 - In a movie with a `movie.ts`, take people, things and the place from its library: `actor("ada", { ...ada.as("shop"), … })`. Never describe them again.

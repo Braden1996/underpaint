@@ -3,6 +3,7 @@
 mod animatic;
 mod beside;
 mod book;
+mod chosen;
 mod closely;
 mod desk;
 mod facts;
@@ -14,6 +15,7 @@ mod http;
 mod impacts;
 mod library;
 mod local;
+mod look;
 mod measured;
 mod movie;
 mod next;
@@ -67,7 +69,8 @@ underpaint tries <scene or folder> [--json]   everything that was paid for, what
 underpaint check <scene or folder> [--all | --json]
                                               find what is wrong, and how to fix it
 underpaint library <scene or folder> [--json] who and what the camera sees, and which pictures are missing
-underpaint fidelity <scene> [--json]          which bodies the guide shows soft, when and why
+underpaint fidelity <scene> [--json]          the shape and the blur of everybody in the guide, shot by shot, and why
+underpaint look <scene> [--json]              how far light, materials, place and depth are decided, and what to settle first
 underpaint facts <scene> [--json]             what every shot shows, in words and numbers
 underpaint impacts <scene> [--json]           what hits, slides, tears and breaks, when, where and how hard, and every step
 underpaint sheet <scene> <out.png>            three frames of every shot, on one page
@@ -150,6 +153,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
         }
         ["fidelity", path] | ["fidelity", path, "--json"] | ["fidelity", "--json", path] => {
             fidelity::write(&read(path)?, words.len() == 3, out)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        ["look", path] | ["look", path, "--json"] | ["look", "--json", path] => {
+            look::write(&read(path)?, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["impacts", path] | ["impacts", path, "--json"] | ["impacts", "--json", path] => {
@@ -361,6 +368,7 @@ fn read(path: &str) -> Result<Scene, Fault> {
 fn dressed(path: &str, name: &str, movie: &Movie) -> Result<Scene, Fault> {
     let mut scene = written(path)?;
     underpaint_library::dress(movie, name, &mut scene);
+    chosen::scene(Path::new(path).parent().unwrap_or_else(|| Path::new("")), name, &mut scene)?;
     Ok(scene)
 }
 

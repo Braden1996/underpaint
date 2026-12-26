@@ -178,6 +178,7 @@ pub(crate) fn write(
     for line in crate::tries::before(path)? {
         writeln!(out, "before: {line}")?;
     }
+    writeln!(out, "{}", crate::look::short(scene))?;
     for line in &pack.unsaid {
         writeln!(out, "the model will make up: {line}")?;
     }

@@ -111,6 +111,7 @@ export const App = (): ReactElement => {
       faults,
       brief: source.brief,
       sheet: source.sheet,
+      choose: source.choose,
       live: source.revision !== undefined,
       view: value.view,
       finding: value.search === "open",

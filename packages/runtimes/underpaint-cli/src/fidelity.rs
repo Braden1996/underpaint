@@ -2,17 +2,37 @@
 
 use std::io;
 
-use block_in_lint::{Form, fidelity};
-use block_in_schema::Scene;
+use block_in_lint::{Choice, Form, Shown, fidelity, shown};
+use block_in_schema::{Likeness, Scene};
+use serde::Serialize;
 
 use crate::Fault;
+
+/// All of it, for a program.
+#[derive(Serialize)]
+struct All {
+    shapes: Vec<Shown>,
+    soft: Vec<Choice>,
+}
 
 /// Writes every choice, in the order of the shots.
 pub(crate) fn write(scene: &Scene, json: bool, out: &mut impl io::Write) -> Result<(), Fault> {
     let all = fidelity(scene);
     if json {
+        let all = All { shapes: shown(scene), soft: all };
         return Ok(writeln!(out, "{}", serde_json::to_string_pretty(&all)?)?);
     }
+    for Shown { who, shot, shape, blur, shape_by_hand, blur_by_hand, why, .. } in shown(scene) {
+        let shape = match shape {
+            Likeness::Box => "box",
+            Likeness::Blob => "blob",
+            Likeness::Body => "body",
+        };
+        let hand = |by_hand: bool| if by_hand { " by hand" } else { "" };
+        let blur = if blur_by_hand { format!(", blur {blur} by hand") } else { String::new() };
+        writeln!(out, "{shot:<16}{who:<14}{shape}{}{blur}. {why}", hand(shape_by_hand))?;
+    }
+    writeln!(out)?;
     for one in &all {
         let form = match one.form {
             Form::Block => "soft block",
@@ -31,8 +51,8 @@ pub(crate) fn write(scene: &Scene, json: bool, out: &mut impl io::Write) -> Resu
     }
     writeln!(
         out,
-        "everything else is a plain solid. An entry in \"blurs\" takes the place of a choice, and with \"amount\": 0 it keeps \
-         somebody sharp"
+        "everything else is sharp. An entry in \"guide\" sets the shape or the blur of somebody, in one shot or in all. An entry in \
+         \"blurs\" is for some seconds of a shot"
     )?;
     Ok(())
 }

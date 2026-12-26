@@ -16,7 +16,7 @@ export interface Frame {
   props: number[][];
   /**
    * For each person the block of room that takes their place in the guide film: how much of it, the height of its front,
-   * its middle, its size, and its three ways. Nothing for who is as they are.
+   * how soft its edges are, its middle, its size, and its three ways. Nothing for who is as they are.
    */
   loose?: number[][];
   /** How soft each of the scene's `blurs` is, from 0 to 1, and then each prop with a `body`. */
@@ -55,6 +55,8 @@ export interface Form {
   shape: NonNullable<Prop["shape"]>;
   /** Degrees that its top leans: forward, and to its right. */
   tilt?: [number, number];
+  /** Without it, it is grey. */
+  colour?: string;
 }
 
 export interface Performer {
@@ -63,6 +65,17 @@ export interface Performer {
   look?: string;
   build?: { head?: number; wide?: number };
   wears?: { cut?: string; head?: string; top?: string; legs?: string; hair?: string; skin?: string };
+}
+
+/** How much the guide film shows of somebody: an upright box, a solid with a head, or a body with arms and legs. */
+export type Likeness = "box" | "blob" | "body";
+
+/** What was chosen for one person in one shot. */
+export interface Detail {
+  of?: string[];
+  shot?: string;
+  shape?: Likeness;
+  blur?: number;
 }
 
 /** The light of the scene, as the film has it. Colours are linear. */
@@ -98,6 +111,8 @@ export interface Staged {
     ground?: { material: string; colour?: string };
     props: Prop[];
     cast: Performer[];
+    /** The shape of whoever is no plain solid, shot by shot. */
+    guide?: Detail[];
     /** What goes soft in the guide film. Without names it is the whole picture. */
     blurs?: { of?: string[] }[];
     shots: { id: string; of: string; without?: string[] }[];

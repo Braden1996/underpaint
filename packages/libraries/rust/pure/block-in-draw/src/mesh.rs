@@ -3,7 +3,7 @@
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use block_in_motion::{Figure, Guise, Moment, Part as Limb, Solid};
-use block_in_schema::Shape;
+use block_in_schema::{Colour, Shape};
 use glam::Vec3;
 
 use crate::melt::melt;
@@ -51,6 +51,8 @@ pub(crate) struct Part {
     pub skin: Skin,
     /// Not seen by this camera. It throws its shadow all the same.
     pub away: bool,
+    /// Its own colour in the plain guide.
+    pub tint: Option<Colour>,
 }
 
 #[derive(Debug, Default)]
@@ -79,7 +81,12 @@ impl Mesh {
     pub(crate) fn shapes(moment: &Moment, skip: &[Owner]) -> Self {
         let mut mesh = Self::default();
         for (index, person) in moment.people.iter().enumerate() {
-            if !skip.contains(&Owner::Person(index)) {
+            if skip.contains(&Owner::Person(index)) {
+                continue;
+            }
+            if person.bare {
+                mesh.body(index, person);
+            } else {
                 mesh.shape(index, person);
             }
         }
@@ -176,6 +183,7 @@ impl Mesh {
         self.solid(prop);
         if let Some(part) = self.parts.last_mut() {
             part.away = prop.away;
+            part.tint = prop.tint;
         }
     }
 
@@ -190,7 +198,7 @@ impl Mesh {
 
     /// Everything from here to the next call belongs to this.
     pub(crate) fn part(&mut self, owner: Owner, skin: Skin) {
-        self.parts.push(Part { owner, skin, away: false });
+        self.parts.push(Part { owner, skin, away: false, tint: None });
     }
 
     fn face(&mut self, corners: [usize; 3]) {

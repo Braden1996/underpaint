@@ -1,11 +1,11 @@
 //! How soft things are in the guide film, moment by moment.
 
-use block_in_schema::{Blur, Scene};
+use block_in_schema::{Blur, Likeness, Scene};
 use glam::{Mat3, Quat, Vec2, Vec3};
 
 use crate::body::{Figure, Loose, Marks};
 use crate::stage::Stage;
-use crate::time::smooth;
+use crate::time::{lerp, smooth};
 
 /// The body under a sharp head: across and from back to front, for each metre of the height.
 const BUST: Vec2 = Vec2::new(0.3, 0.18);
@@ -67,32 +67,74 @@ const STEPS: u8 = 4;
 /// Metres round the middle of a body that it fills, for each metre of its height.
 const GIRTH: f32 = 0.16;
 
-/// The block of room for somebody who is soft: all that the body passes through about now. It does not turn with the
-/// body, because a block that tips over is filmed as a person who tips over like a post.
+/// The softness from which on a box is all the room that the body passes through. A sharp one fits the body.
+const SWEPT: f32 = 0.5;
+
+/// What stands in the place of somebody's solid: a box, a block of room while they are soft, or a soft body under a head.
 pub(crate) fn room(
     scene: &Scene,
     figure: &Figure,
     (time, shot): (f32, Option<&str>),
     at: &dyn Fn(f32) -> Figure,
 ) -> Option<Loose> {
+    let shape = scene.likeness(&figure.id, shot);
     let own = scene.blurs.iter().filter(|blur| blur.films(shot) && blur.of.contains(&figure.id));
-    let own = own.filter(|blur| softness(blur, time) > 0.0);
-    let blur = own.max_by(|a, b| softness(a, time).total_cmp(&softness(b, time)))?;
-    let share = softness(blur, time);
-    if blur.head {
-        return Some(bust(figure, share));
+    // A shape that somebody asked for stays as it is, and only its edge goes soft. Shoulders are soft in every close-up.
+    let own = own.filter(|blur| softness(blur, time) > 0.0 && (shape != Some(Likeness::Blob) || blur.head));
+    let blur = own.max_by(|a, b| softness(a, time).total_cmp(&softness(b, time)));
+    let soft = blur.map_or(0.0, |blur| softness(blur, time));
+    match shape {
+        Some(Likeness::Body) => None,
+        Some(Likeness::Box) => Some(boxed(figure, blur, soft, &|away| at(time + away))),
+        _ if figure.loose.is_some() => figure.loose,
+        Some(Likeness::Blob) | None => {
+            let blur = blur?;
+            if blur.head {
+                return Some(bust(figure, soft));
+            }
+            // The way ahead is that of the whole moment, so the block keeps its sides.
+            let (centre, size, turn) = block(figure, at(blur.start).facing, REACH, &|away| at(time + away));
+            let (centre, size) = lower(centre, size, blur.tall.unwrap_or(f32::INFINITY));
+            Some(Loose { share: soft, soft, centre, size, front: 1.0, turn, head: None })
+        }
     }
-    // The way ahead is that of the whole moment, so the block keeps its sides.
-    let turn = Quat::from_rotation_z(-at(blur.start).facing.to_radians());
+}
+
+/// The box of somebody who is one for a whole shot. It turns with them, grows with what is soft, and becomes the room of a stunt.
+fn boxed(figure: &Figure, blur: Option<&Blur>, soft: f32, at: &dyn Fn(f32) -> Figure) -> Loose {
+    let reach = REACH * (soft / SWEPT).min(1.0);
+    let (centre, size, turn) = block(figure, figure.facing, reach, at);
+    let tall = blur.and_then(|blur| blur.tall).filter(|tall| *tall < size.z);
+    let most = blur.map_or(1.0, |blur| blur.amount.max(0.01));
+    let (centre, size) = lower(centre, size, tall.map_or(size.z, |tall| lerp(size.z, tall, soft / most)));
+    let still = Loose { share: 1.0, soft, centre, size, front: 1.0, turn, head: None };
+    figure.loose.map_or(still, |stunt| Loose {
+        share: 1.0,
+        soft: soft.max(stunt.soft),
+        centre: centre.lerp(stunt.centre, stunt.share),
+        size: size.lerp(stunt.size, stunt.share),
+        front: lerp(1.0, stunt.front, stunt.share),
+        turn: turn.slerp(stunt.turn, stunt.share),
+        head: None,
+    })
+}
+
+/// The same block, no higher than this, on the same ground.
+fn lower(centre: Vec3, size: Vec3, tall: f32) -> (Vec3, Vec3) {
+    let high = size.z.min(tall);
+    (centre.with_z(centre.z - (size.z - high) / 2.0), size.with_z(high))
+}
+
+/// The middle, the size and the way of the upright block round a body, with all that it passes through in so many seconds before
+/// and after. It does not tip over with the body, because a block that does is filmed as a person who tips over like a post.
+fn block(figure: &Figure, facing: f32, reach: f32, at: &dyn Fn(f32) -> Figure) -> (Vec3, Vec3, Quat) {
+    let turn = Quat::from_rotation_z(-facing.to_radians());
     let (mut low, mut high) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
     let girth = GIRTH * figure.height * figure.wide;
-    for step in 0..=2 * STEPS {
-        let away = (f32::from(step) / f32::from(STEPS) - 1.0) * REACH;
-        let body = at(time + away);
+    let mut hold = |body: &Figure| {
         let Marks { crown, feet, waist, .. } = body.marks;
         for place in [crown, waist, feet] {
             let place = turn.inverse() * place;
-            // The far ends of the time count less, so that the block comes and goes without a jump.
             low = low.min(place - Vec3::new(girth, girth, 0.0));
             high = high.max(place + Vec3::new(girth, girth, 0.0));
         }
@@ -100,12 +142,16 @@ pub(crate) fn room(
         for hand in body.hands.into_iter().filter(|hand| hand.z > body.marks.crown.z) {
             high.z = high.z.max(hand.z);
         }
+    };
+    hold(figure);
+    if reach > 0.0 {
+        for step in (0..=2 * STEPS).filter(|step| *step != STEPS) {
+            hold(&at((f32::from(step) / f32::from(STEPS) - 1.0) * reach));
+        }
     }
     // Somebody who lies flat still has a depth.
-    let mut size = (high - low).max(Vec3::new(0.0, 0.0, 2.0 * girth));
-    size.z = size.z.min(blur.tall.unwrap_or(f32::INFINITY));
-    let centre = turn * (low.midpoint(high).with_z(low.z + size.z / 2.0));
-    Some(Loose { share, centre, size, front: 1.0, turn, head: None })
+    let size = (high - low).max(Vec3::new(0.0, 0.0, 2.0 * girth));
+    (turn * low.midpoint(high).with_z(low.z + size.z / 2.0), size, turn)
 }
 
 /// The body of somebody close to the camera, from the feet to the neck. The head above it says where they look.
@@ -116,7 +162,7 @@ fn bust(figure: &Figure, share: f32) -> Loose {
     let right = figure.chest.cross(up).normalize_or(up.any_orthonormal_vector());
     let turn = Quat::from_mat3(&Mat3::from_cols(right, up.cross(right), up));
     let size = (BUST * figure.height * figure.wide).extend((neck - marks.feet).length());
-    Loose { share, centre: marks.feet.midpoint(neck), size, front: 1.0, turn, head: Some((neck, up)) }
+    Loose { share, soft: share, centre: marks.feet.midpoint(neck), size, front: 1.0, turn, head: Some((neck, up)) }
 }
 
 #[cfg(test)]

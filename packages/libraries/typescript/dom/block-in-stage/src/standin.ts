@@ -28,7 +28,7 @@ export class StandIn {
   constructor(prop: Prop, forms: readonly Form[], around: Around) {
     this.id = prop.id;
     this.#forms = forms.map((one) => {
-      const plain: Prop = { id: prop.id, size: one.size, shape: one.shape, colour: GREY };
+      const plain: Prop = { id: prop.id, size: one.size, shape: one.shape, colour: one.colour ?? GREY };
       return { mesh: new Thing(plain, form(one.shape), around).mesh, own: placed(one) };
     });
   }

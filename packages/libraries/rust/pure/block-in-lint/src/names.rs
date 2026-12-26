@@ -64,6 +64,11 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
             point("blurs", blur.start, name);
         }
     }
+    for detail in &scene.guide {
+        for name in &detail.of {
+            point("guide", 0.0, name);
+        }
+    }
     for sound in &scene.sounds {
         if let Some(of) = &sound.of {
             point(sound.caption.as_deref().unwrap_or("sound"), sound.start, of);
@@ -92,10 +97,12 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
         found.push(finding(Rule::UnknownName, who, 0.0, format!("no cause is named \"{name}\""), fix));
     }
     let shots: BTreeSet<&str> = scene.shots.iter().map(|shot| shot.id.as_str()).collect();
-    for name in scene.expect.iter().filter_map(block_in_schema::Expect::shot).filter(|name| !shots.contains(name)) {
+    let expects = scene.expect.iter().filter_map(block_in_schema::Expect::shot).map(|name| ("expect", name));
+    let details = scene.guide.iter().filter_map(|one| Some(("guide", one.shot.as_deref()?)));
+    for (who, name) in expects.chain(details).filter(|(_, name)| !shots.contains(name)) {
         let fix =
             nearest(&shots, name).map_or_else(|| format!("add a shot \"{name}\""), |near| format!("write \"{near}\""));
-        found.push(finding(Rule::UnknownName, "expect", 0.0, format!("no shot is named \"{name}\""), fix));
+        found.push(finding(Rule::UnknownName, who, 0.0, format!("no shot is named \"{name}\""), fix));
     }
     found
 }

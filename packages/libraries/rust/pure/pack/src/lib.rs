@@ -201,7 +201,7 @@ fn unsaid(scene: &Scene) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use block_in_schema::{Form, Scene, Shape, Side, Size, from_json};
+    use block_in_schema::{Colour, Form, Scene, Shape, Side, Size, from_json};
 
     use block_in_draw::Guide;
 
@@ -235,13 +235,23 @@ mod tests {
         (wolf.id, wolf.look, wolf.does) =
             ("wolf".to_owned(), Some("A grey wolf".to_owned()), Some("gallops".to_owned()));
         (wolf.on, wolf.moves, wolf.at, wolf.size) = (None, Vec::new(), scene.cast[0].at, [0.6, 1.4, 1.2]);
-        wolf.guide = Some(vec![Form { at: [0.0; 2], lift: 0.0, size: wolf.size, shape: Shape::Ball, tilt: [0.0; 2] }]);
+        wolf.guide = Some(vec![Form {
+            at: [0.0; 2],
+            lift: 0.0,
+            size: wolf.size,
+            shape: Shape::Ball,
+            tilt: [0.0; 2],
+            colour: None,
+        }]);
         scene.props.push(wolf);
         let prompt = |guide| super::prompt(&scene, guide);
         let plain = prompt(Guide::Plain);
         assert!(plain.contains("a grey wolf, which gallops"), "{plain}");
         assert!(plain.contains("A plain solid shows where the wolf is"), "{plain}");
         assert!(!prompt(Guide::Jointed).contains("A plain solid shows"));
+        scene.props.last_mut().unwrap().guide.as_mut().unwrap()[0].colour = Some(Colour([20, 20, 24]));
+        let black = super::prompt(&scene, Guide::Plain);
+        assert!(black.contains("where the wolf (the black solid) is"), "{black}");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 import type { Track } from "@underpaint/block-in-stage/scene.ts";
-import type { Desk } from "./desk.ts";
+import type { Choice, Desk } from "./desk.ts";
 import { type Library, reached } from "./library.ts";
 import { underpaintCli } from "./needs.ts";
 
@@ -18,6 +18,8 @@ export interface Source {
   sheet: (drawn: { scene: string; sheet: string }, of: string) => Promise<string>;
   /** Changes with every change to the folder. It is not there when nobody can change it. */
   revision?: () => Promise<string>;
+  /** Writes a choice for the guide film beside the scenes. It is there where a change shows at once. */
+  choose?: (choice: Choice) => Promise<void>;
 }
 
 export interface Contents {
@@ -68,6 +70,11 @@ const served: Source = {
   library: async () => reached(await read(`${from()}/api/library`), `${from()}/`),
   sheet: ({ sheet }) => Promise.resolve(sheet),
   revision: async () => (await asked(`${from()}/api/revision`)).text(),
+  choose: async (choice) => {
+    const head = { "content-type": "application/json" };
+    const answer = await fetch(`${from()}/api/guide`, { method: "POST", headers: head, body: JSON.stringify(choice) });
+    if (!answer.ok) throw new Error(await answer.text());
+  },
 };
 
 /** Scenes that `underpaint desk` wrote beside this page. */

@@ -5,6 +5,7 @@ import { type Block, blockOf, pushed, veilsOf } from "./melt.ts";
 const block: Block = {
   share: 1,
   front: 1,
+  soft: 1,
   middle: [5, 0, 1],
   size: [1, 1, 2],
   ways: [
@@ -30,7 +31,7 @@ describe("a body that melts into a block", () => {
   });
 
   test("keeps the head above a soft body", () => {
-    const head = blockOf([1, 1, 5, 0, 1, 1, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5, 0, 0, 1]);
+    const head = blockOf([1, 1, 1, 5, 0, 1, 1, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.5, 0, 0, 1]);
     expect(head?.head).toEqual({ neck: [0, 0, 1.5], up: [0, 0, 1] });
     if (!head) return;
     expect(pushed([0.1, 0, 1.7], [0, 0, 0.9], head)).toEqual([0.1, 0, 1.7]);

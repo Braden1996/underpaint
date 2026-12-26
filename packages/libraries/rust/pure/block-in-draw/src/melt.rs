@@ -91,7 +91,7 @@ pub(crate) fn groups(moment: &Moment) -> Vec<Group> {
     for (index, person) in moment.people.iter().enumerate() {
         let owner = Owner::Person(index);
         if let Some(loose) = person.loose.filter(|_| !groups.iter().any(|group| group.of.contains(&owner))) {
-            groups.push(Group { of: vec![owner], edge: EDGE * loose.share, heads: Vec::new(), falls: false });
+            groups.push(Group { of: vec![owner], edge: EDGE * loose.soft, heads: Vec::new(), falls: false });
         }
     }
     groups.retain(|group| !group.of.is_empty());

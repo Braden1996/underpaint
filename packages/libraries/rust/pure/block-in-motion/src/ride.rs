@@ -132,7 +132,7 @@ pub(crate) fn formed(form: &Form, on: &Solid) -> Solid {
     let size = Vec3::from(form.size);
     let foot = base.out(Vec2::from(form.at).extend(form.lift));
     let centre = foot + axes[2] * (size.z / 2.0);
-    Solid { centre, size, shape: form.shape, axes, guise: Guise::Itself, ..on.clone() }
+    Solid { centre, size, shape: form.shape, axes, tint: form.colour, guise: Guise::Itself, ..on.clone() }
 }
 
 impl Stage<'_> {

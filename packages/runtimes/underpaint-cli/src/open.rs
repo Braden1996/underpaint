@@ -12,11 +12,12 @@ use std::{env, thread};
 use block_in_lint::guided;
 use block_in_schema::{Movie as Book, Scene};
 use rayon::prelude::*;
-use tiny_http::{HTTPVersion, Request, Response, Server, StatusCode};
+use tiny_http::{HTTPVersion, Method, Request, Response, Server, StatusCode};
 use underpaint_desk::{Portrait, portrait, portrayed, tracks};
 use underpaint_library::references;
 
 use crate::animatic::track;
+use crate::chosen::{self, Choice};
 use crate::desk::{Contents, Drawn, Film, Picture, Sheet, images, sheet, sounds};
 use crate::film::still_of;
 use crate::http::{Answer, bytes, decoded, encoded, field, header, json, part, words};
@@ -32,6 +33,8 @@ const KEPT: usize = 1024;
 /// Pixels across a small still, twice what a tile takes.
 const THUMB: usize = 480;
 const PORT: u16 = 4400;
+/// Bytes of a choice.
+const MOST: u64 = 4096;
 
 /// A scene that was read.
 #[derive(Clone)]
@@ -61,6 +64,7 @@ struct Desk {
     /// The library, by the state of the folder.
     library: Mutex<Option<(u64, Arc<Vec<u8>>)>>,
     voices: Voices,
+    choosing: Mutex<()>,
 }
 
 /// How far the reading of the lines is. It goes on beside the desk, which shows everything else at once.
@@ -111,6 +115,7 @@ fn serve(path: &str, app: PathBuf, server: Server, runs: Runs, out: &mut impl io
         brief: Mutex::default(),
         library: Mutex::default(),
         voices: Voices::default(),
+        choosing: Mutex::default(),
     };
     let desk = Arc::new(desk);
     let server = Arc::new(server);
@@ -127,8 +132,8 @@ fn serve(path: &str, app: PathBuf, server: Server, runs: Runs, out: &mut impl io
         .map(|_| {
             let (server, desk) = (Arc::clone(&server), Arc::clone(&desk));
             thread::spawn(move || {
-                while let Ok(request) = server.recv() {
-                    let answer = desk.answer(&request);
+                while let Ok(mut request) = server.recv() {
+                    let answer = desk.answer(&mut request);
                     // The browser went away. That is no fault.
                     drop(send(request, answer));
                 }
@@ -163,13 +168,21 @@ fn page(asked: Option<&str>) -> Result<PathBuf, Fault> {
     found.ok_or_else(|| "the page is not built: run `sgt build` in the repository of Underpaint".into())
 }
 
+/// Whether an address with its port is this computer.
+fn local(host: &str) -> bool {
+    let name = host.rsplit_once(':').map_or(host, |(name, _)| name);
+    matches!(name, "127.0.0.1" | "localhost")
+}
+
 impl Desk {
-    fn answer(self: &Arc<Self>, request: &Request) -> Answer {
+    fn answer(self: &Arc<Self>, request: &mut Request) -> Answer {
         // A page on the internet can point its own name at this computer. It cannot change the name it asks for.
         let host = header(request, "Host").unwrap_or_default();
-        let name = host.rsplit_once(':').map_or(host.as_str(), |(name, _)| name);
-        if !matches!(name, "127.0.0.1" | "localhost") {
+        if !local(&host) {
             return words(403, "this desk is for this computer only");
+        }
+        if *request.method() == Method::Post {
+            return self.choose(request).unwrap_or_else(|error| words(422, &error.to_string()));
         }
         let (path, query) = request.url().split_once('?').unwrap_or_else(|| (request.url(), ""));
         let asked = |name: &str| {
@@ -190,6 +203,26 @@ impl Desk {
             _ => self.part(path),
         };
         answer.unwrap_or_else(|error| words(422, &error.to_string()))
+    }
+
+    /// Writes down what somebody chose. A page from elsewhere can send a request here too, but it cannot hide where it comes from.
+    fn choose(&self, request: &mut Request) -> Result<Answer, Fault> {
+        let origin = header(request, "Origin").unwrap_or_default();
+        let own = origin.strip_prefix("http://").is_some_and(local);
+        let kind = header(request, "Content-Type").unwrap_or_default();
+        if !own || !kind.starts_with("application/json") {
+            return Ok(words(403, "only the desk itself may choose"));
+        }
+        if request.url() != "/api/guide" {
+            return Ok(words(404, "not here"));
+        }
+        let mut text = String::new();
+        request.as_reader().take(MOST).read_to_string(&mut text)?;
+        let choice: Choice = serde_json::from_str(&text)?;
+        // Two presses at once must not write over each other.
+        let _alone = self.choosing.lock().unwrap_or_else(PoisonError::into_inner);
+        chosen::choose(self.shelf.root(), &self.scene(&choice.scene)?.scene, &choice)?;
+        Ok(words(200, "chosen"))
     }
 
     /// Another number after a change to a file, and after new lines were read.

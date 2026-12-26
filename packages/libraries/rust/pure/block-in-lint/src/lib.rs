@@ -6,6 +6,7 @@
 mod acting;
 mod action;
 mod blanket;
+mod boxes;
 mod causes;
 mod changes;
 mod chase;
@@ -16,6 +17,8 @@ mod cut;
 mod expect;
 mod fidelity;
 mod finding;
+mod light;
+mod look;
 mod misses;
 mod moved;
 mod names;
@@ -29,8 +32,10 @@ mod upright;
 mod walk;
 mod weights;
 
-pub use fidelity::{Choice, Form, fidelity, guided};
+pub use fidelity::{Choice, Form, Shown, fidelity, guided, shown};
 pub use finding::{Finding, Rule, Severity};
+pub use light::{unlit, unpictured};
+pub use look::{Gap, Look, Part, ShotLook, look};
 
 use block_in_motion::Stage;
 use block_in_schema::Scene;
@@ -62,6 +67,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(chase::check(&stage));
     let hard = action::check(&stage, &found);
     found.extend(hard);
+    found.extend(boxes::check(scene));
     found.extend(blanket::check(scene));
     found.extend(sound::check(scene));
     found.extend(talk::check(&stage));

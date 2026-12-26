@@ -9,7 +9,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use block_in_lint::Severity;
+use block_in_lint::{Rule, Severity};
 use block_in_schema::Scene;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -101,8 +101,12 @@ pub(crate) fn next(scene: &Scene, path: &str, model: Option<&Video>) -> Result<V
             "a picture or a film of it would be money lost"
         };
         let why = format!("{what}: {} at {:.1} s, {}", first.who, first.at, first.message);
-        let run = vec![format!("underpaint check {path}")];
-        return Ok(vec![step("settle what `check` finds", "fix-findings", why, run)]);
+        let (what, run) = if first.rule == Rule::NoLight {
+            ("say where the light comes from", "look")
+        } else {
+            ("settle what `check` finds", "check")
+        };
+        return Ok(vec![step(what, "fix-findings", why, vec![format!("underpaint {run} {path}")])]);
     }
     let plan = fingerprint(scene)?;
     let agreed: Option<Agreed> = fs::read(to.join(AGREED)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());

@@ -2,11 +2,12 @@
 //!
 //! A video model copies what is sharp. So a body stays a plain solid while it is calm, turns into a soft block of room where
 //! more happens than a solid can show, and is soft below the head where a close-up would show the outline of the solid.
-//! Whatever the scene says in `blurs` goes first.
+//! Somebody who has such moments for most of a shot is a box all through it, and does not change back and forth.
+//! Whatever the scene says in `guide` and in `blurs` goes first.
 
 use block_in_facts::hides;
 use block_in_motion::Stage;
-use block_in_schema::{Blur, Scene, Shot};
+use block_in_schema::{Action, Blur, Detail, Likeness, Performer, Scene, Shot};
 use glam::Vec3;
 use serde::Serialize;
 
@@ -24,6 +25,8 @@ const BENT: f32 = 0.55;
 const EASE: f32 = 0.35;
 /// How far outside the picture shoulders may be and still be half seen.
 const ROOM: f32 = 1.1;
+/// The share of a shot from which on somebody in hard moments is a box for all of it.
+const MOSTLY: f32 = 0.5;
 
 /// What the guide shows in place of the plain solid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -47,18 +50,147 @@ pub struct Choice {
     pub blur: Blur,
 }
 
-/// Every place where the guide does not show plain solids, except those that the scene names itself.
-pub fn fidelity(scene: &Scene) -> Vec<Choice> {
-    let stage = Stage::new(scene);
-    scene.shots.iter().flat_map(|shot| shapes(&stage, shot)).collect()
+/// What stands for somebody in one shot, and why.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Shown {
+    pub who: String,
+    pub shot: String,
+    pub shape: Likeness,
+    /// How soft it is all through the shot.
+    pub blur: f32,
+    /// Whether the scene says the shape, and whether it says the blur. The other is Underpaint's choice.
+    pub shape_by_hand: bool,
+    pub blur_by_hand: bool,
+    /// The seconds of the scene, from and to, in which Underpaint makes them soft by itself.
+    pub soft: Vec<[f32; 2]>,
+    pub why: String,
 }
 
-/// The scene as the guide films it, with what was chosen among its `blurs`. The words of a choice are empty.
+/// Every place where the guide goes soft, except those that the scene names itself.
+pub fn fidelity(scene: &Scene) -> Vec<Choice> {
+    settled(scene).0
+}
+
+/// The shape of everybody in every shot that sees them.
+pub fn shown(scene: &Scene) -> Vec<Shown> {
+    settled(scene).1
+}
+
+fn settled(scene: &Scene) -> (Vec<Choice>, Vec<Shown>) {
+    let stage = Stage::new(scene);
+    let (mut choices, mut all) = (Vec::new(), Vec::new());
+    for shot in &scene.shots {
+        let own = shapes(&stage, shot);
+        let there = looks(&stage, shot);
+        let seen = |index: usize| {
+            let on = |look: &Look| {
+                let marks = look.moment.people.get(index).map(|person| person.marks);
+                marks.is_some_and(|marks| [marks.crown, marks.waist, marks.feet].iter().any(|at| look.shows(*at, 1.0)))
+            };
+            there.iter().any(on)
+        };
+        let people = scene.cast.iter().enumerate().filter(|(index, _)| seen(*index));
+        all.extend(people.map(|(_, person)| shape(scene, shot, person, &own)));
+        choices.extend(own);
+    }
+    (choices, all)
+}
+
+/// The scene as the guide films it, with everything that was chosen written down in it. The words of a choice are empty.
 pub fn guided(scene: &Scene) -> Scene {
+    let (choices, all) = settled(scene);
     let mut scene = scene.clone();
-    let chosen = fidelity(&scene);
-    scene.blurs.extend(chosen.into_iter().map(|choice| choice.blur));
+    scene.blurs.extend(choices.into_iter().map(|choice| choice.blur));
+    let mut guide = Vec::new();
+    for shot in &scene.shots {
+        let names = scene.cast.iter().map(|person| &person.id).chain(scene.props.iter().map(|prop| &prop.id));
+        for name in names {
+            let blur = scene.told(name, Some(&shot.id), |one| one.blur).map(|(blur, _)| blur.clamp(0.0, 1.0));
+            let one = all.iter().find(|one| one.who == *name && one.shot == shot.id);
+            // A blob that nobody asked for may turn into a block for a moment. One with a blur of its own stays a blob.
+            let shape = one.filter(|one| one.shape != Likeness::Blob || one.shape_by_hand || blur.is_some());
+            if let Some(amount) = blur.filter(|blur| *blur > 0.0) {
+                scene.blurs.push(steady(name, shot, amount));
+            }
+            if shape.is_some() || blur.is_some() {
+                guide.push(Detail {
+                    of: vec![name.clone()],
+                    shot: Some(shot.id.clone()),
+                    shape: shape.map(|one| one.shape),
+                    // It is among the blurs now. This only keeps anybody from choosing one again.
+                    blur: blur.map(|_| 0.0),
+                    why: None,
+                });
+            }
+        }
+    }
+    scene.guide = guide;
     scene
+}
+
+/// The same softness from the first to the last frame of a shot.
+fn steady(name: &str, shot: &Shot, amount: f32) -> Blur {
+    Blur {
+        of: vec![name.to_owned()],
+        start: shot.from,
+        end: shot.from + shot.seconds,
+        ease: 0.0,
+        amount,
+        head: false,
+        tall: None,
+        shot: Some(shot.id.clone()),
+        does: String::new(),
+    }
+}
+
+/// What stands for somebody in this shot, whose soft moments are known.
+fn shape(scene: &Scene, shot: &Shot, person: &Performer, soft: &[Choice]) -> Shown {
+    let own = scene.told(&person.id, Some(&shot.id), |one| one.shape);
+    let blur = scene.told(&person.id, Some(&shot.id), |one| one.blur);
+    let (shape, why) = match own {
+        Some((shape, told)) => (shape, told.why.clone().unwrap_or_else(|| "the scene says so".to_owned())),
+        None => chosen(shot, person, soft),
+    };
+    Shown {
+        who: person.id.clone(),
+        shot: shot.id.clone(),
+        shape,
+        blur: blur.map_or(0.0, |(blur, _)| blur),
+        shape_by_hand: own.is_some(),
+        blur_by_hand: blur.is_some(),
+        soft: soft
+            .iter()
+            .filter(|one| one.blur.of.contains(&person.id))
+            .map(|one| [one.blur.start, one.blur.end])
+            .collect(),
+        why,
+    }
+}
+
+fn chosen(shot: &Shot, person: &Performer, soft: &[Choice]) -> (Likeness, String) {
+    let end = shot.from + shot.seconds;
+    let of = |form: Form| soft.iter().filter(move |one| one.form == form && one.blur.of.contains(&person.id));
+    let hard: f32 = of(Form::Block).map(|one| one.blur.end.min(end) - one.blur.start.max(shot.from)).sum();
+    let speaks = person.actions.iter().any(|action| {
+        let (from, to) = action.time();
+        matches!(action, Action::Say { .. }) && from < end && to > shot.from
+    });
+    let why = |words: &str| words.to_owned();
+    if of(Form::Head).next().is_some() {
+        (Likeness::Blob, why("a close-up needs a head that shows where they look"))
+    } else if speaks {
+        (Likeness::Blob, why("they speak, so the guide has to show which way they face"))
+    } else if hard >= MOSTLY * shot.seconds {
+        (
+            Likeness::Box,
+            format!("{:.0}% of the shot is a move that a model must not copy from a body", hard / shot.seconds * 100.0),
+        )
+    } else if hard > 0.0 {
+        (Likeness::Blob, why("calm but for a moment, in which it turns into a soft block"))
+    } else {
+        (Likeness::Blob, why("nothing here is too fast for a solid with a head"))
+    }
 }
 
 fn shapes(stage: &Stage<'_>, shot: &Shot) -> Vec<Choice> {
@@ -74,7 +206,15 @@ fn shapes(stage: &Stage<'_>, shot: &Shot) -> Vec<Choice> {
         does: String::new(),
     };
     let mut found: Vec<Choice> = Vec::new();
+    let scene = stage.scene();
+    // A blur that somebody chose by hand is all the blur there is. A box has no head, and a body is there to be copied.
+    let asks = |name: &String| scene.told(name, Some(&shot.id), |one| one.blur).is_some();
+    let likeness = |name: &String| scene.likeness(name, Some(&shot.id));
+    let exact = |name: &String| asks(name) || likeness(name) == Some(Likeness::Body);
     for (name, from, to, share) in heads(stage, shot) {
+        if exact(&name) || likeness(&name) == Some(Likeness::Box) {
+            continue;
+        }
         found.push(Choice {
             form: Form::Head,
             why: format!(
@@ -93,7 +233,7 @@ fn shapes(stage: &Stage<'_>, shot: &Shot) -> Vec<Choice> {
         moment.of.retain(|name| {
             let near =
                 |one: &Choice| one.blur.of.contains(name) && one.blur.start < moment.to && one.blur.end > moment.from;
-            !found.iter().any(|one| one.form == Form::Head && near(one))
+            !exact(name) && !found.iter().any(|one| one.form == Form::Head && near(one))
         });
         if moment.of.is_empty() && !whole {
             continue;
@@ -105,7 +245,7 @@ fn shapes(stage: &Stage<'_>, shot: &Shot) -> Vec<Choice> {
         };
         let why = format!("{}, action score {:.2} of 1", moment.why, moment.peak);
         let amount = moment.amount();
-        let people = stage.scene().cast.iter().filter(|person| moment.of.contains(&person.id));
+        let people = scene.cast.iter().filter(|person| moment.of.contains(&person.id));
         let least = people.map(|person| person.height).reduce(f32::min).filter(|_| moment.guess());
         let tall = least.map(|height| BENT * height);
         let blur = soft(moment.of, (moment.from, moment.to), amount, false);
@@ -145,78 +285,4 @@ fn size(look: &Look, index: usize) -> f32 {
 }
 
 #[cfg(test)]
-mod tests {
-    use block_in_schema::{Blur, Scene, from_json};
-
-    use super::{Form, fidelity, guided};
-
-    /// Somebody who stands, seen this large, on a board that tips them over like a plank by `tilt` degrees.
-    fn scene(size: &str, tilt: f32) -> Scene {
-        let text = format!(
-            r#"{{ "version": 1, "id": "ledge", "fps": 24,
-            "props": [ {{ "id": "board", "at": [0, 0], "size": [1, 1, 0.1], "moves": [ {{ "time": 1, "tilt": [0, 0] }}, {{ "time": 2, "tilt": [{tilt}, 0] }} ] }} ],
-            "cast": [ {{ "id": "blue", "height": 1.7, "at": [0, 0], "facing": 0, "on": "board" }} ],
-            "shots": [ {{ "id": "pulls", "from": 0, "seconds": 4, "of": "blue", "size": "{size}", "lens": 35, "side": "front" }} ] }}"#
-        );
-        from_json(text.as_bytes()).unwrap()
-    }
-
-    #[test]
-    fn calm_people_stay_solid_and_a_close_up_loses_its_shoulders() {
-        assert_eq!(fidelity(&scene("full", 0.0)), []);
-        let close = fidelity(&scene("close", 0.0));
-        assert_eq!(close.len(), 1, "{close:?}");
-        assert!(close[0].form == Form::Head && close[0].blur.head, "{close:?}");
-        assert!(close[0].blur.start < 0.1 && close[0].blur.end > 3.8, "{close:?}");
-    }
-
-    #[test]
-    fn a_body_that_leans_like_a_plank_is_a_guess_and_goes_soft() {
-        let leans = fidelity(&scene("full", 55.0));
-        let block = leans.iter().find(|one| one.form == Form::Block).unwrap();
-        assert!(block.blur.start < 2.2 && block.blur.end > 3.5, "{leans:?}");
-        // Nobody who is bent fills a block of their whole length.
-        assert!(block.blur.tall.is_some_and(|tall| tall < 1.0), "{leans:?}");
-        // The same scene always gets the same shapes, and they are in what the guide films.
-        assert_eq!(fidelity(&scene("full", 55.0)), leans);
-        assert_eq!(guided(&scene("full", 55.0)).blurs.len(), leans.len());
-    }
-
-    #[test]
-    fn whoever_hangs_or_hauls_is_soft_from_the_drop_to_the_top() {
-        let scene = from_json(&std::fs::read("../../../../../examples/ledge.scene.json").unwrap()).unwrap();
-        let guided = guided(&scene);
-        let stage = block_in_motion::Stage::new(&guided);
-        for step in 0_u8..=26 {
-            let time = f32::from(step).mul_add(0.2, 0.9);
-            let shot = scene.shots.iter().find(|shot| time < shot.from + shot.seconds).unwrap();
-            let people = stage.filmed(shot, time).people;
-            assert!(people[0].loose.is_some_and(|loose| loose.share > 0.6), "red at {time}");
-            assert!(time < 1.6 || people[1].loose.is_some_and(|loose| loose.share > 0.6), "blue at {time}");
-        }
-        // The block goes up to the edge that the hands hold.
-        let block = stage.filmed(&scene.shots[0], 2.4).people[0].loose.unwrap();
-        assert!((block.centre.z + block.size.z / 2.0 - 8.0).abs() < 0.05, "{block:?}");
-    }
-
-    #[test]
-    fn what_the_scene_says_goes_first() {
-        for size in ["full", "close"] {
-            let mut scene = scene(size, 55.0);
-            let does = "the stiff fall is the joke".to_owned();
-            let of = vec!["blue".to_owned()];
-            scene.blurs = vec![Blur {
-                of,
-                start: 0.0,
-                end: 4.0,
-                ease: 0.0,
-                amount: 0.0,
-                head: false,
-                tall: None,
-                shot: None,
-                does,
-            }];
-            assert_eq!(fidelity(&scene), [], "{size}");
-        }
-    }
-}
+mod tests;

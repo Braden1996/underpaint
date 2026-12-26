@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use block_in_draw::Guide;
-use block_in_lint::{Finding, guided, lint};
+use block_in_lint::{Finding, Look, Shown, guided, lint, look, shown};
 use block_in_schema::Scene;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -31,6 +31,10 @@ pub(crate) struct Sheet {
     #[serde(flatten)]
     pub desk: Desk,
     pub findings: Vec<Finding>,
+    /// The shape and the blur of everybody in the guide, shot by shot.
+    pub shown: Vec<Shown>,
+    /// How far light, materials, place and depth are decided.
+    pub look: Look,
     pub prompt: String,
     /// One picture for each key frame, in the same order.
     pub stills: Vec<String>,
@@ -80,6 +84,8 @@ pub(crate) fn sheet(scene: &Scene, name: &str) -> Sheet {
         script: name.to_owned(),
         desk: desk(&guide),
         findings: lint(scene),
+        shown: shown(scene),
+        look: look(scene),
         prompt: underpaint_pack::prompt(&guide, Guide::default()),
         stills: Vec::new(),
         thumbs: Vec::new(),

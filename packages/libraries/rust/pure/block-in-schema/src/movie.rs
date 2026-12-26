@@ -5,8 +5,10 @@ use std::collections::BTreeMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::Detail;
+
 /// A movie: what `movie.ts` or `movie.json` holds, beside the scenes. Everything in it may be left out.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, default)]
 pub struct Movie {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -14,6 +16,9 @@ pub struct Movie {
     /// How the whole movie is made and photographed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub style: Option<Style>,
+    /// How much the guide film shows of whom, in every scene. What a scene says itself goes before what is as close here.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub guide: Vec<Detail>,
     /// Everybody and everything that the movie shows. Each is described and pictured once.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub library: Vec<Entry>,

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use block_in_schema::{Action, Hand, Pace, Pose, Scene, Shot, Spot};
+use block_in_schema::{Action, Hand, Likeness, Pace, Pose, Scene, Shot, Spot};
 use glam::{Vec2, Vec3};
 
 use crate::act::{Contact, Goal, Keep, Touch, contacts, jolt, keeps, posture};
@@ -142,9 +142,10 @@ impl<'a> Stage<'a> {
             people = settled.collect();
         }
         let props = self.solids(time, &people);
-        for (index, figure) in people.iter_mut().enumerate().filter(|(_, figure)| figure.loose.is_none()) {
+        for (index, figure) in people.iter_mut().enumerate() {
             let at = |time: f32| self.figure(index, time, self.clings(index, time));
             figure.loose = room(self.scene, figure, (time, shot), &at);
+            figure.bare = self.scene.likeness(&figure.id, shot) == Some(Likeness::Body);
         }
         Moment { people, props, hazes: hazes(self, time, shot) }
     }

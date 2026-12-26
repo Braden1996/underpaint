@@ -32,7 +32,7 @@ pub struct Frame {
     /// that changes its size or its shine has four more: its size, and the share of its glow that it gives.
     pub props: Vec<Vec<f32>>,
     /// For each person the block of room that takes their place in the guide film: how much of it, the height of its
-    /// front, its middle, its size, and its ways to the right, ahead and up. Nothing for who is as they are.
+    /// front, how soft its edges are, its middle, its size, and its ways to the right, ahead and up. Nothing for who is as they are.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub loose: Vec<Vec<f32>>,
     /// How soft each of the scene's `blurs` is, from 0 to 1, and then each prop with a `body`, in the order of the scene.
@@ -117,7 +117,11 @@ fn block(loose: &Loose) -> Vec<f32> {
     let places = flat(&[loose.centre, loose.size, ways[0], ways[1], ways[2]]);
     // A head that keeps its form: the neck, and the way up from it.
     let head = loose.head.map(|head| flat(&<[Vec3; 2]>::from(head)));
-    [short(loose.share), short(loose.front)].into_iter().chain(places).chain(head.into_iter().flatten()).collect()
+    [short(loose.share), short(loose.front), short(loose.soft)]
+        .into_iter()
+        .chain(places)
+        .chain(head.into_iter().flatten())
+        .collect()
 }
 
 fn flat(places: &[Vec3]) -> impl Iterator<Item = f32> + use<> {
@@ -217,7 +221,7 @@ mod tests {
         let (first, last) = (&track.frames[0], track.frames.last().unwrap());
         assert!(first.loose.is_empty() && first.soft == [0.0]);
         assert_eq!(last.soft, [0.8]);
-        assert_eq!((last.loose[0].len(), last.loose[1].len()), (17, 0));
+        assert_eq!((last.loose[0].len(), last.loose[1].len()), (18, 0));
         assert!((last.loose[0][0] - 0.8).abs() < 1e-6);
     }
 }

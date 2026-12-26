@@ -9,6 +9,7 @@
 mod blur;
 mod cause;
 mod change;
+mod detail;
 mod expect;
 mod manner;
 mod moved;
@@ -23,6 +24,7 @@ mod stunt;
 pub use blur::Blur;
 pub use cause::{Body, Cause, Joint, Pull};
 pub use change::{Outfit, Scenery, Turning, Worn};
+pub use detail::{Detail, Likeness};
 pub use expect::{Expect, Way};
 pub use manner::{Hand, Manner, Pace, Pose};
 pub use moved::{Build, Key, Stand};
@@ -88,6 +90,9 @@ pub struct Scene {
     /// moves then needs a `body`, or a `movedBy` that says what moves it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub causes: Vec<Cause>,
+    /// How much the guide film shows of whom, where that is not left to Underpaint.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub guide: Vec<Detail>,
     /// Where the guide film goes soft. Ordinary moments need none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blurs: Vec<Blur>,

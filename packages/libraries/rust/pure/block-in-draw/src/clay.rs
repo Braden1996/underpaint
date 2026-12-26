@@ -115,8 +115,10 @@ pub(crate) fn dots(
             Some(Owner::Person(person)) => COLOURS.get(person),
             Some(Owner::Prop(_)) | None => None,
         };
+        let own = hit.and_then(|hit| hit.part).and_then(|part| mesh.parts[part].tint);
+        let own = own.map(|colour| Vec3::from(colour.0.map(|part| f32::from(part) / 255.0)));
         seen.push(Dot {
-            rgb: colour.map_or(Vec3::ONE, |(_, colour)| Vec3::from(*colour)),
+            rgb: colour.map(|(_, colour)| Vec3::from(*colour)).or(own).unwrap_or(Vec3::ONE),
             far: hit.map_or(f32::INFINITY, |hit| hit.far),
             owner,
         });

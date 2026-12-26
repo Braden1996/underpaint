@@ -85,6 +85,8 @@ pub struct Figure {
     pub wears: Wears,
     /// The room that a stunt takes up, while the body is somewhere in it.
     pub loose: Option<Loose>,
+    /// Whether the plain guide shows this body, and no solid in its place.
+    pub bare: bool,
 }
 
 /// A block of room round a body that rolls, slides or dives. The plain guide shows it in place of the solid, because a
@@ -93,6 +95,8 @@ pub struct Figure {
 pub struct Loose {
     /// From 0, where only the solid is seen, to 1, where only the room is.
     pub share: f32,
+    /// How soft its edges are, from 0 to 1.
+    pub soft: f32,
     pub centre: Vec3,
     /// Metres to the right, ahead and up.
     pub size: Vec3,
@@ -139,9 +143,8 @@ pub(crate) fn trunk(person: &Performer) -> f32 {
 
 pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: f32, cue: &Cue) -> Figure {
     let build = person.build.unwrap_or_default();
-    let tall = trunk(person);
+    let (tall, posture) = (trunk(person), &cue.posture);
     let skull = tall * build.head;
-    let posture = &cue.posture;
     let Attention { facing, gaze, nod, share: looks } = cue.attention;
     // Somebody who speaks nods a little with each word that matters.
     let nod = nod - 0.05 * posture.stress;
@@ -250,6 +253,7 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
         bones,
         wears: person.worn_at(time).wears,
         loose: None,
+        bare: false,
     }
 }
 

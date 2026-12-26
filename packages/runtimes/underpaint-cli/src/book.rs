@@ -5,7 +5,7 @@ use std::path::Path;
 
 use block_in_schema::Movie;
 
-use crate::{Fault, script};
+use crate::{Fault, chosen, script};
 
 /// The files that can hold it. Nobody has to write one.
 const FILES: [&str; 5] = ["movie.ts", "movie.mts", "movie.js", "movie.mjs", "movie.json"];
@@ -15,8 +15,15 @@ pub(crate) fn is_book(name: &str) -> bool {
     FILES.contains(&name)
 }
 
-/// What the folder says about its movie. A folder without such a file says nothing.
+/// What the folder says about its movie, with what was chosen in the desk for all of it.
 pub(crate) fn read(folder: &Path) -> Result<Movie, Fault> {
+    let mut movie = written(folder)?;
+    chosen::film(folder, &mut movie)?;
+    Ok(movie)
+}
+
+/// A folder without such a file says nothing.
+fn written(folder: &Path) -> Result<Movie, Fault> {
     let there: Vec<&str> = FILES.into_iter().filter(|file| folder.join(file).is_file()).collect();
     let file = match there.as_slice() {
         [] => return Ok(Movie::default()),

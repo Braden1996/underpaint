@@ -3,6 +3,8 @@ import * as stylex from "@stylexjs/stylex";
 import { type ReactElement, useRef } from "react";
 
 import { GroupTrack } from "./groups.tsx";
+import { GuideTrack } from "./guide.tsx";
+import { LookTrack } from "./score.tsx";
 import { names } from "./names.stylex.ts";
 import { Playhead } from "./playhead.tsx";
 import { useScrub } from "./scrub.ts";
@@ -60,6 +62,8 @@ export const Timeline = (): ReactElement => {
           {scope === "movie" && movie.scenes.length > 1 ? <Scenes of={stretch} zoom={zoom} /> : undefined}
           <Shots of={stretch} zoom={zoom} />
           <Keys of={stretch} />
+          <LookTrack of={stretch} zoom={zoom} />
+          <GuideTrack of={stretch} zoom={zoom} />
           <Sounds of={stretch} />
           {groups.map(({ role, all }) => (
             <GroupTrack key={role} role={role} all={all} of={stretch} zoom={zoom} />

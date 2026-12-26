@@ -1,6 +1,7 @@
 import { createContext, use, useMemo } from "react";
 
 import { sceneAt, shotAt } from "./find.ts";
+import type { Choice } from "./desk.ts";
 import type { Happening, Likes, Scope } from "./machine.ts";
 import { type Movie, ordered, type Role, type Scene, type Subject } from "./movie.ts";
 import { type Place, VIEWS, type View, type Windowed } from "./places.ts";
@@ -32,6 +33,8 @@ export interface Studio extends Likes {
   brief: () => Promise<string>;
   /** The picture with all sides of somebody or something. */
   sheet: (drawn: { scene: string; sheet: string }, of: string) => Promise<string>;
+  /** Changes what the guide film shows of somebody. It is not there on a page that nobody can change. */
+  choose: ((choice: Choice) => Promise<void>) | undefined;
   /** Tells the desk that something has happened. */
   send: (what: Happening) => void;
   /** Changes how somebody likes the desk. */
