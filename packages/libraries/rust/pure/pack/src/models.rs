@@ -4,6 +4,7 @@ mod gpt_image_2_6;
 mod nano_banana_3;
 mod seedance_2_5;
 mod seedance_2_6;
+mod seedance_2_6_flash;
 mod seedream_5_5;
 
 use serde::Serialize;
@@ -33,6 +34,9 @@ pub struct Video {
     /// Pixels in one frame of a reference film.
     pub pixels: [u32; 2],
     pub images: usize,
+    /// The most recordings of lines, and how many seconds each one may have.
+    pub recordings: usize,
+    pub recording: [f32; 2],
     /// The cheapest size it makes, for a first try.
     pub first: &'static str,
     /// Each shape of the finished film, with its width over its height.
@@ -56,7 +60,7 @@ pub struct Image {
 }
 
 /// The first one is taken when nobody names a model.
-pub const VIDEOS: [Video; 2] = [SEEDANCE_2_5, seedance_2_6::SEEDANCE_2_6];
+pub const VIDEOS: [Video; 3] = [SEEDANCE_2_5, seedance_2_6::SEEDANCE_2_6, seedance_2_6_flash::SEEDANCE_2_6_FLASH];
 
 /// The first one is taken when nobody names a model.
 pub const IMAGES: [Image; 3] = [NANO_BANANA_3, seedream_5_5::SEEDREAM_5_5, gpt_image_2_6::GPT_IMAGE_2_6];

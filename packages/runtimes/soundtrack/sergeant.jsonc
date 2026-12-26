@@ -1,0 +1,6 @@
+{
+  "name": "@underpaint/soundtrack-render",
+  "kind": "bun:lib",
+  "tags": ["part:soundtrack"],
+  "dependencies": ["@underpaint/film-files", "@underpaint/soundtrack"],
+}

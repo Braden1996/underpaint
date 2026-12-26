@@ -204,7 +204,14 @@ mod tests {
     #[test]
     fn a_line_after_the_last_shot_is_found() {
         let late = rules(|scene| {
-            scene.cast[0].actions.push(Action::Say { line: "Wait.".to_owned(), start: 16.8, end: 17.6, how: None });
+            scene.cast[0].actions.push(Action::Say {
+                line: "Wait.".to_owned(),
+                to: None,
+                file: None,
+                start: 16.8,
+                end: 17.6,
+                how: None,
+            });
         });
         assert_eq!(late, [Rule::NeverFilmed]);
     }

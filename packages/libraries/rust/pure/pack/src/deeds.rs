@@ -201,6 +201,16 @@ fn once(stage: &Stage<'_>, deeds: &mut Vec<Deed>) {
             deeds.retain(|deed| deed.who != who || !deed.does.starts_with(&does));
         }
     }
+    // Nor does "glances at Ben" beside "turns to Ben and says".
+    let turns: Vec<(String, f32, String)> = (deeds.iter().filter(|deed| deed.line.is_some()))
+        .filter_map(|deed| Some((deed.who.clone(), deed.start, deed.does.strip_prefix("turns to ")?.to_owned())))
+        .collect();
+    deeds.retain(|deed| {
+        let Some((_, at)) = deed.does.split_once(" at ").filter(|(does, _)| ["glances", "looks"].contains(does)) else {
+            return true;
+        };
+        !turns.iter().any(|(who, start, to)| *who == deed.who && (start - deed.start).abs() < 0.3 && to.starts_with(at))
+    });
     // Nor does "looks at the letter".
     let told: Vec<(String, String)> = deeds.iter().map(|deed| (deed.who.clone(), deed.does.clone())).collect();
     deeds.retain(|deed| {
@@ -214,9 +224,10 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
     let how = action.told().map(|how| how.trim().trim_end_matches('.'));
     let does = match action {
         Action::Act { .. } | Action::Change { .. } => return how.map(str::to_owned),
-        Action::Say { line, .. } => {
+        Action::Say { line, to, .. } => {
             let how = how.map_or_else(String::new, |how| format!(", {how}"));
-            return Some(format!("says{how}: \"{line}\""));
+            let to = to.as_ref().map_or_else(String::new, |to| format!("turns to {} and ", subject(scene, to)));
+            return Some(format!("{to}says{how}: \"{line}\""));
         }
         Action::Walk { to, pace, start, end, .. } if pace.runs() && corner(person, *start, *to).is_some() => {
             let way = corner(person, *start, *to).unwrap_or_default();

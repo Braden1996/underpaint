@@ -1,0 +1,6 @@
+{
+  "name": "@underpaint/soundtrack",
+  "kind": "ts:pure",
+  "tags": ["part:soundtrack"],
+  "dependencies": ["@underpaint/overpaint"],
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@underpaint/soundtrack",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The sound of a whole film, written as code: places, hits, voices and a score, each from its cause, in one mix. And the check of it. It opens no file.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@underpaint/overpaint": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  },
+  "sideEffects": false
+}

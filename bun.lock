@@ -23,6 +23,17 @@
         "@types/bun": "catalog:",
       },
     },
+    "packages/libraries/typescript/dom/block-in-stage": {
+      "name": "@underpaint/block-in-stage",
+      "version": "0.0.0",
+      "dependencies": {
+        "three": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/three": "catalog:",
+      },
+    },
     "packages/libraries/typescript/dom/brand": {
       "name": "@underpaint/brand",
       "version": "0.0.0",
@@ -72,17 +83,6 @@
         "@types/bun": "catalog:",
       },
     },
-    "packages/libraries/typescript/dom/block-in-stage": {
-      "name": "@underpaint/block-in-stage",
-      "version": "0.0.0",
-      "dependencies": {
-        "three": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/three": "catalog:",
-      },
-    },
     "packages/libraries/typescript/pure/cut": {
       "name": "@underpaint/cut",
       "version": "0.0.0",
@@ -96,6 +96,16 @@
     "packages/libraries/typescript/pure/overpaint": {
       "name": "@underpaint/overpaint",
       "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
+    "packages/libraries/typescript/pure/soundtrack": {
+      "name": "@underpaint/soundtrack",
+      "version": "0.0.0",
+      "dependencies": {
+        "@underpaint/overpaint": "workspace:*",
+      },
       "devDependencies": {
         "@types/bun": "catalog:",
       },
@@ -125,8 +135,8 @@
       "name": "@underpaint/marketing",
       "version": "0.0.0",
       "dependencies": {
-        "@underpaint/brand": "workspace:*",
         "@underpaint/block-in-stage": "workspace:*",
+        "@underpaint/brand": "workspace:*",
         "astro": "catalog:",
         "shiki": "catalog:",
         "three": "catalog:",
@@ -152,6 +162,20 @@
         "@types/bun": "catalog:",
       },
     },
+    "packages/runtimes/soundtrack": {
+      "name": "@underpaint/soundtrack-render",
+      "version": "0.0.0",
+      "bin": {
+        "underpaint-soundtrack": "./src/main.effect.ts",
+      },
+      "dependencies": {
+        "@underpaint/film-files": "workspace:*",
+        "@underpaint/soundtrack": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/runtimes/underpaint-main": {
       "name": "@underpaint/main",
       "version": "0.0.0",
@@ -164,9 +188,9 @@
       "version": "0.0.0",
       "dependencies": {
         "@stylexjs/stylex": "catalog:",
+        "@underpaint/block-in-stage": "workspace:*",
         "@underpaint/bridge": "workspace:*",
         "@underpaint/design": "workspace:*",
-        "@underpaint/block-in-stage": "workspace:*",
         "@xstate/react": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -587,6 +611,8 @@
 
     "@types/webxr": ["@types/webxr@0.5.24", "", {}, "sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg=="],
 
+    "@underpaint/block-in-stage": ["@underpaint/block-in-stage@workspace:packages/libraries/typescript/dom/block-in-stage"],
+
     "@underpaint/brand": ["@underpaint/brand@workspace:packages/libraries/typescript/dom/brand"],
 
     "@underpaint/bridge": ["@underpaint/bridge@workspace:packages/libraries/typescript/dom/bridge"],
@@ -613,7 +639,9 @@
 
     "@underpaint/renderer": ["@underpaint/renderer@workspace:packages/runtimes/underpaint-renderer"],
 
-    "@underpaint/block-in-stage": ["@underpaint/block-in-stage@workspace:packages/libraries/typescript/dom/block-in-stage"],
+    "@underpaint/soundtrack": ["@underpaint/soundtrack@workspace:packages/libraries/typescript/pure/soundtrack"],
+
+    "@underpaint/soundtrack-render": ["@underpaint/soundtrack-render@workspace:packages/runtimes/soundtrack"],
 
     "@underpaint/takes": ["@underpaint/takes@workspace:packages/libraries/typescript/pure/takes"],
 

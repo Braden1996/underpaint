@@ -1,0 +1,17 @@
+{
+  "name": "@underpaint/soundtrack-render",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads the recordings of a film, says what is wrong with its soundtrack, and mixes it. ffmpeg reads the files.",
+  "type": "module",
+  "bin": {
+    "underpaint-soundtrack": "./src/main.effect.ts"
+  },
+  "dependencies": {
+    "@underpaint/film-files": "workspace:*",
+    "@underpaint/soundtrack": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

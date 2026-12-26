@@ -15,6 +15,6 @@
     "@underpaint/block-in-sound",
     "@underpaint/sounds",
   ],
-  // One test looks for people in a picture, and fetches the finder the first time.
-  "test": { "reads": ["//examples"], "network": true },
+  // Some draw the films of whole takes, without the speed of a release. One looks for people in a picture, and fetches the finder the first time.
+  "test": { "reads": ["//examples"], "network": true, "timeout": 600 },
 }

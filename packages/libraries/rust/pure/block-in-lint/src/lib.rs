@@ -23,6 +23,7 @@ mod running;
 mod sight;
 mod sound;
 mod support;
+mod talk;
 mod touch;
 mod upright;
 mod walk;
@@ -63,6 +64,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(hard);
     found.extend(blanket::check(scene));
     found.extend(sound::check(scene));
+    found.extend(talk::check(&stage));
     found.extend(expect::check(&stage));
     found
 }

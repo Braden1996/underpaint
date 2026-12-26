@@ -28,7 +28,7 @@ export default night;
 - **`mend`** puts better pictures in the place of a bad piece, and the sound of the take goes on. So one bad second does not cost a whole take.
 - **`light`** and **`louder`** bring a take nearer to those beside it. The check says the numbers.
 - **`look`** lies over everything, and grain comes last. That hides the seams between takes better than a look for each of them. `table` is a .cube file of a grading program.
-- Without `sound` each take brings its own. The film is as loud as the web plays it, -14 LUFS, or as `loudness` says.
+- Without `sound` each take brings its own, which is hardly ever one film. The [soundtrack](../soundtrack/README.md) makes one for all of it. The film is as loud as the web plays it, -14 LUFS, or as `loudness` says.
 
 `underpaint-cut check night.ts` watches the takes, which takes about a second for each of them. `underpaint-cut joins night.ts joins.png` draws the pictures beside every join: look at them. `underpaint-cut render night.ts night.mp4` makes the film, and
 an [overlay](../overpaint/README.md) can lie over it. The check prints the `cuts` and the length that the overlay wants. All paths are from the folder of the file.
@@ -41,6 +41,7 @@ an [overlay](../overpaint/README.md) can lie over it. The check prints the `cuts
 | `shown-twice` | A take begins with the last picture of the one before, and nobody said `goesOn`                                                     |
 | `other-light` | The colours change in the middle of a movement, or a clip is darker or warmer than those on both sides. It names the `light` for it |
 | `loud-jump`   | The sound is more than 6 dB louder or softer than just before the cut. It names the `louder` for it                                 |
+| `own-sounds`  | Two or more takes play the music that the model gave them. A [soundtrack](../soundtrack/README.md) keeps their steps and hits       |
 | `cut-word`    | A cut falls on a word. That is an error when every take brings its own sound                                                        |
 | `past-end`    | The film wants a piece that a take does not have, or two repairs want the same one                                                  |
 | `small`       | A take grows to more than one and a half times its size                                                                             |

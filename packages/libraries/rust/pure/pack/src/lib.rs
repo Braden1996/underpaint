@@ -8,6 +8,7 @@ mod cold;
 mod crisp;
 mod deed;
 mod deeds;
+mod ending;
 mod falls;
 mod fit;
 mod flow;
@@ -29,6 +30,7 @@ mod soft;
 mod stand;
 mod trim;
 mod turning;
+mod voices;
 mod words;
 
 pub use around::Thing;
@@ -45,6 +47,7 @@ pub use prompt::{Words, shots};
 pub use ready::ready;
 pub use review::{Cut, Look, Questions, Review, review};
 pub use stand::Stood;
+pub use voices::{Recorded, recorded};
 pub use words::{clock, named, sentence};
 
 use block_in_draw::Guide;
@@ -115,6 +118,11 @@ pub fn pack(scene: &Scene, guide: Guide, model: &Video, frames: &[(f32, String)]
     let told = [frames::between(pictures.len(), &frames), frames::told(&ends)];
     let told = told.into_iter().flatten().collect::<Vec<_>>().join(" ");
     let text = if told.is_empty() { words.text } else { words.text.replacen("\n\n", &format!("\n\n{told}\n\n"), 1) };
+    let voices: Vec<Media> = recorded(scene).iter().map(|one| Media::new(voices::ROLE, one.file)).collect();
+    if voices.len() > model.recordings {
+        let many = voices.len();
+        return Err(vec![format!("the scene has {many} recorded lines. The model takes {}", model.recordings)]);
+    }
     let film = Media::new("video_references", FILM);
     let images = pictures.iter().map(|(_, file)| Media::new("image_references", file));
     let frames = frames.iter().map(|(_, file)| Media::new("image_references", file));
@@ -125,7 +133,7 @@ pub fn pack(scene: &Scene, guide: Guide, model: &Video, frames: &[(f32, String)]
         aspect_ratio,
         resolution: model.first,
         prompt: text,
-        medias: std::iter::once(film).chain(images).chain(frames).chain(ends).collect(),
+        medias: std::iter::once(film).chain(images).chain(frames).chain(ends).chain(voices).collect(),
     };
     Ok(Pack { request, unsaid: unsaid(scene), left_out: words.left_out })
 }

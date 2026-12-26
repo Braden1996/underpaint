@@ -6,16 +6,18 @@ use std::collections::BTreeSet;
 use block_in_draw::Guide;
 use block_in_facts::{Seen, seen};
 use block_in_motion::Stage;
-use block_in_schema::{Action, Angle, Move, Operator, Pace, Prop, Scene, Shot, Size};
+use block_in_schema::{Angle, Move, Operator, Prop, Scene, Shot, Size};
 
 use crate::Of;
 use crate::deeds::deeds;
+use crate::ending::ending;
 use crate::moments::told;
 use crate::phrases::carries;
 use crate::setting::{At, article, setting, states, walls};
 use crate::soft::hidden;
 use crate::trim::{Line, Part, lighter, tidy};
 use crate::turning;
+use crate::voices::numbered;
 use crate::words::{capital, clock, colour, list, named, plain, sentence, subject, visible};
 
 /// The words that go with the guide, and what they had no room for.
@@ -56,36 +58,9 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide, m
     }
 }
 
-/// What holds for the whole film, whoever is in it.
-fn ending(scene: &Scene) -> String {
-    let only = match scene.cast.len() {
-        0 => "Nobody is in the film.",
-        1 => "Only this one person.",
-        _ if scene.cast.iter().any(|person| !person.outfits.is_empty()) => {
-            "Only these people, with the same faces all the time, and other clothes only where the words change them."
-        }
-        _ => "Only these people, with the same faces and clothes in every shot.",
-    };
-    // A scene that asks for slow motion must not be told in the last line that there is none.
-    let slow = scene.shots.iter().filter_map(|shot| shot.story.as_ref()).any(|story| story.contains("slow motion"));
-    let pace = if slow { "Real time, except where a shot says slow motion." } else { "Real time, no slow motion." };
-    let sprints = |action: &Action| matches!(action, Action::Walk { pace: Pace::Sprint, .. });
-    let uneven = if scene.cast.iter().flat_map(|person| &person.actions).any(sprints) {
-        " Whoever sprints runs for their life and never jogs: long driving strides, high knees, both feet off the ground between steps."
-    } else if running(scene) >= RUN {
-        " People run as people do: a long stride and then a short one, a shoulder that swings out for balance, a head that turns."
-    } else {
-        ""
-    };
-    format!(
-        "{pace} Weight, breath and small unplanned movements the whole time; cloth and hands \
-         follow late.{uneven} {only} The grey rehearsal never shows. No music, no subtitles, no black bars."
-    )
-}
-
 impl<'a> Part<'a> {
     fn new(stage: &Stage<'_>, shot: &'a Shot, number: usize, start: f32, image: Option<usize>) -> Self {
-        let deeds = tidy(deeds(stage, shot));
+        let deeds = numbered(stage.scene(), tidy(deeds(stage, shot)));
         Self {
             shot,
             start,
@@ -105,22 +80,6 @@ impl<'a> Part<'a> {
 }
 
 const STILL: &str = "The camera stays where it is, without a tilt or a pan.";
-
-/// Seconds of running from which the prompt says that no two strides are alike. The guide goes on evenly, and a model
-/// takes that for the way of the run.
-const RUN: f32 = 3.0;
-
-/// The most seconds that anybody runs in the scene.
-fn running(scene: &Scene) -> f32 {
-    let runs = scene.cast.iter().map(|person| {
-        let runs = person.actions.iter().filter_map(|action| {
-            let Action::Walk { pace, start, end, .. } = action else { return None };
-            pace.runs().then_some(end - start)
-        });
-        runs.sum::<f32>()
-    });
-    runs.fold(0.0, f32::max)
-}
 
 /// What each shot shows and who does what in it, a paragraph for each. `film` is the second at which the scene starts.
 pub fn shots(scene: &Scene, film: f32) -> Vec<String> {
