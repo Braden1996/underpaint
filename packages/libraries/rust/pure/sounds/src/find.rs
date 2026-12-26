@@ -76,18 +76,15 @@ fn roots(text: &str) -> Vec<String> {
 }
 
 impl Found {
-    /// How much of what somebody asked for its title and its words say, from 0 to 1. The title counts more.
-    pub fn fits(&self, words: &str) -> f32 {
-        let wanted = roots(words);
+    /// How much of what somebody asked for its title and its words say, from 0 to 1. The title of an effect says what it
+    /// is, so it counts more. The title of music is only a name: a "Dark Waltz" may be cheerful.
+    pub fn fits(&self, query: &Query) -> f32 {
+        let wanted = roots(&query.words);
+        let (named, told) = if query.kind == Kind::Music { (0.5, 1.0) } else { (1.0, 0.7) };
         let (title, about) = (roots(&self.title), roots(&self.words));
         let said = |word: &String| {
-            if title.contains(word) {
-                1.0
-            } else if about.contains(word) {
-                0.7
-            } else {
-                0.0
-            }
+            let named = if title.contains(word) { named } else { 0.0_f32 };
+            named.max(if about.contains(word) { told } else { 0.0 })
         };
         #[expect(clippy::cast_precision_loss, reason = "somebody asks for a few words")]
         let many = wanted.len().max(1) as f32;
@@ -106,14 +103,14 @@ impl Found {
 /// Everything that the film may use, with what fits the words best first. Within one fit the order of the source stays.
 pub fn best(query: &Query, found: Vec<Found>) -> Vec<Found> {
     let mut fit: Vec<(f32, Found)> =
-        found.into_iter().filter(|one| one.passes(query)).map(|one| (one.fits(&query.words), one)).collect();
+        found.into_iter().filter(|one| one.passes(query)).map(|one| (one.fits(query), one)).collect();
     fit.sort_by(|(one, _), (other, _)| other.total_cmp(one));
     fit.into_iter().map(|(_, one)| one).collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Found, Query, best, plain};
+    use super::{Found, Kind, Query, best, plain};
     use crate::licence::{Licence, Terms, Use};
 
     fn sound(title: &str, words: &str, terms: Terms, seconds: f32) -> Found {
@@ -147,6 +144,16 @@ mod tests {
         };
         assert_eq!(names(Use::Any), ["Old doors", "Door"]);
         assert_eq!(names(Use::Personal), ["Creaky door creaks", "Old doors", "Door"]);
+    }
+
+    #[test]
+    fn music_is_what_it_feels_like_and_not_what_it_is_called() {
+        let query = Query { words: "dark cello".to_owned(), kind: Kind::Music, ..Query::default() };
+        let all = vec![
+            sound("Grand Dark Waltz", "Relaxed, Calming. Piano, Cellos", Terms::By, 385.0),
+            sound("Hopes", "Dark, Somber. Piano, Cello", Terms::By, 210.0),
+        ];
+        assert_eq!(best(&query, all)[0].title, "Hopes");
     }
 
     #[test]

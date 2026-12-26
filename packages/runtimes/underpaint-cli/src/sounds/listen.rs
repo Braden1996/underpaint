@@ -36,8 +36,9 @@ fn tool(name: &str) -> Command {
 }
 
 fn run(command: &mut Command) -> Result<Vec<u8>, Fault> {
-    let done = command.output().map_err(|error| format!("listening needs ffmpeg and ffprobe: {error}"))?;
-    if done.status.success() { Ok(done.stdout) } else { Err(reason(&done.stderr).into()) }
+    let name = command.get_program().to_string_lossy().into_owned();
+    let done = command.output().map_err(|error| format!("listening needs ffmpeg and ffprobe. {name}: {error}"))?;
+    if done.status.success() { Ok(done.stdout) } else { Err(format!("{name} says: {}", reason(&done.stderr)).into()) }
 }
 
 /// Measures any file with sound.
@@ -96,7 +97,7 @@ fn numbers(one: &Measured) -> String {
         ("length", format!("{:.2} s, {}", one.seconds, if one.channels == 1 { "mono" } else { "stereo" })),
         ("loudness", format!("{:.1} LUFS, peak {:.1} dB", one.loudness, one.peak)),
         ("background", format!("{:.0} dB, {}", one.floor, quiet(one))),
-        ("evenness", format!("goes up and down by {:.1} dB, {}", one.uneven, even(one.uneven))),
+        ("evenness", format!("goes up and down by {:.1} dB, {}", one.uneven, even(one))),
     ];
     let hits: Vec<String> = one.hits.iter().take(HITS).map(|hit| format!("{:.2} ({:.0})", hit.at, hit.peak)).collect();
     let more = if one.hits.len() > HITS { format!(" and {} more", one.hits.len() - HITS) } else { String::new() };
@@ -127,8 +128,12 @@ fn quiet(one: &Measured) -> &'static str {
     }
 }
 
-fn even(uneven: f32) -> &'static str {
-    if uneven < 3.0 { "steady enough for a background" } else { "it happens in moments" }
+fn even(one: &Measured) -> &'static str {
+    match one.uneven {
+        steady if steady < 3.0 => "steady enough for a background",
+        _ if one.tempo.is_some() => "it swells and rests",
+        _ => "it happens in moments",
+    }
 }
 
 fn room(tail: f32) -> &'static str {

@@ -102,7 +102,7 @@ fn find(store: &Store, query: &Query, out: &mut impl io::Write) -> Result<(), Fa
 }
 
 fn ask(store: &Store, source: Source, query: &Query) -> Result<(Vec<Found>, Option<String>), Fault> {
-    let near = |all: Vec<Found>| all.into_iter().filter(|one| one.fits(&query.words) > 0.0).collect();
+    let near = |all: Vec<Found>| all.into_iter().filter(|one| one.fits(query) > 0.0).collect();
     Ok(match source {
         Source::Shelf => (near(add::shelves(store)?), None),
         Source::Incompetech => (near(incompetech::read(&web::catalogue(store, incompetech::CATALOGUE)?)?), None),

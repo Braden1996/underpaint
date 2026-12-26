@@ -83,6 +83,7 @@ pub fn found(shelf: &Shelf, inside: &str, file: &str, said: &Said) -> Found {
 #[cfg(test)]
 mod tests {
     use super::{Said, Shelf, found, wav};
+    use crate::find::Query;
     use crate::licence::Licence;
 
     fn part(name: [u8; 4], held: &[u8]) -> Vec<u8> {
@@ -113,6 +114,7 @@ mod tests {
         let shelf = Shelf { folder: "/sounds".to_owned(), licence, author: "Sonniss".to_owned() };
         let one = found(&shelf, "Old_Doors/DOOR_Creak_01.wav", "/sounds/Old_Doors/DOOR_Creak_01.wav", &Said::default());
         assert_eq!((one.title.as_str(), one.words.as_str()), ("DOOR Creak 01", "Old Doors"));
-        assert!(one.fits("old door creaking") > 0.8);
+        let query = Query { words: "old door creaking".to_owned(), ..Query::default() };
+        assert!(one.fits(&query) > 0.8);
     }
 }

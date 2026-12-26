@@ -22,8 +22,8 @@ const MONTH: Duration = Duration::from_hours(24 * 30);
 const ANSWER: u64 = 32 * 1024 * 1024;
 const FILE: u64 = 512 * 1024 * 1024;
 /// How often a busy source is asked, and the pause between.
-const TRIES: usize = 4;
-const PAUSE: Duration = Duration::from_secs(4);
+const TRIES: usize = 2;
+const PAUSE: Duration = Duration::from_secs(2);
 
 #[expect(deprecated, reason = "the other one is built with a C compiler, and the desktop app has this one already")]
 /// A browser of ours. It trusts whom the system trusts, and names the program and nobody who uses it.
