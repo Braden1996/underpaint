@@ -57,6 +57,20 @@ pub(crate) fn stop(words: &str) -> &'static str {
     if words.ends_with(['"', '.', '!', '?']) { "" } else { "." }
 }
 
+/// Whether they lie on the front the whole way.
+fn crawls(person: &Performer, from: f32, until: f32) -> bool {
+    person.actions.iter().any(|action| {
+        matches!(action, Action::Pose { pose: Pose::Prone, start, end, .. } if *start < from + 0.05 && *end > until - 0.05)
+    })
+}
+
+/// Whether they lie right before this second, so that a kneel is a way up.
+fn lay(person: &Performer, time: f32) -> bool {
+    person.actions.iter().any(|action| {
+        matches!(action, Action::Pose { pose: Pose::Prone | Pose::Lie, start, end, .. } if *start < time && *end > time - 0.4)
+    })
+}
+
 /// Everything that is done in the picture.
 pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
     let scene = stage.scene();
@@ -114,6 +128,8 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
                 _ if goes_over(action, shot, &shown) && shown.contains(&person.id) => {
                     still(stage, person, action, (shot, carried.is_some()))
                 }
+                // Who comes over an edge on the front does not walk: the pose says it.
+                Action::Walk { .. } if crawls(person, start, end) => None,
                 // The next stretch of the same way says it.
                 Action::Walk { .. }
                     if carried.is_some() && person.actions.iter().any(|next| goes_on(next, end, last)) =>
@@ -264,8 +280,11 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
             let hangs = hangs(stage, person, hanging((*start, *end), *start))?;
             format!("drops, catches the edge of {} and hangs {hangs}", subject(scene, on))
         }
-        Action::Pose { pose: Pose::Prone, start, .. } if stage.at_edge(&person.id, *start) => {
+        Action::Pose { pose: Pose::Prone, on: Some(_), start, .. } if stage.at_edge(&person.id, *start) => {
             "throws themselves flat on their front, the hips and legs on the floor and the chest at the edge".to_owned()
+        }
+        Action::Pose { pose: Pose::Kneel, on: None, start, .. } if lay(person, *start) => {
+            "gets up on both knees".to_owned()
         }
         Action::Pose { pose, on, .. } => {
             let on = on.as_ref().map_or_else(String::new, |prop| format!(" on the {}", owned(scene, prop)));

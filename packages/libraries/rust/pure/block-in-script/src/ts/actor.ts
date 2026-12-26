@@ -244,9 +244,10 @@ export class Actor {
   hang(from: Named, seconds: number, up: Spot): this {
     const [start, end] = [this.now, round(this.now + seconds)];
     const place = reachable(this.place, up);
-    this.#add({ kind: "pose", pose: "hang", on: nameOf(from), start, end }, seconds);
     this.#add({ kind: "pose", pose: "prone", start: round(end + 0.2), end: round(end + 1.8) }, 0);
-    this.#add({ kind: "walk", to: place, pace: "walk", start: round(end + 0.2), end: round(end + 1.6) }, 2.7);
+    this.#add({ kind: "walk", to: place, pace: "walk", start: round(end + 0.2), end: round(end + 1.6) }, 0);
+    // The last one, so that a `how` after it is about the drop.
+    this.#add({ kind: "pose", pose: "hang", on: nameOf(from), start, end }, seconds + 2.7);
     this.place = place;
     return this;
   }

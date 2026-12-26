@@ -6,9 +6,10 @@ use std::collections::BTreeSet;
 use block_in_draw::Guide;
 use block_in_facts::{Seen, seen};
 use block_in_motion::Stage;
-use block_in_schema::{Angle, Move, Operator, Prop, Scene, Shot, Size};
+use block_in_schema::{Angle, Prop, Scene, Shot, Size};
 
 use crate::Of;
+use crate::camera::{PATH, STILL, camera};
 use crate::deeds::deeds;
 use crate::ending::ending;
 use crate::moments::told;
@@ -18,7 +19,7 @@ use crate::soft::hidden;
 use crate::trim::{Line, Part, lighter, tidy};
 use crate::turning;
 use crate::voices::numbered;
-use crate::words::{capital, clock, colour, list, named, plain, sentence, subject, visible};
+use crate::words::{capital, clock, colour, list, named, plain, sentence, visible};
 
 /// The words that go with the guide, and what they had no room for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,7 +41,10 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide, m
     }
     // Nobody has to read seven times what a still camera does not do.
     for line in shots.iter_mut().skip(1).filter_map(|part| part.lines.first_mut()) {
-        line.text = line.text.replace(STILL, "The camera stays where it is.");
+        line.text = line
+            .text
+            .replace(STILL, "The camera stays where it is.")
+            .replace(PATH, "The camera follows the rehearsal.");
     }
     let last = ending(scene);
     let mut left_out = Vec::new();
@@ -78,8 +82,6 @@ impl<'a> Part<'a> {
         all.join(" ")
     }
 }
-
-const STILL: &str = "The camera stays where it is, without a tilt or a pan.";
 
 /// What each shot shows and who does what in it, a paragraph for each. `film` is the second at which the scene starts.
 pub fn shots(scene: &Scene, film: f32) -> Vec<String> {
@@ -321,41 +323,4 @@ const fn height(angle: Angle) -> &'static str {
         Angle::Overhead => ", straight down from overhead",
         Angle::Dutch => ", dutch angle, the horizon tilted",
     }
-}
-
-fn camera(scene: &Scene, shot: &Shot) -> String {
-    if !shot.path.is_empty() {
-        return "The camera travels exactly the way of the rehearsal, in one unbroken move.".to_owned();
-    }
-    let has = |one: Move| shot.moves.contains(&one);
-    if has(Move::Lead) || has(Move::Chase) {
-        let way = if has(Move::Lead) { "runs backwards just ahead of" } else { "follows close behind" };
-        let shakes = if shot.operator == Operator::Handheld { ", with small natural shakes" } else { "" };
-        return format!(
-            "The camera {way} {}, along the same way and round the same corners, in one unbroken move{shakes}.",
-            subject(scene, &shot.of)
-        );
-    }
-    let still = shot.moves.is_empty();
-    let holds = match shot.operator {
-        // One model starts a held shot on the hands and tilts up to the face when nobody forbids it.
-        Operator::Locked | Operator::Tripod if still => STILL,
-        Operator::Locked | Operator::Tripod => "The camera moves on its own, smoothly.",
-        Operator::Dolly => "The camera rolls smoothly along.",
-        Operator::Steadicam => "The camera drifts along.",
-        Operator::Handheld => "The camera is handheld, with small natural shakes.",
-    };
-    let moves = shot.moves.iter().map(|one| match one {
-        Move::PushIn => " It pushes in slowly.",
-        Move::PullOut => " It pulls out slowly.",
-        Move::OrbitLeft => " It orbits to the left.",
-        Move::OrbitRight => " It orbits to the right.",
-        Move::CraneUp => " It cranes up.",
-        Move::CraneDown => " It cranes down.",
-        Move::ZoomIn => " It zooms in.",
-        Move::ZoomOut => " It zooms out.",
-        Move::Lead | Move::Chase => "",
-        Move::DollyZoom => " It makes a dolly zoom: the subject keeps its size while the background stretches.",
-    });
-    std::iter::once(holds).chain(moves).collect()
 }

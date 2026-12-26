@@ -4,6 +4,7 @@
 //! they act. Both come from the same scene and cannot disagree.
 
 mod around;
+mod camera;
 mod cold;
 mod crisp;
 mod deed;
