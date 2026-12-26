@@ -5,13 +5,14 @@ import type { Pane } from "../lib/pane.ts";
 const PIECES = 6;
 
 /**
- * The guide of a film, with pieces of thick glass over it. In the glass stands the finished film, in the same frame. A piece
- * is a box with round corners, or a round shape with soft points. Its edge flows a little all the time, and more after a
- * hit. Its rim is blue on one side and red on the other. `film` holds three pictures under each other: the finished film,
- * the blobs and the detailed one. Behind the line of light the guide is detailed, and before it are the blobs.
+ * One film in three looks, with pieces of thick glass over it. The stage shows one look, and in the glass stands another, in
+ * the same frame. A piece is a box with round corners, or a round shape with soft points. Its edge flows a little all the
+ * time, and more after a hit. Its rim is blue on one side and red on the other. `film` holds three pictures under each
+ * other: the finished film, the blobs and the detailed one. Behind the line of light the stage is detailed, and before it are
+ * the blobs. In the glass a second line goes from detailed to the finished film.
  */
 export const GLASS: string = `uniform sampler2D film;
-uniform float shown,grown,front,lit,merge,dim;
+uniform float shown,grown,front,lit,merge,dim,inner,innerLit;
 uniform vec2 size;
 uniform vec4 frame,near_;
 uniform vec4 place[${PIECES}];
@@ -36,7 +37,11 @@ vec2 pieces(vec2 p){float near=1e5;float big=100.;
   if(d<near)big=a.w;
   near=min(near,d)-mixed*mixed*merge*.25;}
  return vec2(near,big);}
-vec3 finished(vec2 p){return row(0.,(p-near_.xy)/near_.zw);}
+vec3 through(vec2 p){vec2 u=(p-near_.xy)/near_.zw;
+ if(innerLit<=0.)return row(inner>.5?0.:2.,u);
+ vec2 s=p/size;float d=beyond(s,inner);u.x-=d*exp(-d*d/.0009)*.5*innerLit;
+ // The detailed film is bright already, so the line burns less here than on the stage.
+ return turned(row(2.,u),row(0.,u),s,inner,innerLit*.45,size.y/size.x);}
 // The guide as a set at night: a blue lamp at the left, a red one at the right, and it goes dark toward the words.
 vec3 night(vec3 c,vec2 u){float most=max(c.r,max(c.g,c.b));float colour=smoothstep(.1,.5,(most-min(c.r,min(c.g,c.b)))/(most+.02));
  vec3 lamp=mix(vec3(.05,.09,.27),vec3(.29,.055,.05),smoothstep(.12,.9,u.x))+vec3(.05)*(1.-abs(u.x-.5)*1.4);
@@ -45,7 +50,7 @@ vec3 stage(vec2 q){vec2 p=frame.xy+(q-near_.xy)*frame.zw/near_.zw;vec2 u=(p-fram
  vec2 s=p/size;
  float d=beyond(s,front);
  vec2 bent=u;bent.x-=d*exp(-d*d/.0009)*.8*lit;
- vec3 blobs=night(row(1.,bent),u),detailed=night(row(2.,bent),u)*1.25;
+ vec3 blobs=night(row(1.,bent),u),detailed=night(row(2.,bent),u)*.8;
  vec3 c=lit>0.?turned(blobs,detailed,s,front,lit*(1.-grown),size.y/size.x):(front>.5?detailed:blobs);
  return mix(vec3(.0017,.00197,.0026),c,smoothstep(.02,.42,u.y)*smoothstep(1.02,.9,u.y*.92));}
 void main(){
@@ -66,7 +71,7 @@ void main(){
   float depth=clamp(1.+d/rim,0.,1.);
   float bend=pow(depth,2.4)*(1.-grown);
   vec2 push=-out_*bend*rim*1.2;
-  vec3 seen=vec3(finished(p+push*1.12).r,finished(p+push).g,finished(p+push*.88).b);
+  vec3 seen=vec3(through(p+push*1.12).r,through(p+push).g,through(p+push*.88).b);
   vec3 behind=stage(p+push*1.4);
   seen=mix(seen,behind*1.5+.02,bend*.42);
   float lit=dot(out_,normalize(vec2(-.55,-.83)));
@@ -110,6 +115,9 @@ export interface Moment {
   /** Where the line of light stands, and how bright it is. */
   readonly front: number;
   readonly lit: number;
+  /** The same of the line in the glass, which turns the detailed film into the finished one. */
+  readonly inner: number;
+  readonly innerLit: number;
   readonly time: number;
 }
 
@@ -117,7 +125,7 @@ export interface Moment {
 export function drawGlass(
   pane: Pane,
   pieces: readonly Piece[],
-  { shown, grown, dim, near, front, lit, time }: Moment,
+  { shown, grown, dim, near, front, lit, inner, innerLit, time }: Moment,
 ): void {
   const [place, form, give] = [0, 1, 2].map(() => new Float32Array(PIECES * 4));
   if (place === undefined || form === undefined || give === undefined) {
@@ -138,6 +146,8 @@ export function drawGlass(
   pane.set("dim", dim);
   pane.set("front", front);
   pane.set("lit", lit);
+  pane.set("inner", inner);
+  pane.set("innerLit", innerLit);
   pane.set("time", time % 1000);
   // Pieces run into each other like drops while one of them grows, and only touch before that.
   pane.set("merge", 6 + 60 * Math.min(1, grown * 4));

@@ -5,18 +5,14 @@ import { loadFilm, play } from "../lib/films.ts";
 
 /** The width of the picture in the larger file. */
 const WIDE = 1280;
-/** Where the film happens, by its second: across and down, as shares of the picture. The largest piece of glass goes there. */
+/** Where the film happens, by its second: across and down, as shares of the picture. The largest piece of glass goes there: to him in the station, to her while the suit tears into a gown, and back to him for the uniform. */
 const ACTION: readonly (readonly [second: number, across: number, down: number])[] = [
-  [0, 0.42, 0.42],
-  [0.9, 0.52, 0.52],
-  [1.8, 0.55, 0.5],
-  [3.9, 0.55, 0.5],
-  [4.2, 0.47, 0.5],
-  [7.6, 0.46, 0.5],
-  [8.4, 0.54, 0.5],
-  [10.4, 0.56, 0.46],
-  [13, 0.47, 0.5],
-  [17.4, 0.42, 0.48],
+  [0, 0.42, 0.5],
+  [1.4, 0.42, 0.5],
+  [2.1, 0.55, 0.5],
+  [3.8, 0.55, 0.5],
+  [4.5, 0.42, 0.5],
+  [6.5, 0.42, 0.5],
 ];
 
 /** Where the film happens at a second of it. */

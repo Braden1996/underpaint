@@ -7,7 +7,7 @@ import { frontAt, litAt, loadWave } from "../line/line.ts";
 import { BEFORE_COPY } from "../menu/picture.ts";
 import { actionAt, openFilm } from "./film.ts";
 import { type Layout, layOut } from "./frame.ts";
-import { drawGlass, GLASS } from "./glass.ts";
+import { drawGlass, GLASS, type Piece } from "./glass.ts";
 import { Pool } from "./pool.ts";
 import { Slider } from "./slider.ts";
 
@@ -40,7 +40,15 @@ function homeIn({ frame, room, glass }: Layout, second: number): readonly [numbe
   ];
 }
 
-/** Draws the opening: a film plays as its guide, and pieces of glass float over it in which the same film is finished. */
+/** Where the line in the glass stands: it goes over the pieces only, and over all of the screen once they have grown. */
+function sweep(pieces: readonly Piece[], width: number, grown: number, front: number): number {
+  const reach = 1.2;
+  const from = Math.min(...Array.from(pieces, ({ x, size }) => x - size * reach)) / width;
+  const to = Math.max(...Array.from(pieces, ({ x, size }) => x + size * reach)) / width;
+  return mix(mix(from, to, front), front, grown);
+}
+
+/** Draws the opening: a film plays in one of its looks, and pieces of glass float over it in which the same film has another one. */
 export async function openHero(hero: HTMLElement): Promise<void> {
   const pin = need(hero, "[data-pin]", HTMLElement);
   const words = need(hero, "[data-words]", HTMLElement);
@@ -112,7 +120,7 @@ export async function openHero(hero: HTMLElement): Promise<void> {
     const scrolled = isCalm ? 0 : through(hero);
     const grown = smooth(clamp((scrolled - 0.02) / 0.46));
     const dim = smooth(clamp((scrolled - 0.52) / 0.24));
-    const look = slider.step(passed);
+    const { stage, glass } = slider.step(passed);
     shown += (1 - shown) * Math.min(1, passed * 3);
     pool.move(passed, isCalm);
     const pieces = pool.show({ grown, size: 0.6 + 0.4 * smooth(clamp(shown)) }, layout);
@@ -126,8 +134,10 @@ export async function openHero(hero: HTMLElement): Promise<void> {
       grown,
       dim,
       near: nearer(layout, grown),
-      front: frontAt(look),
-      lit: litAt(look),
+      front: frontAt(stage),
+      lit: litAt(stage),
+      inner: sweep(pieces, pin.clientWidth, grown, frontAt(glass - 1)),
+      innerLit: litAt(glass - 1),
       time,
     });
   };
