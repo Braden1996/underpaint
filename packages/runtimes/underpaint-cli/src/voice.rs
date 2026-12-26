@@ -137,17 +137,17 @@ pub(crate) fn read(scenes: &[&Scene]) -> Result<(), Fault> {
         return Ok(());
     }
     fs::create_dir_all(home.join("lines"))?;
-    // A line that is only half written must not be taken for a whole one.
-    let half = |line: &Line| line.file.with_extension("half");
-    let asked: Vec<Line> = all.iter().map(|line| Line { file: half(line), ..line.clone() }).collect();
-    let done = READER.run(&home, &serde_json::to_vec(&asked)?)?;
-    if !done.status.success() {
-        return Err(format!("the voices could not be read: {}", reason(&done.stderr)).into());
+    let done = READER.run(&home, &serde_json::to_vec(&all)?)?;
+    all_there(&all, &done.stderr)
+}
+
+/// Whether every line was read. On some Macs the model crashes as it closes, after it wrote them all, so how the program
+/// ended says nothing.
+fn all_there(lines: &[Line], said: &[u8]) -> Result<(), Fault> {
+    if lines.iter().all(|line| line.file.is_file()) {
+        return Ok(());
     }
-    for line in &all {
-        fs::rename(half(line), &line.file)?;
-    }
-    Ok(())
+    Err(format!("the voices could not be read: {}", reason(said)).into())
 }
 
 /// The samples of a file at the rate of the film. A pitch above 1 plays them faster, and the body that speaks is then
@@ -177,7 +177,7 @@ fn higher(file: &[u8], pitch: f32) -> Vec<f32> {
 mod tests {
     use block_in_schema::{Reader, Scene, Voice, from_json};
 
-    use super::{higher, lines, voices};
+    use super::{all_there, higher, lines, voices};
 
     fn letter() -> Scene {
         from_json(&std::fs::read("../../../examples/letter.scene.json").unwrap()).unwrap()
@@ -214,5 +214,19 @@ mod tests {
         let (plain, high) = (higher(&file, 1.0), higher(&file, 1.25));
         assert_eq!((plain.len(), high.len()), (4800, 3840));
         assert!((plain[2401] - 1200.5 / 2400.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn lines_that_are_there_count_however_the_reader_ended() {
+        let home = std::env::temp_dir().join(format!("underpaint-lines-{}", std::process::id()));
+        std::fs::create_dir_all(home.join("lines")).unwrap();
+        let all = lines(&letter(), &home);
+        let crash = b"libc++abi: terminating due to an error: mutex lock failed";
+        assert!(all_there(&all, crash).unwrap_err().to_string().contains("mutex lock failed"));
+        for line in &all {
+            std::fs::write(&line.file, [0; 4]).unwrap();
+        }
+        all_there(&all, crash).unwrap();
+        std::fs::remove_dir_all(home).unwrap();
     }
 }
