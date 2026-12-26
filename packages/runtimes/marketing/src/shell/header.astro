@@ -293,7 +293,8 @@ const items = [
   }
 
   /* What stands in the bar does not stand in the menu again. */
-  :is(li, .copy .item):nth-child(-n + 3) {
+  li:nth-child(-n + 3),
+  .copy .item:nth-child(-n + 3) {
     display: none;
   }
 
