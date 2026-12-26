@@ -7,7 +7,7 @@ use block_in_schema::{Action, Hand, Performer, Pose, Prop, Scene, Shot, Spot};
 use glam::Vec2;
 
 use crate::deed::{Craft, Deed, MINE, weight};
-use crate::grips::{grip, hangs, hauls};
+use crate::grips::{grip, hanging, hangs, hauls};
 use crate::phrases::{behind, corner, goes, poses, rests, tumbles};
 use crate::turning::dressing;
 use crate::words::{aim, named, owned, plain, subject, visible};
@@ -173,7 +173,7 @@ fn goes_over(action: &Action, shot: &Shot, shown: &BTreeSet<String>) -> bool {
 /// What somebody is still in when a shot starts: a pose, or a grip. `told` is whether the shot before said how.
 fn still(stage: &Stage<'_>, person: &Performer, action: &Action, (shot, told): (&Shot, bool)) -> Option<String> {
     let scene = stage.scene();
-    let (start, _) = action.time();
+    let (start, end) = action.time();
     let how = action.told().filter(|_| !told).map_or_else(String::new, |how| format!(", {how}"));
     if let Action::Reach { at, hand, .. } = action {
         // A grip is told in the same words in every shot, or the hands change places at the cut.
@@ -182,7 +182,7 @@ fn still(stage: &Stage<'_>, person: &Performer, action: &Action, (shot, told): (
     let Action::Pose { pose, on, .. } = action else { return None };
     let on = on.as_ref();
     if let Some(on) = on.filter(|_| *pose == Pose::Hang) {
-        let hangs = hangs(stage, person, shot.from.max(start + 1.0))?;
+        let hangs = hangs(stage, person, hanging((start, end), shot.from))?;
         return Some(format!("hangs from the edge of {} {hangs}{how}", subject(scene, on)));
     }
     let on = on.filter(|_| *pose != Pose::Prone);
@@ -249,8 +249,8 @@ fn done(stage: &Stage<'_>, person: &Performer, action: &Action) -> Option<String
             let with = weapon(stage, person, *hand, *start);
             format!("hits {} with {with}, and the blow lands", spot_of(scene, at, *spot))
         }
-        Action::Pose { pose: Pose::Hang, on: Some(on), start, .. } => {
-            let hangs = hangs(stage, person, start + 1.0)?;
+        Action::Pose { pose: Pose::Hang, on: Some(on), start, end, .. } => {
+            let hangs = hangs(stage, person, hanging((*start, *end), *start))?;
             format!("drops, catches the edge of {} and hangs {hangs}", subject(scene, on))
         }
         Action::Pose { pose: Pose::Prone, start, .. } if stage.at_edge(&person.id, *start) => {

@@ -10,6 +10,8 @@ use crate::words::{named, subject};
 
 /// Seconds that it takes to come up over an edge.
 const UP: f32 = 1.5;
+/// Seconds of it that a shot has to show.
+const RIM: f32 = 0.2;
 
 /// "the left hand closed tight round the right wrist of Red". The wrist is the one that the guide shows in that hand.
 /// Two people who hold each other are one sentence, told of the one who does not hang.
@@ -41,6 +43,11 @@ fn holds(who: &Performer, name: &str, time: f32) -> bool {
     })
 }
 
+/// A second at which somebody hangs with the hands on the edge, from `from` on. A short hang has no whole second.
+pub(crate) fn hanging((start, end): (f32, f32), from: f32) -> f32 {
+    from.max(start + 1.0).min(start.max(end - 0.05))
+}
+
 /// How somebody hangs at one second: by which hands, and where the feet are.
 pub(crate) fn hangs(stage: &Stage<'_>, person: &Performer, time: f32) -> Option<String> {
     let hung = stage.hung(&person.id, time)?;
@@ -68,8 +75,9 @@ pub(crate) fn hauls<'a>(stage: &'a Stage<'_>, shot: &'a Shot) -> impl Iterator<I
             Some((person, on, *end))
         })
     });
-    // Nobody comes up after the last second of the film.
-    let ends = ends.filter(|(_, _, end)| (shot.from..shot.from + shot.seconds - 0.2).contains(end));
+    // Whoever is halfway up at a cut goes on in the next shot. A moment at the rim of a shot says nothing.
+    let last = shot.from + shot.seconds;
+    let ends = ends.filter(move |(_, _, end)| last.min(end + UP) - end.max(shot.from) >= RIM);
     ends.flat_map(move |(person, on, end)| {
         let deed = |who: &Performer, does: String| Deed {
             who: named(&who.id),
@@ -83,10 +91,11 @@ pub(crate) fn hauls<'a>(stage: &'a Stage<'_>, shot: &'a Shot) -> impl Iterator<I
         };
         let hauler = cast.iter().find(|one| holds(one, &person.id, end));
         let edge = subject(stage.scene(), on);
+        let on = if end < shot.from { "still " } else { "" };
         let comes = if hauler.is_some() {
-            format!("is hauled up over the edge of {edge}, elbow first, then the chest, then one knee")
+            format!("is {on}hauled up over the edge of {edge}, elbow first, then the chest, then one knee")
         } else {
-            format!("pulls themselves up over the edge of {edge}, the chest first, then one knee")
+            format!("{on}pulls themselves up over the edge of {edge}, the chest first, then one knee")
         };
         let low = hauler.filter(|one| moment_low(&stage.at(end), &one.id));
         let hauls = hauler.map(|one| {
@@ -95,7 +104,7 @@ pub(crate) fn hauls<'a>(stage: &'a Stage<'_>, shot: &'a Shot) -> impl Iterator<I
             } else {
                 ", leaning back with the whole body"
             };
-            deed(one, format!("hauls {} up over the edge{body}", named(&person.id)))
+            deed(one, format!("{on}hauls {} up over the edge{body}", named(&person.id)))
         });
         hauls.into_iter().chain([deed(person, comes)])
     })
@@ -131,5 +140,25 @@ mod tests {
         all(1, "by the left hand, that arm straight");
         all(1, "Red hangs from the edge of the ledge by the left hand");
         all(1, "Blue hauls Red up over the edge, back arched and shoulders heaving, the hips and legs still flat");
+    }
+
+    #[test]
+    fn a_cut_halfway_up_and_a_short_hang_keep_their_words() {
+        let mut scene = from_json(&std::fs::read("../../../../../examples/ledge.scene.json").unwrap()).unwrap();
+        // The hang ends at 5 seconds, and the cut is half a second later.
+        (scene.shots[0].seconds, scene.shots[1].from, scene.shots[1].seconds) = (5.5, 5.5, 2.5);
+        let told = |scene: &block_in_schema::Scene, shot: usize| -> Vec<String> {
+            let stage = Stage::new(scene);
+            deeds(&stage, &scene.shots[shot]).iter().map(|deed| format!("{} {}", deed.who, deed.does)).collect()
+        };
+        let has = |told: &[String], words: &str| assert!(told.iter().any(|one| one.contains(words)), "{told:#?}");
+        has(&told(&scene, 0), "Blue hauls Red up");
+        has(&told(&scene, 1), "Blue still hauls Red up");
+        has(&told(&scene, 1), "Red is still hauled up");
+        if let block_in_schema::Action::Pose { end, .. } = &mut scene.cast[0].actions[0] {
+            *end = 1.2;
+        }
+        has(&told(&scene, 0), "Red drops, catches the edge of the ledge and hangs by both hands");
+        has(&told(&scene, 0), "her weight snaps the arms straight");
     }
 }
