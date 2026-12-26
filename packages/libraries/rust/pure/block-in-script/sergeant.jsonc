@@ -1,5 +1,6 @@
 {
   "name": "@underpaint/block-in-script",
   "kind": "rust:lib",
+  "tags": ["part:block-in"],
   "dependencies": ["@underpaint/block-in-schema"],
 }

@@ -1,6 +1,7 @@
 {
   "name": "@underpaint/block-in-lint",
   "kind": "rust:lib",
+  "tags": ["part:block-in"],
   "dependencies": [
     "@underpaint/block-in-camera",
     "@underpaint/block-in-facts",

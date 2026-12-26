@@ -1,5 +1,6 @@
 {
   "name": "@underpaint/overpaint-stage",
   "kind": "ts:dom",
+  "tags": ["part:overpaint"],
   "dependencies": ["@underpaint/overpaint"],
 }

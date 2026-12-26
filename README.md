@@ -125,11 +125,11 @@ Underpaint is one system with three parts inside it, and you use them all throug
 
 | Part                                                                    | Takes                    | Gives                                                                      |
 | ----------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
-| **Block-in**, the 3D engine                                             | A scene written as code  | Findings, the animatic, the guide and the words for the video model        |
+| **Block-in**, the 3D engine                                             | A scene written as code  | Findings, the animatic with its sound, and the guide                       |
 | [**The cut**](packages/libraries/typescript/pure/cut/README.md)         | The takes that come back | One film, with its joins checked, in one light and with one sound          |
 | [**Overpaint**](packages/libraries/typescript/pure/overpaint/README.md) | A finished film          | The same film with captions, titles, notes, letters and code panels on top |
 
-The `underpaint` command and the desktop app stand round them.
+The `underpaint` command and the desktop app stand round them. They keep what belongs to the whole movie, write the words for the video model, and review what it gives back.
 
 ### Write it
 

@@ -112,12 +112,7 @@
   // A crate may depend only on layers above it in this list. docs/architecture.md says why.
   "boundaries": {
     "noUnitCycles": true,
-    // The parts of the system, by the names of their folders. Block-in stands above Overpaint in the layers, so only a rule keeps the parts for finished films from using it.
-    "classify": [
-      { "match": "packages/libraries/**/block-in-*", "tags": ["part:block-in"] },
-      { "match": "packages/**/overpaint*", "tags": ["part:overpaint"] },
-      { "match": "packages/**/cut", "tags": ["part:cut"] },
-    ],
+    // Each package of a part carries its tag. Block-in stands above the others in the layers, so only a rule keeps the parts for finished films from using it.
     "rules": [
       { "from": "part:overpaint", "forbid": ["part:block-in"] },
       { "from": "part:cut", "forbid": ["part:block-in"] },
