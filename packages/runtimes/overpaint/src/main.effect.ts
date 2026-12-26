@@ -1,11 +1,12 @@
 import { parseArgs } from "node:util";
 
-import { check, type Finding, type Overlay } from "@underpaint/overpaint";
+import { passes } from "@underpaint/film-files";
+import { check, type Overlay } from "@underpaint/overpaint";
 import type { Take } from "@underpaint/overpaint/take";
 
 import { launch } from "./browser.effect.ts";
 import { type Draw, filmOf, writeFilm, writeStill } from "./film.effect.ts";
-import { isTake, read, told } from "./overlay.effect.ts";
+import { isTake, read } from "./overlay.effect.ts";
 import { overlayPage, serve } from "./serve.effect.ts";
 import { record, rehearse } from "./take.effect.ts";
 
@@ -39,12 +40,6 @@ async function drawing<Result>(file: string, work: (draw: Draw) => Promise<Resul
     await browser.close();
     await host.stop();
   }
-}
-
-/** Prints what is wrong. The answer is whether it can be drawn. */
-function passes(found: readonly Finding<string>[], json: boolean): boolean {
-  console.log(json ? JSON.stringify(found, null, 2) : told(found));
-  return found.every(({ severity }) => severity !== "error");
 }
 
 /** Plays a take without a camera, and says what is wrong with it. */

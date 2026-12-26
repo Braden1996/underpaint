@@ -4,6 +4,9 @@ You write a scene in TypeScript or JSON. `underpaint check` proves it, or says w
 Then draw it and look.
 People should read [README.md](README.md) instead. To change this repository's own code, read [AGENTS.md](AGENTS.md).
 
+Underpaint is the whole system. **Block-in** is its 3D engine, which stages, checks and draws a scene: every `underpaint` command below uses it, and your scene imports it from `underpaint.ts`. **The cut** (`underpaint-cut`) makes one film of the
+finished takes. **Overpaint** (`overpaint`) lays captions, titles and effects over that film. Neither of the last two needs a scene.
+
 ## Loop
 
 `underpaint next <folder>` says the one step to do now, and whether it costs money. These are the steps:
@@ -69,7 +72,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 `frames` and `pack` cost nothing, but what follows them does. So they refuse a scene with an error, with `changes-in-words`, `changes-at-once` or `thin-place`, and `pack` refuses key frames that are not as planned.
 
-To put captions, titles, notes, letters or a code panel over a finished film, write an overlay. It is code with a check of its own: see [Overpaint](packages/libraries/typescript/pure/overpaint/README.md). It also films a page that somebody uses, with a cursor and a camera that goes along.
+To make one film of several takes, write a [cut](packages/libraries/typescript/pure/cut/README.md): it joins them, mends a bad piece, and gives them one light, one look and one sound. To put captions, titles, notes, letters or a code panel over a finished film, write an overlay. Both are code with a check of their own: for the second see [Overpaint](packages/libraries/typescript/pure/overpaint/README.md). It also films a page that somebody uses, with a cursor and a camera that goes along.
 
 `match` and `review` find people with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) on this computer, with Node or Bun. The first time they fetch it from `github.com` and npm, about 400 MB on
 disk. Without it, `match` stops, and `review` says that nobody was measured. No picture leaves the computer.

@@ -121,6 +121,16 @@ flowchart LR
 
 ## See it work
 
+Underpaint is one system with three parts inside it, and you use them all through the same skills:
+
+| Part                                                                    | Takes                    | Gives                                                                      |
+| ----------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| **Block-in**, the 3D engine                                             | A scene written as code  | Findings, the animatic, the guide and the words for the video model        |
+| [**The cut**](packages/libraries/typescript/pure/cut/README.md)         | The takes that come back | One film, with its joins checked, in one light and with one sound          |
+| [**Overpaint**](packages/libraries/typescript/pure/overpaint/README.md) | A finished film          | The same film with captions, titles, notes, letters and code panels on top |
+
+The `underpaint` command and the desktop app stand round them.
+
 ### Write it
 
 `underpaint init my-film` writes a typed library and a finished first scene. People get a script, in order. You say `go("stroll", wren)` and
@@ -173,7 +183,7 @@ The first film with a spoken line loads the model and what runs it, once: about 
 When a real voice is recorded, `underpaint words take.mp3 script.txt --cuts 4.4,9.2` says when each word is spoken and names every cut that falls on one, with the nearest pause. The
 [Montreal Forced Aligner](https://montreal-forced-aligner.readthedocs.io) finds the words, also on your own computer: thirty seconds of speech take about three on four processor cores.
 
-Captions, titles, letters and code panels go over the finished film with [Overpaint](packages/libraries/typescript/pure/overpaint/README.md): written as code, timed by the voice, and checked like a scene.
+[The cut](packages/libraries/typescript/pure/cut/README.md) joins the takes to one film with one light and one sound. Captions, titles, letters and code panels go over the finished film with [Overpaint](packages/libraries/typescript/pure/overpaint/README.md): written as code, timed by the voice, and checked like a scene.
 
 ### Check it
 
@@ -327,7 +337,7 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Desk**         | Any folder of scenes, live from the scripts: stage, storyboard, timeline, cast and takes                                                                          | Works, for looking. Scenes are changed in their script                            |
 | **Library**      | One `movie.ts` with the style, and every character, prop, set and sky described and pictured once. It says which pictures are still missing                       | Works. Pictures are made elsewhere                                                |
 | **Key frames**   | The few frames that are worth a picture for the video model, each with its reason                                                                                 | Works, with a request for each. Not yet tried against other choices in paid takes |
-| **Agent plugin** | Skills for a whole film, writing, acting, shooting, repairing and reviewing, and for the look, the library and the key frames. For Claude, ChatGPT and Codex      | Works, 9 skills, and 1 for a style                                                |
+| **Agent plugin** | Skills for a whole film, writing, acting, shooting, repairing and reviewing, the look, the library, the key frames and the finish. For Claude, ChatGPT and Codex  | Works, 10 skills, and 1 for a style                                               |
 | **Changes**      | Clothes that turn into others and places that give way, each with its seconds, its words and a picture of its middle                                              | Works in plans and requests. Not yet: the desk, a paid take                       |
 | **Tries**        | Every paid picture and take, its price, what a person said, and what caused it. The next request begins with that                                                 | Works                                                                             |
 | **Next step**    | `underpaint next` says what to do now, and stops a scene, a picture or a take that is not ready before money goes into it                                         | Works. Not yet tried by an agent that did not know it                             |

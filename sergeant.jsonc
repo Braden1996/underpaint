@@ -21,6 +21,7 @@
     "packages/libraries/rust/pure/*",
     "packages/libraries/typescript/pure/*",
     "packages/libraries/typescript/dom/*",
+    "packages/libraries/typescript/bun/*",
     "packages/runtimes/*",
   ],
   "ci": {
@@ -76,7 +77,7 @@
   },
   // A sealed test cannot follow what these load: a package with entry points of its own, the clock of a page, or a highlighter. They run every time.
   "cache": {
-    // `overpaint` opens the overlay that somebody names, so no file graph can know it.
+    // `overpaint` and `underpaint-cut` open the file that somebody names, so no file graph can know it.
     "untrackable": "degrade",
     "uncached": [
       "packages/runtimes/underpaint-renderer/src/machine.test.ts",
@@ -93,7 +94,8 @@
       "examples/*.ts",
       "examples/*/*.ts",
       "**/*.effect.mjs",
-      // Started by hand: the program that lays an overlay over a film, and the overlays it is given.
+      // Started by hand: the programs that make one film of takes and lay an overlay over it, and the overlays.
+      "packages/runtimes/cut/src/main.effect.ts",
       "packages/runtimes/overpaint/src/main.effect.ts",
       "packages/libraries/typescript/dom/overlays/src/*.ts",
       "packages/libraries/typescript/pure/takes/src/*.ts",
@@ -110,12 +112,16 @@
   // A crate may depend only on layers above it in this list. docs/architecture.md says why.
   "boundaries": {
     "noUnitCycles": true,
-    // The parts of the system, by the names of their folders. Block-in stands above Overpaint in the layers, so only a rule keeps Overpaint from using it.
+    // The parts of the system, by the names of their folders. Block-in stands above Overpaint in the layers, so only a rule keeps the parts for finished films from using it.
     "classify": [
       { "match": "packages/libraries/**/block-in-*", "tags": ["part:block-in"] },
       { "match": "packages/**/overpaint*", "tags": ["part:overpaint"] },
+      { "match": "packages/**/cut", "tags": ["part:cut"] },
     ],
-    "rules": [{ "from": "part:overpaint", "forbid": ["part:block-in"] }],
+    "rules": [
+      { "from": "part:overpaint", "forbid": ["part:block-in"] },
+      { "from": "part:cut", "forbid": ["part:block-in"] },
+    ],
     "layers": [
       // Block-in, the 3D engine.
       ["@underpaint/block-in-schema"],
@@ -127,13 +133,21 @@
       // Overpaint, what lies on top of a film.
       ["@underpaint/overpaint"],
       ["@underpaint/overpaint-stage"],
+      // The cut, where takes become one film.
+      ["@underpaint/cut"],
       // Underpaint, everything round them.
-      ["@underpaint/pack", "@underpaint/messages"],
+      ["@underpaint/pack", "@underpaint/messages", "@underpaint/film-files"],
       ["@underpaint/desk", "@underpaint/library", "@underpaint/bridge"],
       ["@underpaint/design", "@underpaint/brand", "@underpaint/takes"],
       ["@underpaint/overlays"],
       // What runs. Nothing depends on it.
-      ["@underpaint/cli", "@underpaint/renderer", "@underpaint/marketing", "@underpaint/overpaint-render"],
+      [
+        "@underpaint/cli",
+        "@underpaint/renderer",
+        "@underpaint/marketing",
+        "@underpaint/overpaint-render",
+        "@underpaint/cut-render",
+      ],
       ["@underpaint/main"],
     ],
   },

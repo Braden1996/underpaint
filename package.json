@@ -8,10 +8,12 @@
     "packages": [
       "packages/libraries/typescript/pure/*",
       "packages/libraries/typescript/dom/*",
+      "packages/libraries/typescript/bun/*",
       "packages/runtimes/underpaint-main",
       "packages/runtimes/underpaint-renderer",
       "packages/runtimes/marketing",
-      "packages/runtimes/overpaint"
+      "packages/runtimes/overpaint",
+      "packages/runtimes/cut"
     ],
     "catalog": {
       "@base-ui/react": "1.10.0",

@@ -283,7 +283,7 @@ pub(crate) fn tell(path: &str, how: &Options, out: &mut impl io::Write) -> Resul
     let Some(step) = first else {
         writeln!(
             out,
-            "every scene has a take that was looked at. Hold the strangers' answers against the plan, and finish the film with Overpaint"
+            "every scene has a take that was looked at. Hold the strangers' answers against the plan, and make one film of the takes with the skill finish-the-film"
         )?;
         return Ok(());
     };
