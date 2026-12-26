@@ -60,9 +60,9 @@ fn shows(scene: &Scene, blur: &Blur, guide: Guide) -> bool {
 #[cfg(test)]
 mod tests {
     use block_in_draw::Guide;
-    use block_in_schema::{Blur, Scene, from_json};
+    use block_in_schema::{Blur, Scene, Shot, from_json};
 
-    use super::blurs;
+    use super::{blurs, hidden};
 
     fn scene(of: &[&str]) -> Scene {
         let mut scene = from_json(&std::fs::read("../../../../../examples/gate.scene.json").unwrap()).unwrap();
@@ -95,5 +95,19 @@ mod tests {
         scene.blurs[0].of = vec![scene.cast[0].id.clone()];
         assert!(blurs(&scene, Guide::Plain).contains("out of focus"));
         assert_eq!(blurs(&scene, Guide::Empty), "");
+    }
+
+    #[test]
+    fn a_blur_of_one_shot_says_nothing_about_another() {
+        let mut scene = scene(&[]);
+        let (own, mut other) = (scene.shots[0].clone(), scene.shots[0].clone());
+        other.id = "from-above".into();
+        scene.blurs[0].shot = Some(own.id.clone());
+        let says = |shot: &Shot| {
+            let request = crate::paint(&scene, shot, 1.5, &crate::NANO_BANANA_3, true, &[]).unwrap();
+            request.prompt.contains("The hall turns over.")
+        };
+        assert!(says(&own) && !says(&other));
+        assert!(hidden(&scene, &own).len() == 1 && hidden(&scene, &other).is_empty());
     }
 }

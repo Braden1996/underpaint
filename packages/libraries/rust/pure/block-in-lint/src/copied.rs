@@ -32,7 +32,7 @@ fn leans(stage: &Stage<'_>, shot: &Shot, person: &Performer) -> Option<Finding> 
     let mut span: Option<(f32, f32)> = None;
     let times = std::iter::successors(Some(shot.from), |time| Some(time + STEP));
     for time in times.take_while(|time| *time < shot.from + shot.seconds) {
-        let moment = stage.at(time);
+        let moment = stage.filmed(shot, time);
         let lean = moment.props.iter().find(|prop| Some(&prop.id) == person.on.as_ref()).map_or(0.0, |ground| {
             // A camera that rolls with the floor shows them upright, with their feet on the ground.
             let seen = camera(stage, shot, time).map_or(Vec3::Z, |view| view.up);
@@ -103,6 +103,10 @@ mod tests {
             shot: None,
             does: "runs along the wall".to_owned(),
         };
-        assert_eq!(check(&Stage::new(&turning(vec![blur]))), []);
+        assert_eq!(check(&Stage::new(&turning(vec![blur.clone()]))), []);
+        // Also when it names its shot, but not for another camera.
+        let only = |shot: &str| Blur { shot: Some(shot.to_owned()), ..blur.clone() };
+        assert_eq!(check(&Stage::new(&turning(vec![only("turns")]))), []);
+        assert_eq!(check(&Stage::new(&turning(vec![only("other")]))).len(), 1);
     }
 }
