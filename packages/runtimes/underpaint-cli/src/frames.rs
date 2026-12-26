@@ -4,10 +4,10 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use underpaint_draw::{Detail, frame, hint};
-use underpaint_motion::Stage;
+use block_in_draw::{Detail, frame, hint};
+use block_in_motion::Stage;
+use block_in_schema::Scene;
 use underpaint_pack::{IMAGES, Image, PLAN, VIDEOS, lively, paint};
-use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::beside::at;

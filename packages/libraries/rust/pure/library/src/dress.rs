@@ -1,6 +1,6 @@
 //! Gives a scene what its movie says about it, so that everything after this reads one whole scene.
 
-use underpaint_schema::{Entry, Movie, Placed, Reference, Scene, Setting, Shows, Style, Version};
+use block_in_schema::{Entry, Movie, Placed, Reference, Scene, Setting, Shows, Style, Version};
 
 use crate::{find, pictures};
 
@@ -41,7 +41,7 @@ pub fn setting(movie: &Movie, file: &str) -> Setting {
     })
 }
 
-fn place<'a>(movie: &'a Movie, file: &str) -> (Option<&'a underpaint_schema::Sequence>, Option<&'a Placed>) {
+fn place<'a>(movie: &'a Movie, file: &str) -> (Option<&'a block_in_schema::Sequence>, Option<&'a Placed>) {
     let here = |placed: &&Placed| placed.file() == file;
     let inside = movie
         .sequences
@@ -133,7 +133,7 @@ fn plain(words: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Movie, Scene, from_json};
+    use block_in_schema::{Movie, Scene, from_json};
 
     use super::{dress, order, style};
 

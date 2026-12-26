@@ -41,9 +41,9 @@ pub use review::{Cut, Look, Questions, Review, review};
 pub use stand::Stood;
 pub use words::{clock, named, sentence};
 
+use block_in_draw::Guide;
+use block_in_schema::Scene;
 use serde::Serialize;
-use underpaint_draw::Guide;
-use underpaint_schema::Scene;
 
 /// Everything but the pictures and the film.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -190,9 +190,9 @@ fn unsaid(scene: &Scene) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Form, Scene, Shape, Side, Size, from_json};
+    use block_in_schema::{Form, Scene, Shape, Side, Size, from_json};
 
-    use underpaint_draw::Guide;
+    use block_in_draw::Guide;
 
     use super::{SEEDANCE_2_5, pack};
 

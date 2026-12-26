@@ -4,11 +4,11 @@
 //! silent: hands on a thing, a thing that has changed, a face, and the room as it looks from a new camera. More pictures
 //! do not help: models follow three better than nine. docs/key-frames.md has the research behind every number here.
 
+use block_in_facts::{Seen, seen};
+use block_in_motion::Stage;
+use block_in_schema::{Action, Shot};
 use rayon::prelude::*;
 use serde::Serialize;
-use underpaint_facts::{Seen, seen};
-use underpaint_motion::Stage;
-use underpaint_schema::{Action, Shot};
 
 use crate::chance::{Chance, chances};
 
@@ -199,8 +199,8 @@ fn told(frame: Frame<'_>) -> Key {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_motion::Stage;
-    use underpaint_schema::from_json;
+    use block_in_motion::Stage;
+    use block_in_schema::from_json;
 
     use super::{APART, EACH, Kind, keys};
 

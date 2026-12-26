@@ -1,6 +1,6 @@
 //! The words that go to a video model, looked at once more before anybody pays.
 
-use underpaint_draw::Guide;
+use block_in_draw::Guide;
 
 use crate::Video;
 
@@ -41,8 +41,8 @@ pub fn ready(words: &str, film: Option<Guide>, model: &Video) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Guide;
-    use underpaint_schema::from_json;
+    use block_in_draw::Guide;
+    use block_in_schema::from_json;
 
     use super::ready;
     use crate::SEEDANCE_2_5;

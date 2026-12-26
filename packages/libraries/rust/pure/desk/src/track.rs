@@ -1,11 +1,11 @@
 //! Where everybody, everything and the camera are during one shot, as numbers.
 
+use block_in_draw::{Piece, Skin, skirt, worn};
+use block_in_facts::camera;
+use block_in_motion::{Bone, Figure, Loose, Part, Solid, Stage, right_of, softness};
+use block_in_schema::{Performer, Prop, Scene, Shot};
 use glam::Vec3;
 use serde::Serialize;
-use underpaint_draw::{Piece, Skin, skirt, worn};
-use underpaint_facts::camera;
-use underpaint_motion::{Bone, Figure, Loose, Part, Solid, Stage, right_of, softness};
-use underpaint_schema::{Performer, Prop, Scene, Shot};
 
 /// Moments in each second. A viewer goes evenly from one to the next.
 pub const RATE: f32 = 12.0;
@@ -143,8 +143,8 @@ const fn name(part: Part) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_motion::Stage;
-    use underpaint_schema::{Blur, Key, from_json};
+    use block_in_motion::Stage;
+    use block_in_schema::{Blur, Key, from_json};
 
     use super::track;
 

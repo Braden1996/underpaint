@@ -3,8 +3,8 @@
 //! The model is YOLOX-m, under the Apache 2.0 licence. It is fetched once, about 100 MB. It says that somebody is there, and not
 //! who, and it knows nothing of heads or hands.
 
-use underpaint_draw::Picture;
-use underpaint_facts::Frame;
+use block_in_draw::Picture;
+use block_in_facts::Frame;
 use underpaint_pack::Found;
 
 use crate::Fault;

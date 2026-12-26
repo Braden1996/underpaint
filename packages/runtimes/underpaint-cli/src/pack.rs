@@ -6,9 +6,9 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
-use underpaint_draw::Guide;
+use block_in_draw::Guide;
+use block_in_schema::Scene;
 use underpaint_pack::{FILM, Media, SEEDANCE_2_5, Video, Words, full, part};
-use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::film::{For, film};
@@ -202,7 +202,7 @@ pub(crate) fn copy<'a>(
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Guide;
+    use block_in_draw::Guide;
 
     use underpaint_pack::SEEDANCE_2_5;
 

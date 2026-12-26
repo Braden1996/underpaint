@@ -9,11 +9,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::{env, thread};
 
+use block_in_schema::{Movie as Book, Scene};
 use rayon::prelude::*;
 use tiny_http::{HTTPVersion, Request, Response, Server, StatusCode};
 use underpaint_desk::{Portrait, portrait, portrayed, tracks};
 use underpaint_library::references;
-use underpaint_schema::{Movie as Book, Scene};
 
 use crate::animatic::track;
 use crate::desk::{Contents, Drawn, Film, Picture, Sheet, images, sheet, sounds};

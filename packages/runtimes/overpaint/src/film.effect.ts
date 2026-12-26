@@ -1,3 +1,5 @@
+import { COLOUR, ended, MARKS } from "@underpaint/film-files";
+
 export interface Film {
   readonly path: string;
   readonly width: number;
@@ -17,22 +19,10 @@ export type Draw = (picture: number, pixels: Uint8Array, time: number) => Promis
 
 const QUIET = ["-v", "error", "-nostdin"];
 
-/** Every player reads the colours of a film with these marks in the same way. */
-export const COLOUR = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p";
-export const MARKS: readonly string[] = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
-
 const secondsOf = (rate: string): number => {
   const [top = 24, under = 1] = rate.split("/").map(Number);
   return under / top;
 };
-
-/** Waits for a program, and fails when it did. */
-export async function ended(program: string, child: { readonly exited: Promise<number> }): Promise<void> {
-  const code = await child.exited;
-  if (code !== 0) {
-    throw new Error(`${program} stopped with ${code}`);
-  }
-}
 
 /** Asks a film how many pictures it has in a second. */
 export async function filmOf(path: string, [width, height]: readonly [number, number]): Promise<Film> {

@@ -1,5 +1,5 @@
-import type { Scene } from "../../packages/libraries/rust/pure/script/src/ts/schema.ts";
-import { actor, scene, soft, way } from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+import type { Scene } from "../../packages/libraries/rust/pure/block-in-script/src/ts/schema.ts";
+import { actor, scene, soft, way } from "../../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 import { hat, looks, street } from "./street.ts";
 
 // Coverage: eight cameras film the same four seconds. Nobody has to walk twice for it, so try every one of them.

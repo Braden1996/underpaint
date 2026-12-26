@@ -5,10 +5,10 @@ use std::io::{self, Read as _};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use underpaint_draw::{Beside, Board, FRAME, Picture, compare};
-use underpaint_motion::Stage;
+use block_in_draw::{Beside, Board, FRAME, Picture, compare};
+use block_in_motion::Stage;
+use block_in_schema::Scene;
 use underpaint_pack::{Judged, Look, Review, boxes, clock, cold, flow, shape};
-use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::beside::{THINGS, load, marks, tell};
@@ -266,8 +266,8 @@ fn smooth(review: &Review, out: &mut impl io::Write) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_motion::Stage;
-    use underpaint_schema::from_json;
+    use block_in_motion::Stage;
+    use block_in_schema::from_json;
 
     use super::{CLOSE, CUT, GAP, moments};
 

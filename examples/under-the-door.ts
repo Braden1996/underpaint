@@ -1,6 +1,6 @@
 /* The change: she gets under the door, and what chased her does not. A run that turns corners, a glance back, a stumble and a
    slide on one hip, with a camera that runs ahead of them the whole way. */
-import type { Scene } from "../packages/libraries/rust/pure/script/src/ts/schema.ts";
+import type { Scene } from "../packages/libraries/rust/pure/block-in-script/src/ts/schema.ts";
 import {
   actor,
   beast,
@@ -11,7 +11,7 @@ import {
   soft,
   sound,
   wall,
-} from "../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+} from "../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 
 const END = 12;
 const RUN = 3.4;

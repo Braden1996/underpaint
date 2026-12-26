@@ -2,12 +2,12 @@
 
 use std::iter::successors;
 
+use block_in_facts::seen_of;
+use block_in_motion::Stage;
+use block_in_schema::Shot;
 use rayon::prelude::*;
 use serde::Serialize;
-use underpaint_facts::seen_of;
-use underpaint_motion::Stage;
 use underpaint_pack::handled;
-use underpaint_schema::Shot;
 
 /// Looks at the picture in each second.
 const RATE: f32 = 6.0;
@@ -54,8 +54,8 @@ pub(crate) fn sights(stage: &Stage<'_>, shot: &Shot, film: f32) -> Vec<Sight> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_motion::Stage;
-    use underpaint_schema::from_json;
+    use block_in_motion::Stage;
+    use block_in_schema::from_json;
 
     use super::sights;
 

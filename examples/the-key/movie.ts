@@ -5,7 +5,7 @@ import {
   sequence,
   set,
   thing,
-} from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+} from "../../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 
 // What belongs to the whole movie. The scenes take their people, things and places from here, so nobody is described twice.
 

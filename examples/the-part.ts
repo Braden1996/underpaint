@@ -1,4 +1,4 @@
-import type { Scene } from "../packages/libraries/rust/pure/script/src/ts/schema.ts";
+import type { Scene } from "../packages/libraries/rust/pure/block-in-script/src/ts/schema.ts";
 import {
   actor,
   cut,
@@ -7,7 +7,7 @@ import {
   scene,
   sound,
   table,
-} from "../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+} from "../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 
 // The change: somebody comes in from outside, sees who is waiting, and will not be the first to speak.
 // One move for every world: the stage only has what each of them has, a fire on the left, a table with a lamp, a way in on the right.

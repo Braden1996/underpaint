@@ -7,7 +7,7 @@
     "@stylexjs/stylex": "catalog:",
     "@underpaint/bridge": "workspace:*",
     "@underpaint/design": "workspace:*",
-    "@underpaint/stage": "workspace:*",
+    "@underpaint/block-in-stage": "workspace:*",
     "@xstate/react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

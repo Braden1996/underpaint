@@ -1,0 +1,8 @@
+{
+  "name": "@underpaint/block-in-motion",
+  "kind": "rust:lib",
+  "tags": ["part:block-in"],
+  "dependencies": ["@underpaint/block-in-bank", "@underpaint/block-in-schema"],
+  // What the tests read from outside this crate.
+  "test": { "reads": ["//examples/letter.scene.json"] },
+}

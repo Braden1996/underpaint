@@ -3,11 +3,11 @@
 
 use std::collections::BTreeMap;
 
+use block_in_camera::view;
+use block_in_draw::Guide;
+use block_in_motion::Stage;
+use block_in_schema::{Operator, Scene, Shot, Stand};
 use rayon::prelude::*;
-use underpaint_camera::view;
-use underpaint_draw::Guide;
-use underpaint_motion::Stage;
-use underpaint_schema::{Operator, Scene, Shot, Stand};
 
 use crate::Video;
 
@@ -92,7 +92,7 @@ fn way(scene: &Scene, shot: &Shot) -> Vec<Stand> {
     let seen = keys.filter_map(|key| {
         let time = shot.from + (key / KEYS).min(shot.seconds);
         let view = view(&stage, shot, time, aspect)?;
-        let level = underpaint_camera::View::new(view.eye, view.eye + view.ahead, view.lens, aspect, 0.0);
+        let level = block_in_camera::View::new(view.eye, view.eye + view.ahead, view.lens, aspect, 0.0);
         let roll = libm::atan2f(-view.right.dot(level.up), view.right.dot(level.right)).to_degrees();
         let at = view.eye + view.ahead * 4.0;
         Some(Stand { time, eye: view.eye.into(), at: at.into(), lens: Some(view.lens), roll: Some(roll) })
@@ -204,10 +204,10 @@ fn seam(scene: &Scene, cuts: &[f32], film: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_camera::view;
-    use underpaint_draw::Guide;
-    use underpaint_motion::Stage;
-    use underpaint_schema::{Scene, from_json};
+    use block_in_camera::view;
+    use block_in_draw::Guide;
+    use block_in_motion::Stage;
+    use block_in_schema::{Scene, from_json};
 
     use super::{part, takes};
     use crate::SEEDANCE_2_5;

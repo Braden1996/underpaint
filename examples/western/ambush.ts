@@ -1,5 +1,11 @@
-import type { Scene } from "../../packages/libraries/rust/pure/script/src/ts/schema.ts";
-import { actor, cut, prop, scene, sound } from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+import type { Scene } from "../../packages/libraries/rust/pure/block-in-script/src/ts/schema.ts";
+import {
+  actor,
+  cut,
+  prop,
+  scene,
+  sound,
+} from "../../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 import { hat, looks, street } from "./street.ts";
 
 // Ruth comes up the street for the strongbox, and Cole stands before it. `ambush-broken.ts` is the same scene with four faults.

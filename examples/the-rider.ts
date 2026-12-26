@@ -1,5 +1,5 @@
 /* The change: a road that belonged to nobody has a rider on it. Things that move and carry, and a camera on a path. */
-import type { Scene } from "../packages/libraries/rust/pure/script/src/ts/schema.ts";
+import type { Scene } from "../packages/libraries/rust/pure/block-in-script/src/ts/schema.ts";
 import {
   actor,
   beast,
@@ -10,7 +10,7 @@ import {
   scene,
   soft,
   way,
-} from "../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+} from "../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 
 const PASSES = 2.4;
 const END = 6;

@@ -1,7 +1,7 @@
 //! One thing that somebody does, and how much it matters.
 
+use block_in_schema::{Action, Pace, Pose, Scene, Shot};
 use serde::Serialize;
-use underpaint_schema::{Action, Pace, Pose, Scene, Shot};
 
 use crate::deeds::stop;
 use crate::words::clock;

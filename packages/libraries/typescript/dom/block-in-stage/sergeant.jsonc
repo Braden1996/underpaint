@@ -1,0 +1,5 @@
+{
+  "name": "@underpaint/block-in-stage",
+  "kind": "ts:dom",
+  "tags": ["part:block-in"],
+}

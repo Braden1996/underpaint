@@ -1,8 +1,8 @@
 //! What a body does, in words that a person could play.
 
+use block_in_motion::{Stage, bearing_of, forward, turn_between};
+use block_in_schema::{Action, Manner, Pace, Performer, Pose, Stunt};
 use glam::Vec2;
-use underpaint_motion::{Stage, bearing_of, forward, turn_between};
-use underpaint_schema::{Action, Manner, Pace, Performer, Pose, Stunt};
 
 /// Which way somebody turns who runs on round a corner, if this is one.
 pub(crate) fn corner(person: &Performer, start: f32, to: [f32; 2]) -> Option<&'static str> {

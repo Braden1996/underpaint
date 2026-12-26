@@ -1,7 +1,7 @@
 //! Clothes and places that become others while the camera runs, in words: what it was, what it becomes, when, and that both
 //! are there halfway. A model that hears only of the two ends leaps from one to the other.
 
-use underpaint_schema::{Scene, Scenery, Shot};
+use block_in_schema::{Scene, Scenery, Shot};
 
 use crate::Of;
 use crate::deed::{Craft, Deed, MINE};
@@ -144,8 +144,8 @@ pub(crate) fn halfway(what: &str, from: &str, to: &str, share: f32, how: Option<
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Guide;
-    use underpaint_schema::{Outfit, Scene, Scenery, from_json};
+    use block_in_draw::Guide;
+    use block_in_schema::{Outfit, Scene, Scenery, from_json};
 
     use crate::{NANO_BANANA_3, paint, prompt};
 

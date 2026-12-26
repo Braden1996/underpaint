@@ -1,11 +1,11 @@
 //! What happens in a shot besides the acts of its people: a blast, a wall that breaks, a door into another place, a
 //! wolf that comes in. The scene says it in its sounds, its events and its blurs, or the camera sees it.
 
+use block_in_draw::usual;
+use block_in_facts::{Seen, behind, seen_of};
+use block_in_schema::{Action, Blur, Colour, Level, Material, Prop, Scene, Sound};
 use glam::Vec3;
-use underpaint_draw::usual;
-use underpaint_facts::{Seen, behind, seen_of};
 use underpaint_pack::named;
-use underpaint_schema::{Action, Blur, Colour, Level, Material, Prop, Scene, Sound};
 
 use crate::chance::{Chance, Look, Moment};
 use crate::keys::Kind;
@@ -270,8 +270,8 @@ fn capital(words: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_motion::Stage;
-    use underpaint_schema::from_json;
+    use block_in_motion::Stage;
+    use block_in_schema::from_json;
 
     use crate::keys::{Key, Kind, keys};
 

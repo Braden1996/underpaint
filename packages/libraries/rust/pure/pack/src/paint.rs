@@ -3,10 +3,10 @@
 
 use std::collections::BTreeMap;
 
+use block_in_facts::{Body, Seen, bodies, seen};
+use block_in_motion::Stage;
+use block_in_schema::{Action, Performer, Scene, Scenery, Shot, Worn};
 use serde::Serialize;
-use underpaint_facts::{Body, Seen, bodies, seen};
-use underpaint_motion::Stage;
-use underpaint_schema::{Action, Performer, Scene, Scenery, Shot, Worn};
 
 use crate::deed::MINE;
 use crate::deeds::deeds;
@@ -50,7 +50,7 @@ pub struct Painting {
 /// Whether a stiff plan would be copied: somebody runs, falls, fights or does something with the whole body. The words
 /// say what the body does, and a soft plan only where it is.
 pub fn lively(scene: &Scene, time: f32) -> bool {
-    use underpaint_schema::Pace::Run;
+    use block_in_schema::Pace::Run;
     scene.cast.iter().flat_map(|person| &person.actions).any(|action| {
         let (start, end) = action.time();
         let hard = matches!(action, Action::Walk { pace: Run, .. } | Action::Stunt { .. } | Action::Strike { .. });
@@ -350,7 +350,7 @@ fn crisp(text: &str, left_out: &mut Vec<String>) -> String {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Scene, from_json};
+    use block_in_schema::{Scene, from_json};
 
     use super::{lively, paint};
     use crate::NANO_BANANA_3;

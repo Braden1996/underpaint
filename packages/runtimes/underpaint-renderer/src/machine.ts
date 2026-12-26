@@ -1,5 +1,5 @@
 import type { Seat } from "@underpaint/design";
-import type { Dress } from "@underpaint/stage/scene.ts";
+import type { Dress } from "@underpaint/block-in-stage/scene.ts";
 import { assign, setup } from "xstate";
 
 import type { Role } from "./movie.ts";

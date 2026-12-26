@@ -1,0 +1,14 @@
+{
+  "name": "@underpaint/film-files",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What the programs that make films share: they read a film that is written as code, start ffmpeg, and print what a check found.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  },
+  "sideEffects": false
+}

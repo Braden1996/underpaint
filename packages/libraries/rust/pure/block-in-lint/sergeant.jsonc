@@ -1,0 +1,21 @@
+{
+  "name": "@underpaint/block-in-lint",
+  "kind": "rust:lib",
+  "tags": ["part:block-in"],
+  "dependencies": [
+    "@underpaint/block-in-camera",
+    "@underpaint/block-in-facts",
+    "@underpaint/block-in-motion",
+    "@underpaint/block-in-schema",
+  ],
+  // What the tests read from outside this crate.
+  "test": {
+    "reads": [
+      "//README.agents.md",
+      "//examples/gate-broken.scene.json",
+      "//examples/gate.scene.json",
+      "//examples/letter.scene.json",
+      "//examples/manners.scene.json",
+    ],
+  },
+}

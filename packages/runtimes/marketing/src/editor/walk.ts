@@ -1,7 +1,7 @@
-import { Lens } from "@underpaint/stage/lens.ts";
-import { poseAt } from "@underpaint/stage/pose.ts";
-import type { Frame, Staged, Take, Track } from "@underpaint/stage/scene.ts";
-import { Set3D } from "@underpaint/stage/set.ts";
+import { Lens } from "@underpaint/block-in-stage/lens.ts";
+import { poseAt } from "@underpaint/block-in-stage/pose.ts";
+import type { Frame, Staged, Take, Track } from "@underpaint/block-in-stage/scene.ts";
+import { Set3D } from "@underpaint/block-in-stage/set.ts";
 import { PCFShadowMap, WebGLRenderer } from "three";
 
 import { isStill, whenNear } from "../lib/films.ts";

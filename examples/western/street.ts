@@ -1,4 +1,4 @@
-import { type actor, part, prop } from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+import { type actor, part, prop } from "../../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 
 type Prop = ReturnType<typeof prop>;
 

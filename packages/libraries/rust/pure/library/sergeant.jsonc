@@ -1,7 +1,12 @@
 {
   "name": "@underpaint/library",
   "kind": "rust:lib",
-  "dependencies": ["@underpaint/facts", "@underpaint/motion", "@underpaint/pack", "@underpaint/schema"],
+  "dependencies": [
+    "@underpaint/block-in-facts",
+    "@underpaint/block-in-motion",
+    "@underpaint/pack",
+    "@underpaint/block-in-schema",
+  ],
   // What the tests read from outside this crate.
   "test": { "reads": ["//examples/letter.scene.json"] },
 }
