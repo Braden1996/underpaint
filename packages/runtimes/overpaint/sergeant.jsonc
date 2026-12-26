@@ -1,5 +1,5 @@
 {
   "name": "@underpaint/overpaint-render",
   "kind": "bun:lib",
-  "dependencies": ["@underpaint/overpaint"],
+  "dependencies": ["@underpaint/film-files", "@underpaint/overpaint"],
 }

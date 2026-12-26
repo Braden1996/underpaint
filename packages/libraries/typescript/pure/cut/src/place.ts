@@ -1,4 +1,5 @@
-import type { Second } from "../film.ts";
+import type { Second } from "@underpaint/overpaint";
+
 import type { Clip, Cut, Light } from "./cut.ts";
 
 /** Pictures of one file that follow each other. All numbers count pictures at the rate of the film. */

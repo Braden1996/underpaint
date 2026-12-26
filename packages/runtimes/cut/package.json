@@ -1,0 +1,17 @@
+{
+  "name": "@underpaint/cut-render",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Watches the takes of a film, says what does not fit, and makes one film of them. ffmpeg reads and writes the files.",
+  "type": "module",
+  "bin": {
+    "underpaint-cut": "./src/main.effect.ts"
+  },
+  "dependencies": {
+    "@underpaint/cut": "workspace:*",
+    "@underpaint/film-files": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

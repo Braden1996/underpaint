@@ -16,6 +16,13 @@
         "syncpack": "15.6.0",
       },
     },
+    "packages/libraries/typescript/bun/film-files": {
+      "name": "@underpaint/film-files",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/libraries/typescript/dom/brand": {
       "name": "@underpaint/brand",
       "version": "0.0.0",
@@ -76,6 +83,16 @@
         "@types/three": "catalog:",
       },
     },
+    "packages/libraries/typescript/pure/cut": {
+      "name": "@underpaint/cut",
+      "version": "0.0.0",
+      "dependencies": {
+        "@underpaint/overpaint": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/libraries/typescript/pure/overpaint": {
       "name": "@underpaint/overpaint",
       "version": "0.0.0",
@@ -88,6 +105,20 @@
       "version": "0.0.0",
       "dependencies": {
         "@underpaint/overpaint": "workspace:*",
+      },
+    },
+    "packages/runtimes/cut": {
+      "name": "@underpaint/cut-render",
+      "version": "0.0.0",
+      "bin": {
+        "underpaint-cut": "./src/main.effect.ts",
+      },
+      "dependencies": {
+        "@underpaint/cut": "workspace:*",
+        "@underpaint/film-files": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
       },
     },
     "packages/runtimes/marketing": {
@@ -113,6 +144,7 @@
         "overpaint": "./src/main.effect.ts",
       },
       "dependencies": {
+        "@underpaint/film-files": "workspace:*",
         "@underpaint/overpaint": "workspace:*",
         "playwright-core": "catalog:",
       },
@@ -559,7 +591,13 @@
 
     "@underpaint/bridge": ["@underpaint/bridge@workspace:packages/libraries/typescript/dom/bridge"],
 
+    "@underpaint/cut": ["@underpaint/cut@workspace:packages/libraries/typescript/pure/cut"],
+
+    "@underpaint/cut-render": ["@underpaint/cut-render@workspace:packages/runtimes/cut"],
+
     "@underpaint/design": ["@underpaint/design@workspace:packages/libraries/typescript/dom/design"],
+
+    "@underpaint/film-files": ["@underpaint/film-files@workspace:packages/libraries/typescript/bun/film-files"],
 
     "@underpaint/main": ["@underpaint/main@workspace:packages/runtimes/underpaint-main"],
 

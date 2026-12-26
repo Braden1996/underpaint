@@ -13,9 +13,9 @@ import {
   type Placed,
   type Seen,
   soundOf,
-} from "@underpaint/overpaint/cut";
+} from "@underpaint/cut";
 
-import { COLOUR, ended, MARKS } from "./film.effect.ts";
+import { COLOUR, ended, MARKS } from "@underpaint/film-files";
 
 /** The pictures that the check compares. They are so small that faces and grain do not count, and light and places do. */
 const SMALL: readonly [number, number] = [48, 27];
@@ -145,7 +145,7 @@ async function writeSound({ plan }: Cut, graph: Graph, to: string): Promise<void
 
 /** Makes one film of the takes: joined, mended, in one light and one look, with one sound. */
 export async function writeCut(cut: Cut, film: readonly Placed[], to: string): Promise<void> {
-  const folder = await mkdtemp(join(tmpdir(), "overpaint-"));
+  const folder = await mkdtemp(join(tmpdir(), "underpaint-cut-"));
   try {
     const sound = join(folder, "sound.wav");
     const heard = new Map(await Promise.all(cut.clips.map(async ({ file }) => [file, await soundIn(file)] as const)));

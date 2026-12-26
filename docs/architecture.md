@@ -5,12 +5,14 @@ the same bytes.
 
 ## Folders
 
-| Folder                              | Holds                                                                                                             |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `packages/runtimes`                 | What runs: the command, the desk, the desktop app and the public site. Nothing depends on a runtime               |
-| `packages/libraries/rust/pure`      | The engine. None of these crates prints, ends the process or knows of a page                                      |
-| `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, the brand, the stage, Overpaint, and the bridge to the app |
-| `scripts`                           | What `sgt ci run` starts and Sergeant has no plugin for                                                           |
+| Folder                               | Holds                                                                                                             |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `packages/runtimes`                  | What runs: the command, the desk, the desktop app and the public site. Nothing depends on a runtime               |
+| `packages/libraries/rust/pure`       | The engine. None of these crates prints, ends the process or knows of a page                                      |
+| `packages/libraries/typescript/dom`  | What pages are made of: the design system of the desk, the brand, the stage, Overpaint, and the bridge to the app |
+| `packages/libraries/typescript/pure` | What is written as code and checked without a page or a file: Overpaint, the cut, and the recordings of our app   |
+| `packages/libraries/typescript/bun`  | What programs share that need files and other programs                                                            |
+| `scripts`                            | What `sgt ci run` starts and Sergeant has no plugin for                                                           |
 
 A folder has the short name of its package. A crate keeps `underpaint_` before it, so `packages/libraries/rust/pure/camera` holds `underpaint_camera`.
 
@@ -37,13 +39,16 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                                 |
 | 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                                 |
 | 10    | `underpaint_stage`    | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it                                  |
-| 10    | `overpaint`           | A film made of takes and what lies over it, written as code, and the check of both. It draws nothing and depends on nothing here                   |
+| 10    | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here                                 |
+| 10    | `film-files`          | What the programs that make films share: reading a film that is written as code, ffmpeg, and the print of a check                                  |
 | 11    | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn                                       |
 | 11    | `takes`               | The recordings of our own app for the site, each one a file                                                                                        |
+| 11    | `cut`                 | A film made of takes, written as code, and the check of it: joins, repairs, light, look and sound                                                  |
 | 12    | `overlays`            | The overlays of our own films, in the look of the brand                                                                                            |
 | 13    | `underpaint-renderer` | Every window, a page in React and three.js: the desk, and the first window of the app. It draws what the command answers and works nothing out     |
 | 13    | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                                                            |
 | 13    | `overpaint-render`    | The program `overpaint`: check an overlay, draw one picture or the whole film, and film a page that somebody uses                                  |
+| 13    | `cut-render`          | The program `underpaint-cut`: check a cut, look at its joins, and make the film                                                                    |
 | 14    | `underpaint-main`     | The native side of the desktop app, in Tauri: windows, menus, what was opened, and one command for each movie                                      |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
@@ -197,9 +202,16 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
   desk says why.
 - **On the desk the pictures follow the sound.** `speakers.tsx` plays one file for each scene, and `player.ts` takes its time from it. On a slow computer pictures are left out, and the sound has no gaps.
 
+## One film of several takes
+
+The cut is the part in which a film comes together. `cut` is a description and its check, and opens no file. The program `underpaint-cut` watches the takes for it and makes the film with ffmpeg. Overpaint never knows of a cut.
+
+- **It counts pictures, not seconds.** `place.ts` gives every clip its first picture and its number, and the check and ffmpeg use the same list. So a join is where the check looked, and
+  a take that goes on from the one before shares exactly one picture with it.
+
 ## What lies over a film
 
-Overpaint makes one film of several takes, and puts captions, titles, notes, letters and code panels over it. It is a system of its own: it knows nothing about scenes, and it can move to a repository of
+Overpaint puts captions, titles, notes, letters and code panels over a finished film. It is a system of its own: it knows nothing about scenes, and it can move to a repository of
 its own without a change to its code. The [README of the package](../packages/libraries/typescript/pure/overpaint/README.md) shows how to write one.
 
 It has the same halves as the rest of the repository. `overpaint` is a description and its check, which run anywhere in a few milliseconds. `overpaint-stage` draws the description, and only a browser
@@ -209,8 +221,6 @@ can do that. So an overlay can be checked on each change, and nobody waits for p
   check refuses a cut that falls on one.
 - **The second decides everything.** Every letter, colour and edge follows from the second alone. Nothing runs on a clock of its own, so a slow computer makes the same film as a fast one, and one picture
   can be drawn without those before it. Fire is the one thing that has a past: the stage works out the frames before by itself.
-- **A film made of takes counts pictures, not seconds.** `place.ts` gives every clip its first picture and its number, and the check and ffmpeg use the same list. So a join is where the check looked, and
-  a take that goes on from the one before shares exactly one picture with it.
 - **An overlay is a page.** Chrome draws the elements of a panel into a WebGL canvas, and a shader puts them behind glass that bends, blurs and mirrors the picture of the film below. That needs Chrome 157
   or later, and no other browser can do it yet.
 - **A line of code turns into another.** `change.ts` keeps the letters that both lines have, and a wave of focus runs over those that come and go.

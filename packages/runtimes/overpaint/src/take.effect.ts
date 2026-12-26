@@ -1,11 +1,12 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
+import { COLOUR, ended, MARKS } from "@underpaint/film-files";
 import { type Format, type Picture, shoot, type Take, type TakeFinding } from "@underpaint/overpaint/take";
 import type { Browser } from "playwright-core";
 
 import { launch } from "./browser.effect.ts";
-import { COLOUR, encoder, ended, MARKS } from "./film.effect.ts";
+import { encoder } from "./film.effect.ts";
 import { openPage, type Used } from "./page.effect.ts";
 import { serve, takePage } from "./serve.effect.ts";
 

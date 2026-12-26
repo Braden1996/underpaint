@@ -1,0 +1,5 @@
+{
+  "name": "@underpaint/cut-render",
+  "kind": "bun:lib",
+  "dependencies": ["@underpaint/cut", "@underpaint/film-files"],
+}

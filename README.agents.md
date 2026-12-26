@@ -69,7 +69,7 @@ People should read [README.md](README.md) instead. To change this repository's o
 
 `frames` and `pack` cost nothing, but what follows them does. So they refuse a scene with an error, with `changes-in-words`, `changes-at-once` or `thin-place`, and `pack` refuses key frames that are not as planned.
 
-To make one film of several takes, write a cut: it joins them, mends a bad piece, and gives them one light, one look and one sound. To put captions, titles, notes, letters or a code panel over a finished film, write an overlay. Both are code with a check of their own: see [Overpaint](packages/libraries/typescript/pure/overpaint/README.md). It also films a page that somebody uses, with a cursor and a camera that goes along.
+To make one film of several takes, write a [cut](packages/libraries/typescript/pure/cut/README.md): it joins them, mends a bad piece, and gives them one light, one look and one sound. To put captions, titles, notes, letters or a code panel over a finished film, write an overlay. Both are code with a check of their own: for the second see [Overpaint](packages/libraries/typescript/pure/overpaint/README.md). It also films a page that somebody uses, with a cursor and a camera that goes along.
 
 `match` and `review` find people with [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) on this computer, with Node or Bun. The first time they fetch it from `github.com` and npm, about 400 MB on
 disk. Without it, `match` stops, and `review` says that nobody was measured. No picture leaves the computer.

@@ -1,5 +1,4 @@
-import type { Second } from "../film.ts";
-import type { Word } from "../voice.ts";
+import type { Second, Word } from "@underpaint/overpaint";
 
 /** How much a picture gets of its red, green and blue. 1 leaves a colour as it is. */
 export type Light = readonly [red: number, green: number, blue: number];
@@ -63,7 +62,7 @@ export interface Cut {
   readonly clips: readonly Clip[];
 }
 
-/** Writes a film out of takes. A file exports one as its default, and `overpaint check`, `joins` and `render` read it. */
+/** Writes a film out of takes. A file exports one as its default, and `underpaint-cut` reads it. */
 export const cut = (plan: CutPlan, ...clips: readonly Clip[]): Cut => ({ plan, clips });
 
 /** A take, or a piece of one. */

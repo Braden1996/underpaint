@@ -1,5 +1,5 @@
-import type { Finding } from "../check.ts";
-import type { Second } from "../film.ts";
+import type { Finding, Second } from "@underpaint/overpaint";
+
 import type { Cut } from "./cut.ts";
 import { apart, brightness, lightOf, type Look, meanOf, relit, type Shown, shownIn, towards, warmth } from "./light.ts";
 import { type Placed, placed } from "./place.ts";

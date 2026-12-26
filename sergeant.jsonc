@@ -21,6 +21,7 @@
     "packages/libraries/rust/pure/*",
     "packages/libraries/typescript/pure/*",
     "packages/libraries/typescript/dom/*",
+    "packages/libraries/typescript/bun/*",
     "packages/runtimes/*",
   ],
   "ci": {
@@ -76,7 +77,7 @@
   },
   // A sealed test cannot follow what these load: a package with entry points of its own, the clock of a page, or a highlighter. They run every time.
   "cache": {
-    // `overpaint` opens the overlay that somebody names, so no file graph can know it.
+    // `overpaint` and `underpaint-cut` open the file that somebody names, so no file graph can know it.
     "untrackable": "degrade",
     "uncached": [
       "packages/runtimes/underpaint-renderer/src/machine.test.ts",
@@ -93,7 +94,8 @@
       "examples/*.ts",
       "examples/*/*.ts",
       "**/*.effect.mjs",
-      // Started by hand: the program that lays an overlay over a film, and the overlays it is given.
+      // Started by hand: the programs that make one film of takes and lay an overlay over it, and the overlays.
+      "packages/runtimes/cut/src/main.effect.ts",
       "packages/runtimes/overpaint/src/main.effect.ts",
       "packages/libraries/typescript/dom/overlays/src/*.ts",
       "packages/libraries/typescript/pure/takes/src/*.ts",
@@ -121,10 +123,16 @@
       ["@underpaint/pack"],
       ["@underpaint/desk", "@underpaint/library"],
       ["@underpaint/cli"],
-      ["@underpaint/design", "@underpaint/brand", "@underpaint/stage", "@underpaint/overpaint"],
-      ["@underpaint/overpaint-stage", "@underpaint/takes"],
+      [
+        "@underpaint/design",
+        "@underpaint/brand",
+        "@underpaint/stage",
+        "@underpaint/overpaint",
+        "@underpaint/film-files",
+      ],
+      ["@underpaint/overpaint-stage", "@underpaint/takes", "@underpaint/cut"],
       ["@underpaint/overlays"],
-      ["@underpaint/renderer", "@underpaint/marketing", "@underpaint/overpaint-render"],
+      ["@underpaint/renderer", "@underpaint/marketing", "@underpaint/overpaint-render", "@underpaint/cut-render"],
       ["@underpaint/main"],
     ],
   },

@@ -1,6 +1,6 @@
 ---
 name: finish-the-film
-description: Make one finished film out of generated takes with Overpaint - joins, light, sound, one look, captions - and mend a bad piece instead of paying for a whole take. Use when the takes are there and somebody wants the film, or when takes put together look or sound like pieces.
+description: Make one finished film out of generated takes - joins, light, sound, one look, captions - and mend a bad piece instead of paying for a whole take. Use when the takes are there and somebody wants the film, or when takes put together look or sound like pieces.
 ---
 
 # Finish the film
@@ -10,12 +10,12 @@ Takes come from a model one by one. Each has a light, a loudness and a grain of 
 ## Steps
 
 1. `underpaint next <scene>` says that every take was looked at. Do not finish a film around a take that a person has turned down.
-2. Write a cut, `night.cut.ts`, as the [guide of Overpaint](https://github.com/Braden1996/underpaint/blob/main/packages/libraries/typescript/pure/overpaint/README.md#a-film-made-of-takes) shows. The takes in the order of the scenes, `goesOn: true` for each that was packed with `--after`, one recording as `sound` when somebody speaks, and no `look` yet.
-3. `overpaint check night.cut.ts`. Settle it from the top: files, leaps, light, sound, words. It names the numbers for `light` and `louder`.
-4. `overpaint joins night.cut.ts joins.png`, and look at it. Each row is one join, two pictures before it and two after. Ask of each row: is it the same person in the same clothes, are the same things in the room, does the movement go the same way? The check does not see any of these.
+2. Write a cut, `night.cut.ts`, as the [guide of the cut](https://github.com/Braden1996/underpaint/blob/main/packages/libraries/typescript/pure/cut/README.md) shows. The takes in the order of the scenes, `goesOn: true` for each that was packed with `--after`, one recording as `sound` when somebody speaks, and no `look` yet.
+3. `underpaint-cut check night.cut.ts`. Settle it from the top: files, leaps, light, sound, words. It names the numbers for `light` and `louder`.
+4. `underpaint-cut joins night.cut.ts joins.png`, and look at it. Each row is one join, two pictures before it and two after. Ask of each row: is it the same person in the same clothes, are the same things in the room, does the movement go the same way? The check does not see any of these.
 5. Now one `look` for the whole film. Little is enough: contrast up to 1.1, warmth up to 0.3, grain 0.15 to 0.3. Ask the person, because it is their taste.
-6. `overpaint render night.cut.ts night.mp4`, and watch it from start to end with sound.
-7. Captions, titles and letters are an overlay over that film. Take `cuts` and the seconds from the last line of the check.
+6. `underpaint-cut render night.cut.ts night.mp4`, and watch it from start to end with sound.
+7. Captions, titles and letters are an overlay of Overpaint over that film. Take `cuts` and the seconds from the last line of the check.
 
 ## When a piece is bad
 
