@@ -9,6 +9,8 @@ const RATE: f32 = 120.0;
 /// Seconds between two tries, and how many are made on each side.
 const TRY: f32 = 0.04;
 const TRIES: u8 = 25;
+/// The most seconds that are tried with everything in the scene.
+const PROOFS: usize = 6;
 
 /// The nearest that a thing comes to somebody while it moves, and when. Below 0 it hits them.
 pub(crate) fn nearest(stage: &Stage<'_>, what: &str, who: &str) -> Option<(f32, f32)> {
@@ -62,35 +64,44 @@ pub(crate) fn judge(stage: &Stage<'_>, expect: &Expect) -> Option<(f32, f32, Str
         (*most, format!("\"{what}\" passes {who} by {gap:.2} m, so nobody is afraid for them"))
     };
     let fix = better(stage.scene(), what, who, [*least, *most]).unwrap_or_else(|| {
-        format!("give {who} another way or another second: no other second for \"{what}\" within 1 s of this one works")
+        format!(
+            "give {who} another way or another second: no other second for \"{what}\" within 1 s of this one was found"
+        )
     });
     Some((gap, limit, message, fix))
 }
 
-/// The second for the cause that is nearest to the one in the scene and works.
+/// The second for the cause that is nearest to the one in the scene and works. It is looked for without the other heavy
+/// things, which is quick, and then tried with all of them, because a table may stand in the way.
 fn better(scene: &Scene, what: &str, who: &str, wanted: [f32; 2]) -> Option<String> {
     let (cause, at) = freed(scene, what)?;
     let mut small = scene.clone();
-    // Nothing else has to fall for this.
     let other = |prop: &Prop| weighed(scene, prop).is_some_and(|whole| whole.id != what);
     small.props = scene.props.iter().filter(|prop| !other(prop)).cloned().collect();
     small.expect.clear();
+    let mut whole = scene.clone();
+    whole.expect.clear();
+    let gap = |scene: &mut Scene, at: f32| {
+        scene.causes.iter_mut().filter(|one| one.id == cause).for_each(|one| one.at = at);
+        let (gap, _) = nearest(&Stage::new(scene), what, who)?;
+        (wanted[0]..=wanted[1]).contains(&gap).then_some(gap)
+    };
     let tries = (1..=TRIES).flat_map(|step| [f32::from(step) * TRY, -f32::from(step) * TRY]);
-    let found = tries.map(|later| at + later).filter(|at| *at >= 0.0).find_map(|at| {
-        small.causes.iter_mut().filter(|one| one.id == cause).for_each(|one| one.at = at);
-        for shot in &mut small.shots {
-            shot.seconds = shot.seconds.min((at + 3.0 - shot.from).max(0.1));
+    let mut seconds = tries.map(|later| at + later).filter(|at| *at >= 0.0).filter(|at| {
+        for (shot, full) in small.shots.iter_mut().zip(&scene.shots) {
+            shot.seconds = full.seconds.min((at + 3.0 - shot.from).max(0.1));
         }
-        let (gap, _) = nearest(&Stage::new(&small), what, who)?;
-        (wanted[0]..=wanted[1]).contains(&gap).then_some((at, gap))
+        gap(&mut small, *at).is_some()
     });
+    // A whole house takes a second or so each time.
+    let found = seconds.by_ref().take(PROOFS).find_map(|at| Some((at, gap(&mut whole, at)?)));
     found
         .map(|(at, gap)| format!("move the cause \"{cause}\" to {at:.2} s: \"{what}\" then passes {who} by {gap:.2} m"))
 }
 
 #[cfg(test)]
 mod tests {
-    use block_in_schema::{Scene, from_json};
+    use block_in_schema::{Body, Scene, from_json};
 
     use crate::{Rule, lint};
 
@@ -117,5 +128,16 @@ mod tests {
             let better: f32 = words.split(' ').next().unwrap().parse().unwrap();
             assert!(lint(&scene(better)).iter().all(|one| one.rule != Rule::Unmet), "{better}");
         }
+    }
+
+    #[test]
+    fn a_second_that_works_only_without_the_table_below_is_not_named() {
+        let mut blocked = scene(1.7);
+        let mut table = blocked.props[0].clone();
+        (table.id, table.lift, table.size) = ("table".to_owned(), 0.0, [2.6, 0.3, 2.5]);
+        table.body = Some(Body { weight: Some(4000.0), until: None, joint: None, ..table.body.unwrap() });
+        blocked.props.push(table);
+        let found = lint(&blocked).into_iter().find(|one| one.rule == Rule::Unmet).unwrap();
+        assert!(!found.fix.starts_with("move the cause"), "{found:?}");
     }
 }

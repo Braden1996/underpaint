@@ -52,13 +52,13 @@ export function fallTime(metres: number, pull = 1): number {
 
 /**
  * Several props as one thing with one weight: `asOne(top, legs, { weight: 30 })`. The first one has the name and the body, and
- * the others stick to it. What only stands on it, a vase or a lamp, stays a thing of its own with a body of its own.
+ * the others stick to it, without the bodies they had. What only stands on it, a vase or a lamp, stays a thing of its own with a body of its own.
  */
 export function asOne(whole: Prop, parts: Prop[], body: Partial<Body> = {}): Prop[] {
   if (whole.tilt?.some((lean) => lean !== 0)) throw new Error(`stand "${whole.id}" upright before you put parts on it`);
   const turn = ((whole.facing ?? 0) * Math.PI) / 180;
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-  const stuck = parts.map((one): Prop => {
+  const stuck = parts.map(({ body: _own, ...one }): Prop => {
     const [east, north] = [one.at[0] - whole.at[0], one.at[1] - whole.at[1]];
     return {
       ...one,
