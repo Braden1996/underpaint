@@ -10,7 +10,7 @@ export type Scope = "movie" | "scene" | "shot";
 /** From where the stage is seen: from anywhere, from behind the film camera and along with it, or through it. */
 export type Look = "orbit" | "ride" | "camera";
 /** A group of tracks that can be folded into one line. */
-export type Group = Role | "sounds";
+export type Group = Role | "sounds" | "guide";
 /** What a list of things looks like: pictures beside each other, or lines. */
 export type Layout = "gallery" | "list";
 

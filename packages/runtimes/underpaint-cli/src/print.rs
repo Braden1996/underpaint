@@ -51,6 +51,7 @@ pub(crate) fn drawn(scene: &Scene) -> Result<String, Fault> {
         shot.events.iter_mut().for_each(|event| event.what.clear());
     }
     plan.blurs.iter_mut().for_each(|blur| blur.does.clear());
+    plan.guide.iter_mut().for_each(|one| one.why = None);
     for cause in &mut plan.causes {
         cause.does.clear();
         cause.answers.clear();

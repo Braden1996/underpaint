@@ -6,6 +6,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use block_in_lint::shown;
 use block_in_schema::Scene;
 use serde::{Deserialize, Serialize};
 
@@ -38,6 +39,9 @@ pub(crate) struct Try {
     /// What caused it, once somebody knows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cause: Option<String>,
+    /// What stood for everybody in the guide, shot by shot: "runs: woman box, wolf blob 0.4".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub guide: Vec<String>,
 }
 
 /// What `record` is told besides the words.
@@ -85,6 +89,19 @@ fn beside(file: &Path, folder: &Path) -> String {
     file.strip_prefix(&folder).unwrap_or(&file).to_string_lossy().into_owned()
 }
 
+/// The shape of everybody in every shot, and the blur that somebody chose.
+fn levels(scene: &Scene) -> Vec<String> {
+    let all = shown(scene);
+    let shots = scene.shots.iter().map(|shot| {
+        let here = all.iter().filter(|one| one.shot == shot.id).map(|one| {
+            let blur = if one.blur_by_hand { format!(" {}", one.blur) } else { String::new() };
+            format!("{} {}{blur}", one.who, format!("{:?}", one.shape).to_lowercase())
+        });
+        (&shot.id, here.collect::<Vec<_>>())
+    });
+    shots.filter(|(_, here)| !here.is_empty()).map(|(shot, here)| format!("{shot}: {}", here.join(", "))).collect()
+}
+
 fn called(path: &str) -> String {
     Path::new(path).file_name().unwrap_or_default().to_string_lossy().into_owned()
 }
@@ -118,6 +135,7 @@ pub(crate) fn record(
         model: how.model.or_else(|| before?.model.clone()),
         credits: how.credits.or_else(|| before?.credits),
         cause: how.cause.or_else(|| before?.cause.clone()),
+        guide: before.map_or_else(|| levels(scene), |before| before.guide.clone()),
     };
     book.push(one);
     fs::write(to.join(BOOK), serde_json::to_string_pretty(&book)? + "\n")?;
@@ -161,6 +179,9 @@ pub(crate) fn tell(path: &str, json: bool, out: &mut impl io::Write) -> Result<(
         if let Some(cause) = &one.cause {
             writeln!(out, "     the cause: {cause}")?;
         }
+        if !one.guide.is_empty() {
+            writeln!(out, "     the guide: {}", one.guide.join("; "))?;
+        }
         let sum = models.entry(model).or_default();
         *sum = (sum.0 + 1, sum.1 + usize::from(one.good), sum.2 + one.credits.unwrap_or(0.0));
     }
@@ -199,6 +220,7 @@ mod tests {
         say(false, "he floats", &["--cause", "nothing said where his feet are"]).unwrap();
         let book = all(&to).unwrap();
         assert_eq!((book.len(), book[0].credits, book[0].file.as_str()), (1, Some(119.0), "takes/letter-1.mp4"));
+        assert!(book[0].guide.iter().any(|shot| shot.contains(" blob")), "{:?}", book[0].guide);
         assert!(!about(path, &take).unwrap().unwrap().good);
         let told = before(&format!("{path}@0-5")).unwrap();
         assert!(told[0].contains("he floats") && told[0].contains("where his feet are"), "{told:?}");

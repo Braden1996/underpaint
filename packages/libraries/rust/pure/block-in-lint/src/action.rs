@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use block_in_camera::View;
 use block_in_facts::camera;
 use block_in_motion::{Moment, Stage};
-use block_in_schema::{Action, Scene, Shot};
+use block_in_schema::{Action, Likeness, Scene, Shot};
 use glam::Vec3;
 
 use crate::{Finding, Rule, Severity};
@@ -56,7 +56,7 @@ impl Look {
             return 1.0;
         }
         let person = self.moment.people.iter().find(|person| Some(person.id.as_str()) == name);
-        let block = person.and_then(|person| person.loose).map_or(0.0, |loose| loose.share);
+        let block = person.and_then(|person| person.loose).map_or(0.0, |loose| loose.soft);
         let covers = |of: &[String]| name.map_or(of.is_empty(), |name| of.iter().any(|one| one == name));
         self.moment.hazes.iter().filter(|haze| covers(&haze.of)).map(|haze| haze.share).fold(block, f32::max)
     }
@@ -208,11 +208,23 @@ pub(crate) fn hard(stage: &Stage<'_>, shot: &Shot) -> Vec<Hard> {
 pub(crate) fn looks(stage: &Stage<'_>, shot: &Shot) -> Vec<Look> {
     let last = shot.from + shot.seconds;
     let times = std::iter::successors(Some(shot.from), |time| Some(time + 1.0 / RATE)).take_while(|time| *time <= last);
+    // Whom the scene keeps sharp for the whole shot, and whose pose it wants copied.
+    let scene = stage.scene();
+    let names = scene.cast.iter().map(|person| &person.id).chain(scene.props.iter().map(|prop| &prop.id));
+    let always: Vec<String> = names
+        .filter(|name| {
+            scene
+                .told(name, Some(&shot.id), |one| one.blur)
+                .map_or_else(|| scene.likeness(name, Some(&shot.id)) == Some(Likeness::Body), |(blur, _)| blur <= 0.0)
+        })
+        .cloned()
+        .collect();
     let kept = |time: f32| {
         let sharp = stage.scene().blurs.iter().filter(|blur| blur.amount <= 0.0 && blur.films(Some(&shot.id)));
         let sharp = sharp.filter(|blur| (blur.start..=blur.end).contains(&time));
         // A blur without a name is about the whole picture.
-        sharp.flat_map(|blur| if blur.of.is_empty() { vec![String::new()] } else { blur.of.clone() }).collect()
+        let sharp = sharp.flat_map(|blur| if blur.of.is_empty() { vec![String::new()] } else { blur.of.clone() });
+        sharp.chain(always.iter().cloned()).collect()
     };
     times
         .filter_map(|time| {

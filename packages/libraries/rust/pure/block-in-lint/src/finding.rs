@@ -68,6 +68,8 @@ pub enum Rule {
     SeemsToFloat,
     /// More happens to somebody or something than a grey solid can show, and no words say what.
     HardMoment,
+    /// Somebody is a box where it matters which way they look, and no words say it.
+    BoxHidesFace,
     /// A rule that guards the money is allowed for the whole film at once, or without a reason.
     AllowedForAll,
     /// A line or an act goes on after the last shot that could show it.
@@ -80,6 +82,10 @@ pub enum Rule {
     ChangesAtOnce,
     /// Hardly anything is said about a place that a shot shows, so the model films an empty room.
     ThinPlace,
+    /// Nothing says where the light of a place comes from.
+    NoLight,
+    /// A film is about to be made, and no picture shows its place.
+    NoPicture,
     /// Nobody says what stands behind the people of a shot, so the model makes up a room of its own.
     UnknownBackground,
     /// A thing with a weight hangs in the air when the scene starts.
@@ -110,13 +116,16 @@ impl Rule {
         Self::GUARDS.contains(&self)
     }
 
-    pub(crate) const GUARDS: [Self; 12] = [
+    pub(crate) const GUARDS: [Self; 15] = [
         Self::ChangesInWords,
         Self::ChangesAtOnce,
         Self::ThinPlace,
+        Self::NoLight,
+        Self::NoPicture,
         Self::SeemsToFloat,
         Self::CopiedPose,
         Self::HardMoment,
+        Self::BoxHidesFace,
         Self::AllowedForAll,
         Self::NothingHoldsIt,
         Self::NothingHoldsThem,
@@ -159,12 +168,15 @@ impl Rule {
             Self::CopiedPose => "copied-pose",
             Self::SeemsToFloat => "seems-to-float",
             Self::HardMoment => "hard-moment",
+            Self::BoxHidesFace => "box-hides-face",
             Self::AllowedForAll => "allowed-for-all",
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",
             Self::ChangesInWords => "changes-in-words",
             Self::ChangesAtOnce => "changes-at-once",
             Self::ThinPlace => "thin-place",
+            Self::NoLight => "no-light",
+            Self::NoPicture => "no-picture",
             Self::UnknownBackground => "unknown-background",
             Self::NothingHoldsIt => "nothing-holds-it",
             Self::NothingHoldsThem => "nothing-holds-them",

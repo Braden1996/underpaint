@@ -52,6 +52,8 @@ const desk = (script: string, look: string): Desk => ({
     exposure: 1,
   },
   findings: [],
+  shown: [],
+  look: { score: 100, shots: [], gaps: [] },
   prompt: "",
   stills: ["a", "b"],
   thumbs: ["a", "b"],

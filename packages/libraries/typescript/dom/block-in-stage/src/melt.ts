@@ -19,6 +19,8 @@ export interface Block {
   size: Triple;
   /** How high its front end is, as a share of the back. */
   front: number;
+  /** How soft its edges are, from 0 to 1. A box can be sharp. */
+  soft: number;
   ways: readonly [right: Triple, ahead: Triple, up: Triple];
   /** The neck and the way up from it, where the head keeps its form above a soft body. */
   head?: { neck: Triple; up: Triple };
@@ -34,14 +36,14 @@ const mixed = ([a, b, c]: Triple, [x, y, z]: Triple, share: number): Triple => [
 
 /** The block in the numbers of a track, or nothing for somebody who is as they are. */
 export const blockOf = (numbers: readonly number[] = []): Block | undefined => {
-  const [share = 0, front = 1, ...rest] = numbers;
+  const [share = 0, front = 1, soft = 0, ...rest] = numbers;
   if (share <= 0) return undefined;
   const triple = (from: number): Triple => {
     const [x = 0, y = 0, z = 0] = rest.slice(from, from + 3);
     return [x, y, z];
   };
   const head = rest.length > 15 && { head: { neck: triple(15), up: triple(18) } };
-  return { share, front, middle: triple(0), size: triple(3), ways: [triple(6), triple(9), triple(12)], ...head };
+  return { share, front, soft, middle: triple(0), size: triple(3), ways: [triple(6), triple(9), triple(12)], ...head };
 };
 
 /** Pushes a place of the body out to the block, along its own way from the middle of the body. */
@@ -78,8 +80,8 @@ export const veilsOf = (
 ): Veil[] => {
   const named = groups.filter(({ of, share }) => share > 0 && of.size > 0);
   const veils = named.map(({ of, share }) => ({ of, edge: WIDE * share }));
-  const alone = [...loose].filter(([id, share]) => share > 0 && !named.some(({ of }) => of.has(id)));
-  return [...veils, ...alone.map(([id, share]) => ({ of: new Set([id]), edge: EDGE * share }))];
+  const alone = [...loose].filter(([id, soft]) => soft > 0 && !named.some(({ of }) => of.has(id)));
+  return [...veils, ...alone.map(([id, soft]) => ({ of: new Set([id]), edge: EDGE * soft }))];
 };
 
 /** How far an edge of so many metres fades, as a share of the width of the picture. `wide` is its width in metres there. */

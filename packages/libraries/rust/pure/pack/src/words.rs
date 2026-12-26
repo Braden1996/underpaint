@@ -3,7 +3,7 @@
 use block_in_draw::COLOURS;
 use block_in_facts::{Seen, seen};
 use block_in_motion::Stage;
-use block_in_schema::{Prop, Scene, Shot};
+use block_in_schema::{Colour, Prop, Scene, Shot};
 
 /// The people in the picture, after this share of the shot.
 pub(crate) fn visible(stage: &Stage<'_>, shot: &Shot, share: f32) -> Vec<Seen> {
@@ -25,6 +25,23 @@ pub(crate) fn people(scene: &Scene, seen: &[Seen]) -> String {
 
 pub(crate) fn colour(person: usize) -> &'static str {
     COLOURS.get(person).map_or("grey", |(name, _)| *name)
+}
+
+/// The everyday name of the colour that is nearest.
+pub(crate) fn shade(Colour(own): Colour) -> &'static str {
+    const PLAIN: [(&str, [u8; 3]); 5] = [
+        ("black", [0, 0, 0]),
+        ("white", [255; 3]),
+        ("grey", [128; 3]),
+        ("brown", [120, 72, 36]),
+        ("pink", [255, 150, 190]),
+    ];
+    let byte = |part: f32| (part * 255.0).round();
+    let people = COLOURS.iter().map(|(name, colour)| (*name, colour.map(byte)));
+    let all = people.chain(PLAIN.map(|(name, colour)| (name, colour.map(f32::from))));
+    let far =
+        |other: [f32; 3]| own.iter().zip(other).map(|(own, other)| (f32::from(*own) - other).powi(2)).sum::<f32>();
+    all.min_by(|a, b| far(a.1).total_cmp(&far(b.1))).map_or("grey", |(name, _)| name)
 }
 
 /// Seconds without zeros that say nothing: 7.5, and 10. One stays 1.0, because "1 seconds" is wrong.

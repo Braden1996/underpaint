@@ -1,5 +1,5 @@
 import { Actor } from "./actor.ts";
-import type { Blur, Expect, Performer, Prop, Scene, Shot, Side, Sound } from "./schema.ts";
+import type { Blur, Detail, Expect, Performer, Prop, Scene, Shot, Side, Sound } from "./schema.ts";
 import { nameOf, round } from "./stage.ts";
 import type { Named } from "./stage.ts";
 
@@ -104,6 +104,16 @@ export function blur(
 ): Blur {
   const names = of === "all" ? [] : [of].flat().map(nameOf);
   return { ...(names.length > 0 && { of: names }), start: round(start), end: round(end), does, ...how };
+}
+
+/**
+ * How much the guide film shows of somebody, where that is not left to Underpaint: the shape, and apart from it the blur.
+ * Name people, or take `"all"`, and put it into the `guide` of the scene:
+ * `shows([mara, tom], { shape: "box", shot: "leap" })`, and `shows(mara, { shape: "blob", blur: 0, why: "her look tells it" })`.
+ */
+export function shows(of: Named | Named[], how: Omit<Detail, "of">): Detail {
+  const names = of === "all" ? [] : [of].flat().map(nameOf);
+  return { ...(names.length > 0 && { of: names }), ...how };
 }
 
 /** Everything that a scene can hold. Lists may hold lists, so that `...wall(…)` needs no dots. */

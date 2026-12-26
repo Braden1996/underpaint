@@ -10,9 +10,9 @@ description: Settle the errors, warnings and suggestions that underpaint check r
    `moves-without-cause`, `before-its-cause`, `nothing-holds-it`, `nothing-holds-them`, `stops-in-air`, `does-not-react`, `even-chase`,
    `walk-through`, `walk-pace`, `forced-step`, `limp-fall`, `even-run`, `copied-pose`, `seems-to-float`, `inside-prop`, `not-held`, `out-of-reach`, `misses-seat`, `swings-into`, `rushed-line`, `talk-over`, `unseen-mouth`, `never-filmed`, `time-jump`, `camera-blocked`,
    `hidden-subject`, `out-of-picture`, `unmet`, `head-cut-off`, `crosses-line`, `jump-cut`, `no-acting`, `only-a-feeling`, `literal-word`, `crowded-shot`.
-   Before anybody pays: `changes-in-words`, `changes-at-once`, `thin-place`, `seems-to-float`, `copied-pose`, `hard-moment`, `allowed-for-all`. They are warnings for a plan, and `frames` and `pack` refuse the scene until they are settled.
+   Before anybody pays: `changes-in-words`, `changes-at-once`, `thin-place`, `seems-to-float`, `copied-pose`, `hard-moment`, `box-hides-face`, `allowed-for-all`. They are warnings for a plan, and `frames` and `pack` refuse the scene until they are settled.
 3. After a changed walk, move the actions and shots that follow it by the same number of seconds. In TypeScript this happens by itself.
-4. `hard-moment` names a second in which the guide goes soft and no words say what happens. Write the `act`: which way they face, where hands and feet are, what holds their weight. `underpaint fidelity <scene>` lists every soft shape, and `still --guide plain` shows it.
+4. `hard-moment` names a second in which the guide goes soft and no words say what happens. Write the `act`: which way they face, where hands and feet are, what holds their weight. `underpaint fidelity <scene>` lists every shape and blur with its reason, and `still --guide plain` shows it.
 5. Check again after each group. Stop when it is quiet, or when only faults that you allowed on purpose are left.
 
 | Finding               | Better than the plain fix                                                                                                         |
@@ -33,6 +33,9 @@ description: Settle the errors, warnings and suggestions that underpaint check r
 | `even-chase`          | `sprint` from the moment they see the hunter. Before it they may hurry                                                            |
 | `copied-pose`         | One `blur` for everybody on that ground, one for what falls, and a little of `"all"`                                              |
 | `seems-to-float`      | The camera rolls with the floor, a little later than the people, and stands ahead or behind them. A blur does not settle it       |
+| `box-hides-face`      | An `act` that says which way they face, or `shape: "blob"` in `guide`                                                             |
+| `no-light`            | What gives the light, from which side, its colour, how hard it is. `underpaint look <scene>` shows what else is open              |
+| `no-picture`          | A picture of the empty place from `underpaint plates`, as `image` of the scene                                                    |
 | `hard-moment`         | Words for these seconds, and not another blur. Where the exact shape is the story, a blur with `amount` 0 keeps it sharp          |
 | `allowed-for-all`     | Take the rule out of every shot, run `check`, and read what it finds. It found our floating people, and nobody saw it             |
 | `inside-prop`         | For a fall: turn the person, so that they fall where there is room                                                                |

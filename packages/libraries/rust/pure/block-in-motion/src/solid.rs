@@ -1,6 +1,6 @@
 //! Props, and the places on props and people that a hand goes to.
 
-use block_in_schema::{Grip, Hand, Prop, Shape, Spot};
+use block_in_schema::{Colour, Grip, Hand, Prop, Shape, Spot};
 use glam::{Vec2, Vec3};
 
 use crate::act::Keep;
@@ -24,6 +24,8 @@ pub struct Solid {
     pub shine: f32,
     /// What carries it in the end, over everything between them: the prop or the person.
     pub root: Option<String>,
+    /// The colour of a form of the plain guide, where it has one of its own.
+    pub tint: Option<Colour>,
     /// What the plain guide shows of it.
     pub guise: Guise,
 }
@@ -83,6 +85,7 @@ pub(crate) fn resting(prop: &Prop) -> Solid {
         away: false,
         shine: 1.0,
         root: None,
+        tint: None,
         guise: Guise::Itself,
     }
     .turned(prop.facing)

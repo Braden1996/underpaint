@@ -14,7 +14,9 @@ pub fn types() -> String {
     let parts = |of: &'_ Value| of.get("$defs").and_then(Value::as_object).unwrap_or(&none).clone();
     let (scenes, movies) = (parts(&scene), parts(&movie));
     let whole = [("Scene".to_owned(), scene), ("Movie".to_owned(), movie)];
-    for (name, part) in scenes.iter().chain(&movies).chain(whole.iter().map(|(name, part)| (name, part))) {
+    // Both can hold the guide.
+    let movies = movies.iter().filter(|(name, _)| !scenes.contains_key(*name));
+    for (name, part) in scenes.iter().chain(movies).chain(whole.iter().map(|(name, part)| (name, part))) {
         let body = written(part, "");
         let (word, sign, end) = if body.starts_with('{') { ("interface", " ", "\n") } else { ("type", " = ", ";\n") };
         text.extend(["\n", &comment(part, ""), "export ", word, " ", name, sign, &body, end]);

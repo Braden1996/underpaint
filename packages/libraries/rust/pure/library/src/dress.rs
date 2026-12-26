@@ -53,6 +53,16 @@ fn place<'a>(movie: &'a Movie, file: &str) -> (Option<&'a block_in_schema::Seque
 /// Fills in what the scene leaves to its movie. What the scene says itself stays, so a scene without a movie, or a movie
 /// without a library, is as it was.
 pub fn dress(movie: &Movie, file: &str, scene: &mut Scene) {
+    // Of two that are as close the later one counts, and that is the one of the scene.
+    let known =
+        |name: &String| scene.cast.iter().any(|one| one.id == *name) || scene.props.iter().any(|one| one.id == *name);
+    let here = movie.guide.iter().filter(|one| one.of.is_empty() || one.of.iter().any(known));
+    let mut guide: Vec<_> = here.cloned().collect();
+    for one in &mut guide {
+        one.of.retain(known);
+    }
+    guide.append(&mut scene.guide);
+    scene.guide = guide;
     for person in &mut scene.cast {
         let own = person.image.is_some();
         fill(

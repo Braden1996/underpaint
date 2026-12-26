@@ -101,6 +101,9 @@ pub struct Form {
     /// How far its top leans, in degrees: forward, and then to its right.
     #[serde(default, skip_serializing_if = "level")]
     pub tilt: [f32; 2],
+    /// A colour of its own, for something that plays a part: the words then call it by that colour. Without it, it is grey.
+    #[serde(default, alias = "color", skip_serializing_if = "Option::is_none")]
+    pub colour: Option<Colour>,
 }
 
 #[expect(clippy::trivially_copy_pass_by_ref, reason = "serde passes every field by reference")]

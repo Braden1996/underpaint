@@ -217,6 +217,7 @@ export class Set3D {
     }
     for (const [index, body] of this.#people.entries()) {
       const block = blockOf(frame.loose?.at(index));
+      body.bare = this.#isBare(body.group.name, shot.id);
       body.pose(frame.people[index] ?? [], frame.skirts[index] ?? [], body.group.name === chosen, block);
     }
     this.#around.lit(this.#props.flatMap(({ lamp }) => (lamp ? [lamp] : [])));
@@ -259,7 +260,7 @@ export class Set3D {
       blurs.push({ of, share: Math.max(...falling.map(({ share }) => share)) });
     }
     const loose = this.#people.map(
-      ({ group }, index) => [group.name, blockOf(frame.loose?.at(index))?.share ?? 0] as const,
+      ({ group }, index) => [group.name, blockOf(frame.loose?.at(index))?.soft ?? 0] as const,
     );
     const wide = 2 * camera.aspect * Math.tan((camera.fov * Math.PI) / 360);
     const members = this.#members();
@@ -271,6 +272,12 @@ export class Set3D {
     const whole = through ? blurred(blurs.flatMap(({ of, share }) => (of.size === 0 ? [share] : []))) : 0;
     if (groups.length === 0 && whole === 0) return undefined;
     return apart(this.#coats(), groups, whole);
+  }
+
+  /** Whether the guide film shows somebody with arms and legs in this shot. */
+  #isBare(id: string, shot: string): boolean {
+    const { guide = [] } = this.scene.scene;
+    return guide.some((one) => one.shape === "body" && one.shot === shot && one.of?.includes(id));
   }
 
   #members(): Member[] {
@@ -290,7 +297,7 @@ export class Set3D {
   #coats(): Coat[] {
     return [
       ...this.#props.map(({ prop, mesh }) => ({ id: prop.id, paint: mesh.material, seen: mesh.material.colorWrite })),
-      ...this.#people.map(({ group, coat }) => ({ id: group.name, paint: coat, seen: true })),
+      ...this.#people.flatMap(({ group, coats }) => coats.map((paint) => ({ id: group.name, paint, seen: true }))),
       ...this.#standIns.flatMap(({ id, coats }) => coats.map((paint) => ({ id, paint, seen: true }))),
       plainCoat(this.#floor.material, true),
       plainCoat(this.#weather.coat, false),

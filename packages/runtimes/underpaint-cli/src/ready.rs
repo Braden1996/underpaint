@@ -45,7 +45,7 @@ pub(crate) fn pictures(scene: &Scene, path: &str, how: &[&str], out: &mut impl i
             let good = gate::finished(scene, path, folder, &[], out)?;
             Ok(writeln!(out, "{} key frames are measured, looked at and as planned", good.len())?)
         }
-        ["--no-frames"] => Ok(()),
+        ["--no-frames"] => gate::pictured(scene, path),
         _ => Err("say which key frames go along, with --frames <folder>, or that none does, with --no-frames. Each has to be \
                   measured and looked at before anybody pays: a take copies what is wrong in it"
             .into()),

@@ -76,6 +76,7 @@ impl Tumble {
         let centre = figure.place + Vec3::Z * (size.z / 2.0);
         (share > 0.0).then_some(Loose {
             share,
+            soft: share,
             centre,
             size,
             front,

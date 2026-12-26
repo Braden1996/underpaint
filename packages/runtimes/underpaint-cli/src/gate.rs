@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use block_in_lint::{Finding, Rule, Severity, lint};
+use block_in_lint::{Finding, Rule, Severity, lint, unlit, unpictured};
 use block_in_schema::Scene;
 
 use crate::Fault;
@@ -48,6 +48,7 @@ pub(crate) fn open(scene: &Scene) -> Vec<Finding> {
     let mut found = lint(scene);
     found
         .retain(|one| one.severity == Severity::Error || one.severity == Severity::Warning && one.rule.before_paying());
+    found.extend(unlit(scene));
     found
 }
 
@@ -84,6 +85,22 @@ pub(crate) fn pass(scene: &Scene, path: &str) -> Result<(), Fault> {
          {{ \"{}\": \"why\" }}",
         told.join("\n\n"),
         first.rule.name()
+    )
+    .into())
+}
+
+/// Refuses a film for which no key frame goes along, and whose place no picture shows either.
+pub(crate) fn pictured(scene: &Scene, path: &str) -> Result<(), Fault> {
+    let bare = unpictured(scene);
+    if bare.is_empty() {
+        return Ok(());
+    }
+    let name = Rule::NoPicture.name();
+    Err(format!(
+        "{path}: no picture shows the place in {}, and no key frame goes along, so the model invents another one in every take. \
+         Make one from `underpaint plates` and give the scene that \"image\", or send key frames with --frames <folder>.\n\nWhen it \
+         is meant so, give each of these shots \"allow\": {{ \"{name}\": \"why\" }}",
+        bare.join(", ")
     )
     .into())
 }
@@ -181,7 +198,7 @@ mod tests {
 
     use block_in_schema::from_json;
 
-    use super::{folders, pass};
+    use super::{folders, pass, pictured};
 
     #[test]
     fn a_scene_whose_changes_are_only_words_is_refused() {
@@ -191,6 +208,23 @@ mod tests {
         assert!(pass(&scene, "letter").unwrap_err().to_string().contains("changes-in-words"));
         scene.shots[0].allow.insert("changes-in-words".to_owned(), "a dream".to_owned());
         pass(&scene, "letter").unwrap();
+        // Without a light every shot would be lit in another way.
+        scene.look = Some("A tavern".to_owned());
+        scene.props.iter_mut().for_each(|prop| prop.glow = None);
+        assert!(pass(&scene, "letter").unwrap_err().to_string().contains("no-light"));
+    }
+
+    #[test]
+    fn a_film_of_a_place_that_nobody_has_seen_is_refused() {
+        let mut scene = from_json(&fs::read("../../../examples/letter.scene.json").unwrap()).unwrap();
+        assert!(pictured(&scene, "letter").unwrap_err().to_string().contains("no-picture"));
+        scene.shots.iter_mut().for_each(|shot| {
+            shot.allow.insert("no-picture".to_owned(), format!("{} is a trial", shot.id));
+        });
+        pictured(&scene, "letter").unwrap();
+        scene.shots.iter_mut().for_each(|shot| shot.allow.clear());
+        scene.image = Some("tavern.jpg".to_owned());
+        pictured(&scene, "letter").unwrap();
     }
 
     #[test]

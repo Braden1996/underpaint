@@ -174,7 +174,7 @@ pub(crate) fn prepare(path: &str, how: &Options, out: &mut impl io::Write) -> Re
         let open = gate::open(&scene);
         if let Some(first) = open.first() {
             writeln!(out, "{path}: nothing was made. {} at {:.1} s: {}", first.who, first.at, first.message)?;
-            writeln!(out, "  settle what `underpaint check {path}` finds first")?;
+            writeln!(out, "  fix: {}", first.fix)?;
             good = false;
             continue;
         }

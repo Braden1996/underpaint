@@ -11,6 +11,10 @@ const UP = new Vector3(0, 0, 1);
 /** Numbers for each part of a body, and for each ring of a skirt. */
 const [PART, HOOP] = [8, 5];
 const ROUND = 48;
+/** What a body has without its clothes and its face. */
+const LIMBS: ReadonlySet<string> = new Set([
+  ...["trunk", "neck", "head", "nose", "shoulder", "upperArm", "forearm", "hand", "thigh", "shin", "foot"],
+]);
 
 const three = (values: number[], at: number): Vector3 => new Vector3(values[at], values[at + 1], values[at + 2]);
 
@@ -19,6 +23,9 @@ interface Part {
   /** Its length and its radius when it was made. */
   long: number;
   thick: number;
+  /** Whether it is a part of the body, and not of the face or the clothes. */
+  limb: boolean;
+  color: string;
 }
 
 /** One person on the stage: body, face, hair and clothes. */
@@ -31,6 +38,9 @@ export class Body {
   readonly #parts: Part[];
   readonly #skirt: Mesh<BufferGeometry, Surface> | undefined;
   readonly #head: number;
+  readonly #guide: string;
+  #isPlain = false;
+  #isBare = false;
   /** Where they stand, and the top of their head. */
   readonly place: Vector3 = new Vector3();
   readonly crown: Vector3 = new Vector3();
@@ -44,6 +54,7 @@ export class Body {
   ) {
     const { top, guide, around } = paint;
     this.#around = around;
+    this.#guide = guide;
     this.group.name = person.id;
     this.#blob = new Blob(person, names, first, new Surface(around, { color: guide }));
     this.group.add(this.#detailed, this.#blob.group);
@@ -54,8 +65,9 @@ export class Body {
       const thick = Math.max(0.0001, first[at + 3] ?? 0);
       const shape = name === "cap" ? cap(thick) : limb(long, thick, first[at + 7] ?? 0);
       const metal = person.wears?.head === "helmet" && (name === "cap" || name === "hair");
-      const mesh = this.#add(shape, cloth(person, name, top), metal);
-      return { mesh, long: Math.max(0.0001, long), thick };
+      const color = cloth(person, name, top);
+      const mesh = this.#add(shape, color, metal);
+      return { mesh, long: Math.max(0.0001, long), thick, limb: LIMBS.has(name), color };
     });
     if (skirt.length === 0) return;
     this.#skirt = this.#add(cloths((skirt.length - 2) / HOOP), cloth(person, "top", top), false);
@@ -76,15 +88,32 @@ export class Body {
     scene.add(this.group);
   }
 
-  /** Shows the solid instead of the body. */
+  /** Shows what the guide film shows instead of the body. */
   set plain(on: boolean) {
-    this.#detailed.visible = !on;
-    this.#blob.group.visible = on;
+    this.#isPlain = on;
+    this.#see();
   }
 
-  /** What the solid is painted with. */
-  get coat(): Surface {
-    return this.#blob.material;
+  /** Whether the guide film shows the body itself, in the colour of the solid and without clothes. */
+  set bare(on: boolean) {
+    this.#isBare = on;
+    this.#see();
+  }
+
+  #see(): void {
+    const [plain, bare] = [this.#isPlain, this.#isPlain && this.#isBare];
+    this.#detailed.visible = !plain || bare;
+    this.#blob.group.visible = plain && !bare;
+    for (const { mesh, limb: isLimb, color } of this.#parts) {
+      mesh.visible = !bare || isLimb;
+      mesh.material.color.set(bare ? this.#guide : color);
+    }
+    if (this.#skirt) this.#skirt.visible = !bare;
+  }
+
+  /** What is painted in the guide film. */
+  get coats(): Surface[] {
+    return this.#isBare ? this.#parts.map(({ mesh }) => mesh.material) : [this.#blob.material];
   }
 
   pose(numbers: number[], skirt: number[], chosen: boolean, block?: Block): void {
