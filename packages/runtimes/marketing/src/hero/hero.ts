@@ -40,8 +40,12 @@ function homeIn({ frame, room, glass }: Layout, second: number): readonly [numbe
   ];
 }
 
-/** Where the line in the glass stands: it goes over the pieces only, and over all of the screen once they have grown. */
-function sweep(pieces: readonly Piece[], width: number, grown: number, front: number): number {
+/** Where the line in the glass stands: it goes over the pieces only, and over all of the screen once they have grown. At rest it is off the screen, wherever the pieces are. */
+function sweep(pieces: readonly Piece[], width: number, grown: number, share: number): number {
+  if (share <= 0 || share >= 1) {
+    return share <= 0 ? -1 : 2;
+  }
+  const front = frontAt(share);
   const reach = 1.2;
   const from = Math.min(...Array.from(pieces, ({ x, size }) => x - size * reach)) / width;
   const to = Math.max(...Array.from(pieces, ({ x, size }) => x + size * reach)) / width;
@@ -136,7 +140,7 @@ export async function openHero(hero: HTMLElement): Promise<void> {
       near: nearer(layout, grown),
       front: frontAt(stage),
       lit: litAt(stage),
-      inner: sweep(pieces, pin.clientWidth, grown, frontAt(glass - 1)),
+      inner: sweep(pieces, pin.clientWidth, grown, glass - 1),
       innerLit: litAt(glass - 1),
       time,
     });
