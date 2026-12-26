@@ -4,6 +4,8 @@ import { nameOf, round } from "./stage.ts";
 import type { Named } from "./stage.ts";
 
 export { Actor, actor, played, spoken, together } from "./actor.ts";
+export { asOne, cause, fallTime, tipping } from "./causes.ts";
+export type { Passage, Tipping } from "./causes.ts";
 export { character, chosen, extras, movie, sequence, set, thing, tried } from "./library.ts";
 export type { Kept } from "./library.ts";
 export { beast, keys, part, soft, way } from "./moving.ts";
@@ -98,7 +100,7 @@ export function blur(
   start: number,
   end: number,
   does: string,
-  how: Pick<Blur, "amount" | "ease"> = {},
+  how: Pick<Blur, "amount" | "ease" | "head" | "tall" | "shot"> = {},
 ): Blur {
   const names = of === "all" ? [] : [of].flat().map(nameOf);
   return { ...(names.length > 0 && { of: names }), start: round(start), end: round(end), does, ...how };

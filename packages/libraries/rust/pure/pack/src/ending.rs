@@ -12,8 +12,8 @@ const RUN: f32 = 3.0;
 fn running(scene: &Scene) -> f32 {
     let runs = scene.cast.iter().map(|person| {
         let runs = person.actions.iter().filter_map(|action| {
-            let Action::Walk { pace: Pace::Run, start, end, .. } = action else { return None };
-            Some(end - start)
+            let Action::Walk { pace, start, end, .. } = action else { return None };
+            pace.runs().then_some(end - start)
         });
         runs.sum::<f32>()
     });
@@ -33,7 +33,10 @@ pub(crate) fn ending(scene: &Scene) -> String {
     // A scene that asks for slow motion must not be told in the last line that there is none.
     let slow = scene.shots.iter().filter_map(|shot| shot.story.as_ref()).any(|story| story.contains("slow motion"));
     let pace = if slow { "Real time, except where a shot says slow motion." } else { "Real time, no slow motion." };
-    let uneven = if running(scene) >= RUN {
+    let sprints = |action: &Action| matches!(action, Action::Walk { pace: Pace::Sprint, .. });
+    let uneven = if scene.cast.iter().flat_map(|person| &person.actions).any(sprints) {
+        " Whoever sprints runs for their life and never jogs: long driving strides, high knees, both feet off the ground between steps."
+    } else if running(scene) >= RUN {
         " People run as people do: a long stride and then a short one, a shoulder that swings out for balance, a head that turns."
     } else {
         ""

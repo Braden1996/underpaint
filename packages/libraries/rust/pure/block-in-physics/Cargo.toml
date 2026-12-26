@@ -1,0 +1,16 @@
+[package]
+name = "block_in_physics"
+description = "What falls, swings, slides and hits, the same to the bit on every machine."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+libm.workspace = true
+rapier3d.workspace = true
+
+[lints]
+workspace = true

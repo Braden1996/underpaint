@@ -66,8 +66,10 @@ pub enum Rule {
     CopiedPose,
     /// "Down" turns for somebody, and the camera does not turn with it.
     SeemsToFloat,
-    /// More happens to somebody or something than a grey solid can show.
+    /// More happens to somebody or something than a grey solid can show, and no words say what.
     HardMoment,
+    /// A rule that guards the money is allowed for the whole film at once, or without a reason.
+    AllowedForAll,
     /// A line or an act goes on after the last shot that could show it.
     NeverFilmed,
     /// A thing is turned over, opened or broken where no shot shows it, and looks different after that.
@@ -80,6 +82,18 @@ pub enum Rule {
     ThinPlace,
     /// Nobody says what stands behind the people of a shot, so the model makes up a room of its own.
     UnknownBackground,
+    /// A thing with a weight hangs in the air when the scene starts.
+    NothingHoldsIt,
+    /// Something moves by its keys, in a scene where everything has a cause, and nothing says what moves it.
+    MovesWithoutCause,
+    /// Something falls, stops in the air, and falls on.
+    StopsInAir,
+    /// Somebody reacts to something that has not happened yet.
+    BeforeItsCause,
+    /// Something happens that somebody has to notice, and they go on as before.
+    DoesNotReact,
+    /// Somebody who is hunted jogs, or the hunter never gains on them.
+    EvenChase,
     /// A sound has nothing that could be heard, or lies outside every shot.
     NeverHeard,
     /// A caption is too long to be read while the sound lasts.
@@ -90,9 +104,23 @@ pub enum Rule {
 
 impl Rule {
     /// Whether pictures and films made in spite of it are money lost. Each of these was paid for once.
-    pub const fn before_paying(self) -> bool {
-        matches!(self, Self::ChangesInWords | Self::ChangesAtOnce | Self::ThinPlace | Self::SeemsToFloat)
+    pub fn before_paying(self) -> bool {
+        Self::GUARDS.contains(&self)
     }
+
+    pub(crate) const GUARDS: [Self; 11] = [
+        Self::ChangesInWords,
+        Self::ChangesAtOnce,
+        Self::ThinPlace,
+        Self::SeemsToFloat,
+        Self::CopiedPose,
+        Self::HardMoment,
+        Self::AllowedForAll,
+        Self::NothingHoldsIt,
+        Self::MovesWithoutCause,
+        Self::StopsInAir,
+        Self::BeforeItsCause,
+    ];
 
     /// The name in `allow` and in a report.
     pub const fn name(self) -> &'static str {
@@ -128,12 +156,19 @@ impl Rule {
             Self::CopiedPose => "copied-pose",
             Self::SeemsToFloat => "seems-to-float",
             Self::HardMoment => "hard-moment",
+            Self::AllowedForAll => "allowed-for-all",
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",
             Self::ChangesInWords => "changes-in-words",
             Self::ChangesAtOnce => "changes-at-once",
             Self::ThinPlace => "thin-place",
             Self::UnknownBackground => "unknown-background",
+            Self::NothingHoldsIt => "nothing-holds-it",
+            Self::MovesWithoutCause => "moves-without-cause",
+            Self::StopsInAir => "stops-in-air",
+            Self::BeforeItsCause => "before-its-cause",
+            Self::DoesNotReact => "does-not-react",
+            Self::EvenChase => "even-chase",
             Self::NeverHeard => "never-heard",
             Self::LongCaption => "long-caption",
             Self::Unmet => "unmet",

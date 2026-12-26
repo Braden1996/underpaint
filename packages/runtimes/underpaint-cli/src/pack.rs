@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::Command;
 
 use block_in_draw::Guide;
+use block_in_lint::guided;
 use block_in_schema::Scene;
 use underpaint_pack::{FILM, Media, SEEDANCE_2_5, Video, Words, full, part};
 
@@ -141,6 +142,7 @@ pub(crate) fn write(
     out: &mut impl io::Write,
 ) -> Result<(), Fault> {
     let (Frames::Copied(given) | Frames::Linked(given)) = frames;
+    let scene = &guided(scene);
     let packed = underpaint_pack::pack(scene, options.guide, &options.model, given);
     let mut pack = packed.map_err(|refused| refused.join("\n"))?;
     // The film goes first, then the pictures of the scene, then the frames, and then the recorded lines.
@@ -186,6 +188,7 @@ pub(crate) fn write(
 /// names a stretch has chosen.
 fn fits(scene: &Scene, path: &str, options: &Options) -> Result<(), Fault> {
     let (file, None) = split(path) else { return Ok(()) };
+    let scene = &guided(scene);
     let long: f32 = scene.shots.iter().map(|shot| shot.seconds).sum();
     let full = full(scene, options.guide, &options.model);
     if !full && long < f32::from(options.model.seconds[1]) + 0.02 {

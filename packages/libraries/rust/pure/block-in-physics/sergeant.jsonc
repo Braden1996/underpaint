@@ -1,0 +1,1 @@
+{ "name": "@underpaint/block-in-physics", "kind": "rust:lib", "tags": ["part:block-in"], "dependencies": [] }

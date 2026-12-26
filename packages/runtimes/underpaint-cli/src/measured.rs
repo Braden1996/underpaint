@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::Fault;
 use crate::beside::{WIDTH, judged, load, write};
-use crate::gate::Folder;
+use crate::gate::{ANSWERS, Folder};
 use crate::people;
 use crate::print::{drawn, says, when};
 
@@ -32,7 +32,14 @@ pub(crate) fn wrong(one: &Folder) -> Result<Vec<[String; 2]>, Fault> {
     let told: Value = serde_json::from_slice(&fs::read(one.path.join(MATCH))?)?;
     let word = |wrong: &Value, name: &str| wrong[name].as_str().unwrap_or_default().to_owned();
     let all = told["wrong"].as_array().into_iter().flatten();
-    Ok(all.map(|wrong| [word(wrong, "message"), word(wrong, "fix")]).collect())
+    let mut all: Vec<[String; 2]> = all.map(|wrong| [word(wrong, "message"), word(wrong, "fix")]).collect();
+    if one.refused {
+        all.push([
+            "somebody who does not know the script looked at it, and says that it is not usable".to_owned(),
+            format!("read {ANSWERS} there, change the words or the scene for the worst fault, and paint it again"),
+        ]);
+    }
+    Ok(all)
 }
 
 /// Holds every painted frame against the plan that was not held against it yet, and writes the same files as `match` into its

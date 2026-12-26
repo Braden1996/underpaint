@@ -93,7 +93,8 @@ pub(crate) fn setting(stage: &Stage<'_>, shot: &Shot, at: At, image: Option<usiz
         let place = near.map_or_else(|| side(*across).to_owned(), |one| format!("right behind {}", named(&one.name)));
         // Nobody knows what "splinter 3" is. Its look says it, and six of them are told once.
         let called = owned(stage.scene(), name);
-        let clear = called.split(' ').count() < 3 && !called.split(' ').any(|word| word.len() < 2);
+        let clear = called.split(' ').count() < 3
+            && !called.split(' ').any(|word| word.len() < 2 || word.bytes().all(|sign| sign.is_ascii_digit()));
         let what = if clear { format!("the {called}") } else { looks(stage, name).unwrap_or(called) };
         let line = format!("{what} {place}");
         if !told.contains(&line) {

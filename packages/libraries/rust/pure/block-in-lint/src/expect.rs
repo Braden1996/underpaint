@@ -54,7 +54,11 @@ pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
 
 fn judge(stage: &Stage<'_>, expect: &Expect) -> Option<Finding> {
     let scene = stage.scene();
-    let (miss, who, at, fix) = if let Some(name) = expect.shot() {
+    let (miss, who, at, fix) = if let Expect::Misses { what, .. } = expect {
+        let (measured, limit, message, fix) = crate::misses::judge(stage, expect)?;
+        let time = crate::misses::freed(scene, what).map_or(0.0, |(_, at)| at);
+        (Miss { measured, limit, message }, what.clone(), time, fix)
+    } else if let Some(name) = expect.shot() {
         let shot = scene.shots.iter().find(|shot| shot.id == *name)?;
         let miss = in_shot(expect, &film(stage, shot)?)?;
         (miss, shot.id.clone(), shot.from, camera_that_works(stage, shot))
@@ -70,7 +74,8 @@ fn judge(stage: &Stage<'_>, expect: &Expect) -> Option<Finding> {
             | Expect::LeftOf { .. }
             | Expect::Fills { .. }
             | Expect::Goes { .. }
-            | Expect::CameraHeight { .. } => return None,
+            | Expect::CameraHeight { .. }
+            | Expect::Misses { .. } => return None,
         };
         let (miss, fix) = on_stage(stage, &stage.at(time), expect)?;
         (miss, who.clone(), time, fix)
@@ -178,7 +183,7 @@ fn in_shot(expect: &Expect, film: &Film) -> Option<Miss> {
             let limit = if worst < *least { *least } else { *most };
             miss(off(&worst) <= 0.0, worst, limit, format!("the camera is {worst:.2} m above the ground"))
         }
-        Expect::Near { .. } | Expect::Faces { .. } | Expect::Holds { .. } => None,
+        Expect::Near { .. } | Expect::Faces { .. } | Expect::Holds { .. } | Expect::Misses { .. } => None,
     }
 }
 
@@ -224,7 +229,8 @@ fn on_stage(stage: &Stage<'_>, moment: &Moment, expect: &Expect) -> Option<(Miss
         | Expect::LeftOf { .. }
         | Expect::Fills { .. }
         | Expect::Goes { .. }
-        | Expect::CameraHeight { .. } => None,
+        | Expect::CameraHeight { .. }
+        | Expect::Misses { .. } => None,
     }
 }
 

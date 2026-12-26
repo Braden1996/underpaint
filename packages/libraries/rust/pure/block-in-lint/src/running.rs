@@ -1,6 +1,6 @@
 //! People who run, and what becomes of them. A video model copies an even run and a limp fall faithfully.
 
-use block_in_schema::{Action, Pace, Performer, Pose, Scene, Shot};
+use block_in_schema::{Action, Performer, Pose, Scene, Shot};
 
 use crate::{Finding, Rule, Severity};
 
@@ -19,8 +19,8 @@ pub(crate) fn check(scene: &Scene) -> Vec<Finding> {
 /// The seconds of each run.
 fn runs(person: &Performer) -> impl Iterator<Item = (f32, f32)> {
     person.actions.iter().filter_map(|action| {
-        let Action::Walk { pace: Pace::Run, start, end, .. } = action else { return None };
-        Some((*start, *end))
+        let Action::Walk { pace, start, end, .. } = action else { return None };
+        pace.runs().then_some((*start, *end))
     })
 }
 

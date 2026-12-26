@@ -37,12 +37,12 @@ So Underpaint draws both, from the same scene:
 
 ![The same seconds of one tavern scene, twice. On the left with firelight, wooden planks and dressed people. On the right a red and a blue solid without arms or legs move through the same grey room.](docs/brand/two-films.webp)
 
-|            | The animatic                                              | The guide                                                         |
-| ---------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| For        | People who judge the film, and agents that look           | The video model                                                   |
-| Shows      | Materials, five skies, lamps with shadows, clothes, faces | One plain solid for each person, in one colour, and a grey place  |
-| Sounds     | Voices, sound effects, and captions of both               | Nothing                                                           |
-| Leaves out | Nothing                                                   | Arms, legs and faces. The model copies them, and people get stiff |
+|            | The animatic                                              | The guide                                                                                                              |
+| ---------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| For        | People who judge the film, and agents that look           | The video model                                                                                                        |
+| Shows      | Materials, five skies, lamps with shadows, clothes, faces | One plain solid for each person, in one colour, and a grey place. In close-ups and hard moments it goes soft by itself |
+| Sounds     | Voices, sound effects, and captions of both               | Nothing                                                                                                                |
+| Leaves out | Nothing                                                   | Arms, legs and faces. The model copies them, and people get stiff                                                      |
 
 The guide holds what has to be exact: the camera, the cuts, and who is where. **The acting travels in words**, and that is half of what
 you write. `underpaint prompt` turns the scene into those words.
@@ -332,8 +332,8 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Code mode**    | Scenes in TypeScript that time themselves: people who walk to each other, relations in place of numbers, coverage that cannot cross the line                                | Works                                                                                |
 | **Acting**       | What people do beyond the stage, and how they play everything, in words that are timed and checked                                                                          | Works                                                                                |
 | **Actions**      | Walk, look, hold, hand over, touch, strike, open, sit, kneel, crouch, bow, fall, speak, roll, slide, dive and stumble. Hands land where they go, and it is proved           | Works. Sitting, falls and blows are computed                                         |
-| **Checks**       | 39 rules for people, hands, doors, acting, lines, sounds, cameras, rooms and cuts                                                                                           | Works                                                                                |
-| **Expectations** | 11 kinds of things that must be true, proved on every check                                                                                                                 | Works                                                                                |
+| **Checks**       | 47 rules for people, hands, doors, acting, lines, sounds, cameras, rooms and cuts                                                                                           | Works                                                                                |
+| **Expectations** | 12 kinds of things that must be true, proved on every check                                                                                                                 | Works                                                                                |
 | **Camera**       | Ask for "medium, over his shoulder". Underpaint finds the place, follows like a tripod, dolly or hand, and can take a wall away                                             | Works                                                                                |
 | **Animatic**     | 14 materials in their real size, five skies, haze, lamps that throw shadows, clothes, hair and faces. No graphics card needed                                               | Works                                                                                |
 | **Sound**        | 42 sound effects made in code, 28 English voices from a model on your own computer, captions of both, all in place and in balance                                           | Works, as a stand-in. Not a finished mix                                             |
@@ -349,7 +349,7 @@ and a hollow one only helps a reader. `underpaint keys` prints both, and [Which 
 | **Tries**        | Every paid picture and take, its price, what a person said, and what caused it. The next request begins with that                                                           | Works                                                                                |
 | **Next step**    | `underpaint next` says all that can be done now, and `underpaint prepare` makes what is free. Both stop what is not ready before money goes into it                         | Works. Not yet tried by an agent that did not know it                                |
 | **Bodies**       | Standing, walking, turning and running recorded from a real person, in nine manners, bent to fit the scene                                                                  | Works                                                                                |
-| **Physics**      | Cloth, ropes and things that knock each other over                                                                                                                          | Designed                                                                             |
+| **Physics**      | Things with a weight that fall, swing, slide, break and knock each other over, each from a named cause. Cloth and ropes are next                                            | Works in plans and guides. Not yet: a paid take                                      |
 
 We read what is out there before we built this. [Prior art](docs/prior-art.md) says what each tool does well, and what we did not find in any
 of them.

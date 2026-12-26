@@ -19,7 +19,7 @@ export interface Frame {
    * its middle, its size, and its three ways. Nothing for who is as they are.
    */
   loose?: number[][];
-  /** How soft each of the scene's `blurs` is, from 0 to 1. */
+  /** How soft each of the scene's `blurs` is, from 0 to 1, and then each prop with a `body`. */
   soft?: number[];
 }
 
@@ -39,6 +39,8 @@ export interface Prop {
   look?: string;
   /** What it belongs to: a person who wears it, or a thing that it is a part of. */
   on?: string;
+  /** It has a weight of its own, and is soft while it falls. */
+  body?: object;
   /** With a reach of 0 it shines and lights nothing. */
   glow?: { colour: string; reach: number };
   /** What stands for it, and for all that is on it, in the guide film. */

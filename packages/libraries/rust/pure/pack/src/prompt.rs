@@ -66,7 +66,7 @@ impl<'a> Part<'a> {
             start,
             lines: describe(stage, shot, number, start, image),
             deeds,
-            hidden: hidden(stage.scene(), shot),
+            hidden: crate::falls::happens(stage, shot).into_iter().chain(hidden(stage.scene(), shot)).collect(),
         }
     }
 
@@ -132,7 +132,7 @@ fn role(stage: &Stage<'_>, guide: Guide) -> String {
     let stands = stands + &solids(scene, guide);
     let low = if guide == Guide::Plain { crate::room::rooms(scene) } else { String::new() };
     let soft = if guide == Guide::Jointed { String::new() } else { crate::soft::blurs(scene, guide) };
-    let stands = stands + &low + &soft;
+    let stands = stands + &low + &soft + &crate::falls::rule(stage, guide);
     let real = if scene.cast.is_empty() {
         ""
     } else {

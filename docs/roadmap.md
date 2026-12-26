@@ -15,7 +15,7 @@ Each step ends in something an agent can use, and in a test that says whether to
 | **8. See the take** | Have people found in finished pictures and videos and compared with the plan    | Works for sizes, places and numbers of people: `match` and `review`. **Next:** who is who, and how large a head is. Done when it finds swapped people and a wrong camera height in takes that people marked                                                       |
 | **9. Coverage**     | Act once, film from many cameras, compare takes                                 | Works by hand: two shots may film the same seconds. Done when three edits need no change to the acting                                                                                                                                                            |
 | **10. Film desk**   | Show a person the stage, the key frames, the people and the takes on one page   | Works, for looking: `underpaint open` shows a folder of scripts as one movie and follows every change. **Next:** painted key frames beside the grey ones, and notes on a page that runs locally. Done when a person finds a fault there before a take is paid for |
-| **11. Physics**     | Cloth, ropes, and things that knock each other over                             | Done when the same scene gives the same bytes on Linux, macOS and Windows                                                                                                                                                                                         |
+| **11. Physics**     | Cloth, ropes, and things that knock each other over                             | Things fall, swing, slide, break and knock each other over, by `causes`. Tested on Linux so far. **Next:** cloth and ropes, and what holds each person up. Done when the same scene gives the same bytes on Linux, macOS and Windows                              |
 
 Step 6 came before step 7, and that was wrong. This page used to say that the video model gives computed movement weight of its own. It does not. It
 copies how the clay moves, so a walk like a robot stays a walk like a robot. We had judged stills and timings, and a still does not
@@ -160,6 +160,14 @@ shows it with the blobs, by the film camera and from anywhere else. Its light is
 **An action score.** `hard-moment` scores how much happens to each person, each thing and the whole picture, and suggests a blur from 0.5 on. Its limits were set on that run of 17 seconds, where it finds
 the gravity turn, the falling beam, the wolf and a duck, much as they had been blurred by hand. In the 18 scenes of another film it is quiet in 11, and speaks up in the charge, the flight and the fights.
 Whether a video model does better with these amounts has not been measured: no take has been paid for with them.
+
+**Shapes that are chosen.** On 26 December 2026 a film of 24 seconds was made twice from the same key frames and words, with and without the guide. With it, people and places held together over the cuts. But
+people were stiff where the solid was: all four takes copied a body that tips over like a post, and one had shoulders without arms in a close-up. `hard-moment` had suggested a blur, and nobody wrote it.
+So the guide now chooses: a soft block that fills the room of a hard move and does not turn, the same for a body that leans like a plank, and a soft body under a head in a close-up. A scene has the last word.
+What is not tested: whether a model does better with it, and the limits of 0.5, of 28% for a head and of 30 degrees for a plank. They were set on that one film.
+
+**Gates for the money.** The same film was paid for with requests that were written by hand beside the tool. `match` refuses two of its key frames. `allow` had switched off two rules for all shots, and they would have warned ten
+times. Its takes were praised from stills. So `ready` now asks for the key frames, one reason cannot serve more than two shots, and a stranger looks for faults in four frames of each second and gives a verdict.
 
 ## Known gaps
 

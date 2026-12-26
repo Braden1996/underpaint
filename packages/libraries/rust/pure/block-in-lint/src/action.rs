@@ -1,7 +1,7 @@
 //! How much happens at each moment, and where the guide should go soft because of it.
 //!
-//! The score goes from 0 to 1 for each person, each thing and the whole picture. An even run is near 0. The check only
-//! suggests: the blur is written in the scene, where a director sees it and changes it.
+//! The score goes from 0 to 1 for each person, each thing and the whole picture. An even run is near 0. From it the guide
+//! gets its soft shapes, see `fidelity.rs`. A soft shape hides what happens, so the check asks for the words.
 
 mod body;
 mod curve;
@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use block_in_camera::View;
 use block_in_facts::camera;
 use block_in_motion::{Moment, Stage};
-use block_in_schema::Shot;
+use block_in_schema::{Action, Scene, Shot};
 use glam::Vec3;
 
 use crate::{Finding, Rule, Severity};
@@ -26,27 +26,35 @@ const WHOLE: f32 = 0.6;
 /// Seconds between two hard moments that are one, and the least that a moment lasts.
 const GAP: f32 = 0.5;
 const SHORT: f32 = 0.16;
+/// Seconds beside a hard moment in which words still belong to it.
+const NEAR: f32 = 0.3;
 /// The softness from which on a moment is already taken care of.
 const SOFT: f32 = 0.3;
 /// Degrees in a second that the camera turns or rolls.
 const SPIN: (f32, f32) = (60.0, 240.0);
 
 /// One look at a shot.
-struct Look {
-    time: f32,
-    moment: Moment,
-    view: View,
+pub(crate) struct Look {
+    pub time: f32,
+    pub moment: Moment,
+    pub view: View,
+    /// Who stays sharp now because the scene says so, with a blur of no amount. No name is the whole picture.
+    kept: Vec<String>,
 }
 
 impl Look {
     /// Whether a place is in the picture, or this much outside its edges.
-    fn shows(&self, place: Vec3, room: f32) -> bool {
+    pub(crate) fn shows(&self, place: Vec3, room: f32) -> bool {
         let at = self.view.project(place);
         at.z > 0.2 && at.x.abs() < room && at.y.abs() < room
     }
 
-    /// How soft the guide already is over somebody, over a thing, or for no name over the whole picture.
-    fn soft(&self, name: Option<&str>) -> f32 {
+    /// How soft the scene says the guide is over somebody, over a thing, or for no name over the whole picture. What it keeps
+    /// sharp on purpose is settled too.
+    pub(crate) fn soft(&self, name: Option<&str>) -> f32 {
+        if self.kept.iter().any(|kept| kept == name.unwrap_or_default()) {
+            return 1.0;
+        }
         let person = self.moment.people.iter().find(|person| Some(person.id.as_str()) == name);
         let block = person.and_then(|person| person.loose).map_or(0.0, |loose| loose.share);
         let covers = |of: &[String]| name.map_or(of.is_empty(), |name| of.iter().any(|one| one == name));
@@ -55,21 +63,53 @@ impl Look {
 }
 
 /// Some seconds that are too much for a solid.
-struct Hard {
-    of: Vec<String>,
-    from: f32,
-    to: f32,
-    peak: f32,
-    why: &'static str,
+pub(crate) struct Hard {
+    pub of: Vec<String>,
+    pub from: f32,
+    pub to: f32,
+    pub peak: f32,
+    pub why: &'static str,
     /// Whether people are among it.
-    bodies: bool,
+    pub bodies: bool,
+}
+
+impl Hard {
+    /// Whether the pose itself is a guess.
+    pub(crate) fn guess(&self) -> bool {
+        self.why == Why::Plank.words()
+    }
+
+    /// How soft the guide has to be. The whole picture keeps the place, so it never goes as soft as what is in it.
+    pub(crate) fn amount(&self) -> f32 {
+        if self.of.is_empty() { 0.6 * self.peak } else { 0.6_f32.mul_add(self.peak, 0.3) }
+    }
+
+    /// Whether the scene says what happens here. An act of the wrong person says nothing about this one.
+    fn told(&self, scene: &Scene, shot: &Shot) -> bool {
+        let here = |from: f32, to: f32| from < self.to + NEAR && to > self.from - NEAR;
+        let acts = scene.cast.iter().filter(|person| self.of.contains(&person.id)).any(|person| {
+            // A run that is told in one line lasts too long to say what happens in one second of it.
+            let told = person
+                .actions
+                .iter()
+                .filter(|action| action.told().is_some() && !matches!(action, Action::Walk { .. }));
+            told.map(Action::time).any(|(from, to)| here(from, to))
+        });
+        acts || shot.events.iter().any(|event| here(event.time, event.time))
+            || scene.causes.iter().any(|cause| !cause.does.trim().is_empty() && here(cause.at, cause.at))
+            || scene.props.iter().any(|prop| self.of.contains(&prop.id) && prop.does.is_some())
+            || scene
+                .blurs
+                .iter()
+                .any(|blur| !blur.does.trim().is_empty() && blur.films(Some(&shot.id)) && here(blur.start, blur.end))
+    }
 }
 
 /// `known` are the findings so far: who already has to be soft is not named twice.
 pub(crate) fn check(stage: &Stage<'_>, known: &[Finding]) -> Vec<Finding> {
     let mut found: Vec<Hard> = Vec::new();
     for shot in stage.scene().shots.iter().filter(|shot| !shot.allow.contains_key(Rule::HardMoment.name())) {
-        for hard in hard(stage, shot) {
+        for hard in hard(stage, shot).into_iter().filter(|hard| !hard.told(stage.scene(), shot)) {
             let told = |one: &Finding| {
                 one.rule == Rule::CopiedPose
                     && hard.of.contains(&one.who)
@@ -92,31 +132,34 @@ fn suggest(hard: &Hard) -> Finding {
     let list = if of.is_empty() { String::new() } else { format!("\"of\": [{names}], ") };
     let who = of.first().map_or("the picture", String::as_str);
     let more = if of.len() > 1 { format!(" and {} more", of.len() - 1) } else { String::new() };
-    // The whole picture keeps the place, so it never goes as soft as what is in it.
-    let amount = if of.is_empty() { 0.6 * peak } else { 0.6_f32.mul_add(*peak, 0.3) };
+    let amount = hard.amount();
     // A soft body has no front: tried with stills, a model turned somebody round to the camera.
     let people = if *bodies { ", which way they face, and where their hands and feet are" } else { "" };
     Finding {
         rule: Rule::HardMoment,
-        severity: Severity::Suggestion,
+        // A thing that falls keeps its shape. A body does not, and the model films the shape.
+        severity: if *bodies { Severity::Warning } else { Severity::Suggestion },
         who: who.to_owned(),
         at: *from,
         measured: Some(*peak),
         limit: Some(if of.is_empty() { WHOLE } else { HARD }),
-        message: format!("{who}{more}: {why}. Action score {peak:.2} of 1"),
+        message: format!(
+            "{who}{more}: {why}. Action score {peak:.2} of 1. The guide goes soft there, and nothing says what happens"
+        ),
         fix: format!(
-            "add to \"blurs\" {{ {list}\"start\": {from:.1}, \"end\": {to:.1}, \"amount\": {amount:.1}, \"does\": \"...\" }}, \
-             and say in \"does\" what really happens{people}; or allow it for this shot"
+            "say what really happens{people}: in an `act` or an event of these seconds, or in \"blurs\" with {{ {list}\"start\": \
+             {from:.1}, \"end\": {to:.1}, \"amount\": {amount:.1}, \"does\": \"...\" }}. An amount of 0 keeps it sharp"
         ),
     }
 }
 
-fn hard(stage: &Stage<'_>, shot: &Shot) -> Vec<Hard> {
+pub(crate) fn hard(stage: &Stage<'_>, shot: &Shot) -> Vec<Hard> {
     let scene = stage.scene();
     let looks = looks(stage, shot);
     let things = things(scene, &looks);
+    let downs: Vec<Vec3> = looks.iter().map(|look| stage.pull(look.time)).collect();
     let people: Vec<Vec<(f32, Why)>> =
-        scene.cast.iter().enumerate().map(|(index, person)| body(person, index, &looks, &things)).collect();
+        scene.cast.iter().enumerate().map(|(index, person)| body(person, index, &looks, &things, &downs)).collect();
 
     let mut bodies = Vec::new();
     for (person, scores) in scene.cast.iter().zip(&people) {
@@ -158,11 +201,19 @@ fn hard(stage: &Stage<'_>, shot: &Shot) -> Vec<Hard> {
     grouped(bodies).into_iter().chain(grouped(objects)).chain(whole).collect()
 }
 
-fn looks(stage: &Stage<'_>, shot: &Shot) -> Vec<Look> {
+pub(crate) fn looks(stage: &Stage<'_>, shot: &Shot) -> Vec<Look> {
     let last = shot.from + shot.seconds;
     let times = std::iter::successors(Some(shot.from), |time| Some(time + 1.0 / RATE)).take_while(|time| *time <= last);
+    let kept = |time: f32| {
+        let sharp = stage.scene().blurs.iter().filter(|blur| blur.amount <= 0.0 && blur.films(Some(&shot.id)));
+        let sharp = sharp.filter(|blur| (blur.start..=blur.end).contains(&time));
+        // A blur without a name is about the whole picture.
+        sharp.flat_map(|blur| if blur.of.is_empty() { vec![String::new()] } else { blur.of.clone() }).collect()
+    };
     times
-        .filter_map(|time| Some(Look { time, moment: stage.filmed(shot, time), view: camera(stage, shot, time)? }))
+        .filter_map(|time| {
+            Some(Look { time, moment: stage.filmed(shot, time), view: camera(stage, shot, time)?, kept: kept(time) })
+        })
         .collect()
 }
 
@@ -185,7 +236,7 @@ fn picture(looks: &[Look], people: &[Vec<(f32, Why)>], loudest: impl Fn(usize) -
 }
 
 /// The seconds from which to which a score is at least this high, and its peak there.
-fn stretches(looks: &[Look], scores: &[f32], least: f32) -> Vec<(f32, f32, f32)> {
+pub(crate) fn stretches(looks: &[Look], scores: &[f32], least: f32) -> Vec<(f32, f32, f32)> {
     let mut found: Vec<(f32, f32, f32)> = Vec::new();
     for (look, score) in looks.iter().zip(scores).filter(|(_, score)| **score >= least) {
         match found.last_mut().filter(|(_, to, _)| look.time - *to < GAP) {
@@ -259,12 +310,22 @@ mod tests {
             scene(&format!(r#"{RUN}, {{ "kind": "pose", "pose": "crouch", "start": 2.8, "end": 3.4 }}"#), "");
         let hard = found(&scene);
         assert_eq!(hard.len(), 1, "{hard:?}");
-        assert_eq!((hard[0].who.as_str(), hard[0].severity), ("red", Severity::Suggestion));
+        assert_eq!((hard[0].who.as_str(), hard[0].severity), ("red", Severity::Warning));
         assert!((2.6..3.1).contains(&hard[0].at), "{hard:?}");
         assert!(hard[0].fix.contains("which way they face"), "{hard:?}");
 
         let does = "ducks under the beam, one hand on the floor".to_owned();
-        scene.blurs = vec![Blur { of: vec!["red".into()], start: hard[0].at, end: 3.4, ease: 0.5, amount: 0.7, does }];
+        scene.blurs = vec![Blur {
+            of: vec!["red".into()],
+            start: hard[0].at,
+            end: 3.4,
+            ease: 0.5,
+            amount: 0.7,
+            head: false,
+            tall: None,
+            shot: None,
+            does,
+        }];
         assert_eq!(found(&scene), []);
 
         scene.blurs.clear();

@@ -157,12 +157,36 @@ export interface Blur {
   end: number;
   /** What really happens there. The prompt says it, because the film no longer shows it: "the corridor turns on its side, and they run on along the wall, feet on the wallpaper". */
   does: string;
-  /** How soft, from 0 to 1. At 1 a person is a block of room without a pose. Without it: `0.8`. */
+  /** How soft, from 0 to 1. At 1 a person is a block of room without a pose. 0 keeps them sharp where Underpaint would choose a soft shape by itself, and `does` then says why. Without it: `0.8`. */
   amount?: number;
   /** Seconds in which it comes before `start`, and goes after `end`. Without it: `0.5`. */
   ease?: number;
+  /** Whether the head keeps its form, with a soft edge, and only the body melts. For a close-up, where a sharp body is filmed with the outline of the solid. Underpaint chooses it there by itself. */
+  head?: boolean;
   /** The people and props that go soft together, as one group. A prop takes along what is on it. Without any name it is the whole picture. */
   of?: string[];
+  /** The one shot that it is for, by its name. Without it, every shot that films these seconds is soft. */
+  shot?: string;
+  /** The most metres that a body reaches up from its lowest place, for somebody who scrambles, crawls or goes down on their knees where the solid stands upright. */
+  tall?: number;
+}
+
+/** A real weight. The prop then rests, falls, swings and is pushed as physics says, together with all that is `on` it, and needs no `moves`. The guide film shows it a little soft while it falls, so that the video model finds the detail. */
+export interface Body {
+  /** The share of its speed that it bounces back with. Keep it low: the video model bounces things in its own way. Without it: `0.05`. */
+  bounce?: number;
+  /** It breaks when it hits something at this speed, in metres in a second: a vase at 2, a chair at 6. */
+  breaks?: number;
+  /** How well it holds on to what it lies on: ice is 0.05, wood 0.5, rubber 1. Without it: `0.5`. */
+  grip?: number;
+  /** What it hangs from, turns on or slides along. */
+  joint?: Joint;
+  /** How soft the guide film shows it at its fastest, from 0 to 1. Without it: `0.45`. */
+  soft?: number;
+  /** The cause that sets it free. Until then nothing moves it. */
+  until?: string;
+  /** Kilograms. Without it, what a thing of this size and material weighs, hollow as furniture is. */
+  weight?: number;
 }
 
 /** How somebody is built, for a gnome, a goblin or an ogre. */
@@ -171,6 +195,27 @@ export interface Build {
   head?: number;
   /** The breadth of the body and the limbs. Without it: `1`. */
   wide?: number;
+}
+
+/** One thing that happens, and that other things answer to: gravity turns, somebody kicks a wedge out, a wolf comes through a wall. What waits for it does nothing before it. */
+export interface Cause {
+  id: string;
+  /** The scene's clock. */
+  at: number;
+  /** What happens, as a whole sentence: "The floor of the corridor rolls away to the left." */
+  does: string;
+  /** The cause that this one follows from. It cannot come before it. */
+  after?: string;
+  /** The people who notice it. Each of them has to do something about it, and only after it. */
+  answers?: string[];
+  /** The person who does it. They have to be able to reach `of` at that second. */
+  by?: string;
+  /** Which way everything falls from then on. */
+  gravity?: Pull;
+  /** The person or the prop that it happens to, or that does it by itself. */
+  of?: string;
+  /** A push that `of` gets, as metres in a second it goes east, north and up. It needs a `body`. */
+  push?: [number, number, number];
 }
 
 /** A colour, as `#rrggbb`. */
@@ -271,6 +316,16 @@ export type Expect =
       who: string;
       prop: string;
       time: number;
+    }
+  /** A close call: something with a `body` falls or slides past somebody, and the nearest that it comes to their skin is between these metres. When it is not, `check` works out the second at which its cause has to come. */
+  | {
+      kind: "misses";
+      what: string;
+      who: string;
+      /** Without it: `0.03`. */
+      least?: number;
+      /** Without it: `0.4`. */
+      most?: number;
     };
 
 /** What the ground is made of. */
@@ -323,6 +378,28 @@ export type Hand = "left" | "right";
 
 /** What is on somebody's head. */
 export type Head = "short" | "long" | "bald" | "hood" | "helmet";
+
+/** What keeps a body from going where it likes. */
+export type Joint =
+  /** It hangs by the middle of its top: a lamp on a chain, a painting on a wire. */
+  | {
+      kind: "hang";
+      /** Metres from its top to the hook. */
+      long: number;
+      /** It tears off when it is pulled with this many times its own weight. */
+      holds?: number;
+    }
+  /** It goes only along a line, as a stone door does in its grooves: east, north and up. */
+  | {
+      kind: "rail";
+      along: [number, number, number];
+    }
+  /** It turns round one of its side edges, as a door does. */
+  | {
+      kind: "hinge";
+      /** The edge that does not move, as seen from the back of the prop. */
+      side: Hand;
+    };
 
 /** Where a prop is at one second. It goes smoothly from one to the next, and what a key does not say goes on between the keys that say it. */
 export interface Key {
@@ -529,7 +606,13 @@ export interface Outfit {
 }
 
 /** How a person goes from place to place. */
-export type Pace = "stroll" | "walk" | "run";
+export type Pace =
+  | "stroll"
+  | "walk"
+  /** A steady run, as for a bus: 2 to 6.5 metres in a second. From somebody who is hunted it looks like a jog. */
+  | "run"
+  /** Flat out, for their life: 5.5 to 9.5 metres in a second. */
+  | "sprint";
 
 /** One person on the stage. */
 export interface Performer {
@@ -583,6 +666,8 @@ export interface Prop {
   size: [number, number, number];
   /** What its other side looks like: "blank paper". */
   back?: string;
+  /** Its real weight. Physics then says how it rests, falls, swings and slides. */
+  body?: Body;
   /** In place of the usual colour of the material. */
   colour?: Colour;
   /** How it moves in the finished film: "gallops, with its mane in the wind". For the video model, which does not see it in the plain guide. */
@@ -604,6 +689,8 @@ export interface Prop {
   look?: string;
   /** Without it: `"plaster"`. */
   material?: Material;
+  /** What moves it when its `moves` do: "its engine", "a spell". Whatever has no such thing falls, and needs a `body`. */
+  movedBy?: string;
   /** How it moves by itself: a gem that lights, a dial that turns, a ship. In order of `time`. */
   moves?: Key[];
   /** The prop or the person that carries it. `at`, `lift` and `facing` are then measured from the middle of the base of that prop, or from the `spot` on that person: right, ahead and up. */
@@ -614,6 +701,14 @@ export interface Prop {
   spot?: Spot;
   /** How far its top leans, in degrees round the middle of its base: forward along `facing`, and then to its right. `[90, 0]` lies on its front, and `[180, 0]` hangs down from its base. */
   tilt?: [number, number];
+}
+
+/** The way that things fall. */
+export interface Pull {
+  /** East, north and up. `[0, 0, -1]` is as usual, `[1, 0, 0]` makes a wall in the east the floor, and `[0, 0, 0]` lets everything float. Its length is how strong it is: 1 is that of the earth. */
+  down: [number, number, number];
+  /** Seconds in which it gets there. Without it: `0`. */
+  over?: number;
 }
 
 /** The voices of the reading model. The names are the model's own. */
@@ -984,6 +1079,8 @@ export interface Scene {
   blurs?: Blur[];
   /** The people, and what each one does. Without it: `[]`. */
   cast?: Performer[];
+  /** What makes things happen: gravity turns, a wedge is kicked out. A scene that has any is held to it: each thing that moves then needs a `body`, or a `movedBy` that says what moves it. */
+  causes?: Cause[];
   /** What must be true when the scene is filmed. `check` proves each one. */
   expect?: Expect[];
   /** Without it: `{"material":"earth"}`. */

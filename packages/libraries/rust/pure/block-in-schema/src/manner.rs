@@ -23,7 +23,17 @@ pub enum Pose {
 pub enum Pace {
     Stroll,
     Walk,
+    /// A steady run, as for a bus: 2 to 6.5 metres in a second. From somebody who is hunted it looks like a jog.
     Run,
+    /// Flat out, for their life: 5.5 to 9.5 metres in a second.
+    Sprint,
+}
+
+impl Pace {
+    /// Whether both feet leave the ground in every step.
+    pub const fn runs(self) -> bool {
+        matches!(self, Self::Run | Self::Sprint)
+    }
 }
 
 /// How somebody stands and walks. Each one is a recording of a real person.

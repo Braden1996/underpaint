@@ -167,6 +167,8 @@ impl Moment<'_> {
         lines.extend(events.map(|event| sentence(&capital(event.what.trim()))));
         // What the guide hides is what this picture is for.
         let hidden = scene.blurs.iter().filter(|blur| (blur.start - 0.1..=blur.end + 0.1).contains(&self.time));
+        let hidden = hidden.filter(|blur| blur.films(Some(&self.shot.id)));
+        let hidden = hidden.filter(|blur| blur.amount > 0.0 && !blur.does.trim().is_empty());
         lines.extend(hidden.map(|blur| sentence(&capital(blur.does.trim()))));
         lines.join(" ")
     }
