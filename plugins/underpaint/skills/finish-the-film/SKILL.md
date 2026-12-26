@@ -14,8 +14,9 @@ Takes come from a model one by one. Each has a light, a loudness and a grain of 
 3. `underpaint-cut check night.cut.ts`. Settle it from the top: files, leaps, light, sound, words. It names the numbers for `light` and `louder`.
 4. `underpaint-cut joins night.cut.ts joins.png`, and look at it. Each row is one join, two pictures before it and two after. Ask of each row: is it the same person in the same clothes, are the same things in the room, does the movement go the same way? The check does not see any of these.
 5. Now one `look` for the whole film. Little is enough: contrast up to 1.1, warmth up to 0.3, grain 0.15 to 0.3. Ask the person, because it is their taste.
-6. `underpaint-cut render night.cut.ts night.mp4`, and watch it from start to end with sound.
-7. Captions, titles and letters are an overlay of Overpaint over that film. Take `cuts` and the seconds from the last line of the check.
+6. Real sounds and music, if the film still has none: the skill find-the-sound. The credits that it prints belong in the film or under it.
+7. `underpaint-cut render night.cut.ts night.mp4`, and watch it from start to end with sound.
+8. Captions, titles and letters are an overlay of Overpaint over that film. Take `cuts` and the seconds from the last line of the check.
 
 ## When a piece is bad
 

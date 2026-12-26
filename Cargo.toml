@@ -16,6 +16,7 @@ underpaint_bridge = { path = "packages/libraries/rust/pure/bridge" }
 block_in_camera = { path = "packages/libraries/rust/pure/block-in-camera" }
 underpaint_desk = { path = "packages/libraries/rust/pure/desk" }
 underpaint_library = { path = "packages/libraries/rust/pure/library" }
+underpaint_sounds = { path = "packages/libraries/rust/pure/sounds" }
 block_in_draw = { path = "packages/libraries/rust/pure/block-in-draw" }
 block_in_facts = { path = "packages/libraries/rust/pure/block-in-facts" }
 block_in_lint = { path = "packages/libraries/rust/pure/block-in-lint" }
@@ -37,6 +38,12 @@ schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tiny-skia = "0.11"
+
+# What finds sounds: the server that agents speak to, and safe fetches.
+rmcp = { version = "3", default-features = false, features = ["server", "transport-io"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+sha2 = "0.11"
+tokio = { version = "1", features = ["rt"] }
 
 # The desktop app only.
 tauri = "2.13"

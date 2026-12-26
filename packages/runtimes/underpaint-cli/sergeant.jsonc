@@ -13,6 +13,7 @@
     "@underpaint/block-in-schema",
     "@underpaint/block-in-script",
     "@underpaint/block-in-sound",
+    "@underpaint/sounds",
   ],
   "test": { "reads": ["//examples"] },
 }

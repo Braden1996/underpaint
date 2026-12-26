@@ -34,36 +34,37 @@ A folder has the name of its package. So `packages/libraries/rust/pure/block-in-
 
 A crate may depend only on layers above it. `sgt check` enforces the list in `sergeant.jsonc`.
 
-| Layer | Part       | Package               | Owns                                                                                                                                               |
-| ----- | ---------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | Block-in   | `block_in_schema`     | Every type an agent can write, JSON and MessagePack, the JSON Schema                                                                               |
-| 2     | Block-in   | `block_in_bank`       | Recordings of a real person who stands, walks, turns and runs, and how they are stored                                                             |
-| 3     | Block-in   | `block_in_motion`     | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                                                        |
-| 3     | Block-in   | `block_in_script`     | The TypeScript types, printed from the schema, and the helpers beside them                                                                         |
-| 4     | Block-in   | `block_in_camera`     | From "medium, over his shoulder" to a camera, and how it follows                                                                                   |
-| 5     | Block-in   | `block_in_facts`      | What a shot shows, in numbers and words: place, size, distance, how much is hidden                                                                 |
-| 5     | Block-in   | `block_in_draw`       | The animatic, the three guides, contact sheets and overhead plans                                                                                  |
-| 5     | Block-in   | `block_in_sound`      | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                                                             |
-| 6     | Block-in   | `block_in_lint`       | The rules, the expectations, and the search for a camera that works                                                                                |
-| 6     | Block-in   | `block_in_stage`      | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it                                  |
-| 7     | Overpaint  | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here                                 |
-| 8     | Overpaint  | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn                                       |
-| 9     | The cut    | `cut`                 | A film made of takes, written as code, and the check of it: joins, repairs, light, look and sound                                                  |
-| 10    | Underpaint | `underpaint_pack`     | Prompt and request for a video model or a key frame, one file for each model, and the review of what comes back: cuts, and people against the plan |
-| 10    | Underpaint | `underpaint_bridge`   | Every message between the desktop app and its pages, and their TypeScript, printed into `@underpaint/bridge`                                       |
-| 10    | Underpaint | `film-files`          | What the programs that make films share: reading a film that is written as code, ffmpeg, and the print of a check                                  |
-| 11    | Underpaint | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                    |
-| 11    | Underpaint | `underpaint_library`  | What a movie keeps: gives each scene its style, setting, words and pictures, and works out which pictures are missing                              |
-| 12    | Underpaint | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                                 |
-| 12    | Underpaint | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                                 |
-| 12    | Underpaint | `takes`               | The recordings of our own app for the site, each one a file                                                                                        |
-| 13    | Underpaint | `overlays`            | The overlays of our own films, in the look of the brand                                                                                            |
-| 14    | Underpaint | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                                                         |
-| 14    | Underpaint | `underpaint-renderer` | Every window, a page in React and three.js: the desk, and the first window of the app. It draws what the command answers and works nothing out     |
-| 14    | Underpaint | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                                                            |
-| 14    | Underpaint | `overpaint-render`    | The program `overpaint`: check an overlay, draw one picture or the whole film, and film a page that somebody uses                                  |
-| 14    | Underpaint | `cut-render`          | The program `underpaint-cut`: check a cut, look at its joins, and make the film                                                                    |
-| 15    | Underpaint | `underpaint-main`     | The native side of the desktop app, in Tauri: windows, menus, what was opened, and one command for each movie                                      |
+| Layer | Part       | Package               | Owns                                                                                                                                                  |
+| ----- | ---------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Block-in   | `block_in_schema`     | Every type an agent can write, JSON and MessagePack, the JSON Schema                                                                                  |
+| 2     | Block-in   | `block_in_bank`       | Recordings of a real person who stands, walks, turns and runs, and how they are stored                                                                |
+| 3     | Block-in   | `block_in_motion`     | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                                                           |
+| 3     | Block-in   | `block_in_script`     | The TypeScript types, printed from the schema, and the helpers beside them                                                                            |
+| 4     | Block-in   | `block_in_camera`     | From "medium, over his shoulder" to a camera, and how it follows                                                                                      |
+| 5     | Block-in   | `block_in_facts`      | What a shot shows, in numbers and words: place, size, distance, how much is hidden                                                                    |
+| 5     | Block-in   | `block_in_draw`       | The animatic, the three guides, contact sheets and overhead plans                                                                                     |
+| 5     | Block-in   | `block_in_sound`      | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                                                                |
+| 6     | Block-in   | `block_in_lint`       | The rules, the expectations, and the search for a camera that works                                                                                   |
+| 6     | Block-in   | `block_in_stage`      | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it                                     |
+| 7     | Overpaint  | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here                                    |
+| 8     | Overpaint  | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn                                          |
+| 9     | The cut    | `cut`                 | A film made of takes, written as code, and the check of it: joins, repairs, light, look and sound                                                     |
+| 10    | Underpaint | `underpaint_pack`     | Prompt and request for a video model or a key frame, one file for each model, and the review of what comes back: cuts, and people against the plan    |
+| 10    | Underpaint | `underpaint_bridge`   | Every message between the desktop app and its pages, and their TypeScript, printed into `@underpaint/bridge`                                          |
+| 10    | Underpaint | `film-files`          | What the programs that make films share: reading a film that is written as code, ffmpeg, and the print of a check                                     |
+| 11    | Underpaint | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                       |
+| 11    | Underpaint | `underpaint_library`  | What a movie keeps: gives each scene its style, setting, words and pictures, and works out which pictures are missing                                 |
+| 11    | Underpaint | `underpaint_sounds`   | Free sounds: what each source is asked and answers, which licences a film may use, and what a recording measures. It reads no file and asks no server |
+| 12    | Underpaint | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                                    |
+| 12    | Underpaint | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                                    |
+| 12    | Underpaint | `takes`               | The recordings of our own app for the site, each one a file                                                                                           |
+| 13    | Underpaint | `overlays`            | The overlays of our own films, in the look of the brand                                                                                               |
+| 14    | Underpaint | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                                                            |
+| 14    | Underpaint | `underpaint-renderer` | Every window, a page in React and three.js: the desk, and the first window of the app. It draws what the command answers and works nothing out        |
+| 14    | Underpaint | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                                                               |
+| 14    | Underpaint | `overpaint-render`    | The program `overpaint`: check an overlay, draw one picture or the whole film, and film a page that somebody uses                                     |
+| 14    | Underpaint | `cut-render`          | The program `underpaint-cut`: check a cut, look at its joins, and make the film                                                                       |
+| 15    | Underpaint | `underpaint-main`     | The native side of the desktop app, in Tauri: windows, menus, what was opened, and one command for each movie                                         |
 
 Physics and exports to OpenTimelineIO and OpenUSD are designed and not in the repository. Each is added with its first working part, never
 as an empty folder.
@@ -215,6 +216,15 @@ Only the animatic has sound and captions. The guide stays silent: a model that i
 - **Nothing waits for a voice.** `underpaint open` shows the desk at once, reads the lines one scene after the other, and tells the page when they are there. When it cannot, everything else works and the
   desk says why.
 - **On the desk the pictures follow the sound.** `speakers.tsx` plays one file for each scene, and `player.ts` takes its time from it. On a slow computer pictures are left out, and the sound has no gaps.
+
+### Where real recordings come from
+
+- **`underpaint_sounds` decides, `sounds` in `underpaint_cli` fetches.** The crate turns a search into an address and an answer into a list, judges licences and measures samples. So all of it is tested with real answers of
+  each source and without a network. The command asks the servers, keeps their answers in the user's cache and runs ffmpeg.
+- **A licence that we do not know is no licence.** Share-alike and no-derivatives are refused, because laying a sound under pictures may count as changing it.
+- **`sounds.json` belongs to the movie.** It says where every recording is from, under which licence, and its hash, so credits and proof do not depend on a page that may be gone.
+- **What a server sends is not trusted.** Each source has its own list of hosts, only over https. ffmpeg may open that one file and nothing else. Titles are cut short and lose their control characters, because an agent reads them.
+- **`underpaint mcp` is the command and not the app.** The tools of an agent must not vanish when somebody closes a window. They run the same code as the verbs, so there is one behaviour to test.
 
 ## One film of several takes
 

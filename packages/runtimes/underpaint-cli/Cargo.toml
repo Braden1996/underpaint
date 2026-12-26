@@ -12,11 +12,19 @@ name = "underpaint"
 path = "src/main.rs"
 
 [dependencies]
+base64.workspace = true
 rayon.workspace = true
+rmcp.workspace = true
+rustls.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 tiny_http.workspace = true
+tokio.workspace = true
+underpaint_sounds.workspace = true
+# The system says whom to trust, and its fetches are the only ones that leave this computer.
+ureq = { workspace = true, features = ["gzip", "platform-verifier", "rustls-no-provider"] }
 block_in_camera.workspace = true
 underpaint_desk.workspace = true
 block_in_draw.workspace = true
