@@ -55,6 +55,8 @@ pub(crate) struct Group {
     pub of: Vec<Owner>,
     /// Metres that the edge fades on each side.
     edge: f32,
+    /// Whether it is one of many things that fall at once.
+    pub falls: bool,
 }
 
 /// Every group that is soft now: those of the scene, and everybody who rolls, slides or dives alone.
@@ -65,12 +67,12 @@ pub(crate) fn groups(moment: &Moment) -> Vec<Group> {
         let named = |prop: &Solid| haze.of.iter().any(|name| prop.belongs(name));
         let props = moment.props.iter().enumerate().filter(|(_, prop)| named(prop));
         let of = people.map(|(index, _)| Owner::Person(index)).chain(props.map(|(index, _)| Owner::Prop(index)));
-        groups.push(Group { of: of.collect(), edge: WIDE * haze.share });
+        groups.push(Group { of: of.collect(), edge: WIDE * haze.share, falls: haze.falls });
     }
     for (index, person) in moment.people.iter().enumerate() {
         let owner = Owner::Person(index);
         if let Some(loose) = person.loose.filter(|_| !groups.iter().any(|group| group.of.contains(&owner))) {
-            groups.push(Group { of: vec![owner], edge: EDGE * loose.share });
+            groups.push(Group { of: vec![owner], edge: EDGE * loose.share, falls: false });
         }
     }
     groups.retain(|group| !group.of.is_empty());
@@ -99,10 +101,24 @@ pub(crate) fn fade(dots: &mut [Dot], behind: &[Dot], group: &Group, view: &View,
     if reach == 0 {
         return;
     }
+    // Only the part of the picture round the group changes. Three times the reach is as far as its colour gets.
+    let (mut left, mut right, mut top, mut low) = (width, 0, height, 0);
+    for (index, _) in dots.iter().enumerate().filter(|(_, dot)| own(dot)) {
+        let (column, row) = (index % width, index / width);
+        (left, right, top, low) = (left.min(column), right.max(column), top.min(row), low.max(row));
+    }
+    let room = 3 * reach + 1;
+    let (left, top) = (left.saturating_sub(room), top.saturating_sub(room));
+    let (right, low) = ((right + room).min(width - 1), (low + room).min(height - 1));
+    let wide = right + 1 - left;
+    let places: Vec<usize> =
+        (top..=low).flat_map(|row| (left..=right).map(move |column| row * width + column)).collect();
     // The colour of the group goes on past its edge, and gets weaker there.
-    let mask: Vec<Vec4> = dots.iter().map(|dot| if own(dot) { dot.rgb.extend(1.0) } else { Vec4::ZERO }).collect();
-    let soft = spread_mask(&mask, width, height, reach);
-    for ((dot, back), soft) in dots.iter_mut().zip(behind).zip(soft) {
+    let colour = |dot: &Dot| if own(dot) { dot.rgb.extend(1.0) } else { Vec4::ZERO };
+    let mask: Vec<Vec4> = places.iter().map(|place| colour(&dots[*place])).collect();
+    let soft = spread_mask(&mask, wide, low + 1 - top, reach);
+    for (place, soft) in places.into_iter().zip(soft) {
+        let (dot, back) = (&mut dots[place], &behind[place]);
         let inside = own(dot);
         // What stands in front of the group keeps its own edge.
         if soft.w <= 1e-4 || (!inside && dot.far < near) {

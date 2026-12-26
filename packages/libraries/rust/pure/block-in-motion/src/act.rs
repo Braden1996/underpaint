@@ -1,6 +1,6 @@
 //! What a person does with the body and the hands at one moment, before the body is worked out.
 
-use block_in_schema::{Action, Front, Grip, Hand, Performer, Pose, Spot};
+use block_in_schema::{Action, Front, Grip, Hand, Pace, Performer, Pose, Spot};
 use glam::Vec3;
 
 use crate::time::smooth;
@@ -187,6 +187,11 @@ pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
             if *pose == Pose::Ride {
                 posture.ride = posture.ride.max(share);
             }
+        }
+        if let Action::Walk { pace: Pace::Sprint, start, end, .. } = action {
+            // Far forward while they get up to speed, and a little for as long as they go flat out.
+            let goes = smooth((time - start + 0.15) / 0.3) * (1.0 - smooth((time - end) / 0.4));
+            posture.bow = posture.bow.max(goes * 0.22_f32.mul_add(1.0 - smooth((time - start - 0.4) / 0.8), 0.14));
         }
         if let Action::Say { start, end, .. } = action
             && (*start..*end).contains(&time)
