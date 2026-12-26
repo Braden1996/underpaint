@@ -165,6 +165,16 @@ opt-level = 3
 [profile.test]
 opt-level = 0
 
+# Tests draw whole films. Without this, one that packs a take needs minutes on four cores.
+[profile.test.package.block_in_draw]
+opt-level = 3
+
+[profile.test.package.block_in_motion]
+opt-level = 3
+
+[profile.test.package.block_in_physics]
+opt-level = 3
+
 [profile.release]
 lto = "thin"
 # Integer overflow stops the program instead of wrapping silently.

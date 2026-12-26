@@ -240,7 +240,7 @@ mara.reacts(burst).go("sprint", [0.75, 27.4]).how("from nothing to a dead run, k
 tom.reacts(burst, 0.25).go("sprint", [-0.75, 28.4]).how("head down, elbows tearing back");
 mara.at(burst.at + 0.3).lookBack(wolf.trunk, 0.8);
 tom.at(burst.at + 1.2).lookBack(wolf.trunk, 0.8);
-tom.at(3.6).glance(mara, 0.7).how("shouts at her to keep going");
+tom.at(3.6).glance(mara, 0.7).how("one hard look, to see that she keeps up");
 mara
   .reacts(tips)
   .stumble([0.4, 33.2], 1.1)
@@ -327,6 +327,7 @@ const film: Scene = scene({
         amount: 0.6,
       },
     ),
+    blur([mara, tom], burst.at + 0.1, 3.9, "both go from a hurried run to a dead sprint", { amount: 0.4 }),
     blur(wolf.trunk, burst.at - 0.3, burst.at + 0.9, "the wolf skids round after them", {
       amount: 0.6,
     }),
