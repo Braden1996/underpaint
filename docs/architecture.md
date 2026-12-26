@@ -273,6 +273,8 @@ and the prompt says the second. `changes-in-words` finds a change that only a se
 **A scene that is too full becomes several takes** (`part.rs`). `part` cuts a stretch out of a scene: everybody and the camera stay where they are at each second, and what is over before it is how things are. `takes` looks for the
 joins that cost least. A cut is free, a join in a calm moment costs a little, and one inside a change a lot. On the command line a stretch is `night.ts@5-10`, and every command takes it.
 
+**The guide's softness is chosen in one place** (`fidelity.rs` of `block_in_lint`). `guided(scene)` gives back the scene with the chosen blurs among its own, and everything that films, words or shows the guide starts from that. `check` reads the scene as it was written.
+
 **Money has a gate** (`gate.rs` and `next.rs` of `underpaint_cli`). `frames` and `pack` refuse what would be money lost. `next` works out from the files in `work/<scene>` which step is open. What people said about paid tries lies in `tries.json` (`tries.rs`), and `next` does not go on from one that was turned down. It keeps no other state: a changed plan has another
 number, and then the yes to it, the pack and the takes of the old one no longer count.
 
