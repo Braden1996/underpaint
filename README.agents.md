@@ -324,13 +324,15 @@ everybody saw a jog.
 
 An event is one entry in `causes`: `id`, `at`, and `does`, a whole sentence. Everything that follows waits for it. So a door does not fall before the kick, and nobody jumps before the floor goes.
 
-| Field of a cause | Means                                                                                                                |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `after`          | The cause that this one follows from                                                                                 |
-| `by`, `of`       | The person who does it, and what it happens to. The hand or foot has to reach it at that second                      |
-| `push`           | Metres a second that `of` gets, east, north and up                                                                   |
-| `gravity`        | `{ "down": [1, 0, 0], "over": 1.1 }`: which way everything falls from then on, and the seconds that the change takes |
-| `answers`        | The people who notice. Each of them has to do something about it within 1.5 s, and nothing before it                 |
+| Field of a cause | Means                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `after`          | The cause that this one follows from                                                                                  |
+| `by`, `of`       | The person who does it, and what it happens to. The hand or foot has to reach it at that second                       |
+| `push`           | Metres a second that `of` gets, east, north and up                                                                    |
+| `gravity`        | `{ "down": [1, 0, 0], "over": 1.1 }`: which way everything falls from then on, and the seconds that the change takes. |
+| `answers`        | The people who notice. Each of them has to do something about it within 1.5 s, and nothing before it                  |
+
+When gravity turns, the prompt says by itself that what hangs swings over. Give the video model one picture from after the turn too, as a reference and never as an end picture. From the guide alone it left the lamps sticking out sideways.
 
 A prop with a `body` rests, falls, swings and is pushed by physics, with all that is `on` it. It gets no `moves`. `"body": {}` is enough: its weight then comes from its size and material.
 

@@ -6,7 +6,7 @@
 use block_in_draw::Guide;
 use block_in_facts::camera;
 use block_in_motion::{Impact, Kind, Stage};
-use block_in_schema::{Expect, Shot};
+use block_in_schema::{Cause, Expect, Joint, Prop, Shot};
 
 use crate::words::{capital, plain, sentence};
 
@@ -32,7 +32,7 @@ pub(crate) fn happens(stage: &Stage<'_>, shot: &Shot) -> Vec<(f32, String)> {
     let (first, last) = (shot.from, shot.from + shot.seconds);
     let mut told: Vec<(f32, String)> = Vec::new();
     for cause in stage.scene().causes.iter().filter(|cause| (first..last).contains(&cause.at)) {
-        let does = sentence(&capital(cause.does.trim()));
+        let does = sentence(&capital(cause.does.trim())) + hangs(stage, cause);
         // Two halves of one door are thrown by one sentence.
         if !told.iter().any(|(at, one)| *one == does && (at - cause.at).abs() < 0.5) {
             told.push((cause.at, does));
@@ -60,6 +60,18 @@ pub(crate) fn happens(stage: &Stage<'_>, shot: &Shot) -> Vec<(f32, String)> {
     told.extend(hits.iter().map(|hit| (hit.start, landing(stage, hit, &all))));
     told.sort_by(|a, b| a.0.total_cmp(&b.0));
     told
+}
+
+/// Video models know a lamp that hangs from a ceiling. When the room turns they turn the lamp with it, so that it sticks
+/// out sideways, and they leave the tables where they stood. The guide shows it right, and is not enough.
+fn hangs(stage: &Stage<'_>, cause: &Cause) -> &'static str {
+    let turns = cause.gravity.is_some_and(|pull| pull.down.iter().any(|way| way.abs() > 0.0));
+    let joint = |prop: &Prop| prop.body.as_ref().and_then(|body| body.joint);
+    if turns && stage.scene().props.iter().any(|prop| matches!(joint(prop), Some(Joint::Hang { .. }))) {
+        " What hangs swings over and from then on hangs the new way down, never sideways. What stood on the old floor drops off it."
+    } else {
+        ""
+    }
 }
 
 /// Whether the blow is in the picture.
@@ -115,7 +127,7 @@ fn energy(hit: &Impact) -> f32 {
 #[cfg(test)]
 mod tests {
     use block_in_draw::Guide;
-    use block_in_schema::{Scene, from_json};
+    use block_in_schema::{Pull, Scene, from_json};
 
     use crate::prompt;
 
@@ -136,6 +148,17 @@ mod tests {
         assert!(rope < piano, "{words}");
         assert_eq!(words.matches("The piano comes down").count(), 1, "{words}");
         assert!(words.contains("What falls is soft in it"), "{words}");
+    }
+
+    #[test]
+    fn lamps_hang_the_new_way_down_when_gravity_turns() {
+        let hang = r#", "body": { "weight": 20, "joint": { "kind": "hang", "long": 1 } }"#;
+        let mut turned = scene(hang);
+        let usual = prompt(&turned, Guide::Plain);
+        assert!(!usual.contains("the new way down"), "{usual}");
+        turned.causes[0].gravity = Some(Pull { down: [1.0, 0.0, 0.0], over: 1.0 });
+        let words = prompt(&turned, Guide::Plain);
+        assert!(words.contains("The rope snaps. What hangs swings over"), "{words}");
     }
 
     #[test]
