@@ -52,12 +52,17 @@ fn unheld(stage: &Stage<'_>) -> Vec<Finding> {
     let (start, soon, end) = (stage.at(0.0), stage.at(SOON), stage.at(stage.end()));
     let early = scene.causes.iter().any(|cause| cause.at < SOON);
     let uncaused = stage.uncaused();
+    // What a hand holds, or a cart or a person carries, goes with them and falls nowhere.
+    let borne = |prop: &Prop| {
+        whose(scene, prop).is_some()
+            || stage.held().any(|held| held.prop == prop.id && held.start < SOON && held.end > 0.0)
+    };
     let props = scene.props.iter().enumerate().filter(|(_, prop)| prop.body.is_some());
     let falls = props.filter_map(|(index, prop)| {
         let at = |moment: &block_in_motion::Moment| moment.props.get(index).map(|solid| solid.centre);
         let (from, to, last) = (at(&start)?, at(&soon)?, at(&end)?);
         let alone = uncaused.iter().find(|(name, _)| *name == prop.id).map(|(_, time)| *time);
-        let time = alone.or_else(|| (!early && from.distance(to) > SETTLES).then_some(0.0))?;
+        let time = alone.or_else(|| (!early && from.distance(to) > SETTLES && !borne(prop)).then_some(0.0))?;
         let down = from.z - last.z;
         Some(Finding {
             rule: Rule::NothingHoldsIt,
@@ -193,5 +198,23 @@ mod tests {
     fn a_thing_that_nothing_holds_is_found_and_the_fix_is_the_place_where_it_rests() {
         assert_eq!(found(r#""lift": 1, "body": {}"#, KICK), [Rule::NothingHoldsIt]);
         assert_eq!(found(r#""lift": 0, "body": {}"#, KICK), []);
+    }
+
+    #[test]
+    fn what_a_hand_carries_does_not_fall() {
+        let text = format!(
+            r#"{{ "version": 1, "id": "carry", "fps": 24,
+            "props": [ {{ "id": "lantern", "at": [0.3, 0.3], "lift": 0.8, "size": [0.15, 0.15, 0.3], "body": {{}} }} ],
+            "causes": [ {KICK} ],
+            "cast": [ {{ "id": "red", "height": 1.7, "at": [0, 0], "facing": 0, "actions": [
+                {{ "kind": "walk", "to": [0, 8], "pace": "run", "start": 0, "end": 3 }},
+                {{ "kind": "hold", "prop": "lantern", "hand": "right", "start": 0, "end": 5 }} ] }} ],
+            "shots": [ {{ "id": "all", "from": 0, "seconds": 5, "of": "red", "size": "wide", "lens": 28 }} ] }}"#
+        );
+        let scene: Scene = from_json(text.as_bytes()).unwrap();
+        let stage = Stage::new(&scene);
+        let [from, to] = [0.0, super::SOON].map(|time| stage.at(time).props[0].centre);
+        assert!(from.distance(to) > super::SETTLES, "it has to move for this test");
+        assert_eq!(check(&stage), []);
     }
 }
