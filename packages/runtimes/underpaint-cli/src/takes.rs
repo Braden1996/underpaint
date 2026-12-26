@@ -9,6 +9,7 @@ use serde_json::Value;
 use underpaint_pack::{FILM, shared};
 
 use crate::Fault;
+use crate::closely::judged;
 use crate::gate::{self, ANSWERS, belongs, folders};
 use crate::next::{PLAN, Step, folder, name};
 use crate::prepare::{Prepared, repaired};
@@ -106,20 +107,25 @@ fn look(path: &str, to: &Path, take: &Path, again: &str) -> Result<Option<Step>,
         let why = format!("nobody has held {} against the plan", take.display());
         return Ok(Some(step(path, "look at the take", why, vec![hold])));
     }
-    if when(&review.join(ANSWERS)) < when(take) {
+    let verdict = judged(&review.join(ANSWERS));
+    if when(&review.join(ANSWERS)) < when(take) || verdict.is_none() {
         let why = "the machine has measured the take, and nobody who does not know the script has seen it".to_owned();
         let run = vec![format!(
-            "give {0}/film.png, {0}/things.png and {0}/questions.md to a fresh AI, and save its answers as {0}/{ANSWERS}",
+            "give {0}/film.png, {0}/things.png, every {0}/every-*.png, {0}/cuts.png and {0}/questions.md to a fresh AI, and save its \
+             answers as {0}/{ANSWERS}, with its verdict on the last line",
             review.display()
         )];
         return Ok(Some(step(path, "ask a stranger what the take shows", why, run)));
     }
     let Some(said) = tries::about(path, take)? else {
         let measured: Value = serde_json::from_slice(&fs::read(&measured)?)?;
-        let first = if measured["good"] == false {
+        let first = if verdict == Some(false) {
+            "The stranger says that it is not usable. Read why, change what caused it, and if you show it, say its faults first. \
+             \"None of these is good enough\" is a normal answer"
+        } else if measured["good"] == false {
             "It is not as planned, so say first what is wrong"
         } else {
-            "What was measured is as planned. That does not say that it is good"
+            "What was measured is as planned. That does not say that it is good: say the faults first"
         };
         let why = format!("no person has said what they think of {}. {first}", take.display());
         let run = vec![
@@ -244,7 +250,7 @@ mod tests {
         let review = own.join("review-take-1");
         fs::create_dir_all(&review).unwrap();
         fs::write(review.join("review.json"), "{ \"good\": false }").unwrap();
-        fs::write(review.join("answers.md"), "x").unwrap();
+        fs::write(review.join("answers.md"), "VERDICT: usable").unwrap();
         assert_eq!(first().what, "show the take, and write down what they say");
         let say = |good| {
             let said = (take.to_str().unwrap(), good, "their words");

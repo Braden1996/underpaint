@@ -102,7 +102,13 @@ fn events(look: &Look<'_>) -> Vec<Chance> {
 /// Where the guide goes soft it says least, so a picture says most. Blurs that overlap are layers of one moment: two people,
 /// the things that fall round them, and a little of everything.
 fn softened(look: &Look<'_>) -> Vec<Chance> {
-    let mut blurs: Vec<&Blur> = look.stage.scene().blurs.iter().filter(|blur| during(look, blur.start)).collect();
+    let mut blurs: Vec<&Blur> = look
+        .stage
+        .scene()
+        .blurs
+        .iter()
+        .filter(|blur| during(look, blur.start) && !blur.does.trim().is_empty() && blur.amount > 0.0)
+        .collect();
     blurs.sort_by(|a, b| a.start.total_cmp(&b.start));
     let mut layers: Vec<(f32, Vec<&Blur>)> = Vec::new();
     for blur in blurs {

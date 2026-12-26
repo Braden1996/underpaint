@@ -161,6 +161,14 @@ shows it with the blobs, by the film camera and from anywhere else. Its light is
 the gravity turn, the falling beam, the wolf and a duck, much as they had been blurred by hand. In the 18 scenes of another film it is quiet in 11, and speaks up in the charge, the flight and the fights.
 Whether a video model does better with these amounts has not been measured: no take has been paid for with them.
 
+**Shapes that are chosen.** On 26 December 2026 a film of 24 seconds was made twice from the same key frames and words, with and without the guide. With it, people and places held together over the cuts. But
+people were stiff where the solid was: all four takes copied a body that tips over like a post, and one had shoulders without arms in a close-up. `hard-moment` had suggested a blur, and nobody wrote it.
+So the guide now chooses: a soft block that fills the room of a hard move and does not turn, the same for a body that leans like a plank, and a soft body under a head in a close-up. A scene has the last word.
+What is not tested: whether a model does better with it, and the limits of 0.5, of 28% for a head and of 30 degrees for a plank. They were set on that one film.
+
+**Gates for the money.** The same film was paid for with requests that were written by hand beside the tool. `match` refuses two of its key frames. `allow` had switched off two rules for all shots, and they would have warned ten
+times. Its takes were praised from stills. So `ready` now asks for the key frames, one reason cannot serve more than two shots, and a stranger looks for faults in four frames of each second and gives a verdict.
+
 ## Known gaps
 
 - Sitting down, kneeling, falling and blows are computed, and look plainer than the walks. A fall is the weakest.
