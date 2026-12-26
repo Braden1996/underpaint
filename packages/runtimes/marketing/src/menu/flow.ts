@@ -7,21 +7,22 @@ import { type Pulled, pulled, rests } from "./spring.ts";
 
 /** The elements that the glass flows between. */
 export interface Flowing {
-  readonly popover: HTMLElement;
+  readonly menu: HTMLElement;
   readonly canvas: HTMLCanvasElement;
-  readonly button: HTMLElement;
+  /** The bar of glass that it comes out of. */
+  readonly bar: HTMLElement;
   readonly sheet: HTMLElement;
   readonly words: HTMLElement;
 }
 
 export interface Flow {
-  /** Lets the glass pour out of the button, or flow back. `then` is called when it has come to rest. */
+  /** Lets the glass pour out of the bar, or flow back. `then` is called when it has come to rest. */
   readonly go: (open: boolean, then: () => void) => void;
   /** Makes the glass before it is needed, because that takes longer than a frame. */
   readonly warm: () => void;
 }
 
-/** The sheet falls a little ahead of its width, and both go slightly too far. Back in the button, nothing swings. */
+/** The sheet falls a little ahead of its width, and both go slightly too far. Back in the bar, nothing swings. */
 const OPENS = { high: { pull: 330, drag: 25 }, wide: { pull: 270, drag: 23 } } as const;
 const CLOSES = { high: { pull: 420, drag: 40 }, wide: { pull: 480, drag: 42 } } as const;
 const SHARP = 2;
@@ -30,7 +31,7 @@ const WORDS = 0.25;
 const REST: Pulled = { at: 0, speed: 0 };
 
 /** Moves the glass of a menu. Without WebGL, the sheet has a plain ground and grows in the same way. */
-export function createFlow({ popover, canvas, button, sheet, words }: Flowing): Flow {
+export function createFlow({ menu, canvas, bar, sheet, words }: Flowing): Flow {
   let glass: MenuGlass | undefined;
   let isMade = false;
   let [wide, high] = [REST, REST];
@@ -39,13 +40,13 @@ export function createFlow({ popover, canvas, button, sheet, words }: Flowing): 
   let done: (() => void) | undefined;
   /** Where the page was when it was copied. */
   let copiedAt = 0;
-  let places = { button: new DOMRect(), sheet: new DOMRect(), round: 0 };
+  let places = { bar: new DOMRect(), sheet: new DOMRect() };
 
   const make = (): void => {
     if (!isMade) {
       isMade = true;
       glass = createGlass(canvas);
-      popover.toggleAttribute("data-plain", glass === undefined);
+      menu.toggleAttribute("data-plain", glass === undefined);
     }
   };
 
@@ -58,17 +59,13 @@ export function createFlow({ popover, canvas, button, sheet, words }: Flowing): 
       const { left, top, width, height } = element.getBoundingClientRect();
       return new DOMRect(left - box.left, top - box.top, width, height);
     };
-    places = {
-      button: from(button),
-      sheet: from(sheet),
-      round: Number.parseFloat(getComputedStyle(sheet).borderTopLeftRadius),
-    };
+    places = { bar: from(bar), sheet: from(sheet) };
     const sharp = Math.min(devicePixelRatio, SHARP);
-    glass?.over(pictureOf(box, sharp, [popover]), box.width, box.height, sharp);
+    glass?.over(pictureOf(box, sharp, [bar.parentElement ?? bar]), box.width, box.height, sharp);
   };
 
   const show = (): void => {
-    const drop = dropAt(places.button, places.sheet, places.round, wide.at, high.at);
+    const drop = dropAt(places.bar, places.sheet, wide.at, high.at);
     sheet.style.clipPath = insetOf(places.sheet, drop);
     // The words keep their distance to the left side of the glass while it gets wider, and come and go with it.
     words.style.transform = `translateX(${Math.max(0, drop.sheet.left - places.sheet.left).toFixed(1)}px)`;

@@ -69,9 +69,13 @@ export async function openHero(hero: HTMLElement): Promise<void> {
   const film = isCalm ? undefined : openFilm(pin.clientWidth);
   // A film can say that it has data before there is a picture to draw, and what it draws then is black.
   let hasFrame = false;
-  film?.requestVideoFrameCallback(() => {
-    hasFrame = true;
-  });
+  // The screen is faster than the film, so most frames of the page need no new picture.
+  let isNew = false;
+  const seen = (): void => {
+    [hasFrame, isNew] = [true, true];
+    film?.requestVideoFrameCallback(seen);
+  };
+  film?.requestVideoFrameCallback(seen);
   let isStale = true;
   const use = (): void => {
     isStale = true;
@@ -118,7 +122,10 @@ export async function openHero(hero: HTMLElement): Promise<void> {
     isStale = false;
     const time = isCalm ? 0 : now / 1000;
     if (film !== undefined && hasFrame) {
-      pane.picture("film", film);
+      if (isNew) {
+        pane.picture("film", film);
+        isNew = false;
+      }
       pool.follow(...homeIn(layout, film.currentTime));
     }
     const scrolled = isCalm ? 0 : through(hero);

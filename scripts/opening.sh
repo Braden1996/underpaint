@@ -17,3 +17,4 @@ ffmpeg -loglevel error -y -i "$1" -i "$2" -i "$3" -filter_complex "
   -map "[small]" -an -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -g 48 -movflags +faststart "$films/opening-small.mp4"
 # The still picture is there before the film is, and for whoever asked for less movement.
 ffmpeg -loglevel error -y -ss 1.6 -i "$films/opening.mp4" -frames:v 1 -quality 72 "$films/opening.webp"
+scripts/lighter.sh "$films/opening.mp4" "$films/opening-small.mp4"

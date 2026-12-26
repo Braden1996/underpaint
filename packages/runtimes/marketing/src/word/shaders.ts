@@ -19,6 +19,9 @@ float edgeAt(vec2 p){float e=textureLod(shape,flat_(p),0.).r*2.-1.;return sign(e
 float chance(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float grain(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=0.;
  for(int k=0;k<8;k++){vec3 o=vec3(k&1,(k>>1)&1,k>>2);vec3 w=mix(1.-f,f,o);a+=w.x*w.y*w.z*chance(i.xy+o.xy+(i.z+o.z)*17.13);}return a;}
+// The same grain on a flat cut through it, for half the work.
+float grain(vec2 p,float cut){vec2 i=floor(p)+cut*17.13,f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(chance(i),chance(i+vec2(1.,0.)),f.x),mix(chance(i+vec2(0.,1.)),chance(i+1.),f.x),f.y);}
 // The light that a flat lamp sends to a place, after Lambert. The four sides of the lamp are walked round once.
 float side(vec3 a,vec3 b){float c=clamp(dot(a,b),-.9999,.9999);return cross(a,b).z*acos(c)/sqrt(1.-c*c);}
 float reaches(vec3 p,vec3 n,vec3 m,vec3 r,vec3 u){
@@ -31,11 +34,14 @@ float reaches(vec3 p,vec3 n,vec3 m,vec3 r,vec3 u){
 // How much of a lamp the letters leave free, on a walk from the place towards it.
 float freeOf(vec3 p,vec3 m,float wide){vec3 to=normalize(m-p);float open=1.;
  float far=min((HIGH-p.z)/max(to.z,.02),.9);if(far<=0.)return 1.;
+ // Most of the table is so far from every letter that the walk would meet nothing.
+ float start=edgeAt(p.xy);if(start-far*length(to.xy)>wide*far+.02)return 1.;
  // Every dot starts a little further on than the one beside it, and the camera melts that together.
  float step_=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- float own=min(edgeAt(p.xy),0.);
- for(int i=0;i<16;i++){float t=.004+far*pow((float(i)+step_)/16.,1.5);vec3 q=p+to*t;
-  float d=max(edgeAt(q.xy)-own*exp(-t*30.),q.z-HIGH);open=min(open,.5+.5*d/(wide*t+.012));if(open<0.)break;}
+ float own=min(start,0.);
+ for(int i=0;i<16;i++){float s=(float(i)+step_)/16.;float t=.004+far*s*sqrt(s);vec3 q=p+to*t;float at=edgeAt(q.xy);
+  if(at>.05&&at-(far-t)*length(to.xy)>wide*far+.02)break;
+  float d=max(own<0.?at-own*exp(-t*30.):at,q.z-HIGH);open=min(open,.5+.5*d/(wide*t+.012));if(open<0.)break;}
  open=clamp(open,0.,1.);return open*open*(3.-2.*open);}
 `;
 
@@ -49,21 +55,25 @@ uniform float isTable;uniform vec2 key;
 uniform vec3 middle[4],right[4],up[4],glow[4];
 float ggx(float a,float h){float d=h*h*(a*a-1.)+1.;return a*a/(PI*d*d);}
 vec3 clayAt(vec3 place,vec3 n){
+ // The light on the table ends here, and what is dark needs no work.
+ float room=isTable>.5?smoothstep(1.,.05,length(place.xy/vec2(2.5,1.12))):1.;
+ if(room<=0.)return vec3(0.);
  vec2 uv=marksAt(place);vec3 v=normalize(cameraPosition-place);
  vec3 colour;float r,free=skyAt(place,n);
  if(isTable>.5){
   // The skin of the table: fine leather.
   vec2 q=place.xy*vec2(98.,112.);float e=.6;
-  float h=grain(vec3(q,1.))+.5*grain(vec3(q*2.1,2.));
-  float hx=grain(vec3(q+vec2(e,0.),1.))+.5*grain(vec3((q+vec2(e,0.))*2.1,2.)),hy=grain(vec3(q+vec2(0.,e),1.))+.5*grain(vec3((q+vec2(0.,e))*2.1,2.));
+  float h=grain(q,1.)+.5*grain(q*2.1,2.);
+  float hx=grain(q+vec2(e,0.),1.)+.5*grain((q+vec2(e,0.))*2.1,2.),hy=grain(q+vec2(0.,e),1.)+.5*grain((q+vec2(0.,e))*2.1,2.);
   n=normalize(vec3((h-hx)*.3,(h-hy)*.3,1.));
-  colour=vec3(.022,.021,.021)*(.8+.5*grain(vec3(place.xy*3.,4.)));r=.52+.1*grain(vec3(place.xy*3.,4.));
+  float patch_=grain(place.xy*3.,4.);
+  colour=vec3(.022,.021,.021)*(.8+.5*patch_);r=.52+.1*patch_;
  }else{
   float top=smoothstep(.35,.85,n.z);
   vec3 m=texture(marks,uv).xyz*2.-1.;
   n=normalize(n+vec3(m.xy/max(m.z,.2)*2.1*top,0.));
   // The sides, where the flat pictures would be stretched.
-  float s=74.;vec3 g=vec3(grain(place*s),grain(place*s+31.),grain(place*s+67.))-.5,g2=vec3(grain(place*s*3.1),grain(place*s*3.1+31.),grain(place*s*3.1+67.))-.5;
+  float s=74.;vec3 g=top<1.?vec3(grain(place*s),grain(place*s+31.),grain(place*s+67.))-.5:vec3(0.),g2=vec3(grain(place*s*3.1),grain(place*s*3.1+31.),grain(place*s*3.1+67.))-.5;
   n=normalize(n+(g*.42+g2*.26)*(1.-top)+g2*.13);
   float worn=dot(texture(tone,uv).rgb,vec3(.3333));
   colour=mix(vec3(.30,.292,.282),pow(vec3(worn),vec3(2.2))*vec3(1.02,1.,.965),top)*(.93+.14*grain(place*160.));
@@ -91,8 +101,7 @@ vec3 clayAt(vec3 place,vec3 n){
   if(i<1)seen+=colour*glow[i]*round_*all/PI*vec3(1.,.72,.5)*open;
  }
  seen+=colour*vec3(.05,.055,.07)*.6*free;
- float room=1.;
- if(isTable>.5){seen*=mix(.35,1.,free);vec2 q=place.xy/vec2(2.5,1.12);room=smoothstep(1.,.05,length(q));}
+ if(isTable>.5)seen*=mix(.35,1.,free);
  return seen*room*1.12;}`;
 
 /** The word once it is made. */
@@ -146,6 +155,8 @@ void main(){
  vec3 n=normalize(facing),v=normalize(cameraPosition-place);
  if(isTable>.5){
   float d=edgeAt(place.xy),out_=max(d,0.);
+  // Neither the shade of the letters nor the shine of the paint comes this far.
+  if(d>=.299){paint=vec4(0.);return;}
   float shade=1.-freeOf(vec3(place.xy,.001),middle[0],.5);
   // The paint shines on the table round it.
   vec2 e=vec2(.02,0.);vec2 in_=-normalize(vec2(edgeAt(place.xy+e.xy)-edgeAt(place.xy-e.xy),edgeAt(place.xy+e.yx)-edgeAt(place.xy-e.yx))+1e-5);

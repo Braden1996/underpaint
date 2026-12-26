@@ -2,7 +2,7 @@ import { Lens } from "@underpaint/block-in-stage/lens.ts";
 import { poseAt } from "@underpaint/block-in-stage/pose.ts";
 import type { Frame, Staged, Take, Track } from "@underpaint/block-in-stage/scene.ts";
 import { Set3D } from "@underpaint/block-in-stage/set.ts";
-import { PCFShadowMap, WebGLRenderer } from "three";
+import { HalfFloatType, PCFShadowMap, WebGLRenderer, WebGLRenderTarget } from "three";
 
 import { isStill, whenNear } from "../lib/films.ts";
 import { BEFORE_COPY } from "../menu/picture.ts";
@@ -77,6 +77,7 @@ export class Walk {
   #last = 0;
   #frame = 0;
   #isNear = false;
+  #isWarm = false;
 
   constructor(canvas: HTMLCanvasElement, crossing: Crossing, onHit: (isStopped: boolean) => void) {
     const [shot] = crossing.set.shots;
@@ -105,6 +106,20 @@ export class Walk {
       this.#isNear = near;
       this.#wake();
     });
+  }
+
+  /** Makes the programs of the set beside the page. Nothing is drawn before that. */
+  async warm(): Promise<void> {
+    const film = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
+    this.#pose();
+    // The lens takes its picture on a target, and that needs other programs than a canvas does.
+    this.#renderer.setRenderTarget(film);
+    const isMade = this.#renderer.compileAsync(this.#set.ready(this.#set.lens(), undefined, 1), this.#set.lens());
+    this.#renderer.setRenderTarget(null);
+    await isMade;
+    film.dispose();
+    this.#isWarm = true;
+    this.#wake();
   }
 
   /** Puts her in a lane. `hit` is the second at which the check says that she walks into something. */
@@ -151,13 +166,17 @@ export class Walk {
     }
   };
 
-  #draw(): void {
-    const { clientWidth: wide, clientHeight: high } = this.#canvas;
-    if (wide === 0 || high === 0) {
-      return;
-    }
+  #pose(): void {
     const frame = poseAt(this.#shot, this.#track, this.#time);
     this.#set.pose(shifted(frame, this.#worn, this.#lane - WRITTEN), this.#shot, undefined);
+  }
+
+  #draw(): void {
+    const { clientWidth: wide, clientHeight: high } = this.#canvas;
+    if (wide === 0 || high === 0 || !this.#isWarm) {
+      return;
+    }
+    this.#pose();
     const camera = this.#set.lens();
     // The picture of the page may be higher than that of the film. It then shows more above and below, and never less at the sides.
     const across = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;

@@ -60,6 +60,14 @@ gl_FragColor=vec4(min(light,vec3(3.))*much,0.);}`,
     this.#target.setSize(Math.max(2, Math.round(width / 2)), Math.max(2, Math.round(height / 2)));
   }
 
+  /** Makes the programs for the view from below, which are not those of the stage itself. */
+  async compile(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera): Promise<void> {
+    renderer.setRenderTarget(this.#target);
+    const isMade = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await isMade;
+  }
+
   /** Looks at the stage from below. Call it before the stage itself is drawn. */
   reflect(
     renderer: WebGLRenderer,

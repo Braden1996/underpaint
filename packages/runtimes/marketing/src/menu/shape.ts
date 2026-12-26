@@ -8,54 +8,34 @@ export interface Rect {
   readonly height: number;
 }
 
-/** Two pieces of glass that run together where they come near: a round button, and the sheet that pours out of it. */
+/** One body of glass: the bar, and the sheet that pours out of its end. Both end at the same side, so it is one straight edge. */
 export interface Drop {
-  readonly button: Rect;
+  readonly bar: Rect;
+  /** It begins at the top of the bar, and only what is below the bar can be told from it. */
   readonly sheet: Rect & { readonly round: number };
-  /** How far apart, in pixels, they still pull at each other. */
+  /** The radius of the round shoulder where the sheet leaves the bar. */
   readonly join: number;
 }
 
-/** The round glass grows out of the middle of its button in this first part of the way, and goes back into it at the end. */
-const GROWS = 0.3;
-const LEAST = 0.35;
-/** How much of the button the sheet covers before it leaves it. */
-const JOIN = 34;
+/** How wide the glass is that first comes out of the bar, in pixels. */
+const FIRST = 64;
+const JOIN = 20;
 
-/** How much of the glass is there: none on the bare button, and all of it soon after. */
-export const brightAt = (high: number): number => clamp(high / (GROWS * 0.6));
-
-function grown({ left, top, width, height }: Rect, high: number): Rect {
-  const by = mix(LEAST, 1, 1 - (1 - clamp(high / GROWS)) ** 2);
-  return {
-    left: left + (width * (1 - by)) / 2,
-    top: top + (height * (1 - by)) / 2,
-    width: width * by,
-    height: height * by,
-  };
-}
+/** How much of the glass is there: none on the bare bar, and all of it soon after. */
+export const brightAt = (high: number): number => clamp(high / 0.12);
 
 /**
- * The glass on the way from the button to the sheet. `wide` and `high` go from 0 to 1, and a little further when a spring
- * moves them. The sheet drops first and fills to its width behind that, so it looks like something that pours.
+ * The glass on the way from the bar to the open menu. `wide` and `high` go from 0 to 1, and a little further when a spring
+ * moves them. At 0 the sheet is the round end of the bar itself, so it comes out of the bar and not from under it.
  */
-export function dropAt(full: Rect, sheet: Rect, round: number, wide: number, high: number): Drop {
-  const button = grown(full, high);
-  const width = Math.max(button.width * 0.5, mix(button.width, sheet.width, wide));
-  const height = Math.max(button.height * 0.5, mix(button.height, sheet.height, high));
-  // Both keep to the side that the button is on.
-  const right = mix(button.left + button.width, sheet.left + sheet.width, Math.min(1, wide));
-  const top = mix(button.top, sheet.top, high < 1 ? Math.min(1, high * 1.25) : high);
+export function dropAt(bar: Rect, sheet: Rect, wide: number, high: number): Drop {
+  const end = bar.left + bar.width;
+  const width = Math.max(bar.height, mix(FIRST, end - sheet.left, wide));
+  const deep = Math.max(0, high) * (sheet.top + sheet.height - bar.top - bar.height);
   return {
-    button,
-    sheet: {
-      left: right - width,
-      top,
-      width,
-      height,
-      round: Math.min(mix(button.width / 2, round, Math.min(1, high)), width / 2, height / 2),
-    },
-    join: JOIN * Math.max(0, 1 - high) ** 0.7,
+    bar,
+    sheet: { left: end - width, top: bar.top, width, height: bar.height + deep, round: bar.height / 2 },
+    join: Math.min(JOIN, deep / 2),
   };
 }
 

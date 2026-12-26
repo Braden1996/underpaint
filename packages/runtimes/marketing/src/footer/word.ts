@@ -10,6 +10,8 @@ const WIDEST = 2400;
 /** A frame that takes longer than this, in seconds, is a slow one. After a few of them the canvas gets coarser. */
 const SLOW = 0.03;
 const FEW = 14;
+/** How long a frame may take, in seconds, once the canvas is coarser. */
+const FAST = 0.02;
 /** The clay is thrown when the end of the page is this near to the top of the screen, and taken away when it is that far. */
 const NEAR = 0.35;
 const AWAY = 0.95;
@@ -30,6 +32,7 @@ export async function openWord(section: HTMLElement, canvas: HTMLCanvasElement):
   let next = 0;
   let isNear = false;
   let slow = 0;
+  let lost = 0;
   let fine = 1;
   const look: [number, number] = [0, 0];
   const aim: [number, number] = [0, 0];
@@ -40,10 +43,17 @@ export async function openWord(section: HTMLElement, canvas: HTMLCanvasElement):
   };
   const draw = (time: number): void => {
     const passed = Math.min(0.05, (time - last) / 1000);
-    slow = passed > SLOW ? slow + 1 : Math.max(0, slow - 1);
+    if (passed > SLOW) {
+      slow += 1;
+      lost += passed;
+    } else if (slow > 0) {
+      lost -= lost / slow;
+      slow -= 1;
+    }
     if (slow > FEW && fine > 0.5) {
-      slow = 0;
-      fine *= 0.8;
+      // Another size costs a frame of its own, so this goes to the right one at once.
+      fine = Math.max(0.5, fine * clamp(Math.sqrt((FAST * slow) / lost), 0.6, 0.85));
+      [slow, lost] = [0, 0];
       resize();
     }
     last = time;

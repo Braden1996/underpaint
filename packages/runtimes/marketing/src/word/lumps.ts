@@ -21,14 +21,16 @@ uniform vec4 balls[${COUNT}],forms[${COUNT}],letters[${COUNT}];
 // The letters on either side of a place count for as much as they are near.
 float formedAt(float x){float all=0.,e=0.;
  for(int i=0;i<${COUNT};i++){float near_=exp(-34.*max(abs(x-letters[i].x)-letters[i].z,0.));all+=near_;e+=near_*forms[i].x;}return e/max(all,1e-6);}
+// How much of a letter is there where this dot is. It is the same for every lamp, so it is asked once.
+float formed;
 float openBut(vec3 p,vec3 m,float wide,int but){
  vec3 to=normalize(m-p);float open=1.;
  for(int i=0;i<${COUNT};i++){float r=balls[i].w*(1.-forms[i].x*forms[i].x);if(i==but||r<.01)continue;
   vec3 c=balls[i].xyz-p;float t=max(dot(c,to),0.);
   float d=length(c-to*t)-r;open*=smoothstep(-.5,.5,d/(wide*t+.01));}
- float e=formedAt(p.x);
- return open*mix(1.,freeOf(p,m,wide),smoothstep(.3,1.,e));}
-float skyBut(vec3 p,vec3 n,int but){float free=mix(1.,texture(sky,flat_(p.xy)).r,smoothstep(.35,1.,formedAt(p.x)));
+ float much=smoothstep(.3,1.,formed);
+ return much>0.?open*mix(1.,freeOf(p,m,wide),much):open;}
+float skyBut(vec3 p,vec3 n,int but){float free=mix(1.,texture(sky,flat_(p.xy)).r,smoothstep(.35,1.,formed));
  for(int i=0;i<${COUNT};i++){if(i==but)continue;float r=balls[i].w;vec3 c=balls[i].xyz-p;float d=max(length(c),r);
   free*=1.-(1.-forms[i].x)*clamp(dot(n,c)/d*r*r/(d*d),0.,1.)*.95;}
  return free;}`;
@@ -39,7 +41,7 @@ float openAt(vec3 p,vec3 m,float wide){return openBut(p,m,wide,-1);}
 float skyAt(vec3 p,vec3 n){return skyBut(p,vec3(0.,0.,1.),-1);}
 vec2 marksAt(vec3 p){return flat_(p.xy);}
 ${CLAY_LOOK}
-void main(){paint=vec4(clayAt(place,vec3(0.,0.,1.)),0.);}`;
+void main(){formed=formedAt(place.x);paint=vec4(clayAt(place,vec3(0.,0.,1.)),0.);}`;
 
 /**
  * A lump on its way to a letter. A ball and the letter are both known as the distance to their skin, so everything between
@@ -86,4 +88,4 @@ void main(){
  vec3 p=place+look*best;const vec2 e=vec2(1.,-1.);float o=.0022;
  vec3 n=normalize(e.xyy*skin(p+e.xyy*o)+e.yyx*skin(p+e.yyx*o)+e.yxy*skin(p+e.yxy*o)+e.xxx*skin(p+e.xxx*o));
  vec4 at=projectionMatrix*viewMatrix*vec4(p,1.);gl_FragDepth=at.z/at.w*.5+.5;
- paint=vec4(clayAt(p,n),cover);}`;
+ formed=formedAt(p.x);paint=vec4(clayAt(p,n),cover);}`;

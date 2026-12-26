@@ -35,8 +35,8 @@ import streaks from "../assets/word3d/paint-streak.webp?url";
 import pieces from "../assets/word3d/pieces.webp?url";
 import shape from "../assets/word3d/shape.webp?url";
 import model from "../assets/word3d/word.bin?url";
-import { loadPicture } from "../lib/pane.ts";
-import { mix } from "../lib/share.ts";
+import { inTurn } from "../lib/rest.ts";
+import { clamp, mix } from "../lib/share.ts";
 import { hang, ON_CLAY, ON_GLASS } from "./lights.ts";
 import { LUMP, LUMP_PLACE, LUMP_TABLE } from "./lumps.ts";
 import { MADE, noLumps, PIECES, throwLumps } from "./pieces.ts";
@@ -46,6 +46,9 @@ import { type Solid, unpack } from "./unpack.ts";
 /** What the camera must hold: the word with a little room beside it. */
 const WIDE = 4.42;
 const FAR = 9.37;
+/** How far on either side of the line of light, as a share of the width, the clay and the glass can still be seen or shine. */
+const BEFORE = 0.4;
+const BEHIND = 0.25;
 
 /** How one frame of it looks. */
 export interface Frame {
@@ -64,7 +67,15 @@ export interface Frame {
 }
 
 async function pictureOf(address: string): Promise<Texture> {
-  const texture = new Texture(await loadPicture(address));
+  const answer = await fetch(address);
+  // The browser unpacks a bitmap beside the page. An image it would unpack while the page waits.
+  const texture = new Texture(
+    await createImageBitmap(await answer.blob(), {
+      imageOrientation: "flipY",
+      premultiplyAlpha: "none",
+      colorSpaceConversion: "none",
+    }),
+  );
   texture.wrapS = RepeatWrapping;
   texture.wrapT = RepeatWrapping;
   texture.minFilter = LinearMipmapLinearFilter;
@@ -218,11 +229,38 @@ export class Word {
       ...[shape, marks, tone, rough, ao, flowOne, flowTwo, streaks, waveOne, waveTwo, wave, pieces].map(pictureOf),
     ]);
     const word = new Word(renderer, meshes.map(meshOf), maps);
-    // The programs are ready before anybody sees the first frame.
-    await renderer.compileAsync(word.#lumps, word.#camera);
-    await renderer.compileAsync(word.#clay, word.#camera);
-    await renderer.compileAsync(word.#glass, word.#camera);
+    await word.#warm(maps);
     return word;
+  }
+
+  /**
+   * Does everything that the first use of a thing costs, one after the other and between two frames of the page: programs,
+   * pictures and meshes. The targets are still tiny here, so what is drawn costs nothing.
+   */
+  async #warm(maps: readonly Texture[]): Promise<void> {
+    const [renderer, [clay, glass]] = [this.#renderer, this.#seen];
+    await renderer.compileAsync(this.#lumps, this.#camera);
+    await renderer.compileAsync(this.#clay, this.#camera);
+    await renderer.compileAsync(this.#glass, this.#camera);
+    await renderer.compileAsync(this.#film, this.#flat);
+    await inTurn([
+      ...maps.map((map) => () => {
+        renderer.initTexture(map);
+      }),
+      () => {
+        this.#look(this.#lumps, clay, 0, 1);
+      },
+      () => {
+        this.#look(this.#clay, clay, 0, 1);
+      },
+      () => {
+        this.#look(this.#glass, glass, 0, 1);
+      },
+      () => {
+        renderer.setRenderTarget(null);
+        renderer.render(this.#film, this.#flat);
+      },
+    ]);
   }
 
   #target(): WebGLRenderTarget {
@@ -247,6 +285,21 @@ export class Word {
     this.#fine.value = WIDE / (FAR - 0.15) / width;
   }
 
+  /** Draws one of the two, from one share of the width to another. The rest of its picture stays empty. */
+  #look(scene: Scene, target: WebGLRenderTarget, from: number, to: number): void {
+    const renderer = this.#renderer;
+    const left = Math.floor(clamp(from) * target.width);
+    target.scissorTest = false;
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    target.scissor.set(left, 0, Math.ceil(clamp(to) * target.width) - left, target.height);
+    target.scissorTest = true;
+    renderer.setRenderTarget(target);
+    renderer.autoClear = false;
+    renderer.render(scene, this.#camera);
+    renderer.autoClear = true;
+  }
+
   draw({ time, made, risen, front, lit, turned, here, look: [x, y] }: Frame): void {
     const sway = [0.16 * Math.sin(time * 0.31), 0.1 * Math.sin(time * 0.23 + 1)] as const;
     this.#camera.position.set(
@@ -259,13 +312,11 @@ export class Word {
     this.#key.value.set(x * 0.9 + 0.35 * Math.sin(time * 0.4), y * 0.25);
     const [clay, glass] = this.#seen;
     if (turned < 1) {
-      this.#renderer.setRenderTarget(clay);
       throwLumps(this.#thrown, made);
-      this.#renderer.render(made < MADE ? this.#lumps : this.#clay, this.#camera);
+      this.#look(made < MADE ? this.#lumps : this.#clay, clay, turned > 0 ? front - BEFORE : 0, 1);
     }
     if (turned > 0) {
-      this.#renderer.setRenderTarget(glass);
-      this.#renderer.render(this.#glass, this.#camera);
+      this.#look(this.#glass, glass, 0, turned < 1 ? front + BEHIND : 1);
     }
     Object.assign(this.#uniforms.front, { value: front });
     this.#uniforms.lit.value = lit;

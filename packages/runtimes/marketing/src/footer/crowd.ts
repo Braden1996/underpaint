@@ -13,6 +13,7 @@ import {
 } from "three";
 
 import { isStill } from "../lib/films.ts";
+import { rest } from "../lib/rest.ts";
 import { clamp, mix } from "../lib/share.ts";
 import { cloth, floorOf, solid } from "./forms.ts";
 import { BLUE, keyLight, RED, tube } from "./lights.ts";
@@ -91,8 +92,8 @@ class Group {
   }
 }
 
-/** A stage full of stand-ins, who stroll about. Whoever stands still looks at the pointer. */
-export function openCrowd(canvas: HTMLCanvasElement, box: HTMLElement): void {
+/** A stage full of stand-ins, who stroll about. Whoever stands still looks at the pointer. They only move while `isShown`. */
+export async function openCrowd(canvas: HTMLCanvasElement, box: HTMLElement, isShown: () => boolean): Promise<void> {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
@@ -133,6 +134,9 @@ export function openCrowd(canvas: HTMLCanvasElement, box: HTMLElement): void {
     ),
   ];
   scene.add(...groups.flatMap(({ meshes }) => meshes));
+  await water.compile(renderer, scene, camera);
+  await renderer.compileAsync(scene, camera);
+  await rest();
 
   const still = isStill();
   const pointer = { x: 0.2, y: -0.1 };
@@ -171,7 +175,9 @@ export function openCrowd(canvas: HTMLCanvasElement, box: HTMLElement): void {
 
   let next = 0;
   const run = (now: number): void => {
-    draw(now);
+    if (isShown()) {
+      draw(now);
+    }
     next = requestAnimationFrame(run);
   };
   new IntersectionObserver(([entry]) => {

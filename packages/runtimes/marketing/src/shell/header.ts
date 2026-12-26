@@ -6,7 +6,7 @@ import { startMenu } from "../menu/menu.ts";
 function startParts(nav: HTMLElement): void {
   const mark = nav.querySelector<HTMLElement>("[data-mark]");
   const more = nav.querySelector<HTMLElement>("[data-more]");
-  const links = [...nav.querySelectorAll<HTMLAnchorElement>("a")];
+  const links = [...nav.querySelectorAll<HTMLAnchorElement>(":scope > a")];
   const begun = new Set<string>();
   let at: HTMLAnchorElement | undefined;
   const show = (): void => {
@@ -60,11 +60,11 @@ export function startHeader(): void {
   });
   const nav = document.querySelector<HTMLElement>("[data-parts]");
   const trigger = document.querySelector<HTMLButtonElement>("[data-more]");
-  const popover = document.querySelector<HTMLElement>("[data-menu]");
+  const menu = document.querySelector<HTMLElement>("[data-menu]");
   if (nav !== null) {
     startParts(nav);
-  }
-  if (trigger !== null && popover !== null) {
-    startMenu(trigger, popover);
+    if (trigger !== null && menu !== null) {
+      startMenu(trigger, menu, nav);
+    }
   }
 }
