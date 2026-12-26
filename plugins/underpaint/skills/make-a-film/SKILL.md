@@ -1,6 +1,6 @@
 ---
 name: make-a-film
-description: Take a film from an idea to finished takes with Underpaint, one step at a time, and settle on the free plan what would spoil a paid take. Use when somebody asks for a film, a trailer or a scene as finished video, or asks what to do next with an Underpaint folder.
+description: Take a film from an idea to finished takes with Underpaint: settle on the free plan what would spoil a paid take, and then make pictures and takes side by side. Use when somebody asks for a film, a trailer or a scene as finished video, or asks what to do next with an Underpaint folder.
 ---
 
 # Make a film
@@ -11,10 +11,11 @@ nothing, a picture costs little, and a take costs a lot. So settle everything as
 ## The loop
 
 ```sh
-underpaint next <folder>     # one step, why, what to run, which skill says how, and whether it costs money
+underpaint next <folder>       # everything that can be done now: why, what to run, which skill says how, and what costs money
+underpaint prepare <folder>    # makes all that is free, in one go. `next` says when
 ```
 
-Do that one step, and ask again. Do not skip one because you know how the film goes: you have not seen what the step would show.
+Do **everything** that `next` lists, at the same time, and ask again. Do not skip a step because you know how the film goes: you have not seen what the step would show.
 
 - **It says that it costs money**: ask the service for the price of exactly this request, tell the person, and wait for a yes. A yes to a film is not a yes to its price.
 - **It asks for a stranger**: start a fresh agent with only the files that it names. You know what was meant, so you see it even where it is not.
@@ -22,6 +23,21 @@ Do that one step, and ask again. Do not skip one because you know how the film g
 - **The person has seen a take**: write down what they said, in their words, with `underpaint record`. Then look for the cause and write that down too. `next` does not go on from a take that somebody turned down, and says what
   was wrong before you pay again. In a folder that is new to you, read `underpaint tries` first.
 - **The person says yes to the plan**: write their words down, with `underpaint agree <scene> "..."`. It counts until people, cameras or times change.
+
+## Save the time, not the care
+
+A film of 26 seconds once took us 51 minutes. The takes were 19 of them, made one after the other, and another 17 went into reading, thinking and checking between them. Side by side they take about as long as the slowest:
+
+- **You do not work out the order. `next` does.** It reads from the scene who wears what, and where. Two frames with the same new costume need one to go first. Two frames with nothing in common do not. Whatever is on its list waits for nothing else on it.
+- **Send all of a step in one call.** Most services take many requests at once. Then ten pictures take about as long as one, and so do five takes.
+- **Give places and costumes an approved picture before the key frames.** Then no key frame waits for another, and all are painted in one round.
+- **Ask for one price.** `prepare` says how many pictures and how many seconds of film there will be. Add a few of each for repairs, name the sum, and ask once. Ask again only when it would cost more.
+- **Upload every file once.** `work/upload.json` lists them. Send them together, then `underpaint uploaded <folder> <file>=<name> ...` writes the names that the service gave into every request. A picture that the service has painted is there
+  already: its name there is enough.
+- **Send `request.json` as it is.** Do not copy its words by hand, and do not write your own. If the service can read a request from a file, let it. If a word is wrong, change the scene, and `prepare` again: it makes only what has changed.
+- **Do not wait where you can look.** While takes are being made, let strangers judge the pictures that came back. While strangers read, prepare the cut.
+
+What has to wait: a yes from the person before money, a key frame that shows a place or a costume for the first time, and a take whose own pictures are not all good. Nothing else.
 
 ## What you settle before the first picture
 
@@ -34,7 +50,8 @@ Answer these for the whole film, in the scene, while it is free. Each one has sp
 | What is in the room, down to what stands on the side table?         | A `look` for every place: walls, floor, ceiling, furniture, what is worn or broken, where light comes from          | `thin-place`                     |
 | What does each body do in each key frame, with feet, hands, weight? | An `act` for that second. "Runs" is a tidy jog                                                                      | `frames`, under "before you pay" |
 | Which things must be there from shot to shot?                       | A `look` for the prop, so that words and pictures name it every time                                                | An empty box in `things.png`     |
-| Is it one take?                                                     | At most one change of place and one hard action in a take. `next` splits a scene that is too full                   | `pack`, which names the takes    |
+| Is it one take?                                                     | At most one change of place and one hard action in a take, and four seconds for each large event                    | `prepare`, which splits it       |
+| Does "down" turn for somebody?                                      | The camera rolls with their floor, from ahead or behind                                                             | `seems-to-float`                 |
 
 ## What you never do
 
@@ -47,4 +64,4 @@ Answer these for the whole film, in the scene, while it is free. Each one has sp
 ## The other skills
 
 `find-the-look` and `fill-the-library` come first in a new film: how it is photographed, and who and what is in it. Then `write-a-scene`, `direct-the-acting`, `direct-the-shots` and `fix-findings` for the plan, `paint-key-frames` for the
-pictures, `pack-and-review` for the takes, and `finish-the-film` for the film. `next` names the one that you need now.
+pictures, `pack-and-review` for the takes, and `finish-the-film` for the film. `next` names the ones that you need now.

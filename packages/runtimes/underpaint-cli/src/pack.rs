@@ -13,10 +13,15 @@ use underpaint_pack::{FILM, Media, SEEDANCE_2_5, Video, Words, full, part};
 use crate::Fault;
 use crate::film::{For, film};
 use crate::gate;
+use crate::next::PLAN;
+use crate::print::{DRAWN, drawn, fingerprint, keep, says};
 use crate::stretch::{join, split};
+use crate::uploads::REQUEST;
 
 /// The last frame of the take before.
 const BEFORE: &str = "before.png";
+/// Stands in the plan of a pack that goes on from a finished take, before the name of the take.
+pub(crate) const AFTER: &str = "after";
 
 /// How long the words are, what was left out of them, and whether they are still too long.
 pub(crate) fn count(words: &Words, model: &Video, out: &mut impl io::Write) -> io::Result<()> {
@@ -52,16 +57,13 @@ pub(crate) struct Options {
 }
 
 impl Options {
+    pub(crate) fn new() -> Self {
+        Self { guide: Guide::default(), blur: 0, model: SEEDANCE_2_5, frames: None, accept: Vec::new(), after: None }
+    }
+
     /// From the words at the end: `--guide empty --blur 6 --model seedance_2_6`.
     pub(crate) fn read(words: &[&str]) -> Result<Self, Fault> {
-        let mut options = Self {
-            guide: Guide::default(),
-            blur: 0,
-            model: SEEDANCE_2_5,
-            frames: None,
-            accept: Vec::new(),
-            after: None,
-        };
+        let mut options = Self::new();
         for pair in words.chunks(2) {
             match pair {
                 ["--guide", name] => options.guide = crate::guide(name)?,
@@ -96,33 +98,73 @@ pub(crate) fn pack(
 ) -> Result<(), Fault> {
     gate::pass(scene, path)?;
     fits(scene, path, options)?;
-    let mut frames = match &options.frames {
-        Some(folder) => gate::finished(scene, path, folder, &options.accept, out)?,
-        None => Vec::new(),
+    let mut frames = match (&options.frames, split(path)) {
+        (Some(folder), (file, Some(_))) => gate::finished(&crate::read(file)?, path, folder, &options.accept, out)?,
+        (Some(folder), _) => gate::finished(scene, path, folder, &options.accept, out)?,
+        (None, _) => Vec::new(),
     };
     let to = Path::new(to);
     fs::create_dir_all(to)?;
     if let Some(take) = &options.after {
         let last = to.join(BEFORE);
         end(take, &last)?;
+        frames.retain(|(second, _)| *second > 0.02);
         frames.insert(0, (0.0, fs::canonicalize(last)?.to_string_lossy().into_owned()));
     }
-    let packed = underpaint_pack::pack(scene, options.guide, &options.model, &frames);
+    // Whoever packs by hand gets every file anew, also one that somebody has changed.
+    let old = to.join(DRAWN);
+    if old.exists() {
+        fs::remove_file(old)?;
+    }
+    write(scene, path, to, options, Frames::Copied(&frames), out)?;
+    let after = options.after.as_ref().map_or_else(String::new, |take| format!("{AFTER} {take}\n"));
+    fs::write(to.join(PLAN), fingerprint(scene)? + "\n" + &after)?;
+    Ok(())
+}
+
+/// The finished key frames of a pack.
+#[derive(Clone, Copy)]
+pub(crate) enum Frames<'a> {
+    /// They are copied into it, so that the folder has everything.
+    Copied(&'a [(f32, String)]),
+    /// They stay where they are, or where they will be, by their way from the pack.
+    Linked(&'a [(f32, String)]),
+}
+
+/// Writes the guide film, the words and the request. A film that would be the same is not drawn again.
+pub(crate) fn write(
+    scene: &Scene,
+    path: &str,
+    to: &Path,
+    options: &Options,
+    frames: Frames<'_>,
+    out: &mut impl io::Write,
+) -> Result<(), Fault> {
+    let (Frames::Copied(given) | Frames::Linked(given)) = frames;
+    let packed = underpaint_pack::pack(scene, options.guide, &options.model, given);
     let mut pack = packed.map_err(|refused| refused.join("\n"))?;
-    let pictures = pack.request.medias.iter_mut().filter(|media| media.role == "image_references");
-    copy(pictures, path, to, 1)?;
-    let video = to.join(FILM);
-    let frames = film(
-        std::slice::from_ref(scene),
-        video.to_str().ok_or("the name of the folder is not Unicode")?,
-        For::Model(options.guide, options.blur),
-        None,
-    )?;
-    fs::write(to.join("prompt.txt"), &pack.request.prompt)?;
-    fs::write(to.join("request.json"), serde_json::to_string_pretty(&pack.request)? + "\n")?;
-    crate::next::packed(scene, to)?;
+    // The film goes first, then the pictures of the scene, and then the frames.
+    let medias = &mut pack.request.medias;
+    let own = if matches!(frames, Frames::Copied(_)) { medias.len() } else { medias.len() - given.len() };
+    copy(medias[1..own].iter_mut(), path, to, 1)?;
+    let (video, mark) = (to.join(FILM), to.join(DRAWN));
+    let drawn = format!("{} {:?} {}", drawn(scene)?, options.guide, options.blur);
+    if !video.is_file() || !says(&mark, &drawn) {
+        let new = to.join("new.mp4");
+        let name = new.to_str().ok_or("the name of the folder is not Unicode")?;
+        film(std::slice::from_ref(scene), name, For::Model(options.guide, options.blur), None)?;
+        // The same film keeps its time, so a take that was made with it still counts.
+        if fs::read(&video).is_ok_and(|old| fs::read(&new).is_ok_and(|new| new == old)) {
+            fs::remove_file(&new)?;
+        } else {
+            fs::rename(&new, &video)?;
+        }
+        fs::write(mark, drawn + "\n")?;
+    }
+    keep(&to.join("prompt.txt"), pack.request.prompt.as_bytes())?;
+    keep(&to.join(REQUEST), (serde_json::to_string_pretty(&pack.request)? + "\n").as_bytes())?;
     let request = &pack.request;
-    writeln!(out, "{} for {}: {} s, {frames} frames", to.display(), request.model, request.duration)?;
+    writeln!(out, "{} for {}: {} s", to.display(), request.model, request.duration)?;
     let words = Words { text: request.prompt.clone(), left_out: pack.left_out.clone() };
     count(&words, &options.model, out)?;
     for line in crate::tries::before(path)? {
@@ -152,7 +194,8 @@ fn fits(scene: &Scene, path: &str, options: &Options) -> Result<(), Fault> {
             format!("  {}  {words} words of {most}{still}", join(file, *take))
         });
         format!(
-            "Film it in {} takes, one after the other, each from the last frame of the one before (`--after <take>`):\n{}",
+            "Film it in {} takes. `underpaint prepare` packs all of them, and they can be made at once, because each ends on the key \
+             frame that the next one begins on:\n{}",
             takes.len(),
             all.collect::<Vec<_>>().join("\n")
         )
@@ -194,7 +237,8 @@ pub(crate) fn copy<'a>(
         let from = beside.join(&media.file);
         let kind = from.extension().and_then(OsStr::to_str).unwrap_or("png");
         let name = format!("image-{}.{kind}", index + first);
-        fs::copy(&from, to.join(&name)).map_err(|error| format!("{}: {error}", from.display()))?;
+        let bytes = fs::read(&from).map_err(|error| format!("{}: {error}", from.display()))?;
+        keep(&to.join(&name), &bytes)?;
         media.file = name;
     }
     Ok(())
@@ -204,23 +248,12 @@ pub(crate) fn copy<'a>(
 mod tests {
     use block_in_draw::Guide;
 
-    use underpaint_pack::SEEDANCE_2_5;
-
     use super::Options;
 
     #[test]
     fn the_guide_is_plain_and_sharp_unless_the_words_say_otherwise() {
-        assert_eq!(
-            Options::read(&[]).unwrap(),
-            Options {
-                guide: Guide::Plain,
-                blur: 0,
-                model: SEEDANCE_2_5,
-                frames: None,
-                accept: Vec::new(),
-                after: None
-            }
-        );
+        assert_eq!(Options::read(&[]).unwrap(), Options::new());
+        assert_eq!((Options::new().guide, Options::new().blur), (Guide::Plain, 0));
         let asked = Options::read(&["--blur", "6", "--guide", "empty", "--model", "seedance-2.6"]).unwrap();
         assert_eq!((asked.guide, asked.blur, asked.model.id), (Guide::Empty, 6, "seedance_2_6"));
         let refused = |words: &[&str]| Options::read(words).unwrap_err().to_string();

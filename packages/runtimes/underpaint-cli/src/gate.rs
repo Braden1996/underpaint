@@ -8,7 +8,8 @@ use block_in_lint::{Finding, Severity, lint};
 use block_in_schema::Scene;
 
 use crate::Fault;
-use crate::beside::{judge, tell};
+use crate::measured;
+use crate::print::when;
 use crate::stretch::split;
 
 /// The finished picture in the folder of a key frame.
@@ -16,6 +17,10 @@ const PAINTED: &str = "painted";
 const KINDS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 /// What the stranger said about it.
 pub(crate) const ANSWERS: &str = "answers.md";
+/// What a person said who takes a picture as it is.
+pub(crate) const ACCEPTED: &str = "accepted.md";
+/// The folder of the key frames in the one for a scene.
+pub(crate) const FRAMES: &str = "frames";
 
 /// One folder that `frames` wrote.
 #[derive(Debug, Clone, PartialEq)]
@@ -26,6 +31,13 @@ pub(crate) struct Folder {
     pub painted: Option<PathBuf>,
     /// Whether somebody who has not read the script has answered about this picture, and not about one before it.
     pub answered: bool,
+    /// Whether a person takes this picture as it is.
+    pub accepted: bool,
+}
+
+/// The finished picture in the folder of a key frame.
+pub(crate) fn painted(of: &Path) -> Option<PathBuf> {
+    KINDS.iter().map(|kind| of.join(PAINTED).with_extension(kind)).find(|file| file.is_file())
 }
 
 /// What stands between this scene and any payment.
@@ -71,52 +83,49 @@ pub(crate) fn folders(of: &Path) -> Result<Vec<Folder>, Fault> {
         let path = entry?.path();
         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let Some(time) = name.split_once('-').and_then(|(time, _)| time.parse().ok()) else { continue };
-        let painted = KINDS.iter().map(|kind| path.join(PAINTED).with_extension(kind)).find(|file| file.is_file());
-        let when = |file: &Path| fs::metadata(file).and_then(|known| known.modified()).ok();
-        let answers = when(&path.join(ANSWERS));
-        let answered = painted.as_deref().and_then(when).is_some_and(|made| answers.is_some_and(|said| said >= made));
-        all.push(Folder { time, path, painted, answered });
+        let painted = painted(&path);
+        let about = |name: &str| painted.as_deref().is_some_and(|made| when(&path.join(name)) >= when(made));
+        let (answered, accepted) = (about(ANSWERS), about(ACCEPTED));
+        all.push(Folder { time, path, painted, answered, accepted });
     }
     all.sort_by(|a, b| a.time.total_cmp(&b.time));
     Ok(all)
 }
 
-/// The finished frames that may go to the video model. Each is held against the scene as it is now. `accepted` are seconds of
-/// frames that somebody takes as they are.
+/// The finished frames of a stretch that may go to the video model. Each is held against the scene as it is now. `whole` is the
+/// scene that the stretch is a part of, and `accepted` are seconds of frames that somebody takes as they are.
 pub(crate) fn finished(
-    scene: &Scene,
+    whole: &Scene,
     path: &str,
     of: &str,
     accepted: &[f32],
     out: &mut impl io::Write,
 ) -> Result<Vec<(f32, String)>, Fault> {
     let (mut good, mut open) = (Vec::new(), 0_usize);
-    // The folders carry the seconds of the whole film.
-    let [first, last] = split(path).1.unwrap_or([0.0, f32::MAX]);
-    for one in folders(Path::new(of))?.into_iter().filter(|one| (first..last).contains(&one.time)) {
-        let (time, folder) = (one.time, one.path.display());
-        let Some(picture) = one.painted else {
+    let stretch = split(path).1.unwrap_or([0.0, f32::MAX]);
+    let mut there = folders(Path::new(of))?;
+    there.retain(|one| belongs(one.time, stretch, whole));
+    for one in &mut there {
+        one.accepted |= accepted.iter().any(|other| (other - one.time).abs() < 0.006);
+    }
+    measured::measure(whole, &there, out)?;
+    for one in there {
+        let folder = one.path.display();
+        let Some(picture) = &one.painted else {
             writeln!(out, "{folder}: not painted. Save the picture there as painted.png, or take the folder away")?;
             open += 1;
             continue;
         };
-        let picture = fs::canonicalize(picture)?.to_string_lossy().into_owned();
-        let taken = accepted.iter().any(|other| (other - time).abs() < 0.006);
-        let (judged, _) = judge(scene, time - first, &picture)?;
-        if !judged.wrong.is_empty() {
-            writeln!(out, "{folder}: {}", if taken { "taken as it is, with" } else { "not as planned" })?;
-            tell(&judged, "  ", &mut Vec::new(), out)?;
-        }
-        if !one.answered && !taken {
+        if !one.answered && !one.accepted {
             writeln!(
                 out,
-                "{folder}: nobody who does not know the script has looked at it. Run `underpaint match {path} {} {picture} \
-                 {folder}`, give its questions.md to a fresh AI, and save what it says there as {ANSWERS}",
-                time - first
+                "{folder}: nobody who does not know the script has looked at it. Give its things.png and questions.md to a fresh \
+                 AI, and save what it says there as {ANSWERS}"
             )?;
         }
-        if taken || judged.wrong.is_empty() && one.answered {
-            good.push((time - first, picture));
+        if one.accepted || one.answered && measured::wrong(&one)?.is_empty() {
+            // The folders carry the seconds of the whole film.
+            good.push((one.time - stretch[0], fs::canonicalize(picture)?.to_string_lossy().into_owned()));
         } else {
             open += 1;
         }
@@ -129,6 +138,14 @@ pub(crate) fn finished(
         .into());
     }
     Ok(good)
+}
+
+/// Whether a frame goes with a take. The frame at the end of a take goes with it too, because the next one begins there, unless a
+/// cut lies between them.
+pub(crate) fn belongs(time: f32, [from, to]: [f32; 2], scene: &Scene) -> bool {
+    let near = |one: f32, other: f32| (one - other).abs() < 0.02;
+    let goes_on = || !underpaint_pack::shared(scene, &[[0.0, to], [to, to]]).is_empty();
+    time > from - 0.02 && (time < to - 0.02 || near(time, to) && goes_on())
 }
 
 #[cfg(test)]

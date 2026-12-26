@@ -5,13 +5,16 @@
 
 mod around;
 mod cold;
+mod crisp;
 mod deed;
 mod deeds;
 mod fit;
 mod flow;
+mod frames;
 mod limits;
 mod models;
 mod moments;
+mod order;
 mod paint;
 mod part;
 mod phrases;
@@ -33,8 +36,9 @@ pub use deeds::{deeds, handled, thing};
 pub use fit::{Found, Judged, Pair, Wrong, found, shape};
 pub use flow::{Flow, flow};
 pub use models::{Habit, IMAGES, Image, NANO_BANANA_3, SEEDANCE_2_5, VIDEOS, Video};
+pub use order::{After, Like, Turn, order};
 pub use paint::{PLAN, Painting, lively, paint};
-pub use part::{full, part, takes};
+pub use part::{full, part, shared, takes};
 pub use prompt::{Words, shots};
 pub use ready::ready;
 pub use review::{Cut, Look, Questions, Review, review};
@@ -73,6 +77,15 @@ pub struct Media {
     pub role: &'static str,
     /// The film in the pack, or a picture by its path from the scene file.
     pub file: String,
+    /// What the service calls the file, once it is there.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+}
+
+impl Media {
+    pub(crate) fn new(role: &'static str, file: &str) -> Self {
+        Self { role, file: file.to_owned(), id: None }
+    }
 }
 
 /// The name of the clay film in a pack.
@@ -90,18 +103,19 @@ pub fn prompt(scene: &Scene, guide: Guide) -> String {
 
 /// Makes the request, or says everything that the model would refuse.
 ///
-/// `frames` are finished key frames, each with its second of the film.
+/// `frames` are finished key frames, each with its second of the film. One at the very start or the very end is the frame that
+/// the film begins or ends on, so that the takes before and after it join there.
 pub fn pack(scene: &Scene, guide: Guide, model: &Video, frames: &[(f32, String)]) -> Result<Pack, Vec<String>> {
     let pictures = pictures(scene);
     let (duration, aspect_ratio) = model.fit(scene, pictures.len() + frames.len())?;
     let words = write(scene, guide, model);
-    let text = match finished(pictures.len(), frames) {
-        Some(line) => words.text.replacen("\n\n", &format!("\n\n{line}\n\n"), 1),
-        None => words.text,
-    };
-    let film = Media { role: "video_references", file: FILM.to_owned() };
-    let images = pictures.iter().map(|(_, file)| Media { role: "image_references", file: (*file).to_owned() });
-    let frames = frames.iter().map(|(_, file)| Media { role: "image_references", file: file.clone() });
+    let (ends, frames) = frames::ends(frames, part::long(scene));
+    let told = [frames::between(pictures.len(), &frames), frames::told(&ends)];
+    let told = told.into_iter().flatten().collect::<Vec<_>>().join(" ");
+    let text = if told.is_empty() { words.text } else { words.text.replacen("\n\n", &format!("\n\n{told}\n\n"), 1) };
+    let film = Media::new("video_references", FILM);
+    let images = pictures.iter().map(|(_, file)| Media::new("image_references", file));
+    let frames = frames.iter().map(|(_, file)| Media::new("image_references", file));
     let request = Request {
         model: model.id,
         mode: "omni_reference",
@@ -109,7 +123,7 @@ pub fn pack(scene: &Scene, guide: Guide, model: &Video, frames: &[(f32, String)]
         aspect_ratio,
         resolution: model.first,
         prompt: text,
-        medias: std::iter::once(film).chain(images).chain(frames).collect(),
+        medias: std::iter::once(film).chain(images).chain(frames).chain(ends).collect(),
     };
     Ok(Pack { request, unsaid: unsaid(scene), left_out: words.left_out })
 }
@@ -152,20 +166,6 @@ fn pictures(scene: &Scene) -> Vec<(Of<'_>, &str)> {
         .chain([(Of::Place, scene.image.as_deref()), (Of::Sky, scene.sky.as_deref())])
         .chain(shots);
     all.filter_map(|(of, image)| Some((of, image?))).collect()
-}
-
-/// Which images are frames of the film, and when each one is there.
-fn finished(before: usize, frames: &[(f32, String)]) -> Option<String> {
-    let all: Vec<String> = (frames.iter().enumerate())
-        .map(|(index, (time, _))| format!("image {} at {} seconds", before + index + 1, clock(*time)))
-        .collect();
-    (!all.is_empty()).then(|| {
-        format!(
-            "These images are finished frames of this film: {}. Each is there at its second, with its camera, its light, its \
-             clothes and every thing in the room. Between two of them everything goes on without a stop or a leap.",
-            all.join(", ")
-        )
-    })
 }
 
 fn unsaid(scene: &Scene) -> Vec<String> {

@@ -60,6 +60,8 @@ pub enum Rule {
     EvenRun,
     /// Somebody stands on a wall or a ceiling, which a grey solid shows as a body that floats.
     CopiedPose,
+    /// "Down" turns for somebody, and the camera does not turn with it.
+    SeemsToFloat,
     /// More happens to somebody or something than a grey solid can show.
     HardMoment,
     /// A line or an act goes on after the last shot that could show it.
@@ -85,7 +87,7 @@ pub enum Rule {
 impl Rule {
     /// Whether pictures and films made in spite of it are money lost. Each of these was paid for once.
     pub const fn before_paying(self) -> bool {
-        matches!(self, Self::ChangesInWords | Self::ChangesAtOnce | Self::ThinPlace)
+        matches!(self, Self::ChangesInWords | Self::ChangesAtOnce | Self::ThinPlace | Self::SeemsToFloat)
     }
 
     /// The name in `allow` and in a report.
@@ -118,6 +120,7 @@ impl Rule {
             Self::LimpFall => "limp-fall",
             Self::EvenRun => "even-run",
             Self::CopiedPose => "copied-pose",
+            Self::SeemsToFloat => "seems-to-float",
             Self::HardMoment => "hard-moment",
             Self::NeverFilmed => "never-filmed",
             Self::ChangesUnseen => "changes-unseen",

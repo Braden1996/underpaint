@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+libm.workspace = true
 serde.workspace = true
 block_in_camera.workspace = true
 block_in_facts.workspace = true

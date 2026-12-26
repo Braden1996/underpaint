@@ -21,6 +21,8 @@ use crate::surface::{Hit, meet, surfaces};
 pub enum Detail {
     /// One sample for each pixel, and softened edges. For film.
     Quick,
+    /// Four samples where two things meet or a surface bends, and one everywhere else. For plans, of which there are many.
+    Edges,
     /// Four samples for each pixel. For stills.
     Fine,
 }
@@ -58,22 +60,51 @@ pub(crate) struct Set<'a> {
 
 /// Draws what this camera sees.
 pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height: usize, detail: Detail) -> Picture {
-    let times = if detail == Detail::Fine { 2 } else { 1 };
+    let times = if detail == Detail::Quick { 1 } else { 2 };
     let (w, h) = (width * times, height * times);
     let set = Set::new(scene, moment, view, real(w));
     let covers = surfaces(&set.mesh, view, w, h);
     let mut light = vec![Vec3::ZERO; w * h];
-    light.par_chunks_exact_mut(w).enumerate().for_each(|(row, line)| {
+    let look = |row: usize, column: usize| {
         let up = 1.0 - (real(row) + 0.5) / real(h) * 2.0;
-        for (column, value) in line.iter_mut().enumerate() {
-            let across = (real(column) + 0.5) / real(w) * 2.0 - 1.0;
-            let ray = view.ray(across, up);
-            // Corners get a little less light, as behind a real lens.
-            let edge = 1.0 - 0.13 * (across * across + up * up);
-            *value = set.see(meet(&set.mesh, covers[row * w + column], ray, set.eye), ray) * edge;
-        }
-    });
-    let light = if detail == Detail::Fine { halve(&light, width, height) } else { light };
+        let across = (real(column) + 0.5) / real(w) * 2.0 - 1.0;
+        let ray = view.ray(across, up);
+        // Corners get a little less light, as behind a real lens.
+        let edge = 1.0 - 0.13 * (across * across + up * up);
+        (meet(&set.mesh, covers[row * w + column], ray, set.eye), ray, edge)
+    };
+    let fill = |row: usize, column: usize, value: &mut Vec3| {
+        let (hit, ray, edge) = look(row, column);
+        *value = set.see(hit, ray, 1.0) * edge;
+    };
+    if detail == Detail::Edges {
+        light.par_chunks_exact_mut(w * 2).enumerate().for_each(|(row, lines)| {
+            let (upper, lower) = lines.split_at_mut(w);
+            let pairs = upper.as_chunks_mut::<2>().0.iter_mut().zip(lower.as_chunks_mut::<2>().0);
+            for (column, (upper, lower)) in pairs.enumerate() {
+                let places = [(0, 0), (0, 1), (1, 0), (1, 1)].map(|(down, right)| (row * 2 + down, column * 2 + right));
+                let four = places.map(|(row, column)| look(row, column));
+                let ([one, two], [three, last]) = (upper, lower);
+                let values = [one, two, three, last];
+                if let Four::Same(hit) = same(four.map(|(hit, ..)| hit)) {
+                    let ray = four.iter().map(|(_, ray, _)| *ray).sum::<Vec3>() / 4.0;
+                    let one = set.see(hit, ray, 2.0) * four[0].2;
+                    for value in values {
+                        *value = one;
+                    }
+                } else {
+                    for (value, (row, column)) in values.into_iter().zip(places) {
+                        fill(row, column, value);
+                    }
+                }
+            }
+        });
+    } else {
+        light.par_chunks_exact_mut(w).enumerate().for_each(|(row, line)| {
+            line.iter_mut().enumerate().for_each(|(column, value)| fill(row, column, value));
+        });
+    }
+    let light = if detail == Detail::Quick { light } else { halve(&light, width, height) };
     let mut light = bloom(light, width, height);
     for value in &mut light {
         *value = develop(*value);
@@ -82,6 +113,29 @@ pub fn frame(scene: &Scene, moment: &Moment, view: &View, width: usize, height: 
     let curve = curve();
     let rgb = light.iter().flat_map(|value| value.to_array().map(|part| curve[whole(part * 4095.0 + 0.5).min(4095)]));
     Picture { width, height, rgb: rgb.collect() }
+}
+
+/// What the four samples of one pixel show.
+enum Four {
+    /// One flat piece of one thing, with its middle, or nothing but air.
+    Same(Option<Hit>),
+    Different,
+}
+
+fn same(hits: [Option<Hit>; 4]) -> Four {
+    if hits.iter().all(Option::is_none) {
+        return Four::Same(None);
+    }
+    let [Some(first), Some(second), Some(third), Some(fourth)] = hits else { return Four::Different };
+    let all = [first, second, third, fourth];
+    let near = all.iter().map(|hit| hit.far).fold(f32::MAX, f32::min);
+    let flat = |hit: &Hit| hit.part == first.part && hit.normal.dot(first.normal) > 0.99 && hit.far < near * 1.03;
+    let middle = |of: fn(&Hit) -> Vec3| all.iter().map(of).sum::<Vec3>() / 4.0;
+    if !all.iter().all(flat) {
+        return Four::Different;
+    }
+    let far = all.iter().map(|hit| hit.far).sum::<f32>() / 4.0;
+    Four::Same(Some(Hit { far, place: middle(|hit| hit.place), normal: middle(|hit| hit.normal), part: first.part }))
 }
 
 /// Bright light rolls off to white, as on film.
@@ -106,7 +160,7 @@ impl<'a> Set<'a> {
         let glowing = scene.props.iter().zip(&moment.props).enumerate();
         let lamps = glowing.filter_map(|(index, (prop, solid))| {
             let glow = prop.glow.filter(|glow| glow.reach * solid.shine > 0.0)?;
-            Some(Lamp::new(&mesh, index, solid.centre, linear(glow.colour) * (glow.reach * glow.reach * solid.shine)))
+            Some(Lamp::new(index, solid.centre, linear(glow.colour) * (glow.reach * glow.reach * solid.shine)))
         });
         Self {
             scene,
@@ -122,8 +176,8 @@ impl<'a> Set<'a> {
         }
     }
 
-    /// The light that comes to the eye along a ray.
-    pub(crate) fn see(&self, hit: Option<Hit>, ray: Vec3) -> Vec3 {
+    /// The light that comes to the eye along a ray that stands for so many samples in a row.
+    pub(crate) fn see(&self, hit: Option<Hit>, ray: Vec3, samples: f32) -> Vec3 {
         let long = ray.length();
         let way = ray / long;
         let far = hit.map_or(60.0, |hit| hit.far * long);
@@ -132,7 +186,7 @@ impl<'a> Set<'a> {
             |hit| {
                 let clear = libm::expf(-far * self.air.haze);
                 let air = self.air.sky(way.with_z(way.z.max(0.02)));
-                self.shade(&hit, way, far) * clear + air * (1.0 - clear)
+                self.shade(&hit, way, far, samples) * clear + air * (1.0 - clear)
             },
         );
         for lamp in &self.lamps {
@@ -141,13 +195,13 @@ impl<'a> Set<'a> {
         light * self.air.exposure
     }
 
-    fn shade(&self, hit: &Hit, way: Vec3, far: f32) -> Vec3 {
+    fn shade(&self, hit: &Hit, way: Vec3, far: f32, samples: f32) -> Vec3 {
         let mut normal = hit.normal.normalize_or(Vec3::Z);
         // The inside of a coat is seen from behind.
         if hit.part.is_some() && normal.dot(way) > 0.25 {
             normal = -normal;
         }
-        let (paint, own) = self.surface(hit, normal, far);
+        let (paint, own) = self.surface(hit, normal, far, self.grain * samples);
         let sun = normal.dot(self.air.sun).max(0.0);
         let sun =
             if sun > 0.0 && self.air.sun_light != Vec3::ZERO { sun * self.shadow.lit(hit.place, normal) } else { 0.0 };
@@ -156,7 +210,7 @@ impl<'a> Set<'a> {
         let mirror = way - normal * (2.0 * way.dot(normal));
         let mut spots = Vec3::ZERO;
         for lamp in &self.lamps {
-            let lit = lamp.on(hit.place, normal);
+            let lit = lamp.on(&self.mesh, hit.place, normal);
             light += lit;
             if paint.shine > 0.0 && lit != Vec3::ZERO {
                 let to = (lamp.place - hit.place).normalize_or(Vec3::Z);
@@ -175,8 +229,8 @@ impl<'a> Set<'a> {
     }
 
     /// The paint at a place, and the light that it gives off itself.
-    fn surface(&self, hit: &Hit, normal: Vec3, far: f32) -> (Paint, Vec3) {
-        let grain = self.grain * far / hit.normal.dot(Vec3::Z).abs().clamp(0.2, 1.0);
+    fn surface(&self, hit: &Hit, normal: Vec3, far: f32, dot: f32) -> (Paint, Vec3) {
+        let grain = dot * far / hit.normal.dot(Vec3::Z).abs().clamp(0.2, 1.0);
         let Some(part) = hit.part else {
             let ground = paint(self.scene.ground.material, self.ground, hit.place.truncate(), grain);
             return (ground, Vec3::ZERO);
@@ -198,7 +252,7 @@ impl<'a> Set<'a> {
         } else {
             Vec2::new(place.x, place.z)
         };
-        (paint(material, colour, at, self.grain * far), own)
+        (paint(material, colour, at, dot * far), own)
     }
 
     /// The share of the sky that a place on the ground sees: less beside a wall or under a person.

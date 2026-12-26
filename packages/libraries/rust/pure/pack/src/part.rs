@@ -165,6 +165,17 @@ pub fn takes(scene: &Scene, guide: Guide, model: &Video) -> Vec<[f32; 2]> {
     }
 }
 
+/// The joins of these takes that no cut hides. Both takes need the same picture there: one ends on it, and the other begins.
+pub fn shared(scene: &Scene, takes: &[[f32; 2]]) -> Vec<f32> {
+    let cuts = scene.shots.iter().scan(0.0, |film, shot| {
+        *film += shot.seconds;
+        Some(*film)
+    });
+    let cuts: Vec<f32> = cuts.collect();
+    let joins = takes.iter().skip(1).map(|[from, _]| *from);
+    joins.filter(|join| cuts.iter().all(|cut| (cut - join).abs() >= 0.02)).collect()
+}
+
 /// The cheapest way from the first join to the last, as pairs of joins. It is empty when there is none. `cost` says what one
 /// take costs, or that there is no such take.
 fn cheapest(joins: &[f32], cost: impl Fn(usize, usize) -> Option<f32>) -> Vec<(usize, usize)> {

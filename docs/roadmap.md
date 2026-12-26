@@ -154,7 +154,7 @@ picture, and the words named a folded leg, a hand on the floor and a raised ches
 with the speed and the boots. That version has not been filmed yet.
 
 **Blur in layers.** In the same run a corridor turned on its side, and for a second the two people floated level in the air, as their solids did. So `blurs` can soften people, props, groups of both and the
-whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. It follows the same idea as the slide, and has not been filmed yet either. The desk
+whole picture, each for its own seconds, and `copied-pose` asks for one where the ground under somebody turns over. `seems-to-float` finds what the blur does not settle: a camera that stays level while "down" turns for the people. It follows the same idea as the slide. The desk
 shows it with the blobs, by the film camera and from anywhere else. Its light is still that of the scene, and not the even light of the guide film.
 
 **An action score.** `hard-moment` scores how much happens to each person, each thing and the whole picture, and suggests a blur from 0.5 on. Its limits were set on that run of 17 seconds, where it finds

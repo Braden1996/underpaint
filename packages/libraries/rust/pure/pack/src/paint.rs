@@ -8,9 +8,11 @@ use block_in_motion::Stage;
 use block_in_schema::{Action, Performer, Scene, Scenery, Shot, Worn};
 use serde::Serialize;
 
+use crate::crisp::crisp;
 use crate::deed::MINE;
 use crate::deeds::deeds;
 use crate::models::{Image, fitting};
+use crate::order::Like;
 use crate::setting::{At, article, setting};
 use crate::turning::{around, halfway, short, worn};
 use crate::words::{capital, named, plain, sentence};
@@ -18,9 +20,6 @@ use crate::{Media, Of, pictures};
 
 /// The name of the plan in a request.
 pub const PLAN: &str = "plan.png";
-
-/// Words that ask for a soft picture.
-const SOFT: [&str; 6] = ["blur", "out of focus", "soft focus", "bokeh", "shutter", "speed line"];
 
 /// Things that somebody does at once. More are a list, and a picture shows one moment.
 const DOES: usize = 3;
@@ -58,8 +57,16 @@ pub fn lively(scene: &Scene, time: f32) -> bool {
     })
 }
 
-/// The request for the picture at this second of the scene, or everything that the model would refuse.
-pub fn paint(scene: &Scene, shot: &Shot, time: f32, model: &Image, soft: bool) -> Result<Painting, Vec<String>> {
+/// The request for the picture at this second of the scene, or everything that the model would refuse. `like` are other frames
+/// of the film that show what this one shares with them.
+pub fn paint(
+    scene: &Scene,
+    shot: &Shot,
+    time: f32,
+    model: &Image,
+    soft: bool,
+    like: &[Like],
+) -> Result<Painting, Vec<String>> {
     let stage = Stage::new(scene);
     let all = seen(&stage, shot, time);
     let here = |id: &str| all.iter().any(|one| one.name == id && one.shown > 0.05);
@@ -91,17 +98,23 @@ pub fn paint(scene: &Scene, shot: &Shot, time: f32, model: &Image, soft: bool) -
         return Err(refused);
     }
     let moment = Moment { stage: &stage, shot, time, pictures: &shown };
-    let parts = [plan(soft), moment.place(), moment.people(&all), LAST.to_owned()];
+    // The approved pictures go first. What has no room after them is told in words all the same.
+    let like = &like[..like.len().min(model.images - shown.len() - 1)];
+    let others = like.iter().enumerate().map(|(index, one)| one.told(shown.len() + 2 + index));
+    let others = others.collect::<Vec<_>>().join(" ");
+    let parts = [plan(soft), moment.place(), others, moment.people(&all), LAST.to_owned()];
     let mut left_out = Vec::new();
     let parts = parts.iter().map(|part| crisp(part, &mut left_out)).filter(|part| !part.is_empty());
-    let medias = std::iter::once(PLAN).chain(shown.iter().map(|(_, file)| *file));
+    let medias = std::iter::once(PLAN)
+        .chain(shown.iter().map(|(_, file)| *file))
+        .chain(like.iter().map(|one| one.file.as_str()));
     Ok(Painting {
         model: model.id,
         aspect_ratio,
         resolution: model.size,
         settings: model.settings.iter().copied().collect(),
         prompt: parts.collect::<Vec<_>>().join("\n\n") + "\n",
-        medias: medias.map(|file| Media { role: "image_references", file: file.to_owned() }).collect(),
+        medias: medias.map(|file| Media::new("image_references", file)).collect(),
         left_out,
         unsaid: moment.unsaid(&all),
     })
@@ -332,22 +345,6 @@ fn large(body: &Body) -> String {
     format!(", {tall:.0}% as tall as the picture{cut}")
 }
 
-/// The words without the parts that ask for a soft picture. A part ends at a comma or at the end of a sentence.
-fn crisp(text: &str, left_out: &mut Vec<String>) -> String {
-    let soft = |part: &str| SOFT.iter().any(|word| part.to_lowercase().contains(word));
-    if !soft(text) {
-        return text.to_owned();
-    }
-    let sentences = text.split_inclusive(". ").filter_map(|line| {
-        let mut kept = Vec::new();
-        for part in line.trim_end().trim_end_matches('.').split(", ") {
-            if soft(part) { left_out.push(part.trim().to_owned()) } else { kept.push(part) }
-        }
-        (!kept.is_empty()).then(|| sentence(&kept.join(", ")))
-    });
-    sentences.collect::<Vec<_>>().join(" ")
-}
-
 #[cfg(test)]
 mod tests {
     use block_in_schema::{Scene, from_json};
@@ -365,7 +362,7 @@ mod tests {
         (scene.cast[0].image, scene.cast[0].face) = (Some("wren.png".to_owned()), Some("wren-face.png".to_owned()));
         let shot = scene.shots.iter().find(|shot| shot.id == "blow").unwrap().clone();
         let blow = shot.from + 0.5 * shot.seconds;
-        let request = paint(&scene, &shot, blow, &NANO_BANANA_3, true).unwrap();
+        let request = paint(&scene, &shot, blow, &NANO_BANANA_3, true, &[]).unwrap();
         let files: Vec<&str> = request.medias.iter().map(|media| media.file.as_str()).collect();
         assert_eq!(files, ["plan.png", "wren.png", "wren-face.png"]);
         for told in ["Wren of image 2, with the face of image 3", "Osric", "% as tall as the picture", "soft shapes"] {
@@ -377,7 +374,7 @@ mod tests {
     fn the_words_never_name_blur() {
         let mut scene = letter();
         scene.look = Some("A dark hall, motion blur on every hand, candle light. Bokeh in the windows.".to_owned());
-        let request = paint(&scene, &scene.shots[0], scene.shots[0].from + 1.0, &NANO_BANANA_3, false).unwrap();
+        let request = paint(&scene, &scene.shots[0], scene.shots[0].from + 1.0, &NANO_BANANA_3, false, &[]).unwrap();
         assert!(request.prompt.contains("A dark hall, candle light."), "{}", request.prompt);
         assert_eq!(request.left_out, ["motion blur on every hand", "Bokeh in the windows"]);
     }
