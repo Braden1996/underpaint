@@ -52,6 +52,8 @@ pub(crate) const fn poses(pose: Pose) -> &'static str {
         Pose::Sit => "sits down",
         Pose::Ride => "gets on and rides",
         Pose::Lie => "falls and lies on their back",
+        Pose::Prone => "goes flat on their front",
+        Pose::Hang => "drops and hangs by both hands",
     }
 }
 
@@ -64,6 +66,8 @@ pub(crate) const fn rests(pose: Pose) -> &'static str {
         Pose::Sit => "sits",
         Pose::Ride => "rides",
         Pose::Lie => "lies on their back",
+        Pose::Prone => "lies flat on their front, the hips and legs on the floor",
+        Pose::Hang => "hangs by both hands",
     }
 }
 

@@ -9,6 +9,9 @@ use crate::time::smooth;
 const REACH: f32 = 0.6;
 /// Seconds in which a body changes its pose.
 const SETTLE: f32 = 0.9;
+/// Seconds in which a body drops until its arms hold it, and in which it comes up over an edge.
+const DROP: f32 = 0.48;
+pub(crate) const CLIMB: f32 = 1.5;
 
 /// How far a body is in each pose, from 0 to 1.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -20,6 +23,10 @@ pub(crate) struct Posture {
     /// How far the legs are on both sides of what they sit on.
     pub ride: f32,
     pub lie: f32,
+    pub prone: f32,
+    /// How far down somebody is who hangs, and how far out from the edge.
+    pub hang: f32,
+    pub over: f32,
     /// How open the mouth is.
     pub jaw: f32,
     /// How much of a gesture they make with what they say, and the stress in the head.
@@ -34,8 +41,12 @@ pub(crate) struct Touch {
     pub share: f32,
     /// How far the arm is drawn back for a blow.
     pub back: f32,
-    /// Whether the hand is closed when it gets there.
+    /// Whether it is a blow.
     pub fist: bool,
+    /// Whether the hand closes round what it gets to.
+    pub shut: bool,
+    /// How far the weight of the body hangs on it.
+    pub holds: f32,
 }
 
 /// What a hand goes to.
@@ -48,6 +59,8 @@ pub(crate) enum Goal<'a> {
     Between(&'a str),
     /// A prop that is about to be picked up.
     Lying(&'a str),
+    /// The top edge that they hang from.
+    Edge(&'a str),
 }
 
 /// One contact of one hand, from the scene.
@@ -132,6 +145,11 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
                 (Goal::Between(to), hand, *start, *start, false)
             }
             Action::Hold { prop, hand, start, .. } if *start > 0.0 => (Goal::Lying(prop), *hand, *start, *start, false),
+            Action::Pose { pose: Pose::Hang, on: Some(on), start, end, .. } => {
+                let edge = |hand| Contact { goal: Goal::Edge(on), hand, start: *start, end: *end, blow: false };
+                found.extend([Hand::Left, Hand::Right].map(edge));
+                continue;
+            }
             Action::Hold { .. }
             | Action::Walk { .. }
             | Action::Stunt { .. }
@@ -167,6 +185,11 @@ impl Contact<'_> {
             let home = 1.0 - smooth((time - self.end - 0.12) / 0.45);
             return (hit * home, back * (1.0 - hit));
         }
+        if let Goal::Edge(_) = self.goal {
+            // The hands catch the edge while the body falls past it, and push down on it while the body comes up.
+            let caught = smooth((time - self.start - 0.08) / 0.3);
+            return (caught * (1.0 - smooth((time - self.end - 0.5) / 0.5)), 0.0);
+        }
         (smooth((time - self.start + REACH) / REACH) * (1.0 - smooth((time - self.end) / REACH)), 0.0)
     }
 }
@@ -182,8 +205,21 @@ pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
                 Pose::Kneel => &mut posture.kneel,
                 Pose::Sit | Pose::Ride => &mut posture.sit,
                 Pose::Lie => &mut posture.lie,
+                Pose::Hang => {
+                    let (since, after) = (time - start, time - end);
+                    // Down as a body falls, and up before it goes in over the edge.
+                    let fallen = (since / DROP).clamp(0.0, 1.0);
+                    posture.hang = posture.hang.max(fallen * fallen * (1.0 - smooth(after / (0.75 * CLIMB))));
+                    posture.over = posture.over.max(smooth(since / 0.25) * (1.0 - smooth((after / CLIMB - 0.3) / 0.7)));
+                    continue;
+                }
+                Pose::Prone => &mut posture.prone,
             };
             *held = held.max(share);
+            if *pose == Pose::Prone {
+                // Down and up again over the knees, and not like a plank.
+                posture.crouch = posture.crouch.max(3.6 * share * (1.0 - share));
+            }
             if *pose == Pose::Ride {
                 posture.ride = posture.ride.max(share);
             }

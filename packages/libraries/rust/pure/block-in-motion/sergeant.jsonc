@@ -4,5 +4,5 @@
   "tags": ["part:block-in"],
   "dependencies": ["@underpaint/block-in-bank", "@underpaint/block-in-physics", "@underpaint/block-in-schema"],
   // What the tests read from outside this crate.
-  "test": { "reads": ["//examples/letter.scene.json"] },
+  "test": { "reads": ["//examples/ledge.scene.json", "//examples/letter.scene.json"] },
 }

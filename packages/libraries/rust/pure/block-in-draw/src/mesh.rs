@@ -60,6 +60,10 @@ pub(crate) struct Mesh {
     pub parts: Vec<Part>,
 }
 
+/// How far the waist is from the line between the hips and the neck before the solid of somebody bends there, as a share of
+/// their height.
+const BENT: f32 = 0.012;
+
 impl Mesh {
     /// Bodies without clothes or faces.
     pub(crate) fn bare(moment: &Moment) -> Self {
@@ -95,7 +99,15 @@ impl Mesh {
         let broad = tall * person.wide;
         let (base, first) = (self.corners.len(), self.faces.len());
         self.limb(ground, hips, 0.085 * broad, 0.095 * broad);
-        self.limb(hips, neck, 0.095 * broad, 0.105 * broad);
+        // The back of somebody who lies on the front bends at the waist.
+        let waist = person.bones.first().map_or(hips, |bone| bone.to);
+        let off = (waist - hips).reject_from(neck - hips).length();
+        let bent = off > BENT * tall && (waist - hips).normalize_or(Vec3::Z).z.abs() < 0.5;
+        let low = if bent { waist } else { hips };
+        if bent {
+            self.limb(hips, waist, 0.095 * broad, 0.097 * broad);
+        }
+        self.limb(low, neck, 0.095 * broad, 0.105 * broad);
         // The long sides of a limb are flat, and a block needs corners there.
         if person.loose.is_some() {
             self.finer(first);

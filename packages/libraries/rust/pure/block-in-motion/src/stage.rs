@@ -2,19 +2,19 @@
 
 use std::sync::Arc;
 
-use block_in_schema::{Action, Grip, Hand, Pace, Pose, Scene, Shot};
+use block_in_schema::{Action, Hand, Pace, Pose, Scene, Shot, Spot};
 use glam::{Vec2, Vec3};
 
 use crate::act::{Contact, Goal, Keep, Touch, contacts, jolt, keeps, posture};
-use crate::attend::{Attention, attend};
+use crate::attend::{Attention, HEAD_MOST, attend};
 use crate::body::{self, Cue, Figure, trunk};
 use crate::choose::whole;
 use crate::course::{Beat, Course, beats};
 use crate::falls::Falls;
 use crate::haze::{Haze, hazes, room};
-use crate::joint::{forward, right_of};
+use crate::joint::{forward, turn_between};
 use crate::ride::keyed;
-use crate::solid::{Solid, on_body};
+use crate::solid::Solid;
 use crate::take::Take;
 use crate::track::Track;
 
@@ -59,7 +59,7 @@ pub struct Stage<'a> {
     /// The recorded movement of each person.
     takes: Vec<Take>,
     pub(crate) keeps: Vec<Keep<'a>>,
-    contacts: Vec<Vec<Contact<'a>>>,
+    pub(crate) contacts: Vec<Vec<Contact<'a>>>,
     /// What has a weight, and where it goes because of it.
     pub(crate) falls: Option<Arc<Falls>>,
 }
@@ -97,7 +97,9 @@ impl<'a> Stage<'a> {
         let look = track.gaze(time).and_then(|(name, since, left)| Some((self.eyes(name, time)?, since, left)));
         let look =
             self.raft(index, time).map_or(look, |raft| look.map(|(at, since, left)| (raft.into(at), since, left)));
-        attend(person, track, time, &posture(person, time), look)
+        let posture = posture(person, time);
+        let lower = self.low_eyes(index, time, (posture.prone, posture.hang));
+        attend(person, track, time, &posture, look, lower)
     }
 
     /// How far any recording is from the way that this person goes between two seconds, and when
@@ -124,9 +126,14 @@ impl<'a> Stage<'a> {
 
     fn seen(&self, time: f32, shot: Option<&str>) -> Moment {
         // Hands go to other people, so everybody first stands as if nobody reached for anything.
-        let mut people: Vec<Figure> = (0..self.tracks.len()).map(|index| self.figure(index, time, [None; 2])).collect();
-        let reaching = |contact: &Contact<'_>| contact.share(time) != (0.0, 0.0);
-        if self.contacts.iter().flatten().any(reaching) {
+        let mut people: Vec<Figure> =
+            (0..self.tracks.len()).map(|index| self.figure(index, time, self.clings(index, time))).collect();
+        let reaching =
+            |contact: &&Contact<'_>| !matches!(contact.goal, Goal::Edge(_)) && contact.share(time) != (0.0, 0.0);
+        let reaches: Vec<&Contact<'_>> = self.contacts.iter().flatten().filter(reaching).collect();
+        // Two people who hold each other bend to each other, which moves what both of them hold.
+        let grips = reaches.iter().any(|contact| matches!(contact.goal, Goal::Body(_, Spot::Wrist)));
+        for _ in 0..if grips { 4 } else { usize::from(!reaches.is_empty()) } {
             let props = self.solids(time, &people);
             let settled = people.iter().enumerate().map(|(index, person)| {
                 let touches = self.touches(index, time, &people, &props);
@@ -136,7 +143,7 @@ impl<'a> Stage<'a> {
         }
         let props = self.solids(time, &people);
         for (index, figure) in people.iter_mut().enumerate().filter(|(_, figure)| figure.loose.is_none()) {
-            let at = |time: f32| self.figure(index, time, [None, None]);
+            let at = |time: f32| self.figure(index, time, self.clings(index, time));
             figure.loose = room(self.scene, figure, (time, shot), &at);
         }
         Moment { people, props, hazes: hazes(self, time, shot) }
@@ -166,14 +173,19 @@ impl<'a> Stage<'a> {
     pub fn meetings(&self) -> Vec<Meeting> {
         let mut found = Vec::new();
         for (index, contacts) in self.contacts.iter().enumerate() {
-            for contact in contacts {
+            // Whoever hangs is put where the hands reach the edge.
+            for contact in contacts.iter().filter(|contact| !matches!(contact.goal, Goal::Edge(_))) {
                 let moment = self.at(contact.start);
                 let person = &moment.people[index];
                 let Some(place) = self.goal(contact, index, contact.start, &moment.people, &moment.props) else {
                     continue;
                 };
                 let what = match contact.goal {
-                    Goal::Body(name, _) | Goal::Handle(name, _) | Goal::Between(name) | Goal::Lying(name) => name,
+                    Goal::Body(name, _)
+                    | Goal::Handle(name, _)
+                    | Goal::Between(name)
+                    | Goal::Lying(name)
+                    | Goal::Edge(name) => name,
                 };
                 let side = usize::from(contact.hand == Hand::Right);
                 found.push(Meeting {
@@ -205,8 +217,16 @@ impl<'a> Stage<'a> {
         if let Some(tumble) = tumble {
             tumble.bend(&mut posture, time);
         }
+        let edge = if posture.over > 0.0 { self.edge(index, time, Pose::Hang) } else { None };
+        let mut attention = self.attention(index, time);
+        if let Some(edge) = edge {
+            // They face the wall, and look no further round than a neck goes.
+            attention.facing += turn_between(attention.facing, edge.facing()) * posture.over;
+            let gaze = turn_between(attention.facing, attention.gaze).clamp(-HEAD_MOST, HEAD_MOST);
+            attention.gaze = attention.facing + gaze;
+        }
         let cue = Cue {
-            attention: self.attention(index, time),
+            attention,
             grips: [Hand::Left, Hand::Right].map(|hand| {
                 let kept = self
                     .keeps
@@ -217,6 +237,8 @@ impl<'a> Stage<'a> {
             touches,
             posture,
             seat: self.seat(index, time),
+            edge,
+            brink: if posture.prone > 0.0 { self.edge(index, time, Pose::Prone) } else { None },
             room: self.room(index, time),
             jolt: if hit > 0.0 { self.blow(index, time) * hit } else { Vec3::ZERO },
             index,
@@ -267,6 +289,8 @@ impl<'a> Stage<'a> {
                 Pose::Lie => 0.47,
                 Pose::Ride => 0.0,
                 Pose::Bow | Pose::Crouch | Pose::Kneel | Pose::Sit => 0.25,
+                Pose::Prone => -0.47,
+                Pose::Hang => return None,
             };
             (*start..end + 1.0).contains(&time).then_some((on, back))
         })?;
@@ -277,88 +301,6 @@ impl<'a> Stage<'a> {
         Some(behind.with_z(prop.lift + prop.size[2]))
     }
 
-    fn touches(&self, index: usize, time: f32, people: &[Figure], props: &[Solid]) -> [Option<Touch>; 2] {
-        [Hand::Left, Hand::Right].map(|hand| {
-            // The contact that is nearest in time wins, so that one goes over into the next.
-            let shares = self.contacts[index].iter().filter(|contact| contact.hand == hand).map(|contact| {
-                let (share, back) = contact.share(time);
-                (contact, share, back)
-            });
-            let (contact, share, back) = shares.max_by(|a, b| (a.1 + a.2).total_cmp(&(b.1 + b.2)))?;
-            if share + back <= 0.0 {
-                return None;
-            }
-            let place = self.goal(contact, index, time, people, props)?;
-            let place = self.short(contact, index, &people[index], place);
-            let place = self.raft(index, time).map_or(place, |raft| raft.into(place));
-            Some(Touch { place, share, back, fist: contact.blow })
-        })
-    }
-
-    /// Where a hand has to be, so that what it holds lands on the place.
-    fn short(&self, contact: &Contact<'_>, index: usize, person: &Figure, place: Vec3) -> Vec3 {
-        let held = self.keeps.iter().find(|keep| {
-            keep.person == index
-                && keep.hand == contact.hand
-                && keep.grip == Grip::Point
-                && (keep.start..keep.end).contains(&contact.start)
-        });
-        let prop =
-            held.filter(|_| contact.blow).and_then(|keep| self.scene.props.iter().find(|prop| prop.id == keep.prop));
-        prop.map_or(place, |prop| {
-            let shoulder = person.marks.shoulders - Vec3::Z * (0.03 * person.trunk);
-            place - (place - shoulder).normalize_or(Vec3::Y) * (prop.size[2] * 0.8)
-        })
-    }
-
-    fn goal(&self, contact: &Contact<'_>, index: usize, time: f32, people: &[Figure], props: &[Solid]) -> Option<Vec3> {
-        let me = &people[index];
-        let side = if contact.hand == Hand::Right { 1.0 } else { -1.0 };
-        let shoulder = me.marks.shoulders + right_of(me.facing) * (side * 0.106 * me.trunk);
-        match contact.goal {
-            Goal::Body(name, spot) => {
-                if let Some(who) = people.iter().position(|person| person.id == name) {
-                    // A blow goes to where it lands. The hand does not follow somebody who falls.
-                    let landed = contact.blow && time > contact.start;
-                    let hit = landed.then(|| self.figure(who, contact.start, [None; 2]));
-                    return Some(on_body(hit.as_ref().unwrap_or(&people[who]), spot, shoulder));
-                }
-                let prop = props.iter().find(|prop| prop.id == name)?;
-                // A wall is touched at the height of the chest, not at that of the shoulder.
-                Some(prop.nearest(shoulder - Vec3::Z * (0.12 * me.trunk)))
-            }
-            Goal::Handle(name, hinge) => {
-                let prop = props.iter().find(|prop| prop.id == name)?;
-                let edge = if hinge == Hand::Left { 0.42 } else { -0.42 };
-                let front = if prop.local(shoulder).y >= 0.0 { 0.5 } else { -0.5 };
-                let place = prop.centre + prop.axes[0] * (edge * prop.size.x) + prop.axes[1] * (front * prop.size.y);
-                let base = prop.centre.z - prop.size.z / 2.0;
-                Some(place.with_z((0.58 * me.height).clamp(base, base + prop.size.z)))
-            }
-            Goal::Between(name) => {
-                let other = people.iter().find(|person| person.id == name)?;
-                // From where they stand, because their chests move when they lean to each other.
-                let high = [index, self.scene.cast.iter().position(|person| person.id == name)?].map(|who| {
-                    let person = &self.scene.cast[who];
-                    let posture = posture(person, contact.start);
-                    let low = posture.sit.max(posture.kneel).max(posture.crouch);
-                    trunk(person) * 0.24_f32.mul_add(-low, 0.64)
-                });
-                Some(me.place.midpoint(other.place) + Vec3::Z * high[0].min(high[1]))
-            }
-            Goal::Lying(name) => {
-                let prop = self.scene.props.iter().find(|prop| prop.id == name)?;
-                // What hangs on somebody is drawn from there.
-                let solid = if prop.on.is_some() {
-                    self.unheld(prop, contact.start.min(time), people)
-                } else {
-                    self.lying(prop, contact.start.min(time))
-                };
-                Some(solid.centre + Vec3::Z * solid.size.z.mul_add(0.5, 0.02))
-            }
-        }
-    }
-
     /// What somebody who looks at this name looks at.
     fn eyes(&self, name: &str, time: f32) -> Option<Vec3> {
         if let Some(person) = self.scene.cast.iter().find(|person| person.id == name) {
@@ -366,6 +308,8 @@ impl<'a> Stage<'a> {
             let low = posture.sit.max(posture.kneel).mul_add(0.3, posture.lie * 0.85);
             let index = self.scene.cast.iter().position(|one| one.id == name)?;
             let eyes = self.tracks[index].place(time).extend(person.height * (0.93 - low));
+            let lower = self.low_eyes(index, time, (posture.prone, posture.hang));
+            let eyes = lower.map_or(eyes, |(low, share)| eyes.lerp(low, share));
             return Some(self.raft(index, time).map_or(eyes, |raft| raft.out(eyes)));
         }
         let prop = self.scene.props.iter().find(|prop| prop.id == name)?;
