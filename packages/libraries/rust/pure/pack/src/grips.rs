@@ -48,6 +48,19 @@ pub(crate) fn hanging((start, end): (f32, f32), from: f32) -> f32 {
     from.max(start + 1.0).min(start.max(end - 0.05))
 }
 
+/// Seconds until the hands are on the edge.
+const CATCH: f32 = 0.5;
+
+/// The words of a drop for one frame. Before the hands are there, a picture of somebody who hangs is a wrong picture.
+pub(crate) fn midair(does: &str, since: f32) -> Option<String> {
+    let edge = does.strip_prefix(DROPS)?.split(" and hangs ").next()?;
+    let words = "drops feet first, the floor gone from under both boots, the arms flung up to catch the edge of";
+    (since < CATCH).then(|| format!("{words} {edge}"))
+}
+
+/// How the words of a drop begin.
+pub(crate) const DROPS: &str = "drops, catches the edge of ";
+
 /// How somebody hangs at one second: by which hands, and where the feet are.
 pub(crate) fn hangs(stage: &Stage<'_>, person: &Performer, time: f32) -> Option<String> {
     let hung = stage.hung(&person.id, time)?;
@@ -121,6 +134,7 @@ mod tests {
     use block_in_motion::Stage;
     use block_in_schema::from_json;
 
+    use super::{Action, Pose, midair};
     use crate::deeds::deeds;
 
     #[test]
@@ -155,10 +169,38 @@ mod tests {
         has(&told(&scene, 0), "Blue hauls Red up");
         has(&told(&scene, 1), "Blue still hauls Red up");
         has(&told(&scene, 1), "Red is still hauled up");
-        if let block_in_schema::Action::Pose { end, .. } = &mut scene.cast[0].actions[0] {
+        if let Action::Pose { end, .. } = &mut scene.cast[0].actions[0] {
             *end = 1.2;
         }
         has(&told(&scene, 0), "Red drops, catches the edge of the ledge and hangs by both hands");
         has(&told(&scene, 0), "her weight snaps the arms straight");
+    }
+
+    #[test]
+    fn a_frame_of_the_drop_does_not_say_that_they_hang() {
+        let does = "drops, catches the edge of the ledge and hangs by both hands, the arms straight";
+        let falls = midair(does, 0.2).unwrap();
+        assert!(falls.ends_with("to catch the edge of the ledge") && !falls.contains("hangs"), "{falls}");
+        assert_eq!(midair(does, 0.6), None);
+        assert_eq!(midair("sits down", 0.2), None);
+    }
+
+    #[test]
+    fn who_lay_gets_up_on_the_knees_and_does_not_walk_there() {
+        let mut scene = from_json(&std::fs::read("../../../../../examples/ledge.scene.json").unwrap()).unwrap();
+        let red = &mut scene.cast[0];
+        let up = red.actions.iter().find_map(|action| {
+            let Action::Pose { pose: Pose::Prone, end, .. } = action else { return None };
+            Some(*end)
+        });
+        let up = up.unwrap();
+        red.actions.push(Action::Pose { pose: Pose::Kneel, on: None, start: up, end: up + 2.0, how: None });
+        let last = scene.shots.len() - 1;
+        scene.shots[last].seconds = up + 1.0 - scene.shots[last].from;
+        let stage = Stage::new(&scene);
+        let told: Vec<String> =
+            deeds(&stage, &scene.shots[last]).iter().map(|deed| format!("{} {}", deed.who, deed.does)).collect();
+        assert!(told.iter().any(|one| one == "Red gets up on both knees"), "{told:#?}");
+        assert!(!told.iter().any(|one| one.starts_with("Red walks")), "{told:#?}");
     }
 }

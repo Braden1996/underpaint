@@ -11,6 +11,7 @@ use serde::Serialize;
 use crate::crisp::crisp;
 use crate::deed::MINE;
 use crate::deeds::deeds;
+use crate::grips::midair;
 use crate::models::{Image, fitting};
 use crate::order::Like;
 use crate::setting::{At, article, setting};
@@ -296,8 +297,9 @@ impl Moment<'_> {
         }
         all.sort_by_key(|deed| std::cmp::Reverse(deed.weight));
         let spoken = |deed: &crate::Deed| deed.line.is_some() || deed.does == "is still speaking";
+        let does = |deed: &crate::Deed| midair(&deed.does, self.time - deed.start).unwrap_or_else(|| deed.does.clone());
         let mut told: Vec<String> =
-            all.iter().map(|deed| if spoken(deed) { "is speaking".to_owned() } else { deed.does.clone() }).collect();
+            all.iter().map(|deed| if spoken(deed) { "is speaking".to_owned() } else { does(deed) }).collect();
         told.dedup();
         told.truncate(DOES);
         let held = self.stage.held().filter(|held| held.who == id && now(held.start, held.end - 0.3));

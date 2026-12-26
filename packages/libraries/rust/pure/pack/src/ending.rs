@@ -33,7 +33,11 @@ pub(crate) fn ending(scene: &Scene) -> String {
     // A scene that asks for slow motion must not be told in the last line that there is none.
     let slow = scene.shots.iter().filter_map(|shot| shot.story.as_ref()).any(|story| story.contains("slow motion"));
     let pace = if slow { "Real time, except where a shot says slow motion." } else { "Real time, no slow motion." };
-    let sprints = |action: &Action| matches!(action, Action::Walk { pace: Pace::Sprint, .. });
+    // The sprint before this stretch of the film is no business of the model.
+    let filmed =
+        |start: f32, end: f32| scene.shots.iter().any(|shot| shot.from < end && shot.from + shot.seconds > start);
+    let sprints =
+        |action: &Action| matches!(action, Action::Walk { pace: Pace::Sprint, start, end, .. } if filmed(*start, *end));
     let uneven = if scene.cast.iter().flat_map(|person| &person.actions).any(sprints) {
         " Whoever sprints runs for their life and never jogs: long driving strides, high knees, both feet off the ground between steps."
     } else if running(scene) >= RUN {
