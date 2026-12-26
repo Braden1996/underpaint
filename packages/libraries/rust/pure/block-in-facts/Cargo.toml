@@ -1,0 +1,19 @@
+[package]
+name = "block_in_facts"
+description = "What every shot really shows, measured from the scene."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+libm.workspace = true
+serde.workspace = true
+block_in_camera.workspace = true
+block_in_motion.workspace = true
+block_in_schema.workspace = true
+
+[lints]
+workspace = true

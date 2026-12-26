@@ -16,7 +16,7 @@ Before you call a change finished:
 Rules:
 
 - A crate depends only on the layers above it in `sergeant.jsonc`.
-- The types in `underpaint_schema` are the one source of truth. Never write a second copy by hand.
+- The types in `block_in_schema` are the one source of truth. Never write a second copy by hand.
 - The same scene gives the same bytes on every machine. No clock, no random numbers without a seed, no order from a
   hash map.
 - A finding names who, when, and one fix that works. Add a scene to the tests that has the fault, and check that a

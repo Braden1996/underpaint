@@ -71,7 +71,7 @@ settles the finding when somebody follows it word for word.
 After a change to the scene format, print its TypeScript types again, and then run `sgt fix`:
 
 ```console
-cargo run -p underpaint_script --example types > packages/libraries/rust/pure/script/src/ts/schema.ts
+cargo run -p block_in_script --example types > packages/libraries/rust/pure/block-in-script/src/ts/schema.ts
 ```
 
 A message between the desktop app and its pages is changed in `packages/libraries/rust/pure/bridge`. Then do the same:

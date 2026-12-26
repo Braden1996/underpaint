@@ -1,10 +1,10 @@
 //! A picture of one person or one thing, for the desk to show beside a name.
 
+use block_in_draw::{Crop, Cutout, cutout, usual_top};
+use block_in_motion::{Stage, forward};
+use block_in_schema::{Light, Prop, Scene, Sky};
 use glam::Vec3;
-use underpaint_draw::{Crop, Cutout, cutout, usual_top};
-use underpaint_motion::{Stage, forward};
 use underpaint_pack::handled;
-use underpaint_schema::{Light, Prop, Scene, Sky};
 
 /// What the picture is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,7 +100,7 @@ fn still(prop: &Prop) -> Prop {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::from_json;
+    use block_in_schema::from_json;
 
     use super::{Portrait, portrait, portrayed};
 

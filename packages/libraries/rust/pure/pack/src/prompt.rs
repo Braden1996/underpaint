@@ -1,10 +1,10 @@
 //! The prompt. The guide film says where, when and from which side. The words say who these people
 //! are and how they act, because a model that reads measurements films measurements.
 
-use underpaint_draw::Guide;
-use underpaint_facts::{Seen, seen};
-use underpaint_motion::Stage;
-use underpaint_schema::{Action, Angle, Move, Operator, Pace, Prop, Scene, Shot, Size};
+use block_in_draw::Guide;
+use block_in_facts::{Seen, seen};
+use block_in_motion::Stage;
+use block_in_schema::{Action, Angle, Move, Operator, Pace, Prop, Scene, Shot, Size};
 
 use crate::Of;
 use crate::deeds::deeds;

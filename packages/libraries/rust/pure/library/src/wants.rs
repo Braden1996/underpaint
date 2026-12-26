@@ -3,12 +3,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter::successors;
 
+use block_in_facts::{Seen, seen_of};
+use block_in_motion::Stage;
+use block_in_schema::{Kind, Movie, Prop, Scene, Shows};
 use rayon::prelude::*;
 use serde::Serialize;
-use underpaint_facts::{Seen, seen_of};
-use underpaint_motion::Stage;
 use underpaint_pack::handled;
-use underpaint_schema::{Kind, Movie, Prop, Scene, Shows};
 
 use crate::{find, pictures};
 
@@ -180,7 +180,7 @@ fn want(movie: &Movie, of: String, sum: Sum) -> Want {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Movie, Shows, Size, from_json};
+    use block_in_schema::{Movie, Shows, Size, from_json};
 
     use super::wants;
 

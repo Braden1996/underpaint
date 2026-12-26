@@ -2,9 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use underpaint_facts::{Behind, Lit, behind, seen};
-use underpaint_motion::Stage;
-use underpaint_schema::{Front, Prop, Shot};
+use block_in_facts::{Behind, Lit, behind, seen};
+use block_in_motion::Stage;
+use block_in_schema::{Front, Prop, Shot};
 
 use crate::deed::MINE;
 use crate::trim::Line;

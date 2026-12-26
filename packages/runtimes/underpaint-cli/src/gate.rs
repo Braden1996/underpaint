@@ -4,8 +4,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use underpaint_lint::{Finding, Severity, lint};
-use underpaint_schema::Scene;
+use block_in_lint::{Finding, Severity, lint};
+use block_in_schema::Scene;
 
 use crate::Fault;
 use crate::beside::{judge, tell};
@@ -135,7 +135,7 @@ pub(crate) fn finished(
 mod tests {
     use std::fs;
 
-    use underpaint_schema::from_json;
+    use block_in_schema::from_json;
 
     use super::{folders, pass};
 

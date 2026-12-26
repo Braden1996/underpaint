@@ -3,10 +3,10 @@
 use std::io;
 use std::path::Path;
 
+use block_in_lint::{Finding, Severity, lint};
+use block_in_schema::{Kind, Scene, Shows};
 use serde::Serialize;
 use underpaint_library::{Browsed, Fault as Wrong, Want, browse, faults, references, wants};
-use underpaint_lint::{Finding, Severity, lint};
-use underpaint_schema::{Kind, Scene, Shows};
 
 use crate::movie::Movie;
 use crate::{Fault, Told};

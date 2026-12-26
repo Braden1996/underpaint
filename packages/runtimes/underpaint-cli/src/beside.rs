@@ -5,10 +5,10 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
-use underpaint_draw::{Beside, Board, Mark, Picture, compare};
-use underpaint_motion::Stage;
+use block_in_draw::{Beside, Board, Mark, Picture, compare};
+use block_in_motion::Stage;
+use block_in_schema::Scene;
 use underpaint_pack::{Judged, boxes, clock, cold, named, shape};
-use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::film::aspect;
@@ -121,7 +121,7 @@ pub(crate) fn tell(
 
 /// Round everybody who was found, and in broken lines where the plan has whoever is wrong.
 pub(crate) fn marks(judged: &Judged) -> Vec<Mark> {
-    let sides = |frame: &underpaint_facts::Frame| [frame.left, frame.top, frame.right, frame.bottom];
+    let sides = |frame: &block_in_facts::Frame| [frame.left, frame.top, frame.right, frame.bottom];
     let wrong = |who: &String| judged.wrong.iter().any(|wrong| wrong.who.contains(who));
     let planned = judged.people.iter().filter(|pair| wrong(&pair.who)).map(|pair| (&pair.planned, true));
     let found = judged.people.iter().filter_map(|pair| pair.found.as_ref()).chain(&judged.extra);

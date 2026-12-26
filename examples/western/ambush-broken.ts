@@ -1,5 +1,11 @@
-import type { Scene } from "../../packages/libraries/rust/pure/script/src/ts/schema.ts";
-import { actor, cut, prop, scene, sound } from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+import type { Scene } from "../../packages/libraries/rust/pure/block-in-script/src/ts/schema.ts";
+import {
+  actor,
+  cut,
+  prop,
+  scene,
+  sound,
+} from "../../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 import { hat, looks, street } from "./street.ts";
 
 // `ambush.ts` with four faults in it, for the site to show what the check says.

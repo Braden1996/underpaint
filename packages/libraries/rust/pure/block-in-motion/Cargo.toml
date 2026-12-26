@@ -1,0 +1,17 @@
+[package]
+name = "block_in_motion"
+description = "Where everybody is, and how they stand, at any second."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+libm.workspace = true
+block_in_bank.workspace = true
+block_in_schema.workspace = true
+
+[lints]
+workspace = true

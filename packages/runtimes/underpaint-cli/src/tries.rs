@@ -6,8 +6,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use block_in_schema::Scene;
 use serde::{Deserialize, Serialize};
-use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::next::{fingerprint, folder};
@@ -176,7 +176,7 @@ pub(crate) fn tell(path: &str, json: bool, out: &mut impl io::Write) -> Result<(
 mod tests {
     use std::fs;
 
-    use underpaint_schema::from_json;
+    use block_in_schema::from_json;
 
     use super::{Options, about, all, before, record, tell};
 

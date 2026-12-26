@@ -9,11 +9,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use block_in_lint::Severity;
+use block_in_motion::Stage;
+use block_in_schema::{Scene, to_json};
 use serde::{Deserialize, Serialize};
-use underpaint_lint::Severity;
-use underpaint_motion::Stage;
 use underpaint_pack::{SEEDANCE_2_5, Video, lively};
-use underpaint_schema::{Scene, to_json};
 
 use crate::Fault;
 use crate::beside::judge;
@@ -306,8 +306,8 @@ pub(crate) fn tell(path: &str, how: &Options, out: &mut impl io::Write) -> Resul
 mod tests {
     use std::fs;
 
+    use block_in_schema::{Scene, from_json};
     use underpaint_pack::SEEDANCE_2_5;
-    use underpaint_schema::{Scene, from_json};
 
     use super::{Options, agree, next, packed, tell, work};
 

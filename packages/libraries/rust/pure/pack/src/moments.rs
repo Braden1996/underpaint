@@ -1,6 +1,6 @@
 //! The acting of one shot as sentences, and when each one starts.
 
-use underpaint_schema::Shot;
+use block_in_schema::Shot;
 
 use crate::deed::Deed;
 use crate::deeds::stop;
@@ -65,8 +65,8 @@ fn by_the_clock(shot: &Shot, deeds: &[Deed], hidden: &[(f32, String)], film: f32
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Guide;
-    use underpaint_schema::from_json;
+    use block_in_draw::Guide;
+    use block_in_schema::from_json;
 
     /// The words for somebody who runs round a corner and rolls, in a shot of so many seconds.
     fn words(seconds: u8, more: &str) -> String {

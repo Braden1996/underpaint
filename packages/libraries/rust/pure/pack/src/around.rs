@@ -1,10 +1,10 @@
 //! What a finished picture has to show besides people: the things of the plan in their places, and the room from its camera.
 
+use block_in_draw::Picture;
+use block_in_facts::{Frame, things};
+use block_in_motion::Stage;
+use block_in_schema::Shot;
 use serde::Serialize;
-use underpaint_draw::Picture;
-use underpaint_facts::{Frame, things};
-use underpaint_motion::Stage;
-use underpaint_schema::Shot;
 
 use crate::Judged;
 use crate::stand::steady;

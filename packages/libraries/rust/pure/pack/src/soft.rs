@@ -1,7 +1,7 @@
 //! What the soft parts of a guide mean: the scene's own blurs, in words.
 
-use underpaint_draw::Guide;
-use underpaint_schema::{Blur, Scene, Shot};
+use block_in_draw::Guide;
+use block_in_schema::{Blur, Scene, Shot};
 
 use crate::words::{clock, list};
 
@@ -52,8 +52,8 @@ fn shows(scene: &Scene, blur: &Blur, guide: Guide) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Guide;
-    use underpaint_schema::{Blur, Scene, from_json};
+    use block_in_draw::Guide;
+    use block_in_schema::{Blur, Scene, from_json};
 
     use super::blurs;
 

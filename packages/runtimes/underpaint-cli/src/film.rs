@@ -5,11 +5,11 @@ use std::io::Write as _;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+use block_in_camera::{View, view};
+use block_in_draw::{Detail, Guide, Picture, clay, frame, slate_height};
+use block_in_motion::Stage;
+use block_in_schema::{Scene, Shot};
 use rayon::prelude::*;
-use underpaint_camera::{View, view};
-use underpaint_draw::{Detail, Guide, Picture, clay, frame, slate_height};
-use underpaint_motion::Stage;
-use underpaint_schema::{Scene, Shot};
 
 use crate::Fault;
 use crate::animatic::Captions;
@@ -23,12 +23,12 @@ pub(crate) fn aspect(scene: &Scene) -> f32 {
 }
 
 pub(crate) fn sheet(scene: &Scene, to: &str) -> Result<(), Fault> {
-    let picture = underpaint_draw::sheet(&Stage::new(scene), aspect(scene))?;
+    let picture = block_in_draw::sheet(&Stage::new(scene), aspect(scene))?;
     Ok(fs::write(to, picture.png()?)?)
 }
 
 pub(crate) fn plan(scene: &Scene, to: &str) -> Result<(), Fault> {
-    let picture = underpaint_draw::plan(&Stage::new(scene), aspect(scene))?;
+    let picture = block_in_draw::plan(&Stage::new(scene), aspect(scene))?;
     Ok(fs::write(to, picture.png()?)?)
 }
 

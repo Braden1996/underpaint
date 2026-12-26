@@ -65,8 +65,8 @@
         "@types/bun": "catalog:",
       },
     },
-    "packages/libraries/typescript/dom/stage": {
-      "name": "@underpaint/stage",
+    "packages/libraries/typescript/dom/block-in-stage": {
+      "name": "@underpaint/block-in-stage",
       "version": "0.0.0",
       "dependencies": {
         "three": "catalog:",
@@ -95,7 +95,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@underpaint/brand": "workspace:*",
-        "@underpaint/stage": "workspace:*",
+        "@underpaint/block-in-stage": "workspace:*",
         "astro": "catalog:",
         "shiki": "catalog:",
         "three": "catalog:",
@@ -134,7 +134,7 @@
         "@stylexjs/stylex": "catalog:",
         "@underpaint/bridge": "workspace:*",
         "@underpaint/design": "workspace:*",
-        "@underpaint/stage": "workspace:*",
+        "@underpaint/block-in-stage": "workspace:*",
         "@xstate/react": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -575,7 +575,7 @@
 
     "@underpaint/renderer": ["@underpaint/renderer@workspace:packages/runtimes/underpaint-renderer"],
 
-    "@underpaint/stage": ["@underpaint/stage@workspace:packages/libraries/typescript/dom/stage"],
+    "@underpaint/block-in-stage": ["@underpaint/block-in-stage@workspace:packages/libraries/typescript/dom/block-in-stage"],
 
     "@underpaint/takes": ["@underpaint/takes@workspace:packages/libraries/typescript/pure/takes"],
 

@@ -13,7 +13,7 @@ pub use dress::{dress, order, setting, style};
 pub use faults::{Fault, Rule, faults};
 pub use wants::{Name, Want, wants};
 
-use underpaint_schema::{Entry, Movie, Reference, Version};
+use block_in_schema::{Entry, Movie, Reference, Version};
 
 /// What `is` names: an entry, and one of its versions.
 pub fn find<'a>(movie: &'a Movie, is: &str) -> Option<(&'a Entry, Option<&'a Version>)> {

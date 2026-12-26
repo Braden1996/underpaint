@@ -2,11 +2,11 @@
 
 use std::collections::BTreeSet;
 
-use underpaint_camera::View;
-use underpaint_facts::{camera, seen, whole};
-use underpaint_motion::Stage;
+use block_in_camera::View;
+use block_in_facts::{camera, seen, whole};
+use block_in_motion::Stage;
+use block_in_schema::{Action, Performer, Scene, Shot};
 use underpaint_pack::{deeds, named};
-use underpaint_schema::{Action, Performer, Scene, Shot};
 
 use crate::happening::{blank, happenings};
 use crate::keys::Kind;

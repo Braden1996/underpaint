@@ -1,0 +1,7 @@
+{
+  "name": "@underpaint/block-in-sound",
+  "kind": "rust:lib",
+  "dependencies": ["@underpaint/block-in-camera", "@underpaint/block-in-motion", "@underpaint/block-in-schema"],
+  // What the tests read from outside this crate.
+  "test": { "reads": ["//examples/letter.scene.json"] },
+}

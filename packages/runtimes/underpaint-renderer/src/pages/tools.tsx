@@ -1,7 +1,7 @@
 import { IconButton, type Segment, Segments } from "@underpaint/design";
 import type { ReactElement } from "react";
 
-import type { Dress } from "@underpaint/stage/scene.ts";
+import type { Dress } from "@underpaint/block-in-stage/scene.ts";
 import type { Look } from "../machine.ts";
 import { useStudio } from "../studio.ts";
 

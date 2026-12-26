@@ -1,0 +1,6 @@
+{
+  "name": "@underpaint/block-in-schema",
+  "kind": "rust:lib",
+  // What the tests read from outside this crate.
+  "test": { "reads": ["//examples/gate.scene.json"] },
+}

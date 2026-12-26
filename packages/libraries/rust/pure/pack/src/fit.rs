@@ -3,10 +3,10 @@
 //! The program sees that somebody is there, and not who it is. So this measures sizes, places and numbers. Whether the right
 //! person stands on the left is a question for somebody who looks.
 
+use block_in_facts::{Body, Frame, bodies};
+use block_in_motion::Stage;
+use block_in_schema::Shot;
 use serde::Serialize;
-use underpaint_facts::{Body, Frame, bodies};
-use underpaint_motion::Stage;
-use underpaint_schema::Shot;
 
 use crate::around::Thing;
 use crate::stand::Stood;
@@ -292,7 +292,7 @@ fn percent(share: f32) -> String {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_facts::{Body, Frame};
+    use block_in_facts::{Body, Frame};
 
     use super::{Found, found, judge, shape};
 

@@ -1,4 +1,4 @@
-import { actor, cut, prop, scene } from "../../packages/libraries/rust/pure/script/src/ts/underpaint.ts";
+import { actor, cut, prop, scene } from "../../packages/libraries/rust/pure/block-in-script/src/ts/underpaint.ts";
 import { ada as clockmaker, finn as son, passers, street } from "./movie.ts";
 
 // He goes down to the harbour. She has followed him as far as the corner, and he does not turn round.

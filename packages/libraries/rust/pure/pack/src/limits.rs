@@ -1,6 +1,6 @@
 //! What a video model accepts. A refusal costs nothing here, and a wrong take costs money.
 
-use underpaint_schema::Scene;
+use block_in_schema::Scene;
 
 use crate::models::{Video, fitting};
 

@@ -2,9 +2,9 @@
 
 use std::collections::BTreeSet;
 
+use block_in_motion::Stage;
+use block_in_schema::{Action, Hand, Pace, Performer, Prop, Scene, Shot, Spot};
 use glam::Vec2;
-use underpaint_motion::Stage;
-use underpaint_schema::{Action, Hand, Pace, Performer, Prop, Scene, Shot, Spot};
 
 use crate::deed::{Craft, Deed, MINE, weight};
 use crate::phrases::{behind, corner, goes, poses, rests, tumbles};
@@ -283,8 +283,8 @@ fn goes_on(next: &Action, end: f32, last: f32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_motion::Stage;
-    use underpaint_schema::{Action, from_json};
+    use block_in_motion::Stage;
+    use block_in_schema::{Action, from_json};
 
     use super::deeds;
 

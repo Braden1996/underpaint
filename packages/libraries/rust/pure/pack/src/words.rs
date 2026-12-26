@@ -1,9 +1,9 @@
 //! Names, places and sizes as a reader would say them.
 
-use underpaint_draw::COLOURS;
-use underpaint_facts::{Seen, seen};
-use underpaint_motion::Stage;
-use underpaint_schema::{Prop, Scene, Shot};
+use block_in_draw::COLOURS;
+use block_in_facts::{Seen, seen};
+use block_in_motion::Stage;
+use block_in_schema::{Prop, Scene, Shot};
 
 /// The people in the picture, after this share of the shot.
 pub(crate) fn visible(stage: &Stage<'_>, shot: &Shot, share: f32) -> Vec<Seen> {

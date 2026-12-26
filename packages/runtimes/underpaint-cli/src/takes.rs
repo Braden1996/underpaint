@@ -5,9 +5,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use underpaint_draw::Guide;
+use block_in_draw::Guide;
+use block_in_schema::Scene;
 use underpaint_pack::{Video, part, takes};
-use underpaint_schema::Scene;
 
 use crate::Fault;
 use crate::gate::{self, ANSWERS};
@@ -212,8 +212,8 @@ mod tests {
     use std::fs;
     use std::time::Duration;
 
+    use block_in_schema::from_json;
     use underpaint_pack::SEEDANCE_2_5;
-    use underpaint_schema::from_json;
 
     use super::{film, look};
     use crate::next::packed;

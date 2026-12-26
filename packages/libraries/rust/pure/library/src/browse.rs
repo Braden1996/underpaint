@@ -1,8 +1,8 @@
 //! The whole library as a page shows it: every entry with its versions, what the scenes take that is not in it yet, and
 //! where and when each scene happens.
 
+use block_in_schema::{Entry, Kind, Movie, Reference, Setting, Shows, Style};
 use serde::Serialize;
-use underpaint_schema::{Entry, Kind, Movie, Reference, Setting, Shows, Style};
 
 use crate::{Name, Want, setting, style};
 
@@ -165,10 +165,10 @@ pub fn references(movie: &mut Movie) -> impl Iterator<Item = &mut Reference> {
     style.iter_mut().flat_map(|style| &mut style.pictures).chain(entries).chain(inside).chain(alone)
 }
 
-fn placed(placed: &mut underpaint_schema::Placed) -> impl Iterator<Item = &mut Reference> {
+fn placed(placed: &mut block_in_schema::Placed) -> impl Iterator<Item = &mut Reference> {
     let own = match placed {
-        underpaint_schema::Placed::File(_) => None,
-        underpaint_schema::Placed::Own(own) => Some(own.as_mut()),
+        block_in_schema::Placed::File(_) => None,
+        block_in_schema::Placed::Own(own) => Some(own.as_mut()),
     };
     own.into_iter().flat_map(|own| {
         let setting = own.setting.iter_mut().flat_map(|setting| &mut setting.pictures);
@@ -178,7 +178,7 @@ fn placed(placed: &mut underpaint_schema::Placed) -> impl Iterator<Item = &mut R
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Movie, from_json};
+    use block_in_schema::{Movie, from_json};
 
     use super::{browse, references};
     use crate::wants;

@@ -5,7 +5,7 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
-use underpaint_script::{LIBRARY, STARTER};
+use block_in_script::{LIBRARY, STARTER};
 
 use crate::Fault;
 

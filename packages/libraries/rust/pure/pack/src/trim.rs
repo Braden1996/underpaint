@@ -1,7 +1,7 @@
 //! Fewer words for the same film. What a sentence says already goes first. Then goes what the film loses least by, until the
 //! words fit the model. Nothing that a person wrote is ever left out.
 
-use underpaint_schema::Shot;
+use block_in_schema::Shot;
 
 use crate::deed::{Deed, MINE};
 use crate::phrases::goes;
@@ -115,8 +115,8 @@ pub(crate) fn lighter(shots: &mut [Part<'_>]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Guide;
-    use underpaint_schema::{Scene, from_json};
+    use block_in_draw::Guide;
+    use block_in_schema::{Scene, from_json};
 
     use crate::{SEEDANCE_2_5, Video, Words};
 

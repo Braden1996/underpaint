@@ -1,7 +1,7 @@
 {
   "name": "@underpaint/marketing",
   "kind": "astro:app",
-  "dependencies": ["@underpaint/stage"],
+  "dependencies": ["@underpaint/block-in-stage"],
   // The page shows the source of these scenes.
   "reads": ["examples/western/*.ts"],
 }

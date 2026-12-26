@@ -89,7 +89,7 @@
     "enabled": true,
     // `underpaint init` writes these files beside a film, and the film imports them. The script that reads lines aloud is started by the command.
     "entries": [
-      "packages/libraries/rust/pure/script/src/ts/*.ts",
+      "packages/libraries/rust/pure/block-in-script/src/ts/*.ts",
       "examples/*.ts",
       "examples/*/*.ts",
       "**/*.effect.mjs",
@@ -110,21 +110,30 @@
   // A crate may depend only on layers above it in this list. docs/architecture.md says why.
   "boundaries": {
     "noUnitCycles": true,
+    // The parts of the system, by the names of their folders. Block-in stands above Overpaint in the layers, so only a rule keeps Overpaint from using it.
+    "classify": [
+      { "match": "packages/libraries/**/block-in-*", "tags": ["part:block-in"] },
+      { "match": "packages/**/overpaint*", "tags": ["part:overpaint"] },
+    ],
+    "rules": [{ "from": "part:overpaint", "forbid": ["part:block-in"] }],
     "layers": [
-      ["@underpaint/schema", "@underpaint/messages"],
-      ["@underpaint/bridge"],
-      ["@underpaint/bank"],
-      ["@underpaint/motion", "@underpaint/script"],
-      ["@underpaint/camera"],
-      ["@underpaint/facts", "@underpaint/draw", "@underpaint/sound"],
-      ["@underpaint/lint"],
-      ["@underpaint/pack"],
-      ["@underpaint/desk", "@underpaint/library"],
-      ["@underpaint/cli"],
-      ["@underpaint/design", "@underpaint/brand", "@underpaint/stage", "@underpaint/overpaint"],
-      ["@underpaint/overpaint-stage", "@underpaint/takes"],
+      // Block-in, the 3D engine.
+      ["@underpaint/block-in-schema"],
+      ["@underpaint/block-in-bank"],
+      ["@underpaint/block-in-motion", "@underpaint/block-in-script"],
+      ["@underpaint/block-in-camera"],
+      ["@underpaint/block-in-facts", "@underpaint/block-in-draw", "@underpaint/block-in-sound"],
+      ["@underpaint/block-in-lint", "@underpaint/block-in-stage"],
+      // Overpaint, what lies on top of a film.
+      ["@underpaint/overpaint"],
+      ["@underpaint/overpaint-stage"],
+      // Underpaint, everything round them.
+      ["@underpaint/pack", "@underpaint/messages"],
+      ["@underpaint/desk", "@underpaint/library", "@underpaint/bridge"],
+      ["@underpaint/design", "@underpaint/brand", "@underpaint/takes"],
       ["@underpaint/overlays"],
-      ["@underpaint/renderer", "@underpaint/marketing", "@underpaint/overpaint-render"],
+      // What runs. Nothing depends on it.
+      ["@underpaint/cli", "@underpaint/renderer", "@underpaint/marketing", "@underpaint/overpaint-render"],
       ["@underpaint/main"],
     ],
   },

@@ -1,0 +1,20 @@
+[package]
+name = "block_in_sound"
+description = "What is heard: made sounds, recordings and voices in one mix."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+libm.workspace = true
+rayon.workspace = true
+serde.workspace = true
+block_in_camera.workspace = true
+block_in_motion.workspace = true
+block_in_schema.workspace = true
+
+[lints]
+workspace = true

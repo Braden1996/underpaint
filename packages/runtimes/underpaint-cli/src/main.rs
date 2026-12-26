@@ -33,9 +33,9 @@ use std::io::{self, Write as _};
 use std::process::ExitCode;
 use std::{env, error, fs, path::Path};
 
-use underpaint_draw::Guide;
-use underpaint_lint::{Finding, Severity, lint};
-use underpaint_schema::{Movie, Scene, from_json, from_msgpack, to_json, to_msgpack};
+use block_in_draw::Guide;
+use block_in_lint::{Finding, Severity, lint};
+use block_in_schema::{Movie, Scene, from_json, from_msgpack, to_json, to_msgpack};
 
 use crate::runs::Runs;
 

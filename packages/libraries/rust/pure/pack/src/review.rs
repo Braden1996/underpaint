@@ -1,8 +1,8 @@
 //! A finished film beside its plan: what a machine can measure, and what somebody has to look at.
 
+use block_in_motion::Stage;
+use block_in_schema::{Expect, Scene, Shot, Way};
 use serde::Serialize;
-use underpaint_motion::Stage;
-use underpaint_schema::{Expect, Scene, Shot, Way};
 
 use crate::deeds::deeds;
 use crate::fit::{Judged, Wrong};
@@ -162,7 +162,7 @@ fn expected(scene: &Scene, expect: &Expect) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::from_json;
+    use block_in_schema::from_json;
 
     use super::review;
 

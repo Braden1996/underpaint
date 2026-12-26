@@ -9,9 +9,9 @@ use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
+use block_in_schema::{Action, Performer, Reader, Scene};
+use block_in_sound::{RATE, Spoken};
 use serde::Serialize;
-use underpaint_schema::{Action, Performer, Reader, Scene};
-use underpaint_sound::{RATE, Spoken};
 
 use crate::Fault;
 use crate::local::{Local, cache, reason};
@@ -175,7 +175,7 @@ fn higher(file: &[u8], pitch: f32) -> Vec<f32> {
 
 #[cfg(test)]
 mod tests {
-    use underpaint_schema::{Reader, Scene, Voice, from_json};
+    use block_in_schema::{Reader, Scene, Voice, from_json};
 
     use super::{higher, lines, voices};
 

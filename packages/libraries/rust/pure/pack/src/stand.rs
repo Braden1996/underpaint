@@ -4,11 +4,11 @@
 //! well. The plan is moved and scaled over the picture until both agree best. When that is somewhere else than where the
 //! plan stands, the camera stands somewhere else. A video model that gets such a picture jumps to it.
 
+use block_in_draw::{Guide, Picture, clay};
+use block_in_facts::{Frame, camera};
+use block_in_motion::Stage;
+use block_in_schema::Shot;
 use serde::Serialize;
-use underpaint_draw::{Guide, Picture, clay};
-use underpaint_facts::{Frame, camera};
-use underpaint_motion::Stage;
-use underpaint_schema::Shot;
 
 use crate::Wrong;
 
@@ -253,7 +253,7 @@ fn around(values: &[f32], width: usize, height: usize, reach: usize) -> Vec<f32>
 
 #[cfg(test)]
 mod tests {
-    use underpaint_draw::Picture;
+    use block_in_draw::Picture;
 
     use super::stood;
 

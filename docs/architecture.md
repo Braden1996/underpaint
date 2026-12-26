@@ -3,16 +3,29 @@
 Underpaint is a compiler for shots. A scene goes in, findings and pictures come out, and the same scene always gives
 the same bytes.
 
+## Parts
+
+Underpaint is the whole system. It is made of parts, and each could stand without those that come after it.
+
+| Part           | Does                                                                                                                           | Its packages begin with |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| **Block-in**   | The 3D engine. It takes a scene written as code, moves its people and its camera, checks it, and draws and sounds it           | `block-in`              |
+| **Overpaint**  | What lies on top of a film: captions, titles, notes, letters, code panels and effects. It knows nothing about scenes           | `overpaint`             |
+| **Underpaint** | Everything round them: the command, the desktop app, what a movie keeps, and what goes to a video model and comes back from it | `underpaint`, or none   |
+
+A painter blocks in the large simple shapes first, and a film crew calls the same step blocking. Block-in and Overpaint never use each other, and neither uses a package of Underpaint. `sgt check` holds
+them to it through the layers below. Films do not see these names: they import `underpaint.ts`, and people type `underpaint`.
+
 ## Folders
 
 | Folder                              | Holds                                                                                                             |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `packages/runtimes`                 | What runs: the command, the desk, the desktop app and the public site. Nothing depends on a runtime               |
-| `packages/libraries/rust/pure`      | The engine. None of these crates prints, ends the process or knows of a page                                      |
+| `packages/libraries/rust/pure`      | Block-in, and the crates of Underpaint over it. None of them prints, ends the process or knows of a page          |
 | `packages/libraries/typescript/dom` | What pages are made of: the design system of the desk, the brand, the stage, Overpaint, and the bridge to the app |
 | `scripts`                           | What `sgt ci run` starts and Sergeant has no plugin for                                                           |
 
-A folder has the short name of its package. A crate keeps `underpaint_` before it, so `packages/libraries/rust/pure/camera` holds `underpaint_camera`.
+A folder has the name of its package. So `packages/libraries/rust/pure/block-in-camera` holds the crate `block_in_camera`. The crates of Underpaint itself keep `underpaint_` before the name of their folder: `pack` holds `underpaint_pack`.
 
 ## Layers
 
@@ -20,23 +33,23 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 
 | Layer | Crate                 | Owns                                                                                                                                               |
 | ----- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | `underpaint_schema`   | Every type an agent can write, JSON and MessagePack, the JSON Schema                                                                               |
+| 1     | `block_in_schema`     | Every type an agent can write, JSON and MessagePack, the JSON Schema                                                                               |
 | 1     | `underpaint_bridge`   | Every message between the desktop app and its pages, and their TypeScript, printed into `@underpaint/bridge`                                       |
-| 2     | `underpaint_bank`     | Recordings of a real person who stands, walks, turns and runs, and how they are stored                                                             |
-| 3     | `underpaint_motion`   | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                                                        |
-| 3     | `underpaint_script`   | The TypeScript types, printed from the schema, and the helpers beside them                                                                         |
-| 4     | `underpaint_camera`   | From "medium, over his shoulder" to a camera, and how it follows                                                                                   |
-| 5     | `underpaint_facts`    | What a shot shows, in numbers and words: place, size, distance, how much is hidden                                                                 |
-| 5     | `underpaint_draw`     | The animatic, the three guides, contact sheets and overhead plans                                                                                  |
-| 5     | `underpaint_sound`    | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                                                             |
-| 6     | `underpaint_lint`     | The rules, the expectations, and the search for a camera that works                                                                                |
+| 2     | `block_in_bank`       | Recordings of a real person who stands, walks, turns and runs, and how they are stored                                                             |
+| 3     | `block_in_motion`     | Where everybody and everything is at any second: walks, poses, hands, doors, falling things                                                        |
+| 3     | `block_in_script`     | The TypeScript types, printed from the schema, and the helpers beside them                                                                         |
+| 4     | `block_in_camera`     | From "medium, over his shoulder" to a camera, and how it follows                                                                                   |
+| 5     | `block_in_facts`      | What a shot shows, in numbers and words: place, size, distance, how much is hidden                                                                 |
+| 5     | `block_in_draw`       | The animatic, the three guides, contact sheets and overhead plans                                                                                  |
+| 5     | `block_in_sound`      | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                                                             |
+| 6     | `block_in_lint`       | The rules, the expectations, and the search for a camera that works                                                                                |
 | 7     | `underpaint_pack`     | Prompt and request for a video model or a key frame, one file for each model, and the review of what comes back: cuts, and people against the plan |
 | 8     | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                    |
 | 8     | `underpaint_library`  | What a movie keeps: gives each scene its style, setting, words and pictures, and works out which pictures are missing                              |
 | 9     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                                                         |
 | 10    | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                                 |
 | 10    | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                                 |
-| 10    | `underpaint_stage`    | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it                                  |
+| 10    | `block_in_stage`      | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it                                  |
 | 10    | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here                                 |
 | 11    | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn                                       |
 | 11    | `takes`               | The recordings of our own app for the site, each one a file                                                                                        |
@@ -152,12 +165,12 @@ no line does it fade and blur away. `Scroll` is told at which ends a line stands
 
 ## One set of facts
 
-The check, the prompt and the review all ask `underpaint_facts` where somebody is in the picture. So the prompt cannot say "Osric on the left"
+The check, the prompt and the review all ask `block_in_facts` where somebody is in the picture. So the prompt cannot say "Osric on the left"
 when the check proved that he is on the right, and the list for the finished video asks for exactly what was planned.
 
 ## Two pictures of one moment
 
-`underpaint_motion` gives one moment. `underpaint_draw` paints it in two ways.
+`block_in_motion` gives one moment. `block_in_draw` paints it in two ways.
 
 - **The animatic**, for people. Triangles, one sun or moon with a shadow picture, six shadow pictures for each lamp, materials worked out from the
   place on the surface in metres. A pattern finer than a pixel is left out, so that nothing flickers. Where two surfaces lie closer than numbers of 32 bits can tell apart, a long
@@ -169,7 +182,7 @@ when the check proved that he is on the right, and the list for the finished vid
   is said in words (`does`).
 
 The desk shows the animatic with a graphics card. `underpaint_desk` gives it the numbers that the film is made of: every bone, every piece of the face and the
-clothes from `underpaint_draw`, the rings of a skirt, and the light of the sky. So the desk keeps no copy of how a person is dressed or how bright a
+clothes from `block_in_draw`, the rings of a skirt, and the light of the sky. So the desk keeps no copy of how a person is dressed or how bright a
 sky is.
 
 It draws them by the same formulas, a second time, for the graphics card. `surface.ts` is `material.rs` and `frame.rs`: the patterns, the shine, and the ground that is darker beside a wall.
@@ -181,17 +194,17 @@ film camera sees throw shadows here, because each of them draws the stage six ti
 
 Only the animatic has sound and captions. The guide stays silent: a model that is shown words paints words.
 
-- **`underpaint_sound` makes 42 sounds from numbers**, with filters, rings and grains of noise, and one seed for each sound. So there is no library to load or to license, and
+- **`block_in_sound` makes 42 sounds from numbers**, with filters, rings and grains of noise, and one seed for each sound. So there is no library to load or to license, and
   the same scene sounds the same each time. A `file` of the scene takes the place of a made one.
 - **A sound has a level and no volume.** `bed`, `main` and `peak` are measured loudnesses, so that forty sounds of thirty scenes need nobody at a mixing desk. The camera of the shot
   says from which side a sound comes and how far off it is. Everything goes down while somebody speaks, and a limiter stands at the end.
 - **The voices come from `voice.rs` in `underpaint_cli`**: Kokoro, in Node or Bun, on this computer. It is installed once into the user's cache, and each line is kept there under a hash of its words, its reader and its
-- **People are found by `people.rs` in `underpaint_cli`**: YOLOX-m, in Node or Bun, on this computer, started by `local.rs` as the voices are. It answers with rectangles. What is wrong with them is decided in `fit.rs` of `underpaint_pack`, which needs no model and is tested with the numbers of real pictures. `underpaint_facts::bodies` says where the plan has everybody.
+- **People are found by `people.rs` in `underpaint_cli`**: YOLOX-m, in Node or Bun, on this computer, started by `local.rs` as the voices are. It answers with rectangles. What is wrong with them is decided in `fit.rs` of `underpaint_pack`, which needs no model and is tested with the numbers of real pictures. `block_in_facts::bodies` says where the plan has everybody.
 - **The camera of a picture is measured without a model.** `stand.rs` compares the lines of the empty room in the plan with those of the picture, and looks for the shift and the size at which they agree best. `flow.rs` finds leaps and repeated frames in a take
   from how much each frame differs from the one before.
   length. A line fits the seconds that the script gives it, because the mouth and the cut follow the script.
 - **No word is broken off.** Where two shots do not follow each other, a voice finishes its word over the next picture, at most 0.4 s, and a word that began before that shot is left out.
-- **The words of a real recording come from `words.rs`** in the same crate. It starts the Montreal Forced Aligner, which Pixi installs once into the user's cache. `underpaint_sound::broken` then finds the
+- **The words of a real recording come from `words.rs`** in the same crate. It starts the Montreal Forced Aligner, which Pixi installs once into the user's cache. `block_in_sound::broken` then finds the
   cuts that fall on a word.
 - **Nothing waits for a voice.** `underpaint open` shows the desk at once, reads the lines one scene after the other, and tells the page when they are there. When it cannot, everything else works and the
   desk says why.
@@ -232,7 +245,7 @@ A scene has two halves, and they reach the video model by two ways. The **stage*
 to the centimetre and goes into the guide. The **acting** is words: `act`, and the `how` of every action. The guide cannot show it, so it goes into the prompt, in the shot
 and the order in which it happens. The two share one clock, so the check knows when a line has no shot, or when a shot holds more than anybody can play.
 
-Two things have to live through a cut: the room and what is in people's hands. `underpaint_facts::behind` sends lines of sight through the picture and names the walls,
+Two things have to live through a cut: the room and what is in people's hands. `block_in_facts::behind` sends lines of sight through the picture and names the walls,
 the things and the light behind the people. `Stage::state` knows who has a thing, where its front points and what was done to it. The prompt says both in every shot.
 
 The prompt is short on purpose. It says each thing once, also when it goes on over a cut, and leaves out what the guide already fixes. Every sentence has a weight (`deed.rs`), and `trim.rs` takes the lightest out until the words fit the
@@ -249,11 +262,11 @@ joins that cost least. A cut is free, a join in a calm moment costs a little, an
 **Money has a gate** (`gate.rs` and `next.rs` of `underpaint_cli`). `frames` and `pack` refuse what would be money lost. `next` works out from the files in `work/<scene>` which step is open. What people said about paid tries lies in `tries.json` (`tries.rs`), and `next` does not go on from one that was turned down. It keeps no other state: a changed plan has another
 number, and then the yes to it, the pack and the takes of the old one no longer count.
 
-**A key frame has a request of its own** (`paint.rs`). `underpaint_draw::hint` draws its plan with everybody as a soft shape in a sharp room, when the moment is lively. The words never name blur: `crisp` takes it out and says so.
+**A key frame has a request of its own** (`paint.rs`). `block_in_draw::hint` draws its plan with everybody as a soft shape in a sharp room, when the moment is lively. The words never name blur: `crisp` takes it out and says so.
 
 ## One source of truth
 
-The Rust types in `underpaint_schema` are the format. The JSON Schema and the TypeScript types are printed from them. An editor, the linter and the renderer therefore cannot disagree about what a field means.
+The Rust types in `block_in_schema` are the format. The JSON Schema and the TypeScript types are printed from them. An editor, the linter and the renderer therefore cannot disagree about what a field means.
 
 ## Two ways to store a scene, one for movement
 
@@ -283,7 +296,7 @@ scripts that you would run anyway. A `.json` scene cannot do anything but be a s
 
 ## Bodies
 
-People stand, walk, turn and run as a real person did. `underpaint_bank` holds about twelve minutes of the 100STYLE recordings in nine manners.
+People stand, walk, turn and run as a real person did. `block_in_bank` holds about twelve minutes of the 100STYLE recordings in nine manners.
 
 Games join such recordings with _motion matching_: a few times each second they take the recorded moment that fits best to where the player
 is going. A game does not know what the player does next. A scene does. So Underpaint looks at the whole way first, and finds the row of
@@ -312,7 +325,7 @@ blows are still worked out, and are next.
 
 ## Things that move and things that carry
 
-A prop has a place, keys of its own, or something that carries it. `underpaint_motion::ride` works out one `Base` (a place and a turn) for whatever carries, and
+A prop has a place, keys of its own, or something that carries it. `block_in_motion::ride` works out one `Base` (a place and a turn) for whatever carries, and
 the carried thing is measured from it. The base of a prop, of a hand and of a head are the same type, so a gem can be on a dial, on a case, in a hand, on a rider, on a wolf.
 People stand on props and never on people: otherwise the place of a person would depend on a body that is not worked out yet. `carried-in-circles` holds a scene to that.
 

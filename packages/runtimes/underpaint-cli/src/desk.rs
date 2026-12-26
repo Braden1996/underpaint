@@ -6,12 +6,12 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use block_in_draw::Guide;
+use block_in_lint::{Finding, lint};
+use block_in_schema::Scene;
 use rayon::prelude::*;
 use serde::Serialize;
 use underpaint_desk::{Desk, Portrait, desk, portrait, portrayed, tracks};
-use underpaint_draw::Guide;
-use underpaint_lint::{Finding, lint};
-use underpaint_schema::Scene;
 
 use crate::animatic::{save, track};
 use crate::film::still_of;

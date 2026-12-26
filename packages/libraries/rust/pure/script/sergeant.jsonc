@@ -1,5 +1,0 @@
-{
-  "name": "@underpaint/script",
-  "kind": "rust:lib",
-  "dependencies": ["@underpaint/schema"],
-}
