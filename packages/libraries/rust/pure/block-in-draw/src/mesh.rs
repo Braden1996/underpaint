@@ -166,23 +166,24 @@ impl Mesh {
             match &prop.guise {
                 Guise::Covered => {}
                 Guise::Itself if !shown(prop) => {}
-                Guise::Itself => self.thing(index, prop),
-                Guise::Forms(forms) => forms.iter().for_each(|form| self.thing(index, form)),
+                Guise::Itself => self.thing(index, prop, prop.away),
+                // A shot removes the owner after its forms have been made. They still cast their shadows.
+                Guise::Forms(forms) => forms.iter().for_each(|form| self.thing(index, form, prop.away)),
             }
         }
     }
 
     fn things(&mut self, moment: &Moment) {
         for (index, prop) in moment.props.iter().enumerate() {
-            self.thing(index, prop);
+            self.thing(index, prop, prop.away);
         }
     }
 
-    fn thing(&mut self, index: usize, prop: &Solid) {
+    fn thing(&mut self, index: usize, prop: &Solid, away: bool) {
         self.part(Owner::Prop(index), Skin::Thing);
         self.solid(prop);
         if let Some(part) = self.parts.last_mut() {
-            part.away = prop.away;
+            part.away = away;
             part.tint = prop.tint;
         }
     }

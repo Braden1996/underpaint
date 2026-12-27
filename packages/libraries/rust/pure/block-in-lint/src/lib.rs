@@ -14,6 +14,7 @@ mod clip;
 mod continuity;
 mod copied;
 mod cut;
+mod direction;
 mod expect;
 mod fidelity;
 mod finding;
@@ -71,6 +72,7 @@ pub fn lint(scene: &Scene) -> Vec<Finding> {
     found.extend(blanket::check(scene));
     found.extend(sound::check(scene));
     found.extend(talk::check(&stage));
+    found.extend(direction::check(&stage));
     found.extend(expect::check(&stage));
     found
 }

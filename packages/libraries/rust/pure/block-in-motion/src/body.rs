@@ -162,7 +162,7 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
     let axis = way(pose.at(Joint::Pelvis)) + Vec3::Z * (rests * 0.07);
     let axis = axis.lerp(frame.right, low).normalize_or(frame.right);
     let hips_at = hips(recorded_hips + shift, axis, &ankles, tall);
-    let torso = settle(cue, &frame, axis, hips_at, tall, (&mut ankles, &mut toes));
+    let torso = settle(cue, &frame, axis, hips_at, tall, (&mut ankles, &mut toes), recorded.stride);
     // The upper body leans over less than the hips go aside, as it does in life.
     let spine = way(pose.at(Joint::Waist) - pose.at(Joint::Hips)) * tall;
     let upper = |joint: Joint| {

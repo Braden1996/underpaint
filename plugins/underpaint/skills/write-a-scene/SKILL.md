@@ -22,9 +22,9 @@ Write three lines before any code, and put the first one at the top of the file 
 
 ## 2. Cut it down
 
-Video models make 4 to 15 seconds well, with two to four shots and one main action in each. If the moment needs more, write two scenes. A
-scene that is too full comes back with things left out, and you do not choose which. One change of place, one change of clothes or one hard action is enough for a take: we once put three places, two costumes, a wolf and a
-fall into seventeen seconds, and got none of them.
+Give each shot a job. One connected chain of actions can share a take. Check the chosen model's limits and split at a clean join if an event gets lost. Keep people in `cast`. In `direction` use `cast` with who and height, `fixed` with what and speed, `carry` with who, what, start, end and distance, `runThrough` with who and cause, `support` with who, on, start and end, `assist` with who, by and edge, and `onCamera` with who. Use only commitments the film needs. Describe every actor and fixed prop.
+
+Write `expect` entries for planned reveals and required faces. Run `underpaint motion <scene> <new-folder> --preview` to test scripted contacts, locomotion and turning floors before choosing a camera. Inspect the candidate and run `underpaint improve <chosen-scene> <new-folder> --preview` on the whole scene before splitting it. Compare the proposed cameras with the original and preserve the authored performance.
 
 ## 3. Build the stage
 

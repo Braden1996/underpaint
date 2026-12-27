@@ -10,6 +10,14 @@ nothing, a picture costs little, and a take costs a lot. So settle everything as
 
 ## The loop
 
+Start from the moment that changes the story. Block the whole exchange as cast, props, causes and shots.
+Use `direction` to lock scale, handoffs, support and visible speech. Use `expect` to lock what the camera must show.
+Try sharp boxes for fast action and heads for dialogue. Direct gaze, contact, effort, release and reaction in the script.
+Before painting a view, run `underpaint optimize <scene> <new-folder> --preview` to search performance and camera paths together. Review the original and proposed movement in `index.html`. For individual repairs use `motion` for contacts or `improve` for framing. Review the cuts and remaining risks. Keep the original or check and pack the proposed `candidate.scene.json` with the same guide. Approval does not travel with edits.
+Bind approved looks and recordings to their owners. Run `check`, inspect the packed guide with `pulse --clay` after the scene name,
+and read the actual request. Repair the scene. With an approved budget, probe the risky transition on the cheaper compatible model.
+Compare timing with `pulse`, then use `review` for the frames. Ask about taste and tone. Record only the person's own verdict.
+
 ```sh
 underpaint next <folder>       # everything that can be done now: why, what to run, which skill says how, and what costs money
 underpaint prepare <folder>    # makes all that is free, in one go. `next` says when
@@ -43,15 +51,15 @@ What has to wait: a yes from the person before money, a key frame that shows a p
 
 Answer these for the whole film, in the scene, while it is free. Each one has spoiled a paid take of ours.
 
-| Ask                                                                 | Write it as                                                                                                         | What stops you                   |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Does somebody change clothes, or the place turn into another?       | `red.wear({ look }, 1.2, "silk runs down from the collar")`, and `scenery` of the scene. Never a sentence in `look` | `changes-in-words`               |
-| Can a viewer follow the change?                                     | One change at a time, each with most of a second and room for the camera to see it                                  | `changes-at-once`                |
-| What is in the room, down to what stands on the side table?         | A `look` for every place: walls, floor, ceiling, furniture, what is worn or broken, where light comes from          | `thin-place`                     |
-| What does each body do in each key frame, with feet, hands, weight? | An `act` for that second. "Runs" is a tidy jog                                                                      | `frames`, under "before you pay" |
-| Which things must be there from shot to shot?                       | A `look` for the prop, so that words and pictures name it every time                                                | An empty box in `things.png`     |
-| Is it one take?                                                     | At most one change of place and one hard action in a take, and four seconds for each large event                    | `prepare`, which splits it       |
-| Does "down" turn for somebody?                                      | The camera rolls with their floor, from ahead or behind                                                             | `seems-to-float`                 |
+| Ask                                                                 | Write it as                                                                                                                       | What stops you                    |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Does somebody change clothes, or the place turn into another?       | `red.wear({ look }, 1.2, "silk runs down from the collar")`, and `scenery` of the scene. Never a sentence in `look`               | `changes-in-words`                |
+| Can a viewer follow the change?                                     | One change at a time, each with most of a second and room for the camera to see it                                                | `changes-at-once`                 |
+| What is in the room, down to what stands on the side table?         | A `look` for every place: walls, floor, ceiling, furniture, what is worn or broken, where light comes from                        | `thin-place`                      |
+| What does each body do in each key frame, with feet, hands, weight? | An `act` for that second. "Runs" is a tidy jog                                                                                    | `frames`, under "before you pay"  |
+| Which things must be there from shot to shot?                       | A `look` for the prop, so that words and pictures name it every time                                                              | An empty box in `things.png`      |
+| Is it one take?                                                     | Keep connected actions together if the model fits them. Split when an event is lost or the place changes make the action unclear. | `prepare`, then inspect the joins |
+| Does "down" turn for somebody?                                      | The camera rolls with their floor, from ahead or behind                                                                           | `seems-to-float`                  |
 
 ## What you never do
 

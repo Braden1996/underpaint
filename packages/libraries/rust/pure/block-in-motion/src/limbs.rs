@@ -33,7 +33,10 @@ const ARMS: [f32; 2] = [0.168, 0.158];
 /// From the wrist to the middle of the palm, as a share of the height.
 const PALM: f32 = 0.045;
 /// How far below level the ball of a flat foot is from the ankle, in radians.
-const SLOPE: f32 = 0.48;
+pub(crate) const SLOPE: f32 = 0.48;
+/// From the ball target to the sole's centre, and the radius at that centre.
+pub(crate) const BALL_RISE: f32 = 0.006;
+pub(crate) const BALL_RADIUS: f32 = 0.02;
 /// The longest that an arm gets, from the shoulder to the wrist.
 const ARM: f32 = 0.322;
 
@@ -45,6 +48,7 @@ pub(crate) fn settle(
     hips: Vec3,
     tall: f32,
     feet: (&mut [Vec3; 2], &mut [Vec3; 2]),
+    stride: f32,
 ) -> Torso {
     let posture = &cue.posture;
     let mut at = hips;
@@ -101,7 +105,19 @@ pub(crate) fn settle(
     hold(cue, frame, floor, tall, &mut torso, (ankles, toes));
     // On the front, the neck holds the head up.
     torso.stiff = lerp(torso.stiff, 0.35, posture.prone).min(1.0 - posture.hang);
-    torso.turned(frame, twist)
+    let torso = torso.turned(frame, twist);
+    // Keep a recovering heel below the hips through a crouch. Otherwise the knee
+    // pole can flip as the ankle crosses the hip. Never push the sole into the floor.
+    if stride > 0.0 {
+        for (ankle, toe) in ankles.iter_mut().zip(toes) {
+            let excess = ankle.z - torso.hips.z + 0.205 * tall;
+            let clear = (toe.z - 0.025 * tall).max(0.0);
+            let lower = excess.clamp(0.0, clear) * stride;
+            ankle.z -= lower;
+            toe.z -= lower;
+        }
+    }
+    torso
 }
 
 /// How far a body leans, in radians, before its arm is long enough. To a place that stays out of
@@ -170,13 +186,13 @@ impl Body<'_> {
         let along = Quat::from_axis_angle(across, SLOPE) * sole;
         let up = across.cross(along);
         let heel = ankle - (up * 0.04 + along * 0.022) * tall;
-        let ball = toes + up * 0.006 * tall;
+        let ball = toes + up * BALL_RISE * tall;
         // Close to the ground the toes are level. In the air they go on with the foot.
         let level = (along.with_z(0.0) + self.frame.ahead * 0.3).normalize_or(along);
         let near = (1.0 - smooth((toes.z / tall - 0.012) / 0.03)) * (1.0 - flat);
         let end = if along.z < 0.0 { along.lerp(level, near).normalize_or(level) } else { along };
-        limb(Part::Foot, heel, ball, 0.025, 0.02);
-        limb(Part::Foot, ball, ball + end.lerp(along, lie) * 0.045 * tall, 0.02, 0.014);
+        limb(Part::Foot, heel, ball, 0.025, BALL_RADIUS);
+        limb(Part::Foot, ball, ball + end.lerp(along, lie) * 0.045 * tall, BALL_RADIUS, 0.014);
     }
 
     /// Where the hand is when it reaches for nothing, from the shoulder and as a share of the height.

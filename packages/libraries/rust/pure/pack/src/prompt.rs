@@ -46,7 +46,11 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide, m
             .replace(STILL, "The camera stays where it is.")
             .replace(PATH, "The camera follows the rehearsal.");
     }
-    let last = ending(scene);
+    let last = if scene.direction.is_empty() {
+        ending(scene)
+    } else {
+        format!("Keep faces consistent. Real weight and momentum.{} No titles or music.", crate::voices::said(scene))
+    };
     let mut left_out = Vec::new();
     loop {
         let told = shots.iter().map(Part::words).collect::<Vec<_>>().join("\n\nHARD CUT.\n\n");
@@ -65,13 +69,14 @@ pub(crate) fn prompt(scene: &Scene, pictures: &[(Of<'_>, &str)], guide: Guide, m
 impl<'a> Part<'a> {
     fn new(stage: &Stage<'_>, shot: &'a Shot, number: usize, start: f32, image: Option<usize>) -> Self {
         let deeds = numbered(stage.scene(), tidy(deeds(stage, shot)));
-        Self {
-            shot,
-            start,
-            lines: describe(stage, shot, number, start, image),
-            deeds,
-            hidden: crate::falls::happens(stage, shot).into_iter().chain(hidden(stage.scene(), shot)).collect(),
+        let mut events = crate::falls::happens(stage, shot);
+        if !stage.scene().direction.is_empty() {
+            // Repeated debris can crowd out the reaction. Preserve individual authored blur cues.
+            let mut seen = BTreeSet::new();
+            events.retain(|(_, text)| seen.insert(text.clone()));
         }
+        let hidden = events.into_iter().chain(hidden(stage.scene(), shot)).collect();
+        Self { shot, start, lines: describe(stage, shot, number, start, image), deeds, hidden }
     }
 
     /// The shot, and then what people do in it.
@@ -98,6 +103,9 @@ pub fn shots(scene: &Scene, film: f32) -> Vec<String> {
 /// What the model takes from the guide, and what it must not take.
 fn role(stage: &Stage<'_>, guide: Guide) -> String {
     let scene = stage.scene();
+    if !scene.direction.is_empty() && guide != Guide::Empty {
+        return crate::direction::rehearsal(scene, guide);
+    }
     let mut start = 0.0;
     let mut cuts = Vec::new();
     for shot in &scene.shots {
@@ -246,6 +254,26 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Op
     let of = if person { named(&shot.of) } else { format!("the {}", plain(&shot.of)) };
     let (first, last) = (visible(stage, shot, 0.05), visible(stage, shot, 0.95));
     let (size, holds) = framing(shot.size, person);
+    if !scene.direction.is_empty() {
+        let mut lines = vec![Line::always(format!(
+            "SHOT {number} ({}–{}s). {size} of {of}{}{}.",
+            clock(start),
+            clock(start + shot.seconds),
+            shot.over.as_ref().map_or_else(String::new, |name| format!(" over the shoulder of {}", named(name))),
+            if shot.path.is_empty() { height(shot.angle) } else { "" }
+        ))];
+        if shot.path.is_empty() && !shot.moves.is_empty() {
+            lines.push(Line::always(camera(scene, shot)));
+        }
+        lines.extend(turning::passing(scene, shot, start).into_iter().map(Line::always));
+        lines.extend(crate::direction::notes(scene, shot, start));
+        lines.extend(setting(stage, shot, At::Middle, image));
+        lines.extend(states(stage, shot).map(Line::always));
+        if let Some(text) = places(&first, &last) {
+            lines.push(Line { weight: 6, text });
+        }
+        return lines;
+    }
     let mut lines = vec![Line::always(format!(
         "SHOT {number}, {} to {} seconds. {size} of {of}{}{holds}{}{}. {}",
         clock(start),

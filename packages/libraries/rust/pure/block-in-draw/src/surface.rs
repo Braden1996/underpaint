@@ -8,7 +8,7 @@ use crate::num::{fine, short};
 use crate::raster::fill;
 
 /// Nothing nearer than this is drawn.
-const NEAR: f64 = 0.05;
+pub const NEAR: f64 = 0.05;
 /// Of two surfaces in one plane the first one shows, everywhere. Without this the last bit decides, and that is a flicker. It
 /// is a share of the depth: a hundredth of a millimetre at three metres.
 const SAME: f32 = 1.0 + 4e-6;
@@ -36,6 +36,17 @@ pub(crate) struct Hit {
 }
 
 pub(crate) fn surfaces(mesh: &Mesh, view: &View, w: usize, h: usize) -> Vec<Cover> {
+    surfaces_with(mesh, view, w, h, |_, _| {})
+}
+
+/// Record the pixels covered by each part before the depth test, in the same pass as the visible surfaces.
+pub(crate) fn surfaces_with(
+    mesh: &Mesh,
+    view: &View,
+    w: usize,
+    h: usize,
+    mut record: impl FnMut(usize, usize),
+) -> Vec<Cover> {
     let mut covers = vec![Cover { near: 0.0, face: 0, second: 0.0, third: 0.0 }; w * h];
     // Each corner as the camera sees it: to the right, up, and into the picture.
     let [right, up, ahead] = [view.right, view.up, view.ahead].map(|way| way.as_dvec3());
@@ -59,6 +70,9 @@ pub(crate) fn surfaces(mesh: &Mesh, view: &View, w: usize, h: usize) -> Vec<Cove
             let nears = DVec3::from(places.map(|at| 1.0 / at.z));
             fill(w, h, places.map(flat), |pixel, share| {
                 let near = nears.dot(share);
+                if short(near) > 0.0 {
+                    record(face.part, pixel);
+                }
                 if short(near) > covers[pixel].near * SAME {
                     let weight = mix(share * nears / near, weights);
                     covers[pixel] =

@@ -109,7 +109,7 @@ pub(crate) fn film(scenes: &[Scene], to: &str, who: For, sound: Option<&Path>) -
 }
 
 /// The seconds of a shot at which its frames are drawn.
-fn times(scene: &Scene, shot: &Shot) -> impl Iterator<Item = f32> {
+pub(crate) fn times(scene: &Scene, shot: &Shot) -> impl Iterator<Item = f32> {
     let (fps, seconds) = (f32::from(scene.fps.max(1)), shot.seconds);
     (0_u16..).map(move |count| f32::from(count) / fps).take_while(move |time| time + 0.5 / fps < seconds)
 }

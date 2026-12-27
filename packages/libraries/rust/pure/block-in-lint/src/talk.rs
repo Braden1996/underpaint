@@ -2,7 +2,7 @@
 
 use block_in_facts::seen_of;
 use block_in_motion::Stage;
-use block_in_schema::{Action, Shot};
+use block_in_schema::{Action, Direction, Shot};
 
 use crate::{Finding, Rule, Severity};
 
@@ -34,7 +34,31 @@ pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
     }
     lines.sort_by(|one, other| one.start.total_cmp(&other.start));
     let over = lines.windows(2).filter_map(|pair| both(&pair[0], &pair[1]));
-    over.chain(lines.iter().filter(|said| said.recorded).filter_map(|said| unseen(stage, said))).collect()
+    let visible = lines.iter().filter_map(|said| {
+        let required =
+            stage.scene().direction.iter().any(|intent| matches!(intent, Direction::OnCamera {who} if who == said.who));
+        if !required {
+            return said.recorded.then(|| unseen(stage, said, said.start.midpoint(said.end))).flatten();
+        }
+        stage.scene().shots.iter().find_map(|shot| {
+            let from = shot.from.max(said.start);
+            let until = (shot.from + shot.seconds).min(said.end);
+            if until <= from {
+                return None;
+            }
+            [0.2, 0.5, 0.8].into_iter().find_map(|fraction| {
+                let at = from + fraction * (until - from);
+                let mut finding = unseen(stage, said, at)?;
+                finding.severity = Severity::Error;
+                finding.at = at;
+                finding.fix =
+                    "bring the speaker closer and face the lens, or remove onCamera for an intentional offscreen line"
+                        .into();
+                Some(finding)
+            })
+        })
+    });
+    over.chain(visible).collect()
 }
 
 fn both(first: &Said<'_>, second: &Said<'_>) -> Option<Finding> {
@@ -51,8 +75,7 @@ fn both(first: &Said<'_>, second: &Said<'_>) -> Option<Finding> {
 }
 
 /// A recording that nobody can see spoken. It belongs into the soundtrack, and not into the request.
-fn unseen(stage: &Stage<'_>, said: &Said<'_>) -> Option<Finding> {
-    let middle = said.start.midpoint(said.end);
+fn unseen(stage: &Stage<'_>, said: &Said<'_>, middle: f32) -> Option<Finding> {
     let films = |shot: &&Shot| (shot.from..shot.from + shot.seconds).contains(&middle);
     let shot = stage.scene().shots.iter().find(films)?;
     let one = seen_of(stage, shot, middle, |_| false).into_iter().find(|one| one.name == said.who);

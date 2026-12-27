@@ -5159,6 +5159,7 @@ dependencies = [
  "block_in_schema",
  "block_in_script",
  "block_in_sound",
+ "glam 0.30.10",
  "rayon",
  "rmcp",
  "rustls",

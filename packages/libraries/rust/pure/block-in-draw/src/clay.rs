@@ -14,7 +14,7 @@ use crate::num::{byte, nearest, real};
 use crate::picture::Picture;
 use crate::shadow::{Shadow, focus};
 use crate::soft::soften;
-use crate::surface::{Hit, meet, surfaces};
+use crate::surface::{Cover, Hit, meet, surfaces};
 
 /// The colours in the order of the cast, by a name that everybody knows. Anybody after the last
 /// one stays grey.
@@ -79,6 +79,36 @@ pub fn clay(moment: &Moment, view: &View, width: usize, height: usize, guide: Gu
     Picture { width, height, rgb: rgb.collect() }.blurred(whole_reach(moment, width))
 }
 
+/// Geometry shared by the sharp picture and its measurements.
+pub(crate) fn guide_mesh(moment: &Moment, view: &View, guide: Guide, skip: &[Owner]) -> Mesh {
+    let near = |person: &Figure| {
+        let far = (person.marks.eyes - view.eye).dot(view.ahead);
+        let head = person.marks.crown.distance(person.marks.chin) * view.lens * view.aspect / 36.0;
+        far > 0.0 && head / far > FACE
+    };
+    match guide {
+        Guide::Jointed => Mesh::clay(moment, near),
+        Guide::Plain => Mesh::shapes(moment, skip),
+        Guide::Empty => Mesh::empty(moment, skip),
+    }
+}
+
+/// One ray through each pixel centre, including the ground test.
+pub(crate) fn rays(
+    mesh: &Mesh,
+    view: &View,
+    width: usize,
+    height: usize,
+    covers: Vec<Cover>,
+) -> impl Iterator<Item = (Vec3, Option<Hit>)> {
+    covers.into_iter().enumerate().map(move |(index, cover)| {
+        let across = (real(index % width) + 0.5) / real(width) * 2.0 - 1.0;
+        let up = 1.0 - (real(index / width) + 0.5) / real(height) * 2.0;
+        let ray = view.ray(across, up);
+        (ray, meet(mesh, cover, ray, view.eye))
+    })
+}
+
 /// The frame without its soft edges, and without whatever is in `skip`.
 pub(crate) fn dots(
     moment: &Moment,
@@ -88,26 +118,13 @@ pub(crate) fn dots(
     guide: Guide,
     skip: &[Owner],
 ) -> Vec<Dot> {
-    let near = |person: &Figure| {
-        let far = (person.marks.eyes - view.eye).dot(view.ahead);
-        let head = person.marks.crown.distance(person.marks.chin) * view.lens * view.aspect / 36.0;
-        far > 0.0 && head / far > FACE
-    };
-    let mesh = match guide {
-        Guide::Jointed => Mesh::clay(moment, near),
-        Guide::Plain => Mesh::shapes(moment, skip),
-        Guide::Empty => Mesh::empty(moment, skip),
-    };
+    let mesh = guide_mesh(moment, view, guide, skip);
     let shadow = Shadow::new(&mesh, focus(view), SUN);
     let tones: Vec<f32> = moment.props.iter().map(|prop| tone(prop.size)).collect();
     let covers = surfaces(&mesh, view, width, height);
     let mut light = Vec::with_capacity(width * height);
     let mut seen = Vec::with_capacity(width * height);
-    for (index, cover) in covers.into_iter().enumerate() {
-        let across = (real(index % width) + 0.5) / real(width) * 2.0 - 1.0;
-        let up = 1.0 - (real(index / width) + 0.5) / real(height) * 2.0;
-        let ray = view.ray(across, up);
-        let hit = meet(&mesh, cover, ray, view.eye);
+    for (ray, hit) in rays(&mesh, view, width, height, covers) {
         let owner = hit.and_then(|hit| hit.part).map(|part| mesh.parts[part].owner);
         let dark = hit.and_then(|hit| hit.part).is_some_and(|part| mesh.parts[part].skin == Skin::Eyes);
         let colour = match owner {

@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Underpaint · Motion review</title>
+  <style>
+    :root{color-scheme:light;--ink:#1a1a1c;--muted:#5c5d64;--rule:#dedee2;--blue:#3848b5;--wash:#eef0ff;--rust:#a12e21}
+    *{box-sizing:border-box}
+    body{margin:0 auto;max-width:1620px;padding:clamp(14px,3vw,52px);background:#fafafb;color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+    header,footer,.line,.tools,nav,.badge{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    header,footer,.line{justify-content:space-between}
+    header{align-items:end;margin-bottom:22px}
+    h1,h2,p,figure{margin:0}
+    h1{font-size:clamp(28px,4vw,50px);line-height:1.2;letter-spacing:-.035em;font-weight:650}
+    h2{font-size:22px;letter-spacing:-.02em;font-weight:650}
+    a{color:var(--blue);text-underline-offset:3px}
+    small,.mono,#summary{font:13px/1.5 ui-monospace,Consolas,monospace;color:var(--muted)}
+    small{letter-spacing:.13em;color:var(--blue)}
+    #summary{font-size:15px;font-weight:bold;color:var(--ink)}
+    .hint{font-size:14px;color:var(--muted)}
+    button,select{font:inherit;color:inherit;background:white;border:1px solid #c3c4ca;border-radius:7px;cursor:pointer;padding:7px 12px}
+    button:enabled:hover,select:hover{border-color:var(--blue);color:var(--blue)}
+    button:disabled{cursor:default;opacity:.5}
+    :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+    input{cursor:pointer;accent-color:var(--blue)}
+    label{display:inline-flex;gap:7px;align-items:center}
+    input[type=checkbox]{width:17px;height:17px;margin:0}
+    #viewer{scroll-margin-top:10px}
+    #shots{gap:6px}
+    #shots button{font-size:14px;max-width:100%;padding:6px 10px;text-align:left}
+    #shots button[aria-current=true]{border-color:var(--blue);background:var(--wash);color:var(--blue)}
+    .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:14px 0}
+    figcaption{font-weight:600;margin-bottom:7px}
+    .badge span{background:#3f4046;color:white;padding:1px 7px;border-radius:4px;font:14px/1.45 ui-monospace,monospace}
+    .badge .new,#play{background:var(--blue);border-color:var(--blue);color:white}
+    #play{min-width:100px;font-weight:600}
+    #play:enabled:hover{background:#2d3991;color:white}
+    .window{display:block;overflow:hidden;width:100%;margin:auto;border:0;background:var(--ink);padding:0;border-radius:6px;cursor:crosshair}
+    .window:disabled{opacity:1}
+    video{display:block;width:100%;max-height:52vh;object-fit:contain}
+    #error,.warn{color:var(--rust)}
+    #time{font-size:15px;color:var(--ink)}
+    #scrub{width:100%;margin:5px 0;height:30px;display:block}
+    #context{min-height:21px}
+    #actions{padding:15px 18px;margin:20px 0;border-left:3px solid var(--blue);background:var(--wash)}
+    ul{padding-left:19px;margin:4px 0 0}
+    #measurements{margin-top:24px}
+    .grid{display:grid;grid-template-columns:minmax(0,2.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:12px}
+    .heading{margin-top:14px;padding:8px 0}
+    .grid>:not(:first-child){text-align:center}
+    article{border-top:1px solid var(--rule);padding:16px 0;scroll-margin-top:12px}
+    article[hidden]{display:none}
+    article.selected{background:var(--wash);box-shadow:-8px 0 var(--wash),8px 0 var(--wash)}
+    .subject{color:var(--blue);font-weight:600}
+    .peak{padding:6px 4px;font-variant-numeric:tabular-nums;width:100%;max-width:174px}
+    .peak .mono,.flags .mono{display:block;margin-top:2px}
+    .flags{font-weight:600;font-variant-numeric:tabular-nums}
+    .flags.warn span{color:inherit}
+    footer{margin-top:18px;border-top:1px solid var(--rule);padding-top:14px}
+    @media(max-width:760px){
+      .pair{grid-template-columns:1fr;gap:9px}
+      button,select,.tools{font-size:14px}
+      .tools{gap:6px}
+      button,select{padding:7px 9px}
+      .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      article>:first-child{grid-column:1/-1}
+      .heading>:first-child{display:none}
+      .heading{margin:8px 0 0}
+      .peak,.flags{font-size:13px}
+      .mono{font-size:12px}
+    }
+  </style>
+  <header>
+    <div>
+      <small>UNDERPAINT &nbsp; / &nbsp; MOTION REVIEW</small>
+      <h1 id="scene"></h1>
+    </div>
+    <div>
+      <p id="summary"></p>
+      <p class="mono" id="meta"></p>
+    </div>
+  </header>
+  <main>
+    <section id="viewer" aria-label="Synchronized motion comparison">
+      <div class="line">
+        <nav id="shots" aria-label="Shots"></nav>
+        <label id="rig" hidden><input type="checkbox" id="joints" /> Show jointed bodies</label>
+        <label class="hint"
+          >Magnify both
+          <select id="zoom">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint" id="pan" hidden>
+        Click either picture to center both. Focus a picture and use the arrow keys to pan, or press Enter to reset the
+        center.
+      </p>
+      <div class="pair">
+        <figure>
+          <figcaption class="badge"><span>A</span> Original</figcaption>
+          <button class="window" id="left" disabled aria-label="Pan both from the original" aria-describedby="pan">
+            <video id="a" src="before.mp4" muted playsinline preload="auto" aria-label="Original motion"></video>
+          </button>
+        </figure>
+        <figure>
+          <figcaption class="badge"><span class="new">B</span> Candidate</figcaption>
+          <button class="window" id="right" disabled aria-label="Pan both from the candidate" aria-describedby="pan">
+            <video id="b" src="after.mp4" muted playsinline preload="auto" aria-label="Candidate motion"></video>
+          </button>
+        </figure>
+      </div>
+      <p id="error" role="alert"></p>
+      <div class="line">
+        <nav class="tools" aria-label="Playback">
+          <button id="play" disabled>Play both</button>
+          <button id="prev" aria-label="Previous frame">−1f</button
+          ><button id="next" aria-label="Next frame">+1f</button>
+          <select id="speed" aria-label="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option selected value="1">1×</option>
+          </select>
+        </nav>
+        <div id="time" class="mono"></div>
+        <label class="hint"><input id="loop" type="checkbox" />Loop ±0.5 s around this frame</label>
+      </div>
+      <input id="scrub" type="range" min="0" value="0" step="1" aria-label="Film frame" />
+      <div class="line">
+        <div class="hint"><span id="context" role="status"></span> <a id="back" hidden>Back to check</a></div>
+        <a href="#measurements" class="hint">See measurements ↓</a>
+      </div>
+    </section>
+    <section id="actions" aria-label="Changes"></section>
+    <section id="measurements">
+      <div class="line">
+        <h2>Scene measurements</h2>
+        <label class="hint"><input type="checkbox" id="filter" />Only unresolved checks</label>
+      </div>
+      <p class="hint">
+        Choose a peak to inspect that frame in both videos. Flags count frames over each limit. A frame can appear in
+        several checks.
+      </p>
+      <div class="grid mono heading" aria-hidden="true">
+        <span>Check and limit</span><span>A peak</span><span>B peak</span><span>Frames flagged</span>
+      </div>
+      <div id="rows"></div>
+      <p class="hint" id="empty"></p>
+    </section>
+  </main>
+  <footer>
+    <p class="hint">Check the movement before and after each peak. Frame numbers start at zero.</p>
+    <nav aria-label="Files">
+      <a href="motion.json">Motion report</a><a href="candidate.scene.json">Candidate scene</a>
+    </nav>
+  </footer>
+  <script>
+    "use strict";
+    const report = __REPORT__;
+    const {scene, fps, frames:total, timeline, changes, metrics} = report;
+    const id = key => document.getElementById(key);
+    const a = id("a"), b = id("b"), play = id("play"), slider = id("scrub"), loop = id("loop");
+    const last = Math.max(0,total-1);
+    const sides = ["Original","Candidate"];
+    const clock = n => (n/fps).toFixed(3)+" s";
+    const valid = m => m.samples>0 && Number.isFinite(m.peak);
+    const unresolved = m => !valid(m.before) || !valid(m.after) || m.after.flags>0;
+    const labelFor = m => [m.who,m.name].filter(Boolean).join(" · ");
+    function add(parent,tag,text="",style=""){
+      const el=document.createElement(tag);
+      el.textContent=text;
+      el.className=style;
+      parent.append(el);
+      return el;
+    }
+    document.title=scene+" · Motion review · Underpaint";
+    id("scene").textContent=scene;
+    const count=side=>metrics.filter(m=>valid(m[side]) && m[side].flags>0).length;
+    const missing=metrics.filter(m=>!valid(m.before)||!valid(m.after)).length;
+    id("summary").textContent=metrics.length?"Checks with flags   "+count("before")+" → "+count("after"):"No motion measurements";
+    id("meta").textContent=[total+" frames",fps+" fps",metrics.length+" checks",missing?missing+" incomplete":""].filter(Boolean).join("  /  ");
+    const actions=id("actions");
+    if(report.search){
+      document.querySelector("header small").textContent="UNDERPAINT  /  SEQUENCE REVIEW";
+      document.title=scene+" · Sequence review · Underpaint";
+      const {performances,paths,verified,coverage}=report.search;
+      const flagged=side=>new Set(metrics.flatMap(m=>m[side]?.flagged??[])).size;
+      const caption=add(actions,"p",performances+" performances · "+paths+" camera paths · "+verified+" finalists tested","mono");
+      caption.style.marginBottom="8px";
+      id("summary").textContent="Motion flags by frame   "+flagged("before")+" → "+flagged("after");
+      add(actions,"p","Frames with framing risks   "+coverage.before.flagged_frames.length+" → "+coverage.after.flagged_frames.length,"mono");
+      add(actions,"p","These checks cover rig and camera geometry before blur. Inspect the cut, the weight of each landing and the shapes visible in this guide.","hint");
+      document.querySelector("footer a").textContent="Sequence report";
+    }
+    add(actions,"strong",changes.length?"Applied changes":"The candidate keeps the original motion.");
+    if(changes.length){
+      const list=add(actions,"ul");
+      for(const text of changes) add(list,"li",text);
+    }
+    if(report.protected_contacts?.length){
+      const review=add(actions,"details");
+      add(review,"summary",report.protected_contacts.length+" simulated contacts preserved");
+      const list=add(review,"ul");
+      for(const hit of report.protected_contacts){
+        const end=hit.end>hit.time?"–"+hit.end:"";
+        add(list,"li",hit.time+end+" s · "+hit.what+" · "+hit.kind+" · "+hit.hits);
+      }
+    }
+    if(report.trials?.length){
+      const review=add(actions,"details");
+      add(review,"summary","Rejected trials ("+report.trials.length+")");
+      const list=add(review,"ul");
+      for(const trial of report.trials) add(list,"li",[trial.proposal].flat().join(" ")+"  —  "+trial.rejected);
+    }
+    const shots=timeline.map((shot,i)=>{
+      const button=add(id("shots"),"button",String(i+1).padStart(2,"0")+"   "+shot.shot);
+      button.disabled=!shot.frames;
+      button.onclick=()=>seek(shot.first_frame);
+      return {...shot,button};
+    });
+    const rows=[];
+    const value=(n,unit)=>Number(n.toPrecision(4))+" "+unit;
+    for(const m of metrics){
+      const row=add(id("rows"),"article","","grid");
+      rows.push({row,m});
+      row.id="check-"+rows.length;
+      row.tabIndex=-1;
+      row.setAttribute("aria-label",labelFor(m));
+      const info=add(row,"div");
+      if(m.who) add(info,"span",m.who+"  /  ","subject");
+      add(info,"strong",m.name);
+      add(info,"p",m.detail,"hint");
+      add(info,"p","Limit "+value(m.threshold,m.unit)+" · Samples "+(m.before?.samples??0)+" → "+(m.after?.samples??0),"mono");
+      for(const [index,reading] of [m.before,m.after].entries()){
+        const cell=add(row,"div");
+        if(!valid(reading)){
+          add(cell,"span","No samples","hint");
+          continue;
+        }
+        const label=sides[index]+" peak";
+        const amount=value(reading.peak,m.unit);
+        const button=add(cell,"button",amount,"peak");
+        add(button,"span","f"+reading.frame,"mono");
+        button.title=label+" · "+reading.peak+" "+m.unit;
+        button.setAttribute("aria-label",labelFor(m)+", "+label+" "+amount+", go to frame "+reading.frame);
+        button.disabled=reading.frame<0||reading.frame>last;
+        button.onclick=()=>{
+          seek(reading.frame);
+          row.classList.add("selected");
+          id("context").textContent=labelFor(m)+" · "+label+" at f"+reading.frame+" · "+amount;
+          id("back").href="#"+row.id;
+          id("back").hidden=false;
+          id("viewer").scrollIntoView({block:"start"});
+          slider.focus({preventScroll:true});
+        };
+      }
+      const counts=[m.before,m.after].map(r=>valid(r)?r.flags:"—").join(" → ");
+      const flags=add(row,"div",counts,"flags"+(unresolved(m)?" warn":""));
+      flags.setAttribute("aria-label","Frames flagged "+counts);
+      const status=!valid(m.before)||!valid(m.after)?"Incomplete":m.after.flags?"Review":m.before.flags?"Cleared":"Within limit";
+      add(flags,"span",status,"mono");
+    }
+    function filter(){
+      for(const {row,m} of rows){
+        row.hidden=id("filter").checked&&!unresolved(m);
+        if(row.hidden&&row.classList.contains("selected")) clearSelection();
+      }
+      id("empty").textContent=!metrics.length?"No checks produced measurements for this scene.":rows.every(r=>r.row.hidden)?"No unresolved checks.":"";
+    }
+    id("filter").onchange=filter;
+    filter();
+    let frame=0, center=0, playing=false, token=0;
+    slider.max=last;
+    function show(n){
+      frame=Math.max(0,Math.min(last,n));
+      slider.value=frame;
+      id("time").textContent="f"+frame+" / "+last+"  ·  "+clock(frame);
+      slider.setAttribute("aria-valuetext","Frame "+frame+", "+clock(frame));
+      id("prev").disabled=frame===0;
+      id("next").disabled=frame===last;
+      for(const s of shots) s.button.setAttribute("aria-current",String(frame>=s.first_frame&&frame<s.first_frame+s.frames));
+    }
+    function clearSelection(){
+      id("context").textContent="";
+      id("back").hidden=true;
+      for(const {row} of rows) row.classList.remove("selected");
+    }
+    // Seek to the middle of the requested frame so timestamp rounding cannot slip into its neighbour.
+    function seek(n,preserve=false){
+      token++;
+      playing=false;
+      play.textContent="Play both";
+      show(n);
+      if(!preserve){center=frame;clearSelection()}
+      for(const video of [a,b]){
+        video.pause();
+        if(video.readyState&&total) video.currentTime=(frame+.5)/fps;
+      }
+    }
+    function start(){return loop.checked?Math.max(0,center-Math.round(fps/2)):0}
+    function end(){return loop.checked?Math.min(last,center+Math.round(fps/2)):last}
+    function tick(run){
+      if(run!==token) return;
+      const n=Math.floor(a.currentTime*fps+1e-5);
+      if(n>end()||a.ended||b.ended){
+        if(loop.checked) begin(start());
+        else seek(last,true);
+        return;
+      }
+      if(n!==frame) show(n);
+      if(!b.seeking&&Math.abs(a.currentTime-b.currentTime)>.7/fps) b.currentTime=a.currentTime;
+      requestAnimationFrame(()=>tick(run));
+    }
+    async function begin(first){
+      const run=++token;
+      playing=true;
+      play.textContent="Pause";
+      show(first);
+      a.currentTime=b.currentTime=first/fps;
+      try {
+        await Promise.all([a.play(),b.play()]);
+        tick(run);
+      } catch {
+        if(run===token){
+          seek(frame);
+          id("error").textContent="Playback failed. Check that both videos open in this browser.";
+        }
+      }
+    }
+    play.onclick=()=>playing?seek(frame,true):begin(loop.checked||frame===last?start():frame);
+    loop.onchange=()=>{center=frame};
+    slider.oninput=()=>seek(Number(slider.value));
+    id("speed").onchange=e=>{a.playbackRate=b.playbackRate=Number(e.target.value)};
+    id("prev").onclick=()=>seek(frame-1);
+    id("next").onclick=()=>seek(frame+1);
+    if(report.search&&report.guide==="plain"){
+      id("rig").hidden=false;
+      id("joints").onchange=e=>{
+        seek(frame,true);
+        play.disabled=true;
+        const suffix=e.target.checked?"-jointed.mp4":".mp4";
+        a.src="before"+suffix;
+        b.src="after"+suffix;
+        a.playbackRate=b.playbackRate=Number(id("speed").value);
+      };
+    }
+    let x=.5,y=.5,scale=1;
+    function pan(u,v){
+      const clamp=c=>Math.max(.5/scale,Math.min(1-.5/scale,c));
+      x=clamp(u);
+      y=clamp(v);
+      for(const video of [a,b]) video.style.transform="scale("+scale+") translate("+((.5-x)*100)+"%, "+((.5-y)*100)+"%)";
+    }
+    for(const [box,video] of [[id("left"),a],[id("right"),b]]){
+      box.onclick=e=>{
+        const r=video.getBoundingClientRect();
+        if(e.detail) pan((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+        else pan(.5,.5);
+      };
+      box.onkeydown=e=>{
+        const d=.25/scale;
+        if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) return;
+        e.preventDefault();
+        pan(x+(e.key==="ArrowRight"?d:e.key==="ArrowLeft"?-d:0),y+(e.key==="ArrowDown"?d:e.key==="ArrowUp"?-d:0));
+      };
+    }
+    id("zoom").onchange=e=>{
+      scale=Number(e.target.value);
+      id("left").disabled=id("right").disabled=id("pan").hidden=scale===1;
+      pan(x,y);
+    };
+    function ready(){
+      if(a.error||b.error){
+        seek(frame);
+        play.disabled=true;
+        id("error").textContent="Keep both MP4 files beside this page and open it in a browser with local video access.";
+      } else if(!total) id("error").textContent="No frames to play.";
+      else if(a.readyState&&b.readyState){
+        // Fit the picture itself, so panning stays aligned for portrait guides as well.
+        for(const box of [id("left"),id("right")]) box.style.maxWidth=52*a.videoWidth/a.videoHeight+"vh";
+        seek(frame,true);
+        play.disabled=false;
+      }
+    }
+    seek(0);
+    for(const video of [a,b]){video.onloadedmetadata=ready;video.onerror=ready}
+    ready();
+  </script>
+</html>
