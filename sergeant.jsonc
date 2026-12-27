@@ -3,6 +3,15 @@
   "$schema": "./.sergeant/schema.json",
   "plugins": ["rust", "typescript", "vite", "bun"],
   "packages": ["packages/*"],
+  "unused": {
+    "enabled": true,
+    "entries": [
+      "packages/underpaint_cli/src/read-lines.effect.mjs",
+      "packages/underpaint_script/src/ts/scene.effect.ts",
+      "packages/underpaint_script/src/ts/schema.ts",
+    ],
+    "rules": { "testOnly": "error" },
+  },
   "ci": {
     "profiles": {
       "quick": { "affected": true, "steps": [{ "verb": "check" }, { "verb": "test" }] },

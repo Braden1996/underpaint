@@ -30,7 +30,7 @@ export interface Lens {
   free: Free;
 }
 
-export interface View {
+interface View {
   eye: Triple;
   target: Triple;
 }

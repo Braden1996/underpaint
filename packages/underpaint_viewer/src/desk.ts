@@ -85,7 +85,7 @@ export interface Key {
   people: string[];
 }
 
-export interface Finding {
+interface Finding {
   rule: string;
   severity: string;
   who: string;

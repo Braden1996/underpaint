@@ -81,7 +81,7 @@ const soft = (): WebGLRenderTarget =>
   new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false, magFilter: LinearFilter });
 
 /** How large the picture is in pixels, and how much darker the corners are. */
-export interface Picture {
+interface Picture {
   wide: number;
   high: number;
   corners: number;

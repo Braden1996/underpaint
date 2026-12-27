@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { Desk, Key, Shot } from "./desk.ts";
 import { filmed, keyAt, sceneAt, shotAt } from "./find.ts";
-import { linesOf, movieOf, seenIn } from "./movie.ts";
+import { linesOf, movieOf } from "./movie.ts";
 
 const key = (shot: string, film: number): Key => ({
   shot,
@@ -96,7 +96,7 @@ describe("a movie", () => {
   test("ends a line with its shot", () => {
     const first = movie.scenes.at(1)?.shots.at(0);
     expect(first && linesOf(first, "Wren")).toEqual([{ start: 7, end: 9, line: "Come in." }]);
-    expect(first && seenIn(first, movie.cast)).toEqual([{ id: "wren", seen: 2 }]);
+    expect(first?.sights).toEqual([{ of: "wren", start: 7, end: 9 }]);
   });
 
   test("finds what shows at a second", () => {

@@ -255,10 +255,3 @@ export const everything = ({ cast, props, dressing }: Movie): Subject[] => [
 
 /** Whoever is seen longest comes first. */
 export const ordered = <One extends Subject>(all: readonly One[]): One[] => all.toSorted(most);
-
-/** Who and what is in the picture during a shot, with the seconds, longest first. */
-export const seenIn = (shot: Shot, all: readonly Subject[]): { id: string; seen: number }[] =>
-  all
-    .map(({ id }) => ({ id, seen: total(shot.sights.filter(({ of }) => of === id)) }))
-    .filter(({ seen }) => seen > 0)
-    .toSorted((one, other) => other.seen - one.seen);

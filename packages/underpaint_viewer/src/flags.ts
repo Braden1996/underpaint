@@ -2,7 +2,7 @@ import type { Subject } from "./movie.ts";
 import type { Stretch } from "./player.ts";
 
 /** A stretch in which the same ones are in the picture all the time. */
-export interface Flag {
+interface Flag {
   start: number;
   end: number;
   there: Subject[];

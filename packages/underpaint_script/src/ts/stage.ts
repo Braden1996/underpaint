@@ -12,7 +12,7 @@ export type Spot = Place | Prop | { readonly id: string; readonly place: Place }
 /** Metres from the skin of a body to what it stands in front of. */
 const CLEAR = 0.45;
 /** Metres between two people who hand something over or talk in confidence. */
-export const TALKING = 0.85;
+const TALKING = 0.85;
 
 export const round = (value: number): number => Math.round(value * 1000) / 1000;
 
@@ -20,7 +20,7 @@ export function nameOf(one: Named): string {
   return typeof one === "string" ? one : one.id;
 }
 
-export function placeOf(spot: Spot): Place {
+function placeOf(spot: Spot): Place {
   if (Array.isArray(spot)) return spot;
   return "place" in spot ? spot.place : [spot.at[0], spot.at[1]];
 }

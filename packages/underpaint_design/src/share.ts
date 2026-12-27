@@ -1,5 +1,5 @@
 /** Rows that an open group shows at least, however full the sidebar is. */
-export const LEAST = 3;
+const LEAST = 3;
 
 /** An open group of the sidebar. */
 export interface Asks {

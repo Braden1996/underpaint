@@ -32,7 +32,7 @@ const styles = stylex.create({
   cut: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 });
 
-export type Look = "title" | "read" | "body" | "strong" | "note" | "time";
+type Look = "title" | "read" | "body" | "strong" | "note" | "time";
 
 interface Props {
   look?: Look;
