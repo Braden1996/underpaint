@@ -46,6 +46,7 @@ export class Actor {
     return this;
   }
 
+  /** Advance this actor's clock by the given number of seconds. */
   wait(seconds: number): this {
     return this.at(this.now + seconds);
   }
@@ -77,6 +78,7 @@ export class Actor {
     return this.go("walk", ...to);
   }
 
+  /** Follow a route at the chosen pace. Stroll, walk, run and sprint cover 0.8, 1.35, 3.4 and 7.2 metres per second. */
   go(pace: Pace, ...to: Spot[]): this {
     for (const spot of to) {
       const place = reachable(this.place, spot);
@@ -137,6 +139,7 @@ export class Actor {
     return this.#stunt("stumble", to, seconds);
   }
 
+  /** Face a bearing in degrees clockwise from north. Allow 0.6 seconds. */
   turn(to: number): this {
     return this.#add({ kind: "turn", to, start: this.now }, 0.6);
   }
@@ -158,7 +161,8 @@ export class Actor {
     return this.#add(said, seconds);
   }
 
-  /** Holds a prop from now on, until `end`. It takes no time. */
+  /** Hold a prop from now until `end` without advancing the clock. If a free prop has
+   * position keys after release, its path starts at the hand. Otherwise it drops. */
   hold(prop: Named, how: Partial<Of<"hold", "prop" | "start">> = {}): this {
     return this.#add({ kind: "hold", prop: nameOf(prop), hand: "right", start: this.now, end: 9999, ...how }, 0);
   }
@@ -210,7 +214,7 @@ export class Actor {
   }
 
   /**
-   * Closes a hand round the wrist of somebody. When they do the same back, each holds the wrist of the other:
+   * Keeps the same wrist from the catch. For a mutual grip each holds the returning arm's wrist.
    * `blue.grip(red, "left", 3); red.grip(blue, "right", 3)`.
    */
   grip(who: Named, hand: Hand, seconds: number, how?: string): this {
@@ -225,6 +229,7 @@ export class Actor {
     return this.#add({ kind: "strike", at: nameOf(at), hand: "right", start, ...how }, 0.6);
   }
 
+  /** Reach in 0.6 seconds and swing the door over 1.2 seconds. Defaults to right hand, left hinge and 85 degrees. */
   open(prop: Named, how: Partial<Of<"open", "prop" | "start" | "end">> = {}): this {
     const start = round(this.now + 0.6);
     const usual = { hand: "right", hinge: "left", degrees: 85 } as const;

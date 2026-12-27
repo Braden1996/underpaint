@@ -9,12 +9,14 @@
 //! on top.
 
 mod act;
+mod active;
 #[cfg(test)]
 mod alive;
 mod attend;
 mod body;
 mod choose;
 mod course;
+mod drag;
 mod falls;
 mod grasp;
 mod handle;
@@ -27,17 +29,20 @@ mod locomotion;
 mod paws;
 mod plant;
 mod reach;
+mod refilm;
 mod ride;
 mod solid;
 mod sprint;
 mod stage;
 mod stance;
+mod support;
 mod take;
 mod things;
 mod time;
 mod track;
 mod tumble;
 
+pub use active::{load_windows, needs_support};
 pub use block_in_physics::{Kind, VERSION as PHYSICS};
 pub use body::{Bone, Figure, Loose, Marks, Part};
 pub use falls::whole as weighed;
@@ -48,7 +53,9 @@ pub use hold::Hung;
 pub use impact::{Impact, Step};
 pub use joint::{bearing_of, forward, right_of, turn_between};
 pub use paws::Paw;
+pub use ride::same_floor;
 pub use solid::{Guise, Solid};
 pub use stage::{Held, Meeting, Moment, Stage};
 pub use stance::Footfall;
+pub use support::{Load, Support};
 pub use time::{glide, lerp, smooth};

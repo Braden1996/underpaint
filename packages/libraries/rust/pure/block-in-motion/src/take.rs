@@ -35,6 +35,15 @@ pub(crate) struct Recorded {
     pub stride: f32,
 }
 
+impl crate::Stage<'_> {
+    /// How far any recording is from the way that this person goes between two seconds, and when
+    /// most. 0 is a way that people go, and from 1 on nobody goes like that.
+    pub fn strain(&self, name: &str, start: f32, end: f32) -> Option<(f32, f32)> {
+        let index = self.scene.cast.iter().position(|person| person.id == name)?;
+        self.takes.get(index).map(|take| take.strain(start, end))
+    }
+}
+
 impl Take {
     pub(crate) fn new(
         course: &Course,

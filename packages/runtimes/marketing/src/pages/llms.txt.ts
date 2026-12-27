@@ -16,6 +16,7 @@ ${PROMPT}
 
 - [For agents](${source("README.agents.md")}): the loop, every command and every rule. Read this first.
 - [README](${source("README.md")}): what it is for, for people.
+- [Full TypeScript SDK](${source("docs/sdk/README.md")}) and [Film Language](${source("docs/film-language.md")}) for directing with code.
 - [Architecture](${source("docs/architecture.md")}): how the packages fit together.
 - [Roadmap](${source("docs/roadmap.md")}): what works, what does not, and every paid take so far.
 - [Repository](${REPOSITORY})

@@ -8,7 +8,7 @@ use block_in_schema::Movie;
 use crate::{Fault, chosen, script};
 
 /// The files that can hold it. Nobody has to write one.
-const FILES: [&str; 5] = ["movie.ts", "movie.mts", "movie.js", "movie.mjs", "movie.json"];
+pub(crate) const FILES: [&str; 5] = ["movie.ts", "movie.mts", "movie.js", "movie.mjs", "movie.json"];
 
 /// Whether a file of this name speaks for the movie, and is no scene.
 pub(crate) fn is_book(name: &str) -> bool {

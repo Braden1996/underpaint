@@ -71,10 +71,16 @@ pub(crate) fn drawn(scene: &Scene) -> Result<String, Fault> {
     if plan.props.iter().any(|prop| prop.body.is_some()) {
         bytes.extend(block_in_motion::PHYSICS.to_le_bytes());
     }
+    // Old actor geometry predates the joint limits and response to physical loads.
+    if !plan.cast.is_empty() {
+        bytes.extend(b"actors-v4");
+    }
     Ok(hash(&bytes))
 }
 
 fn bare(plan: &mut Scene) {
+    // Preferences never change what is drawn or what a person approved.
+    plan.film_language = None;
     (plan.image, plan.sky) = (None, None);
     for person in &mut plan.cast {
         (person.image, person.face) = (None, None);
@@ -131,6 +137,9 @@ mod tests {
         other.clone_from(&scene);
         other.cast[0].image = Some("one.png".to_owned());
         assert_eq!(fingerprint(&scene).unwrap(), fingerprint(&other).unwrap());
+        other.film_language = Some(block_in_schema::FilmLanguage::default());
+        assert_eq!(fingerprint(&scene).unwrap(), fingerprint(&other).unwrap());
+        assert_eq!(drawn(&scene).unwrap(), drawn(&other).unwrap());
     }
 
     #[test]

@@ -1,6 +1,8 @@
 //! A check only for a physical promise made by the scene. No guessing from the English or the names.
+mod assist;
+
 use block_in_motion::Stage;
-use block_in_schema::{Action, Direction, Pace, Pose, Spot};
+use block_in_schema::{Action, Direction, Pace};
 use glam::Vec3;
 
 use crate::{Finding, Rule, Severity};
@@ -125,38 +127,7 @@ fn judge(stage: &Stage<'_>, intent: &Direction) -> Option<Finding> {
                 )
             })
         }
-        Direction::Assist { by, edge, .. } => {
-            let Some(helper) = scene.cast.iter().find(|p| p.id == *by && by != who) else {
-                return Some(invalid(by, "expected a different helper"));
-            };
-            let mut hangs = person
-                .actions
-                .iter()
-                .filter_map(|a| {
-                    let Action::Pose { pose: Pose::Hang, on: Some(place), end, .. } = a else { return None };
-                    (place == edge).then_some(*end)
-                })
-                .peekable();
-            if hangs.peek().is_none() {
-                return Some(invalid(who, "no hang on this edge"));
-            }
-            for time in hangs {
-                let grip = helper.actions.iter().any(|a| {
-                    matches!(a, Action::Reach{spot:Spot::Wrist,at,start,end,..}
-                    if at==who && *start<=time && *end>time)
-                });
-                if !grip {
-                    return Some(fault(
-                        Rule::MissingGrip,
-                        by,
-                        time,
-                        format!("{by} has no grip on {who} at the lift over {edge}"),
-                        "reach for their wrist before the hang ends and keep the grip through the lift",
-                    ));
-                }
-            }
-            None
-        }
+        Direction::Assist { by, edge, .. } => assist::check(stage, person, by, edge),
         Direction::Support { on, start, end, .. } => along(stage, who, on, [*start, *end], None),
         Direction::Carry { what, start, end, distance, .. } => {
             if *distance <= 0.0 {

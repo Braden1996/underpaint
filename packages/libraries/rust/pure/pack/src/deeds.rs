@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use block_in_motion::Stage;
-use block_in_schema::{Action, Hand, Performer, Pose, Prop, Scene, Shot, Spot};
+use block_in_motion::{Held, Stage};
+use block_in_schema::{Action, Grip, Hand, Performer, Pose, Prop, Scene, Shot, Spot};
 use glam::Vec2;
 
 use crate::deed::{Craft, Deed, MINE, weight};
@@ -71,6 +71,15 @@ fn lay(person: &Performer, time: f32) -> bool {
     })
 }
 
+fn carrying(held: &Held<'_>) -> String {
+    let (prop, hand) = (plain(held.prop), side(held.hand));
+    if held.grip == Grip::Tuck {
+        format!("keeps the {prop} tucked under the {hand} arm")
+    } else {
+        format!("holds the {prop} in the {hand} hand")
+    }
+}
+
 /// Everything that is done in the picture.
 pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
     let scene = stage.scene();
@@ -92,10 +101,9 @@ pub fn deeds(stage: &Stage<'_>, shot: &Shot) -> Vec<Deed> {
     };
     for held in stage.held().filter(|held| shown.contains(held.who) && runs(held.start, held.end - 0.05)) {
         if held.start <= shot.from || !given(held.prop, held.start) {
-            let does = format!("holds the {} in the {} hand", plain(held.prop), side(held.hand));
             deeds.push(Deed {
                 who: named(held.who),
-                does,
+                does: carrying(&held),
                 craft: Craft::Business,
                 line: None,
                 start: held.start.max(shot.from),
@@ -321,8 +329,9 @@ fn goal(stage: &Stage<'_>, walker: &Performer, to: Vec2, end: f32) -> String {
     let people = scene.cast.iter().filter(|person| person.id != walker.id && still(&person.id).unwrap_or(true));
     let people = people.filter_map(|person| Some((person.id.as_str(), stage.place(&person.id, end)?.distance(to))));
     let props = scene.props.iter().filter(|prop| prop.look.is_some() && prop.size[2] > 0.3 && prop.size[0] < 2.5);
-    // What falls about is not where anybody goes, and is no longer there.
-    let props = props.filter(|prop| prop.body.is_none());
+    // A held prop's initial mark can be a placeholder. Once picked up it is no longer a destination there.
+    let props =
+        props.filter(|prop| prop.body.is_none() && !stage.held().any(|held| held.prop == prop.id && held.start < end));
     let props =
         props.map(|prop| (prop.id.as_str(), Vec2::from(prop.at).distance(to) - prop.size[0].min(prop.size[1]) / 2.0));
     // Somebody who stops beside a person and a table went to the person.

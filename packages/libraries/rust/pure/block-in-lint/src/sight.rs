@@ -43,14 +43,22 @@ struct Sight {
 }
 
 pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
-    let scene = stage.scene();
-    let judged = scene.shots.iter().flat_map(|shot| {
-        let moments = moments(stage, shot);
-        let mut found = judge(stage, shot, &moments);
-        found.extend(headless(stage, shot, &moments));
-        found
-    });
-    judged.collect()
+    stage.scene().shots.iter().flat_map(|shot| check_view(stage, shot)).collect()
+}
+
+/// Try the same camera and sight-line rules on a new view before checking the complete cut.
+pub fn check_view(stage: &Stage<'_>, shot: &Shot) -> Vec<Finding> {
+    let moments = moments(stage, shot);
+    let mut found = judge(stage, shot, &moments, &shot.of);
+    if let Some(rig) = &shot.rig
+        && !found.iter().any(|finding| finding.rule == Rule::CameraBlocked)
+    {
+        for partner in rig.partners() {
+            found.extend(judge(stage, shot, &moments, partner));
+        }
+    }
+    found.extend(headless(stage, shot, &moments));
+    found
 }
 
 /// Somebody beside the subject whose head is cut off by the top of the picture.
@@ -89,17 +97,21 @@ fn headless(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Option
                 person.id,
                 lost * 100.0
             ),
-            fix: format!(
-                "make \"{}\" the subject, take a wider size, or film from the side where {} is farther away",
-                person.id, person.id
-            ),
+            fix: if shot.rig.is_some() {
+                format!("tilt the rig up or include {} in a group base", person.id)
+            } else {
+                format!(
+                    "make \"{}\" the subject, take a wider size, or film from the side where {} is farther away",
+                    person.id, person.id
+                )
+            },
         })
     })
 }
 
 /// Whether the camera has room, and sees its subject for long enough.
 pub(crate) fn clear(stage: &Stage<'_>, shot: &Shot) -> bool {
-    let sight = look(stage, shot, &moments(stage, shot));
+    let sight = look(stage, shot, &moments(stage, shot), &shot.of);
     sight.inside.is_none() && sight.lost <= LOST
 }
 
@@ -108,9 +120,12 @@ fn moments(stage: &Stage<'_>, shot: &Shot) -> Vec<(f32, Moment)> {
     times.map(|time| (time, stage.filmed(shot, time))).collect()
 }
 
-fn judge(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Vec<Finding> {
-    let sight = look(stage, shot, moments);
+fn judge(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)], subject: &str) -> Vec<Finding> {
+    let sight = look(stage, shot, moments, subject);
     let fix = || {
+        if shot.rig.is_some() {
+            return "move the rig clear of the obstruction with an offset or a truck cue".to_owned();
+        }
         if !shot.path.is_empty() {
             return "move the keys of its path, or allow it with a reason".to_owned();
         }
@@ -131,7 +146,7 @@ fn judge(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Vec<Findi
     if let Some((name, at)) = sight.hidden
         && sight.lost > LOST
     {
-        let message = format!("\"{name}\" hides {} for {:.0}% of the shot", shot.of, sight.lost * 100.0);
+        let message = format!("\"{name}\" hides {subject} for {:.0}% of the shot", sight.lost * 100.0);
         found.extend(finding(Rule::HiddenSubject, shot, at, message, fix).map(|finding| Finding {
             measured: Some(sight.lost),
             limit: Some(LOST),
@@ -141,8 +156,14 @@ fn judge(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Vec<Findi
     if let Some(at) = sight.out
         && sight.gone > LOST
     {
-        let message = format!("{} is outside the picture for {:.0}% of the shot", shot.of, sight.gone * 100.0);
-        let fix = || "let the camera follow with \"operator\": \"tripod\", or start the shot later".to_owned();
+        let message = format!("{subject} is outside the picture for {:.0}% of the shot", sight.gone * 100.0);
+        let fix = || {
+            if shot.rig.is_some() {
+                "aim the rig back at its subject or widen the lens".to_owned()
+            } else {
+                "let the camera follow with \"operator\": \"tripod\", or start the shot later".to_owned()
+            }
+        };
         found.extend(finding(Rule::OutOfPicture, shot, at, message, fix).map(|finding| Finding {
             measured: Some(sight.gone),
             limit: Some(LOST),
@@ -169,7 +190,7 @@ fn finding(rule: Rule, shot: &Shot, at: f32, message: String, fix: impl Fn() -> 
 pub(crate) fn without(stage: &Stage<'_>, shot: &Shot) -> Option<Vec<String>> {
     let mut shot = shot.clone();
     for _ in 0..4 {
-        let sight = look(stage, &shot, &moments(stage, &shot));
+        let sight = look(stage, &shot, &moments(stage, &shot), &shot.of);
         if sight.inside.is_none() && sight.lost <= LOST {
             return Some(shot.without);
         }
@@ -189,12 +210,12 @@ fn clear_side(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Opti
     let now = SIDES.iter().position(|(side, _)| *side == shot.side)?;
     [1, 7, 2, 6, 3, 5, 4].into_iter().find_map(|step| {
         let (side, name) = SIDES[(now + step) % SIDES.len()];
-        let sight = look(stage, &Shot { side, ..shot.clone() }, moments);
+        let sight = look(stage, &Shot { side, ..shot.clone() }, moments, &shot.of);
         (sight.inside.is_none() && sight.lost <= LOST).then_some(name)
     })
 }
 
-fn look(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Sight {
+fn look(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)], subject: &str) -> Sight {
     let [width, height] = stage.scene().picture;
     let mut sight = Sight::default();
     for (time, moment) in moments {
@@ -202,8 +223,8 @@ fn look(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Sight {
         if sight.inside.is_none() {
             sight.inside = around(moment, camera.eye).map(|name| (name, *time));
         }
-        let targets = targets(moment, shot);
-        let blocks: Vec<&str> = targets.iter().filter_map(|to| hides(moment, &shot.of, camera.eye, *to)).collect();
+        let targets = targets(moment, shot.size, subject);
+        let blocks: Vec<&str> = targets.iter().filter_map(|to| hides(moment, subject, camera.eye, *to)).collect();
         if let Some(name) = blocks.first()
             && blocks.len() * 2 > targets.len()
         {
@@ -211,7 +232,10 @@ fn look(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Sight {
             sight.hidden.get_or_insert_with(|| ((*name).to_owned(), *time));
         }
         // The first place is the face of a person.
-        if targets.first().is_some_and(|to| camera.project(*to).truncate().abs().max_element() > 1.0) {
+        if targets.first().is_some_and(|to| {
+            let point = camera.project(*to);
+            (shot.rig.is_some() && point.z <= 0.0) || point.truncate().abs().max_element() > 1.0
+        }) {
             sight.gone += 1.0 / f32::from(LOOKS);
             sight.out.get_or_insert(*time);
         }
@@ -220,10 +244,10 @@ fn look(stage: &Stage<'_>, shot: &Shot, moments: &[(f32, Moment)]) -> Sight {
 }
 
 /// The places on the subject that a viewer has to see.
-fn targets(moment: &Moment, shot: &Shot) -> Vec<Vec3> {
-    if let Some(person) = moment.people.iter().find(|person| person.id == shot.of) {
+fn targets(moment: &Moment, size: Size, subject: &str) -> Vec<Vec3> {
+    if let Some(person) = moment.people.iter().find(|person| person.id == subject) {
         let marks = &person.marks;
-        return match shot.size {
+        return match size {
             Size::ExtremeClose | Size::Close => vec![marks.eyes, marks.chin, marks.brow],
             Size::MediumClose | Size::Medium => vec![marks.eyes, marks.chin, marks.chest],
             Size::MediumFull | Size::Full | Size::Wide | Size::Establishing => {
@@ -231,7 +255,7 @@ fn targets(moment: &Moment, shot: &Shot) -> Vec<Vec3> {
             }
         };
     }
-    let thing = moment.props.iter().find(|prop| prop.id == shot.of);
+    let thing = moment.props.iter().find(|prop| prop.id == subject);
     // Its middle, and near its corners: the hand that holds a letter covers the middle.
     thing.map_or_else(Vec::new, |prop| {
         let corners = [(0.0, 0.0), (-0.4, -0.4), (0.4, -0.4), (-0.4, 0.4), (0.4, 0.4)];

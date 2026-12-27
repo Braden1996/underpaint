@@ -1,6 +1,6 @@
 //! Things that move by themselves, and what is carried by something else.
 
-use block_in_schema::{Form, Key, Prop, Spot};
+use block_in_schema::{Form, Key, Performer, Prop, Spot};
 use glam::{Quat, Vec2, Vec3};
 
 use crate::Stage;
@@ -8,6 +8,11 @@ use crate::body::Figure;
 use crate::joint::bearing_of;
 use crate::solid::{Guise, Solid, resting};
 use crate::time::glide;
+
+/// Two authored routes can share a pull or a stance only in the same frame and at the same height.
+pub fn same_floor(one: &Performer, other: &Performer) -> bool {
+    one.on == other.on && (one.lift - other.lift).abs() < f32::EPSILON
+}
 
 /// Where something is and how it is turned. Seen from it, x is to the right, y is ahead and z is up.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -143,16 +148,21 @@ impl Stage<'_> {
         Some(self.raft(index, time).map_or(place, |raft| raft.out(place.extend(0.0)).truncate()))
     }
 
-    /// Where the prop is that carries somebody.
+    /// The actor's walk plane, in the world or measured up from the carrier's base.
     pub(crate) fn raft(&self, index: usize, time: f32) -> Option<Base> {
-        let name = self.scene.cast[index].on.as_ref()?;
+        let person = &self.scene.cast[index];
+        let offset = Vec3::Z * person.lift;
+        let Some(name) = &person.on else {
+            return (person.lift != 0.0).then_some(Base { place: offset, turn: Quat::IDENTITY });
+        };
         let prop = self.scene.props.iter().find(|prop| prop.id == *name)?;
-        Some(Base::of(&self.solid(prop, time, &[])))
+        let base = Base::of(&self.solid(prop, time, &[]));
+        Some(Base { place: base.out(offset), ..base })
     }
 
     /// Whether two people are on the same thing, so that their places can be compared.
     pub(crate) fn beside(&self, one: usize, other: usize) -> bool {
-        self.scene.cast[one].on == self.scene.cast[other].on
+        same_floor(&self.scene.cast[one], &self.scene.cast[other])
     }
 }
 
@@ -174,6 +184,102 @@ mod tests {
 
     fn near(a: Vec3, b: Vec3) -> bool {
         a.distance(b) < 0.02
+    }
+
+    #[test]
+    fn a_lift_matches_a_level_carrier_through_a_wrist_catch_and_climb() {
+        let old = from_json(include_bytes!("../../../../../../examples/ledge.scene.json")).unwrap();
+        let mut direct = old.clone();
+        direct.props.retain(|prop| prop.id != "floor");
+        for actor in &mut direct.cast {
+            actor.on = None;
+            actor.lift = 8.0;
+        }
+        let (base, lifted) = (Stage::new(&old), Stage::new(&direct));
+        for time in [0.0, 1.5, 3.5, 5.0, 5.5, 7.5] {
+            let (before, now) = (base.at(time), lifted.at(time));
+            let (first, second) = (base.hand_contacts(&before, time), lifted.hand_contacts(&now, time));
+            assert_eq!(first.len(), second.len());
+            for (a, b) in first.iter().zip(second) {
+                assert_eq!((a.hand, a.wrist), (b.hand, b.wrist));
+                assert!((a.gap - b.gap).abs() < 0.0001, "{time}: {a:?} vs {b:?}");
+            }
+            for (a, b) in base.support(&before, time).iter().zip(lifted.support(&now, time)) {
+                assert!(
+                    (a.carried - b.carried).abs() < 0.01 && (a.ground - b.ground).abs() < 0.01,
+                    "{time}: {a:?} vs {b:?}"
+                );
+            }
+            // Even a level prop can introduce rounding in the rotation of the body.
+            for (a, b) in before.people.iter().zip(now.people) {
+                assert_eq!(a.bones.len(), b.bones.len());
+                for (old, new) in a.bones.iter().zip(b.bones) {
+                    assert!(
+                        old.from.distance(new.from).max(old.to.distance(new.to)) < 0.0001,
+                        "{time}: {old:?} vs {new:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_staff_and_a_door_handle_start_at_the_actors_level() {
+        let mut scene = from_json(br#"{
+          "version":1,"id":"door","fps":24,
+          "props":[
+            {"id":"deck","at":[0,0],"size":[5,5,0.4],"lift":8},
+            {"id":"door","at":[0,0.5],"on":"deck","size":[0.8,0.06,2],"lift":0.4},
+            {"id":"staff","at":[0,0],"size":[0.05,0.05,1.85]}
+          ],
+          "cast":[{"id":"one","height":1.75,"at":[0,0],"facing":0,"on":"deck","lift":0.4,
+                   "actions":[{"kind":"hold","prop":"staff","hand":"left","grip":"upright","start":0,"end":3},
+                              {"kind":"open","prop":"door","hand":"right","hinge":"left","degrees":90,"start":1,"end":2}]}],
+          "shots":[{"id":"door","of":"one","from":0,"seconds":3,"size":"wide","lens":28}]
+        }"#).unwrap();
+        let raised = Stage::new(&scene).at(1.0);
+        let staff = &raised.props[2];
+        assert!((staff.centre.z - staff.size.z / 2.0 - 8.4).abs() < 0.0001);
+        scene.props[0].tilt = [14.0, 9.0];
+        let stage = Stage::new(&scene);
+        let now = stage.at(1.0);
+        let handle = stage.goal(&stage.contacts[0][0], 0, 1.0, &now.people, &now.props).unwrap();
+        let local = now.props[1].local(handle);
+        assert!((local.z + 1.0 - 0.58 * scene.cast[0].height).abs() < 0.0001, "{local}");
+    }
+
+    #[test]
+    fn a_seat_and_feet_use_the_local_height_of_a_turning_deck() {
+        let scene = from_json(
+            br#"{
+          "version":1,"id":"seat","fps":24,
+          "props":[
+            {"id":"deck","at":[0,0],"size":[5,5,0.4],
+              "moves":[{"time":0,"at":[0,0],"lift":1,"tilt":[0,0],"facing":0},
+                       {"time":4,"at":[3,4],"lift":5,"tilt":[30,-20],"facing":60}]},
+            {"id":"bench","on":"deck","at":[0,-0.44],"size":[1,0.6,0.45],"lift":0.4}
+          ],
+          "cast":[{"id":"one","height":1.75,"at":[0,0],"facing":0,"on":"deck","lift":0.4,
+                   "actions":[{"kind":"pose","pose":"sit","on":"bench","start":1,"end":3}]}],
+          "shots":[{"id":"seat","of":"one","from":0,"seconds":5,"size":"wide","lens":28}]
+        }"#,
+        )
+        .unwrap();
+        let stage = Stage::new(&scene);
+        for time in [0.0, 2.0, 4.0] {
+            let moment = stage.at(time);
+            let actor = &moment.people[0];
+            let deck = &moment.props[0];
+            let feet = deck.local(actor.marks.feet);
+            assert!(feet.distance(Vec3::Z * 0.2) < 0.0001, "{time}: {feet}");
+            let support = &stage.support(&moment, time)[0];
+            assert!((support.ground - support.weight).abs() < 0.01, "{time}: {support:?}");
+            if time > 1.0 && time < 3.0 {
+                let hips = moment.props[1].local(actor.bones[0].from);
+                assert!((hips.z - 0.225 - 0.075 * actor.trunk).abs() < 0.0001, "{hips}");
+                assert_eq!(support.feet, [0.0; 2]);
+            }
+        }
     }
 
     #[test]

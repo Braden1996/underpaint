@@ -60,6 +60,33 @@ fn what_rests_on_a_table_stays_there_until_somebody_runs_into_it() {
 }
 
 #[test]
+fn a_falling_prop_compresses_the_pose_once_and_the_actor_recovers() {
+    let scene = scene(
+        r#"{ "id": "thing", "at": [0,0], "size": [0.4,0.4,0.4], "lift": 3,
+            "body": { "until":"cut", "weight": 6 } }"#,
+        FREE,
+        r#"{ "id":"red", "at":[0,0], "height":1.75, "facing":0 }"#,
+    );
+    let stage = Stage::new(&scene);
+    let mut passive = stage.clone();
+    passive.active = crate::active::Motion::default();
+    let touches = &stage.falls.as_ref().unwrap().past.touches;
+    let hit = touches.iter().find(|h| h.with == "red" && h.kind == Kind::Hit).unwrap();
+    assert!(hit.reaction.z < 0.0 && (hit.reaction.length() - hit.impulse).abs() < 1e-4);
+    let time = hit.start + 0.08;
+    let posed = stage.at(time);
+    let still = passive.at(time);
+    assert_eq!(posed.props, still.props);
+    assert!(posed.people[0].marks.waist.z < still.people[0].marks.waist.z - 0.002);
+    assert!(stage.response(0, time).length() <= 0.03 * scene.cast[0].height);
+    assert_eq!(stage.at(hit.start), passive.at(hit.start));
+    assert_eq!(stage.at(1.95), passive.at(1.95));
+    assert_eq!(stage.at(time), posed);
+    let last = touches.iter().filter(|h| h.with == "red").map(|h| h.start).fold(0.0, f32::max);
+    assert!(stage.response(0, last + 1.0).length() < 0.0001);
+}
+
+#[test]
 fn gravity_that_turns_takes_along_what_is_loose_and_a_lamp_hangs_the_new_way() {
     let props = r#"{ "id": "wall", "at": [2.1, 0], "size": [0.2, 8, 4] }, { "id": "roof", "at": [0, 0], "lift": 4, "size": [4.4, 8, 0.2] },
         { "id": "thing", "at": [-1, 0], "size": [0.6, 0.6, 0.6], "material": "wood", "body": {} },

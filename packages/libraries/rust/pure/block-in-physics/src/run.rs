@@ -249,7 +249,8 @@ impl<W: World> Run<'_, W> {
                 self.tame(index, time, gravity.pull, before.length());
             }
             let now = self.speed(handle);
-            let blow = (now - before - gravity.pull * STEP).length();
+            let change = now - before - gravity.pull * STEP;
+            let blow = change.length();
             let state = &mut self.states[index];
             if state.cause.is_none() && now.length().max(blow) > MOVES {
                 let by = contact.as_ref().and_then(|contact| {
@@ -268,7 +269,7 @@ impl<W: World> Run<'_, W> {
                 self.go_on(index, time, contact.as_ref(), past);
             }
             if let Some(contact) = contact.filter(|_| blow > BLOW) {
-                self.hit(index, (time, blow), &contact, past);
+                self.hit(index, (time, change), &contact, past);
             }
             let state = &self.states[index];
             let calm = time - state.hit < CALM && state.hit >= 0.0 || past.broken[index].is_some();

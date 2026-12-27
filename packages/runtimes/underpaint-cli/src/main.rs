@@ -52,6 +52,7 @@ mod shelf;
 mod snapshot;
 mod sounds;
 mod stretch;
+mod suggest;
 mod takes;
 mod tracking;
 mod tries;
@@ -66,7 +67,7 @@ use std::process::ExitCode;
 use std::{env, error, fs, path::Path};
 
 use block_in_draw::Guide;
-use block_in_lint::{Finding, Severity, guided, lint};
+use block_in_lint::{Finding, Severity, guided};
 use block_in_schema::{Movie, Scene, from_json, from_msgpack, to_json, to_msgpack};
 
 use crate::runs::Runs;
@@ -117,8 +118,10 @@ fn run(words: &[&str], out: &mut impl io::Write) -> Outcome {
             impacts::write(&read(path)?, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
         }
-        ["init", folder] => {
-            script::init(folder, out)?;
+        ["suggest", path, how @ ..] => suggest::run(path, how, out),
+        ["sdk", how @ ..] => script::sdk(how, out),
+        ["init", folder] | ["init", folder, "--refresh"] => {
+            script::init(folder, words.len() == 3, out)?;
             Ok(ExitCode::SUCCESS)
         }
         ["convert", from, to] => {
@@ -284,7 +287,7 @@ fn check(path: &str, how: Told, out: &mut impl io::Write) -> Outcome {
         return Ok(ExitCode::from(u8::from(!good)));
     }
     let scene = read(path)?;
-    let found = lint(&scene);
+    let found = suggest::checked(&scene);
     let allowed = if how == Told::Json {
         writeln!(out, "{}", serde_json::to_string_pretty(&found)?)?;
         // The list holds what is wrong with the scene, so this goes where a program does not read it as JSON.

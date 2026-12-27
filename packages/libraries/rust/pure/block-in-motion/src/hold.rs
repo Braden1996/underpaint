@@ -8,6 +8,7 @@ use crate::act::{CLIMB, Contact, Goal};
 use crate::body::{Cue, Frame, trunk};
 use crate::joint::{bearing_of, forward};
 use crate::limbs::Torso;
+use crate::plant::swing;
 use crate::solid::Solid;
 use crate::time::{lerp, smooth};
 
@@ -85,13 +86,19 @@ pub(crate) fn hold(
         );
         let hips = hips + Vec3::Z * (0.078 * tall);
         torso.hips = torso.hips.lerp(hips, share);
+        let turn = posture.legs_back();
+        let arc = swing(turn) * tall;
         for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
             // The legs lie long, and one is bent a little.
             let far = if side == 0 { 0.485 } else { 0.465 };
-            let ankle = hips - (frame.ahead * far + Vec3::Z * 0.025) * tall + frame.right * (sign * 0.08 * tall);
-            ankles[side] = ankles[side].lerp(ankle, share);
-            let toe = ankle - (frame.ahead * 0.045 + Vec3::Z * 0.038) * tall;
-            toes[side] = toes[side].lerp(toe, share);
+            let ankle = hips - (frame.ahead * far + Vec3::Z * 0.017) * tall + frame.right * (sign * 0.08 * tall);
+            // Sweep the foot out around the ankle instead of through the floor.
+            let back = -(frame.ahead * 0.055 + Vec3::Z * 0.043) * tall;
+            let foot = (toes[side] - ankles[side]).lerp(back, turn);
+            // Keep the same lateral motion as the hips even when they turn away from the edge.
+            let tuck = frame.ahead * (far * tall * (share - turn) * posture.brace);
+            ankles[side] = ankles[side].lerp(ankle, share) + Vec3::Z * (0.01 * arc) + tuck;
+            toes[side] = ankles[side] + foot + frame.right * (sign * 0.065 * arc);
         }
         torso.pitch = lerp(torso.pitch, 1.5, share);
         torso.curl = share * curl(cue, frame, hips, tall);
@@ -105,8 +112,20 @@ pub(crate) fn hold(
         for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
             let (ankle, toe) = edge.foot(sign, hips, tall);
             (ankles[side], toes[side]) = (go(ankles[side], ankle), go(toes[side], toe));
+            // While rolling over the rim the hips rise first. Keep the legs trailing
+            // instead of drawing both heels up together under the body.
+            let below = ankles[side] - torso.hips;
+            let reach = (0.46 * tall - below.length()).max(0.0);
+            let across = smooth(3.0 * posture.prone * posture.over);
+            let trail = below * (reach * across / below.length().max(0.12 * tall));
+            ankles[side] += trail;
+            let arc = posture.prone * swing(posture.over);
+            toes[side] += trail + edge.right() * (sign * 0.055 * tall * arc);
         }
-        torso.pitch = lerp(torso.pitch, 0.04, posture.hang);
+        // Rise clear of the rim before folding over it. Otherwise a shoulder can go
+        // straight through its planted palm and flip the elbow as the body comes up.
+        let planted = held[0].max(held[1]) * posture.over;
+        torso.pitch = lerp(torso.pitch, 0.04, posture.hang.max(planted));
         torso.curl *= 1.0 - posture.hang;
         // The shoulder over the hand that holds alone is the higher one.
         torso.roll = -0.16 * sway * posture.hang;

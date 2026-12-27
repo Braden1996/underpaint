@@ -10,8 +10,15 @@ use crate::{camera, hides};
 
 /// The share of a body below which a viewer would not notice it.
 const SLIVER: f32 = 0.02;
-/// Metres from the middle of a face to its side.
-const CHEEK: f32 = 0.055;
+
+/// A person's own arm between the camera and a feature of their face.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ArmOver {
+    Mouth,
+    Eyes,
+    Both,
+}
 
 /// One person or prop in the picture.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -33,9 +40,15 @@ pub struct Seen {
     /// front is turned away.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub turned: Option<f32>,
+    /// Angle from the posed face to the lens, including a head tipped up or down.
+    /// The horizontal bearing in `turned` alone cannot describe an overhead close-up.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face_angle: Option<f32>,
     /// How much of a face the camera could see from the front: 0.5 when a shoulder covers half of it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub face: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arm_over: Option<ArmOver>,
 }
 
 /// Everything visible in one shot at one second of the scene, from left to right.
@@ -46,10 +59,13 @@ pub fn seen(stage: &Stage<'_>, shot: &Shot, time: f32) -> Vec<Seen> {
 /// The same for some of the props only. Whether a thing is hidden takes a line of sight to each of its corners.
 pub fn seen_of(stage: &Stage<'_>, shot: &Shot, time: f32, about: impl Fn(&str) -> bool) -> Vec<Seen> {
     let Some(camera) = camera(stage, shot, time) else { return Vec::new() };
-    let moment = stage.filmed(shot, time);
-    let people = moment.people.iter().filter_map(|person| someone(&moment, &camera, person));
+    in_camera(stage, &stage.filmed(shot, time), camera, about)
+}
+
+pub(super) fn in_camera(stage: &Stage<'_>, moment: &Moment, camera: View, about: impl Fn(&str) -> bool) -> Vec<Seen> {
+    let people = moment.people.iter().filter_map(|person| someone(moment, &camera, person));
     let props = moment.props.iter().filter(|prop| about(&prop.id) && !prop.away && in_view(&camera, prop));
-    let props = props.filter(|prop| !part(stage, prop)).filter_map(|prop| something(&moment, &camera, prop));
+    let props = props.filter(|prop| !part(stage, prop)).filter_map(|prop| something(moment, &camera, prop));
     let mut found: Vec<Seen> = people.chain(props).collect();
     found.sort_by(|a, b| a.across.total_cmp(&b.across));
     found
@@ -89,15 +105,41 @@ fn someone(moment: &Moment, camera: &View, person: &Figure) -> Option<Seen> {
         .extend(person.bones.iter().filter(|bone| bone.part == Part::Forearm).map(|bone| bone.from.midpoint(bone.to)));
     let to_camera = bearing_of((camera.eye - person.place).truncate());
     let turned = one(moment, camera, &person.id, &head).map(|_| turn_between(person.gaze, to_camera));
-    let cheek = person.face.cross(Vec3::Z).normalize_or(Vec3::X) * CHEEK;
-    let face = [marks.brow, marks.chin, marks.eyes, marks.eyes + cheek, marks.eyes - cheek];
-    let face = one(moment, camera, &person.id, &face).map(|seen| seen.shown);
+    let (face, arm_over) = face(moment, camera, person);
+    let face_angle = turned
+        .and_then(|_| (camera.eye - marks.eyes).try_normalize())
+        .map(|way| person.face.angle_between(way).to_degrees());
     // In a close-up a sleeve or a shoulder can fill the edge while no joint is in the picture.
     let skin = || one(moment, camera, &person.id, &skin(camera, person)).filter(|seen| seen.shown > SLIVER);
     one(moment, camera, &person.id, &places).or_else(skin).map(|seen| {
         let ends = person.bones.iter().flat_map(|bone| [bone.from, bone.to]);
-        Seen { person: true, turned, face, tall: tall(camera, ends), ..seen }
+        Seen { person: true, turned, face, face_angle, arm_over, tall: tall(camera, ends), ..seen }
     })
+}
+
+/// Keep ordinary body rays free of self intersections. Only a face can be hidden by its own hands.
+fn face(moment: &Moment, camera: &View, person: &Figure) -> (Option<f32>, Option<ArmOver>) {
+    let [left, right, mouth] = person.features().map(|[a, b]| a.midpoint(b));
+    let points = [left, right, mouth, person.marks.brow, person.marks.chin];
+    let mut clear = 0_u8;
+    let [a, b, lips, ..] = points.map(|point| {
+        if !inside(camera.project(point)) || hides(moment, &person.id, camera.eye, point).is_some() {
+            return false;
+        }
+        let covered = person.bones.iter().any(|bone| {
+            matches!(bone.part, Part::Shoulder | Part::UpperArm | Part::Forearm | Part::Hand)
+                && crate::line::across(bone, camera.eye, point)
+        });
+        clear += u8::from(!covered);
+        covered
+    });
+    let arm = match (lips, a && b) {
+        (true, true) => Some(ArmOver::Both),
+        (true, false) => Some(ArmOver::Mouth),
+        (false, true) => Some(ArmOver::Eyes),
+        (false, false) => None,
+    };
+    ((clear > 0).then(|| f32::from(clear) / 5.0), arm)
 }
 
 /// Places along every limb: its middle line, and both edges as the camera sees them.
@@ -138,23 +180,45 @@ fn tall(camera: &View, places: impl Iterator<Item = Vec3>) -> f32 {
     ((high - low) / 2.0).max(0.0)
 }
 
+fn inside(at: Vec3) -> bool {
+    at.z > 0.1 && at.x.abs() < 1.0 && at.y.abs() < 1.0
+}
+
 fn one(moment: &Moment, camera: &View, name: &str, places: &[Vec3]) -> Option<Seen> {
-    let inside = places.iter().filter_map(|place| {
+    let visible = places.iter().filter_map(|place| {
         let at = camera.project(*place);
-        let there = at.z > 0.1 && at.x.abs() < 1.0 && at.y.abs() < 1.0;
-        (there && hides(moment, name, camera.eye, *place).is_none()).then_some(at)
+        (inside(at) && hides(moment, name, camera.eye, *place).is_none()).then_some(at)
     });
-    let (sum, count) = inside.fold((Vec3::ZERO, 0_u16), |(sum, count), at| (sum + at, count + 1));
+    let (sum, count) = visible.fold((Vec3::ZERO, 0_u16), |(sum, count), at| (sum + at, count + 1));
     if count == 0 {
         return None;
     }
     let middle = sum / f32::from(count);
     let shown = f32::from(count) / f32::from(u16::try_from(places.len()).unwrap_or(u16::MAX));
     let (name, across, up, far) = (name.to_owned(), middle.x, middle.y, middle.z);
-    Some(Seen { name, person: false, across, up, tall: 0.0, far, shown, turned: None, face: None })
+    Some(Seen {
+        name,
+        person: false,
+        across,
+        up,
+        tall: 0.0,
+        far,
+        shown,
+        turned: None,
+        face: None,
+        face_angle: None,
+        arm_over: None,
+    })
 }
 
 impl Seen {
+    /// Enough of a frontal face for this use, with at least one eye and the mouth clear of the arms.
+    pub fn shows_face(&self, minimum: f32) -> bool {
+        self.arm_over.is_none()
+            && self.face.is_some_and(|share| share >= minimum)
+            && self.face_angle.is_some_and(|angle| angle < 70.0)
+    }
+
     /// Where it is and which way it faces, as a viewer would say it.
     pub fn words(&self) -> String {
         let place = match self.across {
@@ -197,5 +261,45 @@ pub fn metres(far: f32) -> String {
         "about 1 metre".to_owned()
     } else {
         format!("about {far:.0} metres")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use block_in_camera::View;
+    use block_in_motion::{Bone, Part, Stage};
+    use block_in_schema::from_json;
+    use glam::Vec3;
+
+    use super::{ArmOver, face};
+
+    #[test]
+    fn a_hand_only_masks_features_between_the_lens_and_the_face() {
+        let scene = from_json(
+            br#"{"version":1,"id":"gesture","fps":24,
+            "cast":[{"id":"jo","height":1.7,"at":[0,0],"facing":0}],
+            "shots":[{"id":"line","of":"jo","size":"close","lens":35,"from":0,"seconds":2}]}"#,
+        )
+        .unwrap();
+        let moment = Stage::new(&scene).at(1.0);
+        let mut jo = moment.people[0].clone();
+        let eyes = jo.marks.eyes;
+        let view = View::new(eyes + Vec3::Y, eyes, 35.0, 1.8, 0.0);
+        let [a, b] = jo.features()[2];
+        let lips = a.midpoint(b);
+        let mut mask = |point| {
+            jo.bones = vec![Bone {
+                part: Part::Hand,
+                from: point - Vec3::X * 0.06,
+                to: point + Vec3::X * 0.06,
+                from_radius: 0.02,
+                to_radius: 0.02,
+            }];
+            face(&moment, &view, &jo).1
+        };
+        assert_eq!(mask(eyes + Vec3::Y * 0.2), Some(ArmOver::Eyes));
+        assert_eq!(mask(lips.lerp(view.eye, 0.2)), Some(ArmOver::Mouth));
+        assert_eq!(mask(lips.lerp(view.eye, -0.2)), None);
+        assert_eq!(mask(lips.lerp(view.eye, 1.2)), None);
     }
 }

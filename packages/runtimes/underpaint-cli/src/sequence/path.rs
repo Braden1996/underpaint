@@ -62,7 +62,12 @@ fn options(stage: &Stage<'_>, index: usize) -> Vec<Trial> {
     let scene = stage.scene();
     let shot = &scene.shots[index];
     let mut all = vec![Trial { shot: shot.clone(), why: String::new() }];
-    if scene.image.is_some() || shot.image.is_some() || !shot.allow.is_empty() || shot.operator == Operator::Locked {
+    if scene.image.is_some()
+        || shot.rig.is_some()
+        || shot.image.is_some()
+        || !shot.allow.is_empty()
+        || shot.operator == Operator::Locked
+    {
         return all;
     }
     all.extend(tracking::alternatives(scene, stage, index));

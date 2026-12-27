@@ -50,9 +50,34 @@ fn place<'a>(movie: &'a Movie, file: &str) -> (Option<&'a block_in_schema::Seque
     inside.unwrap_or_else(|| (None, movie.scenes.iter().flatten().find(here)))
 }
 
+/// Preferences travel with the staged scene, separately from the words for painting.
+fn language(movie: &Movie, file: &str, scene: &mut Scene) {
+    let (sequence, placed) = place(movie, file);
+    let placement = match placed {
+        Some(Placed::Own(own)) => own.film_language.as_ref(),
+        _ => None,
+    };
+    let levels = [
+        ("movie", movie.film_language.as_ref()),
+        ("sequence", sequence.and_then(|one| one.film_language.as_ref())),
+        ("placement", placement),
+    ];
+    if levels.iter().all(|(_, p)| p.is_none()) && scene.film_language.is_none() {
+        return;
+    }
+    let language = scene.film_language.get_or_insert_default();
+    let local = std::mem::take(&mut language.preferences);
+    for (source, preferences) in levels.into_iter().chain([("scene", Some(&local))]) {
+        if let Some(preferences) = preferences {
+            language.preferences.overlay(preferences, source, &mut language.origins);
+        }
+    }
+}
+
 /// Fills in what the scene leaves to its movie. What the scene says itself stays, so a scene without a movie, or a movie
 /// without a library, is as it was.
 pub fn dress(movie: &Movie, file: &str, scene: &mut Scene) {
+    language(movie, file, scene);
     // Of two that are as close the later one counts, and that is the one of the scene.
     let known =
         |name: &String| scene.cast.iter().any(|one| one.id == *name) || scene.props.iter().any(|one| one.id == *name);
@@ -169,6 +194,31 @@ mod tests {
 
     fn letter() -> Scene {
         from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap()
+    }
+
+    #[test]
+    fn camera_intent_is_inherited_one_field_at_a_time_and_stays_private() {
+        let movie: Movie = serde_json::from_str(
+            r#"{
+            "filmLanguage":{"genre":"drama","rhythm":"hold","styles":[{"name":"deadpan"}]},
+            "sequences":[{"id":"station","filmLanguage":{"rhythm":"settle","motion":"still"},
+            "scenes":[{"file":"one","filmLanguage":{"motion":"follow","viewpoint":"single"}}]}]}"#,
+        )
+        .unwrap();
+        let mut scene = from_json(
+            br#"{"version":1,"id":"one","fps":24,
+            "filmLanguage":{"viewpoint":"shared","styles":[]}}"#,
+        )
+        .unwrap();
+        dress(&movie, "one", &mut scene);
+        assert!(scene.look.is_none());
+        let language = scene.film_language.unwrap();
+        assert_eq!(language.origins["genre"], "movie");
+        assert_eq!(language.origins["motion"], "placement");
+        assert_eq!(language.origins["rhythm"], "sequence");
+        assert_eq!(language.origins["viewpoint"], "scene");
+        assert_eq!(language.preferences.styles, Some(Vec::new()));
+        assert_eq!(language.preferences.viewpoint, Some(block_in_schema::Viewpoint::Shared));
     }
 
     #[test]

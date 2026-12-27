@@ -1,7 +1,9 @@
-import { Avatar, Card, Chip, Properties, Row, Status, Text } from "@underpaint/design";
-import type { ReactElement } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { Avatar, Button, Card, Chip, Properties, Row, Status, Text } from "@underpaint/design";
+import type { ReactElement, ReactNode } from "react";
 
 import { clock, type Deed, lasting, named, type Shot, short } from "../desk.ts";
+import { filmed } from "../find.ts";
 import { lenses } from "../kinds.ts";
 import { CraftMark, sceneMark } from "../marks.tsx";
 import { About } from "../menus.tsx";
@@ -11,14 +13,69 @@ import { useMoment } from "../player.ts";
 import { stateOf, stateOfScene } from "../states.ts";
 import { reach, useStudio } from "../studio.ts";
 
+const styles = stylex.create({
+  notes: { maxHeight: "100%", overflowY: "auto", overflowWrap: "anywhere" },
+});
+
+/** Keep suggestions beside the edit. The Problems page and the approval state use findings alone. */
+export const DirectingNotes = ({ scene, shot }: { scene: Scene; shot: Shot | undefined }): ReactNode => {
+  const { seek } = useStudio();
+  const from = scene.scene.shots.find(({ id }) => id === shot?.id)?.from;
+  const notes = scene.advice?.map((note) => {
+    const [start, end] = note.sceneSeconds;
+    if (shot && from !== undefined && (end <= from || start >= from + (shot.end - shot.start))) return undefined;
+    const at = shot && from !== undefined ? shot.start + Math.max(0, start - from) : filmed(scene, start);
+    return (
+      <Card.Root
+        key={`${note.beat} ${note.code} ${note.reason}`}
+        title={`Directing idea · ${named(note.beat)}`}
+        span={2}
+        end={
+          <Button
+            small
+            look="plain"
+            onClick={() => {
+              seek(at);
+            }}
+          >
+            {`${start.toFixed(2)}–${end.toFixed(2)} s`}
+          </Button>
+        }
+      >
+        <div {...stylex.props(styles.notes)}>
+          <Card.Body>
+            <Text look="strong">{note.reason}</Text>
+            <Text>{note.try}</Text>
+            <Text look="note">{note.tradeoff}</Text>
+          </Card.Body>
+        </div>
+      </Card.Root>
+    );
+  });
+  return (
+    <>
+      {shot?.rig && (
+        <Card.Root title="Camera rig">
+          <div {...stylex.props(styles.notes)}>
+            <Card.Body>
+              <Text>{shot.rig}</Text>
+            </Card.Body>
+          </div>
+        </Card.Root>
+      )}
+      {notes}
+    </>
+  );
+};
+
 export const ShotFacts = ({ scene, shot }: { scene: Scene; shot: Shot }): ReactElement => {
   const plan = scene.scene.shots.find(({ id }) => id === shot.id);
   const state = stateOf(scene, shot);
   const said = [
     ["size", named(plan?.size ?? "")],
     ["lens", `${plan?.lens ?? 35} mm`],
-    ["angle", plan?.path ? "" : named(plan?.angle ?? "")],
-    ["side", plan?.path ? "" : named(plan?.side ?? "")],
+    ["angle", plan?.path || shot.rig ? "" : named(plan?.angle ?? "")],
+    ["side", plan?.path || shot.rig ? "" : named(plan?.side ?? "")],
     ["path", plan?.path ? "Its own way" : ""],
     ["operator", named(plan?.operator ?? "tripod")],
   ] as const;

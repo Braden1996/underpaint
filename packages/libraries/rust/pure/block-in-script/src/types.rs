@@ -1,15 +1,16 @@
 //! TypeScript types from the JSON Schema.
 
-use block_in_schema::{Movie, Scene};
+use std::collections::{BTreeMap, BTreeSet};
+
+use block_in_schema::{CameraBase, CameraCue, Movie, Scene};
 use serde_json::{Map, Value};
 
-/// Every type of a scene and of a movie, with the comments of the schema.
-pub fn types() -> String {
+const HEADER: &str =
+    "// Printed from the schema. Do not change this file: run `underpaint init` again after an update.\n";
+
+fn definitions(mut write: impl FnMut(&str, &Value, String)) {
     let scene = schemars::schema_for!(Scene).to_value();
     let movie = schemars::schema_for!(Movie).to_value();
-    let mut text =
-        "// Printed from the schema. Do not change this file: run `underpaint init` again after an update.\n"
-            .to_owned();
     let none = Map::new();
     let parts = |of: &'_ Value| of.get("$defs").and_then(Value::as_object).unwrap_or(&none).clone();
     let (scenes, movies) = (parts(&scene), parts(&movie));
@@ -19,9 +20,109 @@ pub fn types() -> String {
     for (name, part) in scenes.iter().chain(movies).chain(whole.iter().map(|(name, part)| (name, part))) {
         let body = written(part, "");
         let (word, sign, end) = if body.starts_with('{') { ("interface", " ", "\n") } else { ("type", " = ", ";\n") };
-        text.extend(["\n", &comment(part, ""), "export ", word, " ", name, sign, &body, end]);
+        let doc = comment(part, "");
+        write(name, part, format!("\n{doc}export {word} {name}{sign}{body}{end}"));
     }
+}
+
+/// Every type of a scene and of a movie, with the comments of the schema.
+pub fn types() -> String {
+    let mut text = HEADER.to_owned();
+    definitions(|_, _, code| text.push_str(&code));
     text
+}
+
+/// Show just the arm of the discriminated union that a camera helper returns.
+pub(super) fn camera_variant(kind: &str) -> Option<(&'static str, String)> {
+    for (name, schema) in [
+        ("CameraBase", schemars::schema_for!(CameraBase).to_value()),
+        ("CameraCue", schemars::schema_for!(CameraCue).to_value()),
+    ] {
+        let variants = schema.get("oneOf").or_else(|| schema.get("anyOf")).and_then(Value::as_array);
+        for variant in variants.into_iter().flatten() {
+            if variant.pointer("/properties/kind/const").and_then(Value::as_str) == Some(kind) {
+                return Some((name, comment(variant, "") + &written(variant, "")));
+            }
+        }
+    }
+    None
+}
+
+/// Split by topic for the editor and the offline reader. Importing schema.ts still sees every type.
+fn topic(name: &str) -> &'static str {
+    match name {
+        "Action" | "Manner" | "Pace" | "Pose" | "Performer" | "Stunt" | "Grip" | "Hand" | "Spot" => "cast",
+        "Angle" | "Move" | "Operator" | "Shot" | "Side" | "Size" | "Stand" | "Event" => "shots",
+        "Movie" | "Scene" => "root",
+        "Entry" | "Kind" | "Made" | "Own" | "Placed" | "Reference" | "Sequence" | "Setting" | "Shows" | "Style"
+        | "Version" => "movie",
+        "Sound" | "Voice" | "Reader" | "Level" | "Noise" => "sound",
+        "Direction" | "Expect" | "Way" | "Blur" | "Detail" | "Likeness" | "Motion" => "scene",
+        "Body" | "Cause" | "Joint" | "Key" | "Prop" | "Pull" | "Form" | "Shape" => "stage",
+        "Build" | "Colour" | "Cut" | "Floor" | "Front" | "Glow" | "Head" | "Light" | "Material" | "Outfit"
+        | "Scenery" | "Sky" | "Wears" => "look",
+        name if name.starts_with("Camera") && name != "CameraMotion" => "rig",
+        _ => "language",
+    }
+}
+
+type Imports = BTreeMap<&'static str, BTreeSet<String>>;
+
+fn collect_refs(part: &Value, page: &str, imports: &mut Imports) {
+    if let Some(name) = part.get("$ref").and_then(Value::as_str).and_then(|path| path.rsplit('/').next())
+        && topic(name) != page
+    {
+        imports.entry(topic(name)).or_default().insert(name.to_owned());
+    }
+    if let Some(fields) = part.as_object() {
+        for (key, value) in fields {
+            if key != "$defs" {
+                collect_refs(value, page, imports);
+            }
+        }
+    } else if let Some(items) = part.as_array() {
+        for value in items {
+            collect_refs(value, page, imports);
+        }
+    }
+}
+
+/// Keep Scene and Movie in schema.ts. Refer to the nested data types by their original SDK names.
+pub fn modules() -> Vec<(String, String)> {
+    let mut pages: BTreeMap<&str, (String, Imports)> = BTreeMap::new();
+    let mut exports = Imports::new();
+    definitions(|name, part, code| {
+        let page = topic(name);
+        let (text, imports) = pages.entry(page).or_default();
+        text.push_str(&code);
+        collect_refs(part, page, imports);
+        if page != "root" {
+            exports.entry(page).or_default().insert(name.to_owned());
+        }
+    });
+    let mut files = Vec::new();
+    for (page, (body, imports)) in pages {
+        let mut text = HEADER.to_owned();
+        let file = if page == "root" {
+            for from in exports.keys() {
+                text.extend(["import type * as ", from, " from \"./schema-", from, ".ts\";\n"]);
+            }
+            for (from, names) in &exports {
+                for name in names {
+                    text.extend(["export type ", name, " = ", from, ".", name, ";\n"]);
+                }
+            }
+            "schema.ts".to_owned()
+        } else {
+            for (from, names) in imports {
+                let fields = names.into_iter().collect::<Vec<_>>().join(", ");
+                text.extend(["import type { ", &fields, " } from \"./schema-", from, ".ts\";\n"]);
+            }
+            format!("schema-{page}.ts")
+        };
+        files.push((file, text + &body));
+    }
+    files
 }
 
 fn comment(part: &Value, indent: &str) -> String {
@@ -124,6 +225,17 @@ mod tests {
             "  allow?: Record<string, string>;",
             "  shots?: Shot[];",
             "    kind: \"give\";",
+            "  filmLanguage?: FilmLanguage;",
+            "  filmLanguage?: Preferences;",
+            "  beats?: Beat[];",
+            "  rhythm?: Rhythm;",
+            "  subject?: string;",
+            "  rig?: CameraRig;",
+            "    kind: \"verticalArc\";",
+            "    distanceRatio: number;",
+            "    span?: [number, number];",
+            "    offset: [number, number, number];",
+            "  /** A private note for the director.",
         ] {
             assert!(types.contains(line), "{line}\n{types}");
         }

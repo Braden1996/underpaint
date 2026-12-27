@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use crate::{Fault, film};
 mod bodies;
+mod support;
 
 #[derive(Debug, Clone, Copy, Ord, PartialOrd, Eq, PartialEq)]
 pub(crate) enum Check {
@@ -105,9 +106,17 @@ impl Trace {
 }
 
 #[derive(Clone, Default)]
-pub(crate) struct Evidence(pub(crate) BTreeMap<Test, Trace>, pub(crate) Vec<block_in_motion::Impact>);
+pub(crate) struct Evidence(pub(crate) BTreeMap<Test, Trace>, pub(crate) Vec<block_in_motion::Impact>, support::Report);
 
 impl Evidence {
+    /// A load can be the point of the scene. It must never count as a fault to minimise.
+    pub(crate) fn support(&self, scene: &Scene, after: &Self) -> Value {
+        json!({
+            "basis":"Estimated support from posed contacts and body proportions. For review only. Shares include any load borne by the person.",
+            "before":self.2.describe(scene), "after":after.2.describe(scene)
+        })
+    }
+
     pub(crate) fn interactions(&self) -> Vec<Value> {
         self.1.iter().map(crate::impacts::record).collect()
     }
@@ -203,7 +212,7 @@ pub(crate) fn measure(stage: &Stage<'_>, full: bool) -> Result<Evidence, Fault> 
     };
     let interactions =
         stage.impacts().into_iter().filter(|hit| participant(&hit.with) || participant(&hit.what)).collect();
-    let mut findings = Evidence(BTreeMap::new(), interactions);
+    let mut findings = Evidence(BTreeMap::new(), interactions, support::Report::new(scene));
     let paths = scene.props.iter().filter_map(|prop| Some((prop, channel(scene, prop)?))).collect::<Vec<_>>();
     let mut frame = 0;
     for (shot_index, shot) in scene.shots.iter().enumerate() {
@@ -214,6 +223,7 @@ pub(crate) fn measure(stage: &Stage<'_>, full: bool) -> Result<Evidence, Fault> 
         for time in film::times(scene, shot).map(|t| shot.from + t) {
             let moment = stage.filmed(shot, time);
             let camera = film::camera(stage, shot, time)?;
+            findings.2.sample(stage, &moment, shot_index, frame, time);
             if full {
                 bodies.sample(&mut findings, stage, &moment, (shot_index, frame), time);
             }

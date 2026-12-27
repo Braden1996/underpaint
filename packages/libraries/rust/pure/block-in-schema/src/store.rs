@@ -51,6 +51,16 @@ mod tests {
     }
 
     #[test]
+    fn a_lift_survives_both_formats_and_stays_out_of_ground_level_scenes() {
+        let mut scene = from_json(&std::fs::read(GATE).unwrap()).unwrap();
+        assert_eq!(scene.cast[0].lift, 0.0);
+        assert!(serde_json::to_value(&scene.cast[0]).unwrap().get("lift").is_none());
+        scene.cast[0].lift = 1.25;
+        assert_eq!(from_json(&to_json(&scene).unwrap()).unwrap(), scene);
+        assert_eq!(from_msgpack(&to_msgpack(&scene).unwrap()).unwrap(), scene);
+    }
+
+    #[test]
     fn a_misspelt_field_is_named() {
         let text = std::fs::read_to_string(GATE).unwrap().replacen("\"seconds\"", "\"secnods\"", 1);
         let error = from_json(text.as_bytes()).unwrap_err().to_string();

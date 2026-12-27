@@ -68,7 +68,7 @@ fn kept(stage: &Stage<'_>, shot: &Shot, time: f32, ahead: f32) -> Option<Vec2> {
     None
 }
 
-fn place(stage: &Stage<'_>, shot: &Shot, time: f32) -> Option<Vec2> {
+pub(super) fn place(stage: &Stage<'_>, shot: &Shot, time: f32) -> Option<Vec2> {
     // Nothing goes on before the scene starts.
     let time = time.max(0.0);
     stage.place(&shot.of, time).or_else(|| {

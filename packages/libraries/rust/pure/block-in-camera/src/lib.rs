@@ -3,6 +3,13 @@
 //! The distance is worked out and not guessed: a size says which part of the body fills which
 //! share of the picture, and the lens then leaves one place to stand.
 
+mod bases;
+mod group;
+#[cfg(test)]
+mod rehearsal;
+mod rig;
+#[cfg(test)]
+mod simulation;
 mod travel;
 mod view;
 mod words;
@@ -47,9 +54,18 @@ struct Change {
 /// The camera of one shot at one second of the scene. `aspect` is width over height. Nothing
 /// comes back if the subject is not in the scene.
 pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<View> {
+    if let Some(rig) = &shot.rig {
+        return rig::solve(stage, shot, rig, time, aspect);
+    }
     if !shot.path.is_empty() {
         return along(stage, shot, time, aspect);
     }
+    let (eye, at, lens, roll) = setup(stage, shot, time, aspect)?;
+    let sway = sway(time, follow(shot.operator).sway * 50.0 / lens);
+    Some(View::new(eye, at, lens, aspect, roll).turned(sway))
+}
+
+fn setup(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<(Vec3, Vec3, f32, f32)> {
     let mut follow = follow(shot.operator);
     // A camera that leads or chases goes along, whoever holds it.
     let travels = travel::goes(shot).is_some();
@@ -86,8 +102,7 @@ pub fn view(stage: &Stage<'_>, shot: &Shot, time: f32, aspect: f32) -> Option<Vi
         eye.z = eye.z.max(over.height);
     }
     eye.z = eye.z.max(0.12);
-    let sway = sway(time, follow.sway * 50.0 / lens);
-    Some(View::new(eye, aim.centre, lens, aspect, roll).turned(sway))
+    Some((eye, aim.centre, lens, roll))
 }
 
 /// The camera of a shot that has a way of its own.
@@ -126,9 +141,12 @@ fn shoulder(moment: &Moment, name: &str, subject: Vec3, shot: &Shot, wanted: f32
     // Behind a shoulder the camera cannot come closer than that shoulder. A long lens needs more room.
     let distance = wanted.max(apart + 0.55_f32.max(shot.lens * 0.011));
     let wide = (distance - apart) * 18.0 / shot.lens;
-    let height = person.height.mul_add(0.9, 0.06);
+    // Set up at a steady height above the actor's floor. Following the live eyes
+    // would let a nod move the camera and change the background at a cut.
+    let floor = person.place.z;
+    let height = floor + person.height.mul_add(0.9, 0.06);
     // How high the camera looks past that person: over the shoulder, or beside the ribs.
-    let past = lerp(height.max(subject.z), subject.z, (distance - apart) / distance);
+    let past = lerp(height.max(subject.z), subject.z, (distance - apart) / distance) - floor;
     let half = lerp(TRUNK, HEAD, smooth((past - 0.72 * person.height) / (0.1 * person.height)));
     let aside = libm::asinf((wide.mul_add(0.3, half) / apart).min(0.9)).to_degrees();
     // The subject's right is clockwise from the front.
@@ -259,6 +277,27 @@ mod tests {
         let guard = moment.people.iter().find(|person| person.id == "guard").unwrap();
         let share = (camera.project(guard.marks.crown).y - camera.project(guard.marks.waist).y) / 2.0;
         assert!((share - 0.82).abs() < 0.03, "{share}");
+    }
+
+    #[test]
+    fn raising_a_conversation_preserves_the_view_past_a_shoulder() {
+        let mut scene = from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap();
+        let mut shot = scene.shots.iter().find(|shot| shot.id == "denies").unwrap().clone();
+        shot.over = Some("wren".to_owned());
+        assert_ne!(shot.of, "wren");
+        let camera = |scene: &Scene| view(&Stage::new(scene), &shot, 9.0, 2.39).unwrap();
+        let before = camera(&scene);
+        for person in &mut scene.cast {
+            person.lift += 12.0;
+        }
+        for prop in &mut scene.props {
+            if prop.on.is_none() {
+                prop.lift += 12.0;
+            }
+        }
+        let after = camera(&scene);
+        assert!(after.eye.distance(before.eye + glam::Vec3::Z * 12.0) < 0.001);
+        assert!(after.ahead.distance(before.ahead) < 0.001);
     }
 
     #[test]

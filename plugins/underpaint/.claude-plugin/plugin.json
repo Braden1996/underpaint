@@ -2,7 +2,7 @@
   "name": "underpaint",
   "displayName": "Underpaint",
   "version": "0.0.0",
-  "description": "Skills that teach an agent to write a scene, direct its acting and its shots, and settle every fault before a video model paints it. With tools that find free sounds and music.",
+  "description": "Plan, produce and finish films with the Underpaint SDK. Optional guides accompany the local compiler and sound tools.",
   "license": "MIT",
   "keywords": ["previs", "film", "storyboard", "video", "camera"],
   "author": {

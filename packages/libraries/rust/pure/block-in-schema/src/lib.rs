@@ -12,10 +12,12 @@ mod change;
 mod detail;
 mod direction;
 mod expect;
+mod language;
 mod manner;
 mod moved;
 mod movie;
 mod paint;
+mod rig;
 mod shot;
 mod sound;
 mod stage;
@@ -28,13 +30,18 @@ pub use change::{Outfit, Scenery, Turning, Worn};
 pub use detail::{Detail, Likeness};
 pub use direction::Direction;
 pub use expect::{Expect, Way};
-pub use manner::{Hand, Manner, Pace, Pose};
+pub use language::{
+    Attention, Beat, Blend, CameraMotion, FilmLanguage, Genre, Preferences, Profile, Purpose, Rhythm, Variation,
+    Viewpoint,
+};
+pub use manner::{Grip, Hand, Manner, Pace, Pose};
 pub use moved::{Build, Key, Stand};
 pub use movie::{Entry, Kind, Made, Movie, Own, Placed, Reference, Sequence, Setting, Shows, Style, Version};
 pub use paint::{Colour, Cut, Floor, Glow, Head, Light, Material, Shape, Sky, Wears};
+pub use rig::{CameraAnchor, CameraBase, CameraCue, CameraEase, CameraHorizon, CameraRig};
 pub use shot::{Angle, Move, Operator, Shot, Side, Size};
 pub use sound::{Level, Noise, Reader, Sound, Voice};
-pub use stage::{Action, Form, Front, Grip, Ground, Performer, Prop, Spot};
+pub use stage::{Action, Form, Front, Ground, Performer, Prop, Spot};
 pub use store::{ReadError, from_json, from_msgpack, to_json, to_msgpack};
 pub use stunt::{Event, Stunt};
 
@@ -112,6 +119,9 @@ pub struct Scene {
     /// The shots in the order they are cut together.
     #[serde(default)]
     pub shots: Vec<Shot>,
+    /// Optional directing preferences. Dialogue and silent reactions can invite suggestions without a beat.
+    #[serde(default, rename = "filmLanguage", skip_serializing_if = "Option::is_none")]
+    pub film_language: Option<FilmLanguage>,
     /// What is heard besides the spoken lines.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<Sound>,

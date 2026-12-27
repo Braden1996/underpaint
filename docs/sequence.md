@@ -17,7 +17,7 @@ Each guide runs its own search. In a plain preview, switch on **Show jointed bod
 - A single stride plan runs on the scene clock through the edit. The gait uses speed in body heights, travel through turns and the positions at landing and toe-off. It fits the recovery between contacts, transfers weight at the hips, banks into turns and counters the pelvis with shoulders and arms. Recorded motion remains available through stops and stunts. The foot lock works in the coordinates of the support.
 - The four-legged solver recognizes the articulated beast rig. It plans steps on the carrier, fits the leg solids and measures the bottom of the actual paw against that surface. It keeps the authored trunk path and any rider. Unsupported rigs stay unchanged.
 - The local pass can first close a hand gap, fit planted feet or ease propulsion and support keys. The sequence pass also tries the original, shared and individual stride plans, with and without paw fitting. It considers the full group and up to four individual runners. For mixed runs and sprints, one alternative preserves the recorded sprint including its entry and exit. The solver keeps the action clock and shot boundaries.
-- A moving camera can travel with the group in the support frame, roll through a change of gravity, or blend back to its original track. Smaller framing alternatives stay in the search. A locked camera, painted plate or shot with an authored exception keeps its camera.
+- A moving camera can travel with the group in the support frame, roll through a change of gravity, or blend back to its original track. Smaller framing alternatives stay in the search. A locked camera, painted plate, timed rig or shot with an authored exception keeps its camera.
 
 To carry the result into an editable scene, copy the selected camera paths and any changed prop keys together with the scene's `motion` object. The optional lists `stride` and `feet` name cast members and `paws` names beast roots. `protect` holds pairs of scene seconds during which the human solver returns to the original stride near simulated impacts. `hands` enables scripted contact fitting. Omitting all settings preserves the original performance. Repeat verification after any change.
 
@@ -35,6 +35,8 @@ The objective favors fewer and less severe movement errors, readable shots and c
 - Rasterize every frame of a finalist at the requested guide's native resolution. Compare in-frame ownership before blur. Preserve concealment, readable subjects and the set of risks at each frame. A full shot may replace an enlarged silhouette with a readable body if projected standing height is at least 35% of the frame and the visible area meets the smaller of 0.8% of the frame and 45% of the old area. Faces retain their tighter checks.
 
 ## Reading the evidence
+
+Read `support.before` and `support.after` in `sequence.json` to see [who takes the weight](motion.md#who-takes-the-weight) through a wrist grip and how the actors respond. These estimates help review the shot and carry no score.
 
 `search` reports the alternatives, sampled scores, the chosen cost components, and frame numbers with residual coverage risks. `trials` lists vetoes. `changes` describes the saved edits. `metrics` includes frame values, sample and flag counts, thresholds and peaks. Sample counts refer to film frames, with the worst simultaneous contact reported. The first frame is zero. A missing sample does not establish a good contact.
 

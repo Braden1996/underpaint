@@ -45,6 +45,9 @@ pub struct Touch {
     /// Kilograms of what moves, and newton seconds of the blow.
     pub mass: f32,
     pub impulse: f32,
+    /// For a hit, the opposite change in momentum in world coordinates (N s).
+    /// As for the scalar impulse, simultaneous contacts are attributed to the strongest one.
+    pub reaction: Vec3,
     /// What set it going in the first place: a cause, or whoever pushed it.
     pub cause: Option<String>,
     /// For a slide or a roll, its speed from time to time: second and metres in a second.

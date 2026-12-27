@@ -1,6 +1,6 @@
 //! What a straight line through the scene meets.
 
-use block_in_motion::{Moment, Solid};
+use block_in_motion::{Bone, Moment, Solid};
 use glam::Vec3;
 
 /// What a straight line from the camera to a place on the subject goes through first.
@@ -12,14 +12,16 @@ pub fn hides<'a>(moment: &'a Moment, subject: &str, from: Vec3, to: Vec3) -> Opt
     let near = moment.props.iter().filter(|prop| beside(prop, from, to));
     let others = near.filter(|prop| !prop.away && !prop.open() && !prop.belongs(whole));
     let prop = others.filter(|prop| prop.id != subject).find(|prop| through(prop, from, to));
-    let person = moment.people.iter().find(|person| {
-        person.id != subject
-            && person.bones.iter().any(|bone| {
-                let gap = apart(from, to, bone.from, bone.to);
-                gap < bone.from_radius.min(bone.to_radius) * 0.9
-            })
-    });
+    let person = moment
+        .people
+        .iter()
+        .find(|person| person.id != subject && person.bones.iter().any(|bone| across(bone, from, to)));
     prop.map(|prop| prop.id.as_str()).or_else(|| person.map(|person| person.id.as_str()))
+}
+
+/// A finite sight line, with a little tolerance for the outline of the stand-in.
+pub(super) fn across(bone: &Bone, from: Vec3, to: Vec3) -> bool {
+    apart(from, to, bone.from, bone.to) < bone.from_radius.min(bone.to_radius) * 0.9
 }
 
 /// Whether the ball round a thing touches the line.

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::Detail;
+use crate::{Detail, Preferences};
 
 /// A movie: what `movie.ts` or `movie.json` holds, beside the scenes. Everything in it may be left out.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -13,6 +13,9 @@ use crate::Detail;
 pub struct Movie {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// Optional directing preferences for all the scenes, before local choices.
+    #[serde(rename = "filmLanguage", skip_serializing_if = "Option::is_none")]
+    pub film_language: Option<Preferences>,
     /// How the whole movie is made and photographed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub style: Option<Style>,
@@ -77,10 +80,13 @@ pub struct Setting {
 }
 
 /// Scenes that follow each other and share a setting.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Sequence {
     pub id: String,
+    /// Only the directing preferences that change in this sequence.
+    #[serde(default, rename = "filmLanguage", skip_serializing_if = "Option::is_none")]
+    pub film_language: Option<Preferences>,
     pub scenes: Vec<Placed>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setting: Option<Setting>,
@@ -90,7 +96,7 @@ pub struct Sequence {
 }
 
 /// A scene in its place in the movie: the name of its file, or the name with what only this scene has.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Placed {
     File(String),
@@ -98,10 +104,13 @@ pub enum Placed {
 }
 
 /// A scene with a setting or a style of its own. It says only what differs from its sequence.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Own {
     pub file: String,
+    /// The scene file itself can override each of these preferences.
+    #[serde(default, rename = "filmLanguage", skip_serializing_if = "Option::is_none")]
+    pub film_language: Option<Preferences>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setting: Option<Setting>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

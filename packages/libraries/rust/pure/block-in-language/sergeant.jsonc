@@ -1,0 +1,11 @@
+{
+  "name": "@underpaint/block-in-language",
+  "kind": "rust:lib",
+  "tags": ["part:block-in"],
+  "dependencies": [
+    "@underpaint/block-in-facts",
+    "@underpaint/block-in-lint",
+    "@underpaint/block-in-motion",
+    "@underpaint/block-in-schema",
+  ],
+}

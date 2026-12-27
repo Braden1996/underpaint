@@ -102,10 +102,14 @@ pub(crate) fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure, turn: f32) 
     match keep.grip {
         Grip::Hang => solid.centre = palm - Vec3::Z * long.mul_add(0.5, 0.03),
         Grip::Middle => solid.centre = palm + forward(person.facing) * solid.size.y.mul_add(0.5, 0.02),
+        Grip::Tuck => solid.centre = palm - forward(person.facing) * (solid.size.y * 0.5),
         Grip::Upright => {
             // A staff stands on the ground. Anything shorter is held near its foot.
-            let high =
-                if long > palm.z * 1.15 { long / 2.0 } else { long.mul_add(0.5, palm.z - 0.07_f32.min(long / 4.0)) };
+            let high = if long > (palm.z - person.place.z) * 1.15 {
+                person.place.z + long / 2.0
+            } else {
+                long.mul_add(0.5, palm.z - 0.07_f32.min(long / 4.0))
+            };
             solid.centre = palm.with_z(high);
         }
         Grip::Point => {
@@ -116,6 +120,19 @@ pub(crate) fn in_hand(prop: &Prop, keep: &Keep<'_>, person: &Figure, turn: f32) 
         }
     }
     solid
+}
+
+impl Figure {
+    /// A grasp closes just above the wrist joint on the posed forearm.
+    pub(crate) fn wrist(&self, hand: Hand) -> Option<Vec3> {
+        let arm = self.bones.iter().filter(|bone| bone.part == Part::Forearm).nth(usize::from(hand == Hand::Right))?;
+        Some(arm.to.lerp(arm.from, 0.12))
+    }
+
+    pub(crate) fn nearer_wrist(&self, from: Vec3) -> Option<Hand> {
+        let distance = |hand| self.wrist(hand).map(|at| at.distance_squared(from));
+        Some(if distance(Hand::Right)? < distance(Hand::Left)? { Hand::Right } else { Hand::Left })
+    }
 }
 
 /// The place on somebody that a hand coming from `from` gets to.
@@ -137,11 +154,6 @@ pub(crate) fn on_body(other: &Figure, spot: Spot, from: Vec3) -> Vec3 {
             let [left, right] = other.hands;
             if left.distance_squared(from) < right.distance_squared(from) { left } else { right }
         }
-        Spot::Wrist => {
-            let arms = other.bones.iter().filter(|bone| bone.part == Part::Forearm);
-            let wrists = arms.map(|arm| arm.to.lerp(arm.from, 0.12));
-            let nearest = wrists.min_by(|a, b| a.distance_squared(from).total_cmp(&b.distance_squared(from)));
-            nearest.unwrap_or(other.hands[1])
-        }
+        Spot::Wrist => other.nearer_wrist(from).and_then(|hand| other.wrist(hand)).unwrap_or(other.hands[1]),
     }
 }

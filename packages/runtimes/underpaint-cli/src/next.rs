@@ -27,6 +27,35 @@ const AGREED: &str = "agreed.json";
 /// The plan that a request was made from.
 pub(crate) const PLAN: &str = "plan.txt";
 
+/// Workflow state is independent of optional plugin hints.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Phase {
+    Planning,
+    Production,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Action {
+    Write,
+    Check,
+    ReviewPlan,
+    Library,
+    Prepare,
+    Paint,
+    Take,
+}
+
+impl Action {
+    const fn phase(self) -> Phase {
+        match self {
+            Self::Write | Self::Check | Self::ReviewPlan => Phase::Planning,
+            Self::Library | Self::Prepare | Self::Paint | Self::Take => Phase::Production,
+        }
+    }
+}
+
 /// One step, for a person or as JSON.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct Step {
@@ -36,7 +65,9 @@ pub(crate) struct Step {
     pub why: String,
     /// What to run, in this order.
     pub run: Vec<String>,
-    /// The skill that says how to do it well.
+    pub action: Action,
+    pub phase: Phase,
+    /// Optional compatibility hint for clients that can open a skill.
     pub skill: &'static str,
     /// Whether it costs money. Then a person has to say yes to the price first.
     pub pays: bool,
@@ -48,11 +79,13 @@ impl Step {
     pub(crate) fn new(
         scene: &str,
         what: &'static str,
-        skill: &'static str,
+        action: Action,
         why: impl Into<String>,
         run: Vec<String>,
     ) -> Self {
-        Self { scene: scene.to_owned(), what, why: why.into(), run, skill, pays: false, at_once: false }
+        let phase = action.phase();
+        let skill = if phase == Phase::Planning { "write-a-scene" } else { "make-a-film" };
+        Self { scene: scene.to_owned(), action, phase, what, why: why.into(), run, skill, pays: false, at_once: false }
     }
 }
 
@@ -91,7 +124,7 @@ pub(crate) fn agree(scene: &Scene, path: &str, words: &str, out: &mut impl io::W
 /// Every step in the scene at `path` that waits for nothing. Nothing is left when each take is as planned.
 pub(crate) fn next(scene: &Scene, path: &str, model: Option<&Video>) -> Result<Vec<Step>, Fault> {
     let to = work(path);
-    let step = |what, skill, why: String, run| Step::new(path, what, skill, why, run);
+    let step = |what, action, why: String, run| Step::new(path, what, action, why, run);
     let found = gate::open(scene);
     if let Some(first) = found.first() {
         let errors = found.iter().filter(|one| one.severity == Severity::Error).count();
@@ -106,7 +139,7 @@ pub(crate) fn next(scene: &Scene, path: &str, model: Option<&Video>) -> Result<V
         } else {
             ("settle what `check` finds", "check")
         };
-        return Ok(vec![step(what, "fix-findings", why, vec![format!("underpaint {run} {path}")])]);
+        return Ok(vec![step(what, Action::Check, why, vec![format!("underpaint {run} {path}")])]);
     }
     let plan = fingerprint(scene)?;
     let agreed: Option<Agreed> = fs::read(to.join(AGREED)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
@@ -117,11 +150,12 @@ pub(crate) fn next(scene: &Scene, path: &str, model: Option<&Video>) -> Result<V
             "nobody has said yes to the plan yet, and it is free to change until then"
         };
         let run = vec![
+            format!("underpaint suggest {path} --json"),
             format!("underpaint sheet {path} {}", to.join("sheet.png").display()),
             format!("underpaint animatic {path} {}", to.join("animatic.mp4").display()),
             format!("underpaint agree {path} \"what they said\""),
         ];
-        return Ok(vec![step("look at the plan, show it, and get a yes", "direct-the-shots", why.to_owned(), run)]);
+        return Ok(vec![step("look at the plan, show it, and get a yes", Action::ReviewPlan, why.to_owned(), run)]);
     }
     let bare: Vec<&str> = scene
         .cast
@@ -136,14 +170,14 @@ pub(crate) fn next(scene: &Scene, path: &str, model: Option<&Video>) -> Result<V
             bare.join(", ")
         );
         let run = vec![format!("underpaint library {path}")];
-        let make = step("make or find the pictures of the people", "fill-the-library", why, run);
+        let make = step("make or find the pictures of the people", Action::Library, why, run);
         return Ok(vec![Step { pays: true, ..make }]);
     }
     let run = || {
         let model = model.map_or_else(String::new, |model| format!(" --model {}", model.id));
         vec![format!("underpaint prepare {path}{model}")]
     };
-    let prepare = |why: &str| step("prepare everything that costs nothing", "make-a-film", why.to_owned(), run());
+    let prepare = |why: &str| step("prepare everything that costs nothing", Action::Prepare, why.to_owned(), run());
     let known = Prepared::read(&to).filter(|one| one.plan == plan);
     let known = known.filter(|one| model.is_none_or(|model| model.id == one.model));
     let Some(prepared) = known else {
@@ -199,9 +233,9 @@ pub(crate) fn tell(path: &str, how: &Options, out: &mut impl io::Write) -> Resul
     let mut open = open?.concat();
     if scenes.is_empty() {
         let run = vec![format!("underpaint init {path}")];
-        open.push(Step::new(path, "write the first scene", "write-a-scene", "no scene is in this folder", run));
+        open.push(Step::new(path, "write the first scene", Action::Write, "no scene is in this folder", run));
     }
-    let planned = |one: &Step| matches!(one.skill, "fix-findings" | "direct-the-shots");
+    let planned = |one: &Step| one.phase == Phase::Planning;
     if open.iter().any(planned) {
         open.retain(planned);
     }
@@ -213,7 +247,7 @@ pub(crate) fn tell(path: &str, how: &Options, out: &mut impl io::Write) -> Resul
         0 => writeln!(
             out,
             "every scene has a take that was looked at. Hold the strangers' answers against the plan, and make one film of the \
-             takes with the skill finish-the-film"
+             takes. Check the final cut against the brief"
         )?,
         1 => {}
         count => writeln!(out, "{count} steps, and none waits for another. Do them at the same time\n")?,
@@ -230,7 +264,7 @@ pub(crate) fn tell(path: &str, how: &Options, out: &mut impl io::Write) -> Resul
         for line in &step.run {
             writeln!(out, "  - {line}")?;
         }
-        writeln!(out, "  how: the skill {}\n", step.skill)?;
+        writeln!(out)?;
     }
     if open.iter().filter(|step| step.pays).count() > 1 {
         writeln!(out, "Ask for the price of everything that costs money together, so that a person says yes once")?;

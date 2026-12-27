@@ -3,4 +3,5 @@
   "kind": "rust:lib",
   "tags": ["part:block-in"],
   "dependencies": ["@underpaint/block-in-schema"],
+  "test": { "reads": ["//docs/sdk"] },
 }

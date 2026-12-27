@@ -9,6 +9,9 @@ pub(crate) struct Trial {
 
 /// Preference order breaks ties. No change to a zoom curve except one common scale.
 pub(crate) fn alternatives(shot: &Shot, aspect: f32) -> Vec<Trial> {
+    if shot.rig.is_some() {
+        return Vec::new();
+    }
     let mut trials = vec![];
     let mut offer = |mut trial: Shot, factor: f32, why: &str| {
         trial.lens *= factor;
@@ -77,7 +80,7 @@ pub(crate) fn alternatives(shot: &Shot, aspect: f32) -> Vec<Trial> {
 /// Keep the camera move but shift it toward the front of the speaker, including vertical gaze.
 /// Keeping the offset constant avoids making the camera follow every tiny head movement.
 pub(crate) fn dialogue(stage: &block_in_motion::Stage<'_>, shot: &Shot) -> Vec<Trial> {
-    if shot.path.is_empty() {
+    if shot.rig.is_some() || shot.path.is_empty() {
         return vec![];
     }
     let time = shot.from + shot.seconds * 0.5;
@@ -142,7 +145,7 @@ pub(crate) fn dialogue(stage: &block_in_motion::Stage<'_>, shot: &Shot) -> Vec<T
 /// Shift only the aim at existing keys. A smooth window anticipates a sudden change of height
 /// and keeps the picture from chasing each individual footstep.
 pub(crate) fn follow(stage: &block_in_motion::Stage<'_>, shot: &Shot, aspect: f32) -> Vec<Trial> {
-    if shot.path.len() < 2 || matches!(shot.operator, block_in_schema::Operator::Locked) {
+    if shot.rig.is_some() || shot.path.len() < 2 || matches!(shot.operator, block_in_schema::Operator::Locked) {
         return vec![];
     }
     let mut corrections = vec![];

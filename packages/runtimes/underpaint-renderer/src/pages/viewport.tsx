@@ -10,7 +10,7 @@ import type { Scene } from "../movie.ts";
 import { useMoment } from "../player.ts";
 import { Stage } from "../stage.tsx";
 import { isAt, useScene, useStudio } from "../studio.ts";
-import { Deeds, ShotFacts, TakesCard } from "./facts.tsx";
+import { Deeds, DirectingNotes, ShotFacts, TakesCard } from "./facts.tsx";
 import { SeenCard, ShotsCard } from "./seen.tsx";
 
 const styles = stylex.create({
@@ -46,6 +46,7 @@ export const StageRail = (): ReactElement => {
       <Card.Root title={named(shot.id)}>
         <ShotFacts scene={scene} shot={shot} />
       </Card.Root>
+      <DirectingNotes scene={scene} shot={shot} />
       <SeenCard title="In this shot" of={[shot]} />
       <ShotsCard scene={scene} />
       <TakesCard scene={scene} />

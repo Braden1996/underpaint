@@ -3,15 +3,19 @@
 //! An agent that only looks at its own pictures misses that a camera stands at the wrong height or
 //! that a face is turned away. Here the same things are numbers and plain words.
 
+mod action;
 mod behind;
 mod body;
+mod edit;
 mod line;
 mod seen;
 
+pub use action::{ActionMark, ActionTrack};
 pub use behind::{Behind, Lit, behind};
 pub use body::{Body, Frame, bodies, things};
+pub use edit::{Occurrence, Projection, frame_times, occurrences, project, project_at};
 pub use line::{apart, hides};
-pub use seen::{Seen, metres, seen, seen_of, whole};
+pub use seen::{ArmOver, Seen, metres, seen, seen_of, whole};
 
 use block_in_camera::{View, view};
 use block_in_motion::Stage;

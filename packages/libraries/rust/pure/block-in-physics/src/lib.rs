@@ -9,15 +9,19 @@
 mod convert;
 mod form;
 mod log;
+mod motor;
 mod own;
 mod run;
+mod slide;
 #[cfg(test)]
 mod tests;
 mod world;
 
 pub use form::Form;
 pub use log::{Kind, Touch};
+pub use motor::Motor;
 pub use run::{Past, RATE, Sample, run};
+pub use slide::slide;
 
 use glam::{Quat, Vec3};
 

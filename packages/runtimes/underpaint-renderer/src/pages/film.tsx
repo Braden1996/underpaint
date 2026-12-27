@@ -18,7 +18,7 @@ import { useStretch, useStudio } from "../studio.ts";
 import { Take } from "../take.tsx";
 import { Clock, Plays } from "../transport.tsx";
 import { useNarrow } from "../width.ts";
-import { Deeds, SceneFacts, ShotFacts } from "./facts.tsx";
+import { Deeds, DirectingNotes, SceneFacts, ShotFacts } from "./facts.tsx";
 import { SettingCard } from "./setting.tsx";
 import { SeenCard, ShotsCard } from "./seen.tsx";
 import { KeyTile } from "./tiles.tsx";
@@ -207,6 +207,7 @@ const Facts = ({ scene, shot }: { scene: Scene; shot: Shot | undefined }): React
       <Card.Root title="Properties" span={2}>
         {shot ? <ShotFacts scene={scene} shot={shot} /> : <SceneFacts scene={scene} />}
       </Card.Root>
+      <DirectingNotes scene={scene} shot={shot} />
       {shot || scene.own === "" ? undefined : (
         <Card.Root title="What happens">
           <div {...stylex.props(styles.words)}>

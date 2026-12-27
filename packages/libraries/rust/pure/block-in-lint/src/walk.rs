@@ -122,7 +122,7 @@ fn forced(stage: &Stage<'_>, person: &Performer, (start, end): (f32, f32)) -> Op
 
 fn blocks(prop: &Solid, person: &Performer, tall: f32) -> bool {
     let (low, high) = (prop.centre.z - prop.size.z / 2.0, prop.centre.z + prop.size.z / 2.0);
-    low < tall && high > STEP && !prop.open() && !prop.belongs(&person.id)
+    low < person.lift + tall && high > person.lift + STEP && !prop.open() && !prop.belongs(&person.id)
 }
 
 /// How far along a walk a person first touches a prop, from 0 to 1.
@@ -144,4 +144,39 @@ fn entry(prop: &Solid, from: Vec2, to: Vec2) -> Option<f32> {
         }
     }
     (first < last).then_some(first)
+}
+
+#[cfg(test)]
+mod tests {
+    use block_in_motion::Stage;
+    use block_in_schema::from_json;
+
+    use super::{Rule, check};
+
+    #[test]
+    fn elevated_walks_clear_the_deck_and_collide_only_at_their_own_height() {
+        let mut scene = from_json(
+            br#"{
+            "version":1,"id":"deck","fps":24,
+            "cast":[{"id":"jo","at":[0,0],"facing":0,"height":1.7,"lift":4,
+                "actions":[{"kind":"walk","to":[0,3],"pace":"walk","start":0,"end":2}]}],
+            "props":[{"id":"deck","at":[0,1],"lift":3,"size":[6,6,1]},
+                {"id":"bar","at":[0,1.5],"size":[2,0.1,1.5]}],
+            "shots":[{"id":"go","of":"jo","from":0,"seconds":2,"size":"wide","lens":24}]
+        }"#,
+        )
+        .unwrap();
+        let stage = Stage::new(&scene);
+        assert_eq!(check(&stage), []);
+        assert_eq!(crate::support::check(&stage), []);
+        scene.props[1].lift = 4.0;
+        let issues = check(&Stage::new(&scene));
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].rule, Rule::WalkThrough);
+        assert!(issues[0].message.contains("bar"));
+        scene.props.clear();
+        let unsupported = crate::support::check(&Stage::new(&scene));
+        assert_eq!(unsupported.len(), 1);
+        assert_eq!(unsupported[0].rule, Rule::NothingHoldsThem);
+    }
 }

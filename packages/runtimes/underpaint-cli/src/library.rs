@@ -3,7 +3,7 @@
 use std::io;
 use std::path::Path;
 
-use block_in_lint::{Finding, Severity, lint};
+use block_in_lint::{Finding, Severity};
 use block_in_schema::{Kind, Scene, Shows};
 use serde::Serialize;
 use underpaint_library::{Browsed, Fault as Wrong, Want, browse, faults, references, wants};
@@ -55,7 +55,7 @@ pub(crate) fn check(path: &str, how: Told, out: &mut impl io::Write) -> Result<b
     let wrong = wrong(&movie, &scenes);
     let sounds = crate::sounds::wrong(movie.shelf.root(), &movie.scenes, &scenes)?;
     let allowed = sounds.is_empty();
-    let found: Vec<Vec<Finding>> = scenes.iter().map(lint).collect();
+    let found: Vec<Vec<Finding>> = scenes.iter().map(crate::suggest::checked).collect();
     if how == Told::Json {
         let scenes = movie.scenes.iter().zip(&found);
         let scenes = scenes.map(|(scene, findings)| Scenes { scene, findings }).collect();

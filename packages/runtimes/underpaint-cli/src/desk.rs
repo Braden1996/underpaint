@@ -7,7 +7,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use block_in_draw::Guide;
-use block_in_lint::{Finding, Look, Shown, guided, lint, look, shown};
+use block_in_language::Advice;
+use block_in_lint::{Finding, Look, Severity, Shown, guided, look, shown};
 use block_in_schema::Scene;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -31,6 +32,9 @@ pub(crate) struct Sheet {
     #[serde(flatten)]
     pub desk: Desk,
     pub findings: Vec<Finding>,
+    /// Optional notes on the edit. Never counted as problems or approval requirements.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub advice: Vec<Advice>,
     /// The shape and the blur of everybody in the guide, shot by shot.
     pub shown: Vec<Shown>,
     /// How far light, materials, place and depth are decided.
@@ -79,11 +83,20 @@ pub(crate) struct Drawn {
 
 /// The scene with nothing beside it yet.
 pub(crate) fn sheet(scene: &Scene, name: &str) -> Sheet {
+    let (findings, stage) = crate::suggest::inspect(scene);
+    let advice = if let Some(stage) = stage
+        && !findings.iter().any(|finding| finding.severity == Severity::Error)
+    {
+        block_in_language::suggest_staged(&stage, None, false).advice
+    } else {
+        Vec::new()
+    };
     let guide = guided(scene);
     Sheet {
         script: name.to_owned(),
         desk: desk(&guide),
-        findings: lint(scene),
+        findings,
+        advice,
         shown: shown(scene),
         look: look(scene),
         prompt: underpaint_pack::prompt(&guide, Guide::default()),
@@ -254,6 +267,31 @@ fn copy(from: &Path, to: &Path) -> Result<(), Fault> {
 #[cfg(test)]
 mod tests {
     use super::base64;
+
+    #[test]
+    fn optional_advice_is_separate_from_findings_and_private_to_the_desk() {
+        let mut scene = block_in_schema::from_json(
+            br#"{
+            "version":1,"id":"move","fps":24,"props":[{"id":"post","at":[0,0],"size":[1,1,2]}],
+            "shots":[{"id":"first","from":0,"seconds":2,"of":"post","size":"wide","lens":36},
+            {"id":"second","from":2,"seconds":2,"of":"post","size":"full","lens":36}],
+            "filmLanguage":{"beats":[{"id":"pause","from":1,"until":3,"subject":"post","rhythm":"hold"}]}
+        }"#,
+        )
+        .unwrap();
+        let report = super::sheet(&scene, "scene.json");
+        assert_eq!(report.advice[0].code, "hold-interrupted");
+        let mut invalid = scene.clone();
+        invalid.film_language.as_mut().unwrap().beats[0].until = 0.0;
+        let failed = super::sheet(&invalid, "scene.json");
+        assert!(failed.advice.is_empty());
+        assert!(failed.findings.iter().any(|finding| finding.rule == block_in_lint::Rule::InvalidBeat));
+        scene.film_language = None;
+        let original = super::sheet(&scene, "scene.json");
+        assert!(original.advice.is_empty());
+        assert_eq!(report.prompt, original.prompt);
+        assert_eq!(report.findings, original.findings);
+    }
 
     #[test]
     fn bytes_become_letters() {

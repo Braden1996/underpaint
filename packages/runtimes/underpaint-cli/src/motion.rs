@@ -156,6 +156,13 @@ impl Rehearsal {
 
     fn adjust(&mut self, edits: &BTreeSet<Edit>, guard: Option<(&Tape, &Options)>) -> Result<(), Fault> {
         for edit in edits {
+            if let Edit::Camera(index) = edit
+                && let Some(shot) = self.scene.shots.get(*index).filter(|shot| shot.rig.is_some())
+            {
+                self.trials.push(json!({"proposal":format!("Reframe {}", shot.id),
+                    "rejected":"timed rig cues require manual camera adjustment"}));
+                continue;
+            }
             let attempts = match edit {
                 Edit::Camera(_) if guard.is_some() => 5,
                 Edit::Track(id, _) if self.evidence.contacts(id).next().is_some() => 3,
@@ -266,6 +273,7 @@ pub(crate) fn save(
         "guide":format!("{:?}",options.guide).to_lowercase(),"raster":original.picture,"check_only":check_only,
         "source":print::drawn(original)?,"candidate":print::drawn(&trial.scene)?,
         "changes":trial.changes,"trials":trial.trials,"metrics":before.report(original,&trial.evidence),
+        "support":before.support(original,&trial.evidence),
         "protected_contacts":before.interactions(), "findings":trial.findings});
     let file_name = if let Some(detail) = search {
         report["search"] = detail;

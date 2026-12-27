@@ -15,7 +15,7 @@ Each step ends in something an agent can use, and in a test that says whether to
 | **8. See the take** | Have people found in finished pictures and videos and compared with the plan    | Works for sizes, places and numbers of people: `match` and `review`. **Next:** who is who, and how large a head is. Done when it finds swapped people and a wrong camera height in takes that people marked                                                       |
 | **9. Coverage**     | Act once, film from many cameras, compare takes                                 | Works by hand: two shots may film the same seconds. Done when three edits need no change to the acting                                                                                                                                                            |
 | **10. Film desk**   | Show a person the stage, the key frames, the people and the takes on one page   | Works, for looking: `underpaint open` shows a folder of scripts as one movie and follows every change. **Next:** painted key frames beside the grey ones, and notes on a page that runs locally. Done when a person finds a fault there before a take is paid for |
-| **11. Physics**     | Cloth, ropes, and things that knock each other over                             | Things fall, swing, slide, break and knock each other over, by `causes`. Tested on Linux so far. **Next:** cloth and ropes, and what holds each person up. Done when the same scene gives the same bytes on Linux, macOS and Windows                              |
+| **11. Physics**     | Stage an impact and show what holds somebody up                                 | Props fall, swing, slide, break and knock each other over from named causes. People can push props. [Further physics](#how-far-to-take-physics) depends on the shot. Test for identical bytes on Linux, macOS and Windows.                                        |
 
 Step 6 came before step 7, and that was wrong. This page used to say that the video model gives computed movement weight of its own. It does not. It
 copies how the clay moves, so a walk like a robot stays a walk like a robot. We had judged stills and timings, and a still does not
@@ -169,6 +169,28 @@ What is not tested: whether a model does better with it, and the limits of 0.5, 
 **Gates for the money.** The same film was paid for with requests that were written by hand beside the tool. `match` refuses two of its key frames. `allow` had switched off two rules for all shots, and they would have warned ten
 times. Its takes were praised from stills. So `ready` now asks for the key frames, one reason cannot serve more than two shots, and a stranger looks for faults in four frames of each second and gives a verdict.
 
+## How far to take physics
+
+**First test for every movement change.** Run an existing scene unchanged. Its poses, actions and timing should give a useful rehearsal.
+If the director asks for more detail, derive it automatically. If the writer has to tune joints, forces or friction to get that preview,
+the experiment has failed.
+
+The [rescue](../examples/rescue.ts) and [ledge](../examples/ledge.scene.json) exercise these automatic parts of the rehearsal.
+
+- **Anatomy.** Keep the same bone lengths when a hand catches, a foot plants or somebody gets up. Respect the direction of the bend. Leave an impossible contact visibly short.
+- **Support and weight transfer.** [Trace the weight](motion.md#who-takes-the-weight) from the traveller to the edge and the helper. Let go early and the edge takes the load again. With both hands occupied and no catch, the check reports the unsupported hang.
+- **Pull and release.** Walk only the helper. Without the catch the traveller must stay at the rim. Moving the release earlier should shorten the pull and leave a short stop. Judge that difference in the plain guide before refining the pose.
+- **Active physical animation.** A heavier traveller changes the helper's brace. A prop hit can move the torso and the actor recovers. Keep the action clock and preserve random access to every frame.
+
+The [rescue tests](../packages/runtimes/underpaint-cli/src/rescue.rs) compare the same lift under different loads. A measurable change in pose still needs a viewing test before we claim an audience reads it better.
+
+Cloth and ropes have the same test. If a line going taut explains why a fall stops, a full rope simulation can wait.
+
+Compare each change with the simplest staging of the same shot. Time the edit and check loop, try another scene and replay frames out of order.
+Ask viewers who saw neither script to identify when the helper takes the weight. If the claim is about the video model,
+[compare repeated takes](directing.md#how-to-learn-whether-a-cheap-trial-transfers) with only the guide changed.
+Keep extra detail where viewers read the action more reliably or the model follows it more often.
+
 ## Known gaps
 
 - Sitting down, kneeling, falling and blows are computed, and look plainer than the walks. A fall is the weakest.
@@ -178,7 +200,7 @@ times. Its takes were praised from stills. So `ready` now asks for the key frame
 - Hands may be cut by the edge of the picture without a finding.
 - What people do in `act` is not drawn in the animatic. It stands in the prompt only.
 - The rules for acting know English words. They cannot tell good acting from bad: a person can.
-- A prop that falls lands as it was held, and does not tip over.
+- A prop hit can move the pose within a small range. A knockdown or a fall still needs a directed action.
 - Faces have eyes and a mouth, and no expressions. What people feel goes into `story`.
 - The animatic takes a little more than three seconds for each second with two lamps. The shadows of the lamps cost the most.
 

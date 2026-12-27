@@ -81,7 +81,7 @@ fn unseen(stage: &Stage<'_>, said: &Said<'_>, middle: f32) -> Option<Finding> {
     let one = seen_of(stage, shot, middle, |_| false).into_iter().find(|one| one.name == said.who);
     // Somebody who is not in the picture at all has no mouth in it either.
     let head = one.as_ref().map_or(0.0, |one| one.tall * HEAD);
-    let (message, fix, measured, limit) = match one.and_then(|one| one.turned) {
+    let (message, fix, measured, limit) = match one.and_then(|one| one.face_angle) {
         Some(turned) if turned.abs() < AWAY && head >= SMALL => return None,
         Some(turned) if turned.abs() < AWAY => {
             let message =

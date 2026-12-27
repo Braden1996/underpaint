@@ -62,7 +62,11 @@ fn floats(stage: &Stage<'_>, shot: &Shot, person: &Performer) -> Option<Finding>
     }
     let worst = all.iter().max_by(|one, other| one.lean.total_cmp(&other.lean))?;
     let along = all.iter().filter(|seen| seen.into > INTO).count() * 2 > all.len();
-    let fix = if along {
+    let fix = if shot.rig.is_some() && along {
+        "move the rig to look along the axis of the turning floor, then use a roll cue to follow it".to_owned()
+    } else if shot.rig.is_some() {
+        format!("time the rig's roll cue to follow the turning floor near {:.1} s", worst.time)
+    } else if along {
         "film it along the line that everything turns round, from ahead of them or from behind, and let the camera turn with \
          their floor, with `roll` in the `path` of the shot"
             .to_owned()
@@ -134,6 +138,20 @@ mod tests {
         let roll: f32 = roll.parse().unwrap();
         assert!(roll.abs() > 60.0, "{still:?}");
         assert_eq!(check(&Stage::new(&turning([0.0, -7.0, 1.0], roll))), []);
+    }
+
+    #[test]
+    fn the_fix_for_a_rig_keeps_its_trajectory() {
+        use block_in_schema::{CameraBase, CameraRig};
+
+        let mut scene = turning([0.0, -7.0, 1.0], 0.0);
+        let shot = &mut scene.shots[0];
+        let start = &shot.path[0];
+        let base = CameraBase::Fixed { eye: start.eye, at: start.at };
+        shot.path.clear();
+        shot.rig = Some(CameraRig { base, cues: Vec::new(), clock: None });
+        let found = check(&Stage::new(&scene));
+        assert!(found[0].fix.contains("roll cue") && !found[0].fix.contains("path"));
     }
 
     #[test]

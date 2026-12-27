@@ -1,7 +1,7 @@
 //! The compact instructions for a directed scene. Each shot inherits only the promises in force there.
 
 use block_in_draw::Guide;
-use block_in_schema::{Action, Direction, Scene, Shot};
+use block_in_schema::{Action, Direction, Grip, Scene, Shot};
 
 use crate::trim::Line;
 use crate::words::{capital, clock, colour, named, plain, shade};
@@ -43,11 +43,18 @@ pub(crate) fn notes(scene: &Scene, shot: &Shot, film: f32) -> Vec<Line> {
         let note = match cue {
             Direction::Carry { who, what, start, end, .. } if *start < last && *end > shot.from => {
                 let (name, item) = (named(who), plain(what));
-                if inside(*end) {
-                    format!("{name} carries the {item} until {}s.", at(*end))
-                } else {
-                    format!("{name} carries the {item}.")
-                }
+                let arm = scene.cast.iter().find(|p| p.id == *who).and_then(|p| {
+                    p.actions.iter().find_map(|action| {
+                        let Action::Hold { prop, hand, grip: Grip::Tuck, start: from, end: to, .. } = action else {
+                            return None;
+                        };
+                        (prop == what && *from <= start.max(shot.from) && *to >= end.min(last))
+                            .then(|| crate::deeds::side(*hand))
+                    })
+                });
+                let how = arm.map_or_else(String::new, |side| format!(" tucked under the {side} arm"));
+                let until = if inside(*end) { format!(" until {}s", at(*end)) } else { String::new() };
+                format!("{name} carries the {item}{how}{until}.")
             }
             Direction::RunThrough { who, cause } => {
                 let Some(event) = scene.causes.iter().find(|e| e.id == *cause && inside(e.at)) else { continue };

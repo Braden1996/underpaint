@@ -261,6 +261,7 @@ fn rejoin(shot: &Shot, path: &mut Vec<Stand>, samples: &[Sample]) -> Option<()> 
 pub(crate) fn alternatives(scene: &Scene, stage: &Stage<'_>, index: usize) -> Vec<Trial> {
     let Some(shot) = scene.shots.get(index) else { return vec![] };
     if scene.image.is_some()
+        || shot.rig.is_some()
         || shot.image.is_some()
         || shot.operator == Operator::Locked
         || !matches!(shot.size, Size::Full | Size::Wide | Size::MediumFull)

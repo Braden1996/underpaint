@@ -9,7 +9,8 @@ use crate::world::STEP;
 use crate::{Link, World};
 
 impl<W: World> Run<'_, W> {
-    pub(super) fn hit(&mut self, index: usize, (time, blow): (f32, f32), contact: &Contact, past: &mut Past) {
+    pub(super) fn hit(&mut self, index: usize, (time, change): (f32, Vec3), contact: &Contact, past: &mut Past) {
+        let blow = change.length();
         let (one, state) = (&self.loose[index], &mut self.states[index]);
         let again = past.touches.iter().rev().take_while(|touch| time - touch.start < AGAIN);
         if again.into_iter().any(|touch| touch.what == index && matches!(touch.kind, Kind::Hit | Kind::Break)) {
@@ -28,6 +29,7 @@ impl<W: World> Run<'_, W> {
             speed: blow,
             mass: one.mass,
             impulse: one.mass * blow,
+            reaction: -change * one.mass,
             cause: state.cause.clone(),
             speeds: Vec::new(),
         };
@@ -61,6 +63,7 @@ impl<W: World> Run<'_, W> {
                 speed: 0.0,
                 mass: one.mass,
                 impulse: pull * STEP,
+                reaction: Vec3::ZERO,
                 cause: state.cause.clone().or_else(|| self.scene.gravity(time).cause),
                 speeds: Vec::new(),
             });
@@ -88,6 +91,7 @@ impl<W: World> Run<'_, W> {
                     speed: 0.0,
                     mass: one.mass,
                     impulse: 0.0,
+                    reaction: Vec3::ZERO,
                     cause: state.cause.clone(),
                     speeds: Vec::new(),
                 };

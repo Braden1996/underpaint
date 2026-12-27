@@ -33,14 +33,19 @@ impl<'a> Camera<'a> {
         Self { width, size, raster, extrinsic, intrinsic, projection }
     }
 
-    fn mark(&self, world: [f32; 3]) -> Value {
+    fn sample(&self, world: [f32; 3]) -> (f64, Option<[f64; 2]>, Option<usize>) {
         let [x, y, z] = world.map(f64::from);
         let [across, down, depth] = self.projection.map(|row| row[0] * x + row[1] * y + row[2] * z + row[3]);
         let pixel = (depth > NEAR).then(|| [across / depth, down / depth]);
         let sample = pixel.filter(|[u, v]| (0.0..self.size[0]).contains(u) && (0.0..self.size[1]).contains(v));
         let index = sample.map(|[u, v]| whole(v) * self.width + whole(u));
+        (depth, pixel, index)
+    }
+
+    fn mark(&self, world: [f32; 3]) -> Value {
+        let (depth, pixel, index) = self.sample(world);
         json!({
-            "world_m": world, "depth_m": depth, "pixel": pixel, "on_screen": sample.is_some(),
+            "world_m": world, "depth_m": depth, "pixel": pixel, "on_screen": index.is_some(),
             "owner_at_pixel": index.map(|i| self.raster.ids[i]),
             "sample_depth_m": index.map(|i| self.raster.depth[i]).filter(|d| d.is_finite())
         })
@@ -139,6 +144,12 @@ impl<'a> Camera<'a> {
 )]
 const fn whole(pixel: f64) -> usize {
     pixel as usize
+}
+
+/// Which surface covers this point in the guide?
+pub(crate) fn owner(view: &View, size: [usize; 2], raster: &Measurement, world: [f32; 3]) -> Option<u32> {
+    let (_, _, index) = Camera::new(view, size[0], size[1], raster).sample(world);
+    Some(raster.ids[index?])
 }
 
 /// Does another object stand between both projected facial landmarks and the camera?

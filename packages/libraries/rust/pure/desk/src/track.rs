@@ -42,7 +42,8 @@ pub struct Frame {
 
 /// Every moment of one shot.
 pub fn track(scene: &Scene, stage: &Stage<'_>, shot: &Shot) -> Track {
-    let count = (shot.seconds * RATE).ceil().max(1.0);
+    let rate = if shot.rig.is_some() { RATE.max(f32::from(scene.fps)) } else { RATE };
+    let count = (shot.seconds * rate).ceil().clamp(1.0, f32::from(u16::MAX - 1));
     let steps = (0_u16..).map(f32::from).take_while(|step| *step <= count);
     let mut parts = Vec::new();
     let mut frames = Vec::new();
@@ -167,6 +168,22 @@ mod tests {
     use block_in_schema::{Blur, Key, from_json};
 
     use super::track;
+
+    #[test]
+    fn a_fast_turn_has_at_least_one_sample_per_delivered_frame() {
+        let scene = from_json(
+            br#"{
+            "version":1,"id":"move","fps":48,"props":[{"id":"post","at":[0,0],"size":[1,1,2]}],
+            "shots":[{"id":"fast","from":0,"seconds":1,"of":"post","size":"wide","lens":36,
+            "rig":{"base":{"kind":"subject"},"cues":[{"kind":"orbit","degrees":720,"ease":"linear"}]}}]
+        }"#,
+        )
+        .unwrap();
+        let track = track(&scene, &Stage::new(&scene), &scene.shots[0]);
+        assert_eq!(track.frames.len(), 49);
+        assert!(track.frames[0].camera[1] * track.frames[12].camera[1] < 0.0);
+        assert!(crate::desk(&scene).shots[0].rig.as_ref().unwrap().contains("orbit 720°"));
+    }
 
     #[test]
     fn a_track_holds_everybody_from_the_first_to_the_last_second() {

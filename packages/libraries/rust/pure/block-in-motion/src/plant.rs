@@ -6,6 +6,8 @@
 use block_in_bank::{Joint, Pose};
 use glam::Vec3;
 
+use crate::act::Posture;
+use crate::body::Frame;
 use crate::choose::whole;
 use crate::course::Course;
 use crate::take::both;
@@ -27,6 +29,38 @@ const SWING: usize = 5;
 pub(crate) struct Feet {
     pub ankles: [Vec3; 2],
     pub balls: [Vec3; 2],
+}
+
+/// A foot swings farthest from the straight path halfway through a turn or step.
+pub(crate) fn swing(share: f32) -> f32 {
+    4.0 * share * (1.0 - share)
+}
+
+impl Feet {
+    /// The recorded step may face away from the rising body. Turn each foot with
+    /// its own hip before fitting the legs, with the toes a little farther out.
+    pub(crate) fn braced(mut self, frame: &Frame, hips: Vec3, tall: f32, pose: &Posture) -> Self {
+        let share = pose.brace;
+        if share <= 0.0 {
+            return self;
+        }
+        let arc = swing(share);
+        for (side, sign) in [(0_usize, -1.0_f32), (1, 1.0)] {
+            let out = frame.right * sign;
+            let at = hips.with_z(0.0) + (out * 0.135 + frame.ahead * (sign * 0.025) + Vec3::Z * ANKLE) * tall;
+            let ball = at + (frame.ahead * 0.09 + out * 0.03 - Vec3::Z * 0.052) * tall;
+            let placed = self.balls[side];
+            let braced = placed.lerp(ball, share) + out * (0.045 * tall * arc);
+            // A walk takes over at the ball of the foot. Let the heel turn about
+            // that point, keeping the ankle on its own side while the hips catch up.
+            let shift = (placed - braced).with_z(0.0) * pose.step;
+            let ankle = self.ankles[side].lerp(at, share) + shift;
+            let wide = (0.06 * tall - (ankle - hips).dot(out)).max(0.0);
+            self.ankles[side] = ankle + out * (wide * pose.step * smooth(share / 0.4));
+            self.balls[side] = braced + shift;
+        }
+        self
+    }
 }
 
 pub(crate) fn plant(course: &Course, poses: &[Pose], down: &[[[bool; 2]; 2]]) -> Vec<Feet> {
@@ -134,7 +168,7 @@ fn shifts(places: &[[Vec3; 2]], stands: &[Stand], tall: f32) -> Vec<[Vec3; 2]> {
             let gone = |from: usize, to: usize| {
                 (places[to][1] + shifts[to][1] - places[from][1] - shifts[from][1]).truncate().length()
             };
-            let arc = 4.0 * share * (1.0 - share) * smooth(gone(from, to) / (0.045 * tall));
+            let arc = swing(share) * smooth(gone(from, to) / (0.045 * tall));
             let [ankle, ball] = [0, 1].map(|part| places[beat][part].z + shifts[beat][part].z);
             let up = ((ANKLE + 0.022 * arc) * tall - ankle.min(ball + (ANKLE - BALL) * tall)).max(0.0);
             shifts[beat] = shifts[beat].map(|part| part + Vec3::Z * up);

@@ -37,9 +37,12 @@ fn check_only_is_inert_and_repaired_motion_survives_export() {
     };
     let (baseline, report) = run("initial", &["--check-only"]);
     assert_eq!(baseline, original);
+    assert_eq!(report["support"]["before"], report["support"]["after"]);
+    assert_eq!(report["support"]["before"]["transfers"], serde_json::json!([]));
     assert_eq!(report["frames"], 24);
     assert_eq!(report["changes"], serde_json::json!([]));
     let (candidate, review) = run("new", &[]);
+    assert_eq!(review["support"], report["support"]);
     assert_eq!(review["changes"].as_array().unwrap().len(), 1, "{}", review["trials"]);
     assert_eq!(candidate.shots, original.shots);
     let (before, after) = (&original.props[0].moves, &candidate.props[0].moves);
@@ -73,4 +76,56 @@ fn rests_and_the_four_keys_of_an_event_are_fixed() {
     let before = inspect(&copy).unwrap();
     assert_eq!(before.concerns().count(), 0);
     before.improves(&before).unwrap_err();
+}
+
+#[test]
+fn the_rehearsal_reports_the_filmed_grip_and_both_responses() {
+    let source = "../../../examples/ledge.scene.json";
+    let folder = std::env::temp_dir().join(format!("underpaint-grip-{}", std::process::id()));
+    let mut out = Vec::new();
+    let _ = crate::motion::run(source, &folder, &["--check-only"], &mut out).unwrap();
+    let report: Value = serde_json::from_slice(&out).unwrap();
+    fs::remove_dir_all(folder).unwrap();
+    let scene = block_in_lint::guided(&crate::read(source).unwrap());
+    let stage = block_in_motion::Stage::new(&scene);
+    assert_eq!(report["changes"], serde_json::json!([]));
+    assert_eq!(report["support"]["before"], report["support"]["after"]);
+    let summary = &report["support"]["before"];
+    assert_eq!(summary["unsupported"], serde_json::json!([]));
+    let loads = summary["transfers"].as_array().unwrap();
+    assert!(!loads.is_empty(), "{summary}");
+    for transfer in loads {
+        assert_eq!(transfer["who"], "red");
+        assert_eq!(transfer["by"], "blue");
+        let clock: f32 = serde_json::from_value(transfer["at"].clone()).unwrap();
+        let shot = scene.shots.iter().find(|shot| shot.id == transfer["shot"]).unwrap();
+        let moment = stage.filmed(shot, clock);
+        let bodies = stage.support(&moment, clock);
+        let newtons: f32 = serde_json::from_value(transfer["estimated_newtons"].clone()).unwrap();
+        assert!(
+            bodies[1].loads.iter().any(|load| {
+                load.actor == 0
+                    && serde_json::json!(load.hand) == transfer["hand"]
+                    && (load.force - newtons).abs() < 0.001
+            }),
+            "{transfer}"
+        );
+    }
+    for (index, actor) in scene.cast.iter().enumerate() {
+        let responses = summary["responses"].as_array().unwrap();
+        let peak = responses.iter().find(|r| r["who"] == actor.id).unwrap();
+        let at = serde_json::from_value(peak["at"].clone()).unwrap();
+        let cm: f32 = serde_json::from_value(peak["cm"].clone()).unwrap();
+        assert!(cm > 0.0 && (cm - stage.response(index, at).length() * 100.0).abs() < 0.001);
+    }
+}
+
+#[test]
+fn a_reach_out_of_range_does_not_transfer_weight() {
+    let mut scene = crate::read("../../../examples/ledge.scene.json").unwrap();
+    scene.cast[1].at = [-4.0, 1.4];
+    let evidence = inspect(&scene).unwrap();
+    let report = evidence.support(&scene, &evidence);
+    assert_eq!(report["before"]["transfers"], serde_json::json!([]));
+    assert_eq!(report["before"]["edges"][0]["who"], "red");
 }

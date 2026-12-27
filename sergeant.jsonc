@@ -127,6 +127,7 @@
       ["@underpaint/block-in-camera"],
       ["@underpaint/block-in-facts", "@underpaint/block-in-draw", "@underpaint/block-in-sound"],
       ["@underpaint/block-in-lint", "@underpaint/block-in-stage"],
+      ["@underpaint/block-in-language"],
       // Overpaint, what lies on top of a film.
       ["@underpaint/overpaint"],
       ["@underpaint/overpaint-stage"],

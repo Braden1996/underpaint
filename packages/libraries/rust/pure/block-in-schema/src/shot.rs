@@ -6,6 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::moved::Stand;
+use crate::rig::CameraRig;
 use crate::stunt::Event;
 
 /// One uninterrupted view, from one cut to the next.
@@ -39,6 +40,9 @@ pub struct Shot {
     /// place of `side`, `angle`, `over`, `toward` and `move`. Two keys or more, in order of `time`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub path: Vec<Stand>,
+    /// A base and timed camera movements, exclusive with a nonempty `move` or `path`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rig: Option<CameraRig>,
     #[serde(default)]
     pub operator: Operator,
     /// Props that are taken away for this shot, as a film crew takes out a wall to make room for
@@ -60,6 +64,13 @@ pub struct Shot {
     /// Rules this shot may break, by name, each with the reason.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub allow: BTreeMap<String, String>,
+}
+
+impl Shot {
+    /// Whether this is the original camera controlled by the shot words alone.
+    pub const fn automatic(&self) -> bool {
+        self.rig.is_none() && self.path.is_empty()
+    }
 }
 
 /// How much of a person the frame holds.

@@ -1,7 +1,11 @@
 # Architecture
 
-Underpaint is a compiler for shots. A scene goes in, findings and pictures come out, and the same scene always gives
-the same bytes.
+Underpaint is a compiler for shots. An agent writes the previs as code, checks it and revises it. The same scene always gives the same bytes.
+
+The shot sets the limits of the engine. A director writes who catches whom at the ledge and when. Block-in owns the joints and contacts.
+A detailed preview should get its motion from the same actions. Keep costly work optional so the agent can check edits quickly.
+Reuse the result for checks, cameras and both films, in any frame order.
+Detail that helps a person judge the catch can stay in the animatic. Give the model the simplest guide that carries the action.
 
 ## Parts
 
@@ -17,6 +21,10 @@ Underpaint is the whole system. It is made of parts, and each could stand withou
 
 A painter blocks in the large simple shapes first, and a film crew calls the same step blocking. Block-in uses no other part. Overpaint, the soundtrack and the cut know nothing of Block-in, because a finished
 film can come from anywhere, and the cut may use Overpaint but not the other way round. `sgt check` holds them to it. Films do not see these names: they import `underpaint.ts`, and people type `underpaint`.
+
+The authored SDK and its [offline reference](sdk/README.md) come from `block_in_script` and the schema. The camera solver serves
+every drawing and measurement. `block_in_facts` owns frame schedules and projected samples. `block_in_language` uses them to
+compare edits against optional intentions. Only the CLI knows about the compiler process, watch sessions and comparison files.
 
 ## Folders
 
@@ -48,20 +56,21 @@ A crate may depend only on layers above it. `sgt check` enforces the list in `se
 | 5     | Block-in       | `block_in_sound`      | The sounds of a scene, made in code, mixed with the voices, and when each one is heard                                                                            |
 | 6     | Block-in       | `block_in_lint`       | The rules, the expectations, and the search for a camera that works                                                                                               |
 | 6     | Block-in       | `block_in_stage`      | A scene in three dimensions: its people, things, light and blobs, in three.js. The desk and the site draw with it                                                 |
-| 7     | Overpaint      | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here                                                |
-| 8     | Overpaint      | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn                                                      |
-| 8     | The soundtrack | `soundtrack`          | The sound of a film, written as code, the check of it, and the mix: samples in, samples out                                                                       |
-| 9     | The cut        | `cut`                 | A film made of takes, written as code, and the check of it: joins, repairs, light, look and sound                                                                 |
-| 10    | Underpaint     | `underpaint_pack`     | Prompt and request for a video model or a key frame, one file for each model, and the review of what comes back: cuts, and people against the plan                |
-| 10    | Underpaint     | `underpaint_bridge`   | Every message between the desktop app and its pages, and their TypeScript, printed into `@underpaint/bridge`                                                      |
-| 10    | Underpaint     | `film-files`          | What the programs that make films share: reading a film that is written as code, ffmpeg, and the print of a check                                                 |
-| 11    | Underpaint     | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                                   |
-| 11    | Underpaint     | `underpaint_library`  | What a movie keeps: gives each scene its style, setting, words and pictures, and works out which pictures are missing                                             |
-| 11    | Underpaint     | `underpaint_sounds`   | Free sounds: what each source is asked and answers, which licences a film may use, and what a recording measures. It reads no file and asks no server             |
-| 12    | Underpaint     | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                                                |
-| 12    | Underpaint     | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                                                |
-| 12    | Underpaint     | `takes`               | The recordings of our own app for the site, each one a file                                                                                                       |
-| 13    | Underpaint     | `overlays`            | The overlays of our own films, in the look of the brand                                                                                                           |
+| 7     | Block-in       | `block_in_language`   | Film Language, beat validation, evidence, suggestions and alternative coverage                                                                                    |
+| 8     | Overpaint      | `overpaint`           | What lies over a finished film, written as code, and the check of it. It draws nothing and depends on nothing here                                                |
+| 9     | Overpaint      | `overpaint-stage`     | Draws it: glass that bends the film, code that comes into focus, lettering that lights up, letters that burn                                                      |
+| 9     | The soundtrack | `soundtrack`          | The sound of a film, written as code, the check of it, and the mix: samples in, samples out                                                                       |
+| 10    | The cut        | `cut`                 | A film made of takes, written as code, and the check of it: joins, repairs, light, look and sound                                                                 |
+| 11    | Underpaint     | `underpaint_pack`     | Prompt and request for a video model or a key frame, one file for each model, and the review of what comes back: cuts, and people against the plan                |
+| 11    | Underpaint     | `underpaint_bridge`   | Every message between the desktop app and its pages, and their TypeScript, printed into `@underpaint/bridge`                                                      |
+| 11    | Underpaint     | `film-files`          | What the programs that make films share: reading a film that is written as code, ffmpeg, and the print of a check                                                 |
+| 12    | Underpaint     | `underpaint_desk`     | What the film desk shows: the key frames and their reasons, who is seen when, where everybody is, and the brief                                                   |
+| 12    | Underpaint     | `underpaint_library`  | What a movie keeps: gives each scene its style, setting, words and pictures, and works out which pictures are missing                                             |
+| 12    | Underpaint     | `underpaint_sounds`   | Free sounds: what each source is asked and answers, which licences a film may use, and what a recording measures. It reads no file and asks no server             |
+| 13    | Underpaint     | `underpaint_design`   | How the desk looks: palette, themes, icons and components, in StyleX. It knows nothing about films                                                                |
+| 13    | Underpaint     | `underpaint_brand`    | How the public site looks: colours, typefaces and the logo, in CSS                                                                                                |
+| 13    | Underpaint     | `takes`               | The recordings of our own app for the site, each one a file                                                                                                       |
+| 14    | Underpaint     | `overlays`            | The overlays of our own films, in the look of the brand                                                                                                           |
 | 14    | Underpaint     | `underpaint_cli`      | The command, its reports and its exit codes, and the small server behind `underpaint open`                                                                        |
 | 14    | Underpaint     | `underpaint-renderer` | Every window, a page in React and three.js: the desk, and the first window of the app. It draws what the command answers and works nothing out                    |
 | 14    | Underpaint     | `marketing`           | The public site, underpaint.xyz. It shows the real desk                                                                                                           |
@@ -345,7 +354,7 @@ the same row.
 
 Then the row is bent to the scene, in this order:
 
-1. The body goes exactly where the walk says.
+1. Directed walks take priority. A closed wrist can pull a resting body across a shared floor until release and a short stop.
 2. A foot that is down in the recording stays where it came down, first the heel and then the ball. The rest of the leg follows.
 3. The head turns first to what somebody looks at, and the body follows when the neck cannot.
 4. Hands go to what they touch.
@@ -360,8 +369,8 @@ Hands are solved backwards: the
 scene says that a fist lands on a head at 10.8 seconds, and arm, shoulder and back follow. Then the check measures how far the palm is
 from its goal, and reports a gap above 4 centimetres.
 
-Limits on joints do not make a walk look natural. They only make it possible. Recorded people make it natural. Sitting, kneeling, falling and
-blows are still worked out, and are next.
+The arm and leg solver preserves both bone lengths, limits the shoulder and hip and keeps the knees bending toward the feet. Contact fitting respects the same limits.
+The recorded movement still leads. Support and reactions follow from the poses and timing, without another set of instructions for the cast.
 
 ## Things that move and things that carry
 
@@ -370,8 +379,8 @@ the carried thing is measured from it. The base of a prop, of a hand and of a he
 People stand on props and never on people: otherwise the place of a person would depend on a body that is not worked out yet. `carried-in-circles` holds a scene to that.
 
 A prop with a `body` is moved by `block_in_physics`, which wraps [Rapier](https://rapier.rs) (Apache 2.0). Any frame needs all the steps before it, so the whole scene is simulated once, when a `Stage` is made, and
-every 24th of a second or finer is kept. After that a moment is a lookup, as everywhere else. `block_in_motion::falls` is the only place where the two meet: it hands over boxes, the way down at any second, and people as solids that push and
-are never pushed. Rapier gives the same bytes on every machine only when each sine and each turn that we work out ourselves comes from `libm`.
+every 24th of a second or finer is kept. In `block_in_motion::falls` the authored cast drives the props. In `active` the recorded impulses and hand loads from `support` drive a damped motor per actor.
+Sample the motor in the local support frame, refit limbs and measure the actual contacts. This never feeds back into Rapier. Use `libm` for deterministic turns and damping.
 
 Our physics and that of a video model do not agree on how a chair tumbles. So we fix what the story needs, when, where to and how heavy, and draw the rest soft. Bounces are low, and what somebody runs into goes aside and not up. A
 `cause` is one second with a name. Whatever answers to it keeps that name, so the check can prove the order, the prompt can tell it, and the sound can come from the contact itself.

@@ -2,7 +2,7 @@
 
 The goal is a first cut the director would keep, with fewer interventions per finished minute. Start by specifying what the viewer must understand. A moment of bad leverage can spoil a rescue even with perfect faces and beautiful lighting.
 
-The [reference scene](../examples/rescue.ts) is editable. Its reconstructed 27 seconds use the original seven shot boundaries. Its people are real cast members. It changes the staging and cameras to accommodate their reach, visible speech and the final three-way composition. The example contains descriptions for the cast and set. It includes no personal photos, recordings or generated video. Supply approved references in a private project before production.
+The [reference scene](../examples/rescue.ts) is editable. Its 27 seconds include a cut from the bird approaching to the traveller's reaction. The example contains descriptions for the cast and set. It includes no personal photos, recordings or generated video. Supply approved references in a private project before production.
 
 ## The shortest useful loop
 
@@ -39,15 +39,16 @@ With `--clay`, measure only ordinary guides using Underpaint's cast palette. The
 
 ### What the rescue taught us
 
-| Time in the plan | Question the shot answers                     | Evidence to inspect                                                                             |
-| ---------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 0–2.4            | What is he risking his life for?              | The bird stays against his body. Near stones should move faster than distant rock.              |
-| 2.4–4.2          | How far can he fall?                          | A wide view makes the pursuit by the collapsing floor legible.                                  |
-| 4.2–7.4          | Why does the bird survive, and who saves him? | Full stride to the last slab, release, landing, hang, wrist contact in that order.              |
-| 7.4–12.6         | Is he serious?                                | Read his eyes and lips, keep the listener's gaze on him, retain the grip.                       |
-| 12.6–17.6        | What does she care about?                     | A separate view gives the reply space. Her blink and delivery carry the joke.                   |
-| 17.6–23          | Who supplies the force?                       | Her support changes before his height. Check planted feet, load and movement clear of the edge. |
-| 23–27            | What is the punchline?                        | Keep three readable silhouettes. Let the eyelines land before the cut.                          |
+| Time in the plan | Question the shot answers                     | Evidence to inspect                                                                 |
+| ---------------- | --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 0–2.4            | What is he risking his life for?              | The bird stays against his body. Near stones should move faster than distant rock.  |
+| 2.4–4.2          | How far can he fall?                          | A wide view makes the pursuit by the collapsing floor legible.                      |
+| 4.2–7.4          | Why does the bird survive, and who saves him? | Full stride to the last slab, release, landing, hang, wrist contact in that order.  |
+| 7.4–12.6         | Is he serious?                                | Read his eyes and lips, keep the listener's gaze on him, retain the grip.           |
+| 12.6–17.6        | What does she care about?                     | A separate view gives the reply space. Her blink and delivery carry the joke.       |
+| 17.6–23          | Who supplies the force?                       | She stays low until he rises. Follow the same wrist until his chest clears the rim. |
+| 23–24.3          | Who approaches?                               | Silhouette the bird against the doorway, keeping all three in view.                 |
+| 24.3–27          | What is the punchline?                        | Cut on the traveller's turn. Watch him meet the bird's stare in silence.            |
 
 During local reconstruction the first box-only dialogue shot passed the stage tests but the alien occupied about 76% of the decoded picture by median colour coverage. Changing the lens, framing and guide to include a head brought that to about 24%. Both guides gave six detected cuts. This is a useful example of a problem found after rendering. A smaller share alone says nothing about performance. The public test covers the eight planted failures from the earlier review plus lost carry and missing cast. These test the rebuilt scene and its explicit commitments. They cannot infer a missing contract from the old empty cast.
 

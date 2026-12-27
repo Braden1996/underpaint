@@ -14,6 +14,10 @@ pub enum Rule {
     CarriedInCircles,
     /// The keys of something that moves are not in order of time.
     KeysOutOfOrder,
+    /// A rig has incompatible controls, an invalid base or conflicting cues.
+    InvalidRig,
+    /// A movement correction refers to the wrong kind of target or a malformed interval.
+    InvalidMotion,
     /// A walk is faster or slower than its pace allows.
     WalkPace,
     /// A walk goes through a prop.
@@ -108,6 +112,8 @@ pub enum Rule {
     LongCaption,
     /// A commitment in the direction is missing or cannot be measured.
     InvalidDirection,
+    /// Malformed beat, reference or blend. A stylistic disagreement is never an error.
+    InvalidBeat,
     ScaleDrift,
     PositionJump,
     UnsupportedBody,
@@ -150,6 +156,8 @@ impl Rule {
             Self::UnknownName => "unknown-name",
             Self::CarriedInCircles => "carried-in-circles",
             Self::KeysOutOfOrder => "keys-out-of-order",
+            Self::InvalidRig => "invalid-rig",
+            Self::InvalidMotion => "invalid-motion",
             Self::WalkPace => "walk-pace",
             Self::WalkThrough => "walk-through",
             Self::ForcedStep => "forced-step",
@@ -197,6 +205,7 @@ impl Rule {
             Self::NeverHeard => "never-heard",
             Self::LongCaption => "long-caption",
             Self::InvalidDirection => "invalid-direction",
+            Self::InvalidBeat => "invalid-beat",
             Self::ScaleDrift => "scale-drift",
             Self::PositionJump => "position-jump",
             Self::UnsupportedBody => "unsupported-body",

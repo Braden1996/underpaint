@@ -20,6 +20,7 @@ underpaint_sounds = { path = "packages/libraries/rust/pure/sounds" }
 block_in_draw = { path = "packages/libraries/rust/pure/block-in-draw" }
 block_in_facts = { path = "packages/libraries/rust/pure/block-in-facts" }
 block_in_lint = { path = "packages/libraries/rust/pure/block-in-lint" }
+block_in_language = { path = "packages/libraries/rust/pure/block-in-language" }
 block_in_physics = { path = "packages/libraries/rust/pure/block-in-physics" }
 block_in_motion = { path = "packages/libraries/rust/pure/block-in-motion" }
 underpaint_pack = { path = "packages/libraries/rust/pure/pack" }

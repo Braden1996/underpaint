@@ -372,6 +372,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "block_in_language"
+version = "0.0.0"
+dependencies = [
+ "block_in_facts",
+ "block_in_lint",
+ "block_in_motion",
+ "block_in_schema",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "block_in_lint"
 version = "0.0.0"
 dependencies = [
@@ -5154,6 +5166,7 @@ dependencies = [
  "block_in_camera",
  "block_in_draw",
  "block_in_facts",
+ "block_in_language",
  "block_in_lint",
  "block_in_motion",
  "block_in_schema",

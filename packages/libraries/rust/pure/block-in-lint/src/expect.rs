@@ -15,8 +15,6 @@ use crate::{Finding, Rule, Severity};
 const LOOKS: u8 = 9;
 /// A viewer needs this much of something to know what it is.
 const KNOWN: f32 = 0.25;
-/// Degrees away from the camera at which a face becomes a profile.
-const PROFILE: f32 = 70.0;
 
 /// The same for a dial or a letter, and the least of the picture's height that it needs.
 const READ: f32 = 52.0;
@@ -129,8 +127,7 @@ fn in_shot(expect: &Expect, film: &Film) -> Option<Miss> {
         }
         Expect::ShowsFace { who, .. } => {
             // A shoulder over one eye is not a face.
-            let clear = |seen: &Seen| seen.face.is_some_and(|face| face > 0.7);
-            let share = film.share(who, |seen| clear(seen) && seen.turned.is_some_and(|turned| turned.abs() < PROFILE));
+            let share = film.share(who, |seen| seen.shows_face(0.7));
             miss(share >= 0.6, share, 0.6, format!("the face of {who} is seen for {:.0}% of the shot", share * 100.0))
         }
         Expect::Reads { what, .. } => {
@@ -236,6 +233,9 @@ fn on_stage(stage: &Stage<'_>, moment: &Moment, expect: &Expect) -> Option<(Miss
 
 /// Tries other cameras, the smallest change first, until everything expected of the shot is true.
 fn camera_that_works(stage: &Stage<'_>, shot: &Shot) -> String {
+    if shot.rig.is_some() {
+        return "adjust the base or the timed cues of this rig and check the shot again".to_owned();
+    }
     if !shot.path.is_empty() {
         return "move the keys of its path".to_owned();
     }

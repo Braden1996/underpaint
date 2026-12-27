@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Underpaint · Compare coverage</title>
+  <style>
+    :root {color-scheme:dark; background:#141514; color:#eeeae1; font:16px/1.45 system-ui}
+    body {margin:3vw auto; width:94%}
+    main {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr)); gap:2rem}
+    button,a {color:#f8cc77}
+    button {background:#292a28; border:1px solid #555; font:inherit; padding:.5rem .9rem; cursor:pointer}
+    a {display:block}
+    img,video {width:100%; display:block; margin:.8rem 0; background:#222}
+    output {font-variant-numeric:tabular-nums}
+    input {vertical-align:middle; width:40%}
+    h1 {font-weight:500; margin-bottom:0}
+    h2 {font-weight:500}
+  </style>
+  <h1>Compare coverage</h1>
+  <p>
+    Same performance, silent guide. Look for when you first understand the change. Keeping the original is always an
+    option.
+  </p>
+  <button id="play">Play together</button>
+  <input id="when" aria-label="Playback position" type="range" min="0" step="0.001" value="0" />
+  <output id="clock">0.00 s</output>
+  <main></main>
+  <p><a href="manifest.json">Evidence and shot changes</a></p>
+  <script>
+    const report = __REPORT__;
+    const videos = [];
+    const play = document.querySelector("#play");
+    const when = document.querySelector("#when");
+    const clock = document.querySelector("#clock");
+    for (const option of report.options) {
+      const group = document.createElement("section");
+      document.querySelector("main").append(group);
+      function add(tag, text) {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        group.append(node);
+        return node;
+      }
+      add("h2", option.id);
+      if (option.rejected) {
+        add("p", option.rejected);
+        continue;
+      }
+      const video = add("video", "");
+      video.muted = true;
+      video.playsInline = true;
+      video.src = option.folder + "/guide.mp4";
+      videos.push(video);
+      add("p", option.gain);
+      add("p", option.cost);
+      add("img", "").src = option.folder + "/sheet.png";
+      if (option.operation) add("a", "Open the editable snapshot").href = option.folder + "/candidate.scene.json";
+    }
+    const first = videos[0];
+    first.onloadedmetadata = () => { when.max = first.duration; };
+    function pause() {
+      for (const v of videos) v.pause();
+      play.textContent = "Play together";
+    }
+    first.onended = pause;
+    play.onclick = () => {
+      if (!first.paused) return pause();
+      for (const v of videos) {
+        v.currentTime = first.ended ? 0 : first.currentTime;
+        v.play().catch(pause);
+      }
+      play.textContent = "Pause";
+    };
+    when.oninput = () => {
+      pause();
+      for (const v of videos) v.currentTime = when.valueAsNumber;
+    };
+    first.ontimeupdate = () => {
+      when.value = first.currentTime;
+      clock.textContent = first.currentTime.toFixed(2) + " s";
+      for (const v of videos) {
+        if (Math.abs(v.currentTime - first.currentTime) > .08) v.currentTime = first.currentTime;
+      }
+    };
+  </script>
+</html>

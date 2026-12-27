@@ -4,7 +4,7 @@ use glam::Vec2;
 
 use crate::act::posture;
 use crate::choose::whole;
-use crate::joint::bend;
+use crate::joint::{Chain, forward, right_of};
 use crate::plant::Feet;
 use crate::{Figure, Moment, Part, Stage, smooth};
 
@@ -211,7 +211,13 @@ fn settle(person: &mut Figure, side: usize, anchor: Vec2, share: f32) {
     }
     let shift = (hip + reachable - ankle).clamp_length_max(0.09 * person.trunk);
     let goal = ankle + shift;
-    let joint = bend(hip, goal, upper, lower, knee - hip);
+    let out = right_of(person.facing) * if side == 0 { -1.0 } else { 1.0 };
+    let ahead = forward(person.facing);
+    let chain = Chain::leg(person.trunk, ahead, out, ahead);
+    let (joint, end) = chain.solve(hip, goal, knee - hip);
+    if end.distance_squared(goal) > 1e-10 {
+        return;
+    }
     person.bones[thigh].to = joint;
     person.bones[shin].from = joint;
     person.bones[shin].to = goal;

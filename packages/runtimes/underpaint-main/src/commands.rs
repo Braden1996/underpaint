@@ -112,7 +112,9 @@ fn for_agent(command: Option<&Path>) -> String {
         "Plan this film with Underpaint, a compiler for shots. You write scenes, it checks them, and I watch.\n\n\
          {command}\n\n\
          First read https://raw.githubusercontent.com/Braden1996/underpaint/main/README.agents.md. It has the format and \
-         the working loop. Keep all scenes of the film in one folder, and tell me its path as soon as the first scene is \
+         the working loop. Start with underpaint init film and underpaint sdk. Run underpaint suggest film/scene.ts --json \
+         while writing. Treat creative advice as optional. Run underpaint next film --json for production. \
+         Keep all scenes of the film in one folder, and tell me its path as soon as the first scene is \
          there: I open it in the Underpaint app, which follows every change. Ask me before you pay for any video."
     )
 }

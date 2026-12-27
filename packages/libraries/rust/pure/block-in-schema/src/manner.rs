@@ -3,6 +3,23 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+/// How a hand keeps a prop.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Grip {
+    /// It hangs under the hand: a lantern, a bucket, a bag.
+    #[default]
+    Hang,
+    /// It points away from the hand by its base: a sword, a gun, a wand.
+    Point,
+    /// It stands upright: a staff, a torch, a cup.
+    Upright,
+    /// By its middle, in front of the hand: a shield, a book.
+    Middle,
+    /// Tucked under the arm, with the hand around the front of the prop.
+    Tuck,
+}
+
 /// How a body is held.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]

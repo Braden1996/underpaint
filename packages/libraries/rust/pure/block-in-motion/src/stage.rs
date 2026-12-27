@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use block_in_schema::{Action, Hand, Likeness, Pace, Pose, Scene, Shot, Spot};
+use block_in_schema::{Action, Grip, Hand, Likeness, Pace, Pose, Scene, Shot};
 use glam::{Vec2, Vec3};
 
 use crate::act::{Contact, Goal, Keep, Touch, contacts, jolt, keeps, posture};
@@ -47,6 +47,7 @@ pub struct Held<'a> {
     pub prop: &'a str,
     pub who: &'a str,
     pub hand: Hand,
+    pub grip: Grip,
     pub start: f32,
     pub end: f32,
 }
@@ -60,9 +61,11 @@ pub struct Stage<'a> {
     pub(crate) takes: Vec<Take>,
     pub(crate) beasts: Vec<crate::paws::Gait>,
     pub(crate) keeps: Vec<Keep<'a>>,
+    pub(crate) flights: Vec<crate::things::Flight<'a>>,
     pub(crate) contacts: Vec<Vec<Contact<'a>>>,
     /// What has a weight, and where it goes because of it.
     pub(crate) falls: Option<Arc<Falls>>,
+    pub(crate) active: crate::active::Motion,
 }
 
 impl<'a> Stage<'a> {
@@ -73,7 +76,7 @@ impl<'a> Stage<'a> {
             .cast
             .iter()
             .map(|person| {
-                let mut track = Track::new(person);
+                let mut track = Track::new(person, &scene.cast);
                 for intent in &scene.direction {
                     if let block_in_schema::Direction::RunThrough { who, cause } = intent
                         && *who == person.id
@@ -85,16 +88,29 @@ impl<'a> Stage<'a> {
                 track
             })
             .collect();
-        let mut stage =
-            Self { scene, tracks, takes: Vec::new(), beasts: crate::paws::gaits(scene), keeps, contacts, falls: None };
+        let mut stage = Self {
+            scene,
+            tracks,
+            takes: Vec::new(),
+            beasts: crate::paws::gaits(scene),
+            keeps,
+            flights: Vec::new(),
+            contacts,
+            falls: None,
+            active: crate::active::Motion::default(),
+        };
         stage.takes = (0..scene.cast.len()).map(|index| stage.take(index)).collect();
         for (index, person) in scene.cast.iter().enumerate() {
             if scene.motion.feet.contains(&person.id) {
                 stage.fit_steps(index);
             }
         }
-        // People push things and are never pushed, so they are worked out first.
+        stage.bind_wrists();
+        stage.pulls();
+        // The authored paths drive the prop pass. Its impulses then feed the pose motors.
         stage.falls = Falls::of(&stage);
+        stage.active = crate::active::Motion::of(&stage);
+        stage.launch();
         stage
     }
 
@@ -131,20 +147,18 @@ impl<'a> Stage<'a> {
         attend(person, track, time, &posture, look, lower)
     }
 
-    /// How far any recording is from the way that this person goes between two seconds, and when
-    /// most. 0 is a way that people go, and from 1 on nobody goes like that.
-    pub fn strain(&self, name: &str, start: f32, end: f32) -> Option<(f32, f32)> {
-        let index = self.scene.cast.iter().position(|person| person.id == name)?;
-        self.takes.get(index).map(|take| take.strain(start, end))
-    }
-
     pub const fn scene(&self) -> &'a Scene {
         self.scene
     }
 
     /// The last second at which anything is filmed or done.
     pub fn end(&self) -> f32 {
-        let shots = self.scene.shots.iter().map(|shot| shot.from + shot.seconds);
+        let shots = self.scene.shots.iter().map(|shot| {
+            // A sliced rig can still aim at the original midpoint or look ahead beyond the cut.
+            let end = shot.from + shot.seconds;
+            let clock = shot.rig.as_ref().and_then(|rig| rig.clock);
+            clock.map_or(end, |[from, seconds]| end.max(from + seconds))
+        });
         shots.chain(self.tracks.iter().map(Track::end)).fold(0.0, f32::max)
     }
 
@@ -154,25 +168,7 @@ impl<'a> Stage<'a> {
     }
 
     fn seen(&self, time: f32, shot: Option<&str>) -> Moment {
-        // Hands go to other people, so everybody first stands as if nobody reached for anything.
-        let mut people: Vec<Figure> =
-            (0..self.tracks.len()).map(|index| self.figure(index, time, self.clings(index, time))).collect();
-        let reaching =
-            |contact: &&Contact<'_>| !matches!(contact.goal, Goal::Edge(_)) && contact.share(time) != (0.0, 0.0);
-        let reaches: Vec<&Contact<'_>> = self.contacts.iter().flatten().filter(reaching).collect();
-        // Two people who hold each other bend to each other, which moves what both of them hold.
-        let grips = reaches.iter().any(|contact| matches!(contact.goal, Goal::Body(_, Spot::Wrist)));
-        for _ in 0..if grips { 4 } else { usize::from(!reaches.is_empty()) } {
-            let props = self.solids(time, &people);
-            let settled = people.iter().enumerate().map(|(index, person)| {
-                let touches = self.touches(index, time, &people, &props);
-                if touches == [None; 2] { person.clone() } else { self.figure(index, time, touches) }
-            });
-            people = settled.collect();
-        }
-        if self.scene.motion.hands {
-            self.settle_hands(time, &mut people);
-        }
+        let mut people = self.people(time);
         let mut props = self.solids(time, &people);
         self.settle_paws(time, &mut props);
         for (index, figure) in people.iter_mut().enumerate() {
@@ -198,6 +194,7 @@ impl<'a> Stage<'a> {
             prop: keep.prop,
             who: &self.scene.cast[keep.person].id,
             hand: keep.hand,
+            grip: keep.grip,
             start: keep.start,
             end: keep.end,
         })
@@ -223,8 +220,9 @@ impl<'a> Stage<'a> {
                 };
                 let side = usize::from(contact.hand == Hand::Right);
                 // Reciprocal wrists move during a solve. Test the actual grip instead of its steering proxy.
-                let actual =
-                    self.scene.motion.hands.then(|| self.hand_contacts(&moment, contact.start)).and_then(|grips| {
+                let actual = (self.scene.motion.hands || self.mutual(contact.start))
+                    .then(|| self.hand_contacts(&moment, contact.start))
+                    .and_then(|grips| {
                         grips.into_iter().find(|grip| {
                             !contact.blow
                                 && grip.who == person.id
@@ -263,6 +261,11 @@ impl<'a> Stage<'a> {
         let hit = jolt(&self.scene.cast, &person.id, time);
         let tumble = track.tumble(time);
         let mut posture = posture(person, time);
+        posture.crouch = posture.crouch.max(track.drag.bend(time));
+        self.brace(index, time, &mut posture.prone);
+        if posture.brace > 0.0 {
+            posture.step = (1.0 - track.stands(time)) * (1.0 - crate::smooth(posture.prone / 0.2));
+        }
         if let Some(tumble) = tumble {
             tumble.bend(&mut posture, time);
         }
@@ -276,6 +279,8 @@ impl<'a> Stage<'a> {
         }
         let cue = Cue {
             attention,
+            response: self.response(index, time),
+            lifted: track.drag.lift(time),
             grips: [Hand::Left, Hand::Right].map(|hand| {
                 let kept = self
                     .keeps
@@ -355,8 +360,15 @@ impl<'a> Stage<'a> {
         let prop = self.scene.props.iter().find(|prop| prop.id == *on)?;
         let track = &self.tracks[index];
         let behind = track.place(time).extend(0.0) - forward(track.heading(time)) * (back * trunk(person));
-        let (prop, _) = keyed(prop, time);
-        Some(behind.with_z(prop.lift + prop.size[2]))
+        let height = if prop.on == person.on {
+            let (prop, _) = keyed(prop, time);
+            prop.lift + prop.size[2] - person.lift
+        } else {
+            let surface = self.solid(prop, time, &[]);
+            let top = surface.centre + surface.axes[2] * (surface.size.z * 0.5);
+            self.raft(index, time).map_or(top.z, |base| base.into(top).z)
+        };
+        Some(behind.with_z(height))
     }
 
     /// What somebody who looks at this name looks at.
@@ -376,14 +388,6 @@ impl<'a> Stage<'a> {
             let person = self.scene.cast.iter().any(|person| person.id == *on);
             return if person { self.eyes(on, time) } else { Some(self.solid(prop, time, &[]).centre) };
         }
-        let before = self.keeps.iter().filter(|keep| keep.prop == name && keep.start <= time);
-        let Some(keep) = before.max_by(|a, b| a.start.total_cmp(&b.start)) else {
-            return Some(self.lying(prop, time).centre);
-        };
-        // Where the hand is depends on this answer, so the answer is where the person is. A thing
-        // that was dropped lies at their feet.
-        let holder = self.tracks[keep.person].place(time.min(keep.end));
-        let high = if time < keep.end { self.scene.cast[keep.person].height * 0.55 } else { prop.size[2] / 2.0 };
-        Some(holder.extend(high))
+        Some(self.prop_target(prop, time))
     }
 }

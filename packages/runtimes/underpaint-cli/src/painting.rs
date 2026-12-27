@@ -14,8 +14,6 @@ use crate::prepare::Prepared;
 use crate::print::{drawn, fingerprint, says};
 use crate::uploads::{REQUEST, complete};
 
-const SKILL: &str = "paint-key-frames";
-
 /// Where the key frames of a scene are.
 #[derive(Debug, Default)]
 pub(crate) struct Painting {
@@ -97,7 +95,7 @@ pub(crate) fn steps(scene: &Scene, path: &str, there: &[Folder], plan: &Prepared
             })
             .collect();
         run.push(format!("underpaint prepare {path}"));
-        steps.push(Step::new(path, "say what the bodies do", SKILL, why, run));
+        steps.push(Step::new(path, "say what the bodies do", crate::next::Action::Paint, why, run));
     }
     let (now, later): (Vec<&Folder>, Vec<&Folder>) =
         pick(|is| *is == Is::Unpainted).into_iter().partition(|one| has_turn(one));
@@ -129,7 +127,8 @@ pub(crate) fn steps(scene: &Scene, path: &str, there: &[Folder], plan: &Prepared
             let folder = one.path.display();
             format!("give {folder}/things.png and {folder}/questions.md to a fresh AI, and save its answers as {folder}/{ANSWERS}")
         });
-        let ask = Step::new(path, "ask strangers what the key frames show", SKILL, why, run.collect());
+        let ask =
+            Step::new(path, "ask strangers what the key frames show", crate::next::Action::Paint, why, run.collect());
         steps.push(Step { at_once: true, ..ask });
     }
     Ok(Painting { stale: false, steps, good })
@@ -144,5 +143,5 @@ fn paid(path: &str, what: &'static str, why: String, frames: &[&Folder]) -> Step
     if !frames.iter().all(|one| complete(&one.path)) {
         run.insert(0, "first upload what `upload.json` lists, and tell `underpaint uploaded`".to_owned());
     }
-    Step { pays: true, at_once: true, ..Step::new(path, what, SKILL, why, run) }
+    Step { pays: true, at_once: true, ..Step::new(path, what, crate::next::Action::Paint, why, run) }
 }

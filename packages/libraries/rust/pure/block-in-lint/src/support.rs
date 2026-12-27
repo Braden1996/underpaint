@@ -1,8 +1,8 @@
 //! Everybody is held up by something: a floor, a seat, or an edge that a hand is on. A model that sees somebody in the air
 //! beside a wall films them in the air beside a wall.
 
-use block_in_motion::{Moment, Solid, Stage};
-use block_in_schema::{Action, Performer, Pose, Scene, Spot};
+use block_in_motion::{Moment, Solid, Stage, needs_support};
+use block_in_schema::{Action, Performer, Pose, Scene};
 use glam::Vec3;
 
 use crate::{Finding, Rule, Severity};
@@ -13,14 +13,15 @@ const JUMP: f32 = 0.7;
 /// Metres between the feet and what is under them, and metres in a second that count as a fall.
 const GAP: f32 = 0.3;
 const FALLS: f32 = 1.2;
-/// Seconds in which hands get to an edge.
-const CAUGHT: f32 = 0.6;
 
 pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
     let scene = stage.scene();
-    let hangs = scene.cast.iter().filter_map(|person| lets_go(stage, person));
-    // Whoever is carried by nothing stands on the ground.
-    let floats = scene.cast.iter().filter(|person| person.on.is_some()).filter_map(|person| floats(stage, person));
+    let hangs = (0..scene.cast.len()).filter_map(|index| lets_go(stage, index));
+    let floats = scene
+        .cast
+        .iter()
+        .filter(|person| person.on.is_some() || person.lift != 0.0)
+        .filter_map(|person| floats(stage, person));
     hangs.chain(floats).collect()
 }
 
@@ -41,8 +42,9 @@ fn finding(who: &str, at: f32, severity: Severity, message: String, fix: String)
 }
 
 /// Somebody who hangs with neither hand on the edge, and whom nobody has by the wrist.
-fn lets_go(stage: &Stage<'_>, person: &Performer) -> Option<Finding> {
+fn lets_go(stage: &Stage<'_>, index: usize) -> Option<Finding> {
     let scene = stage.scene();
+    let person = &scene.cast[index];
     let name = &person.id;
     person.actions.iter().find_map(|action| {
         let Action::Pose { pose: Pose::Hang, on, start, end, .. } = action else { return None };
@@ -55,22 +57,18 @@ fn lets_go(stage: &Stage<'_>, person: &Performer) -> Option<Finding> {
                 "say what from: `on` with the id of the prop whose top edge the hands hold".to_owned(),
             ));
         };
-        let gripped = |time: f32| {
-            scene.cast.iter().filter(|other| other.id != *name).flat_map(|other| &other.actions).any(|action| {
-                matches!(action, Action::Reach { at, spot: Spot::Wrist | Spot::Hand, start, end, .. }
-                    if at == name && *start <= time + STEP && time <= *end)
-            })
-        };
-        let loose = filmed(scene, start + CAUGHT, *end).find(|time| {
-            stage.hung(name, *time).is_some_and(|hung| hung.hands == [false; 2]) && !gripped(*time)
+        let loose = filmed(scene, *start, *end).find(|time| {
+            if !needs_support(person, *time) {
+                return false;
+            }
+            stage.support(&stage.at(*time), *time)[index].missing()
         })?;
         Some(finding(
             name,
             loose,
             Severity::Error,
-            format!("{name} hangs from \"{on}\" and has neither hand on it at {loose:.1} s, so nothing holds them"),
-            "keep one hand free of `hold` and `reach` until somebody has them by the wrist: a `reach` at them with `spot` \
-             \"wrist\""
+            format!("{name} hangs from \"{on}\" at {loose:.1} s but neither hand nor a helper supports them"),
+            "keep one hand free of `hold` and `reach` until a supported helper reaches their wrist within 4 cm"
                 .to_owned(),
         ))
     })
@@ -169,6 +167,27 @@ mod tests {
             Action::Reach { at: "blue".into(), spot: Spot::Hand, hand: Hand::Left, start: 3.0, end: 4.5, how: None };
         scene.cast[0].actions.push(left);
         assert!(messages(&scene)[0].contains("neither hand"), "{:?}", messages(&scene));
+    }
+
+    #[test]
+    fn a_wrist_reach_out_of_range_cannot_replace_the_last_hand() {
+        let mut scene = haul();
+        scene.cast[1].at = [-2.35, 1.4];
+        assert_eq!(messages(&scene), Vec::<String>::new());
+        scene.cast[0].actions.push(Action::Reach {
+            at: "blue".into(),
+            spot: Spot::Shoulder,
+            hand: Hand::Left,
+            start: 3.2,
+            end: 4.5,
+            how: None,
+        });
+        let errors = check(&Stage::new(&scene));
+        assert_eq!(errors.len(), 1);
+        let fault = &errors[0];
+        assert_eq!(fault.who, "red");
+        assert!((2.6..4.5).contains(&fault.at));
+        assert!(fault.fix.contains("wrist"));
     }
 
     #[test]

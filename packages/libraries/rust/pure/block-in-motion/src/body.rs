@@ -89,6 +89,30 @@ pub struct Figure {
     pub bare: bool,
 }
 
+impl Figure {
+    /// Right across the face, then positions ahead, aside and up from between the eyes.
+    pub fn on_face(&self) -> (Vec3, impl Fn(f32, f32, f32) -> Vec3 + use<>) {
+        let marks = self.marks;
+        let tall = self.skull;
+        let side = right_of(self.gaze);
+        let tilt = (marks.crown - marks.chin).normalize_or(Vec3::Z);
+        let face = tilt.cross(side);
+        (side, move |ahead: f32, aside: f32, up: f32| marks.eyes + (face * ahead + side * aside + tilt * up) * tall)
+    }
+
+    /// The ends of each eye and of the lips, shared by sight lines and the jointed guide.
+    pub fn features(&self) -> [[Vec3; 2]; 3] {
+        let (side, at) = self.on_face();
+        let eye = |sign: f32| {
+            let eye = at(0.0012, sign * 0.0185, 0.0);
+            let half = side * (0.0025 * self.skull);
+            [eye - half, eye + half]
+        };
+        let down = -0.043 - 0.003 * self.jaw;
+        [eye(-1.0), eye(1.0), [at(0.0022, -0.011, down), at(0.0022, 0.011, down)]]
+    }
+}
+
 /// A block of room round a body that rolls, slides or dives. The plain guide shows it in place of the solid, because a
 /// model copies the pose of a solid that lies down.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -118,6 +142,9 @@ pub(crate) struct Frame {
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Cue {
     pub attention: Attention,
+    /// Metres of active response in the frame of whatever carries the person.
+    pub response: Vec3,
+    pub lifted: [f32; 2],
     /// How each hand holds something.
     pub grips: [Option<Grip>; 2],
     pub touches: [Option<Touch>; 2],
@@ -153,15 +180,15 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
     let frame = Frame { ahead: forward(facing), right: right_of(facing) };
     let pose = &recorded.pose;
     let way = |point: Vec3| frame.right * point.x + frame.ahead * point.y + Vec3::Z * point.z;
-    let (mut ankles, mut toes) = (recorded.feet.ankles, recorded.feet.balls);
 
     let rests = weight(time, cue.index) * stillness(&recorded.feet) * (1.0 - low);
     let shift = frame.right * (rests * 0.02 * tall);
-    let recorded_hips = ground.extend(0.0) + way(pose.at(Joint::Hips)) * tall;
+    let centre = ground.extend(0.0) + way(pose.at(Joint::Hips)) * tall + shift;
     // The hip over the leg that carries is the higher one.
     let axis = way(pose.at(Joint::Pelvis)) + Vec3::Z * (rests * 0.07);
     let axis = axis.lerp(frame.right, low).normalize_or(frame.right);
-    let hips_at = hips(recorded_hips + shift, axis, &ankles, tall);
+    let Feet { mut ankles, balls: mut toes } = recorded.feet.braced(&frame, centre, tall, posture);
+    let hips_at = hips(centre, axis, &ankles, tall);
     let torso = settle(cue, &frame, axis, hips_at, tall, (&mut ankles, &mut toes), recorded.stride);
     // The upper body leans over less than the hips go aside, as it does in life.
     let spine = way(pose.at(Joint::Waist) - pose.at(Joint::Hips)) * tall;
@@ -213,7 +240,7 @@ pub(crate) fn pose(person: &Performer, ground: Vec2, recorded: &Recorded, time: 
         let body = Body { cue, frame: &frame, torso: &torso, tall, side, sign };
         let hip = torso.hips + torso.axis * (sign * 0.052 * tall);
         let knee = way(pose.pair(Joint::Knee, side) - pose.pair(Joint::Ankle, side).midpoint(pose.at(Joint::Hips)));
-        body.leg(hip, ankles[side], toes[side], (knee, low), &mut limb);
+        ankles[side] = body.leg(hip, ankles[side], toes[side], (knee, low), &mut limb);
         let [shoulder, elbow, end] = arms.map(|pair| pair[side]);
         let arm = Arm { shoulder, elbow, wrist: end, fingers: torso.chest * way(pose.pair(Joint::Fingers, side)) };
         limb(Part::Trunk, chest + torso.up * tall * 0.01, shoulder, 0.076, 0.036);

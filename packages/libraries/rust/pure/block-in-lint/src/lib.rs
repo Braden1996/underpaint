@@ -21,8 +21,10 @@ mod finding;
 mod light;
 mod look;
 mod misses;
+mod motion;
 mod moved;
 mod names;
+mod rig;
 mod running;
 mod sight;
 mod sound;
@@ -37,44 +39,75 @@ pub use fidelity::{Choice, Form, Shown, fidelity, guided, shown};
 pub use finding::{Finding, Rule, Severity};
 pub use light::{unlit, unpictured};
 pub use look::{Gap, Look, Part, ShotLook, look};
+pub use sight::check_view;
 
 use block_in_motion::Stage;
 use block_in_schema::Scene;
 
 /// Checks the whole scene. The order of the findings depends only on the scene.
 pub fn lint(scene: &Scene) -> Vec<Finding> {
-    let mut found = names::check(scene);
-    found.extend(moved::check(scene));
-    if found.iter().any(|finding| finding.rule == Rule::CarriedInCircles) {
-        // Nobody can say where these things are, so nothing else can be measured.
-        return found;
+    inspect(scene).0
+}
+
+/// Keep the solved performance for subsequent camera measurements in the same revision.
+pub fn inspect(scene: &Scene) -> (Vec<Finding>, Option<Stage<'_>>) {
+    let mut found = structural(scene);
+    if cannot_stage(&found) {
+        return (found, None);
     }
     let stage = Stage::new(scene);
-    found.extend(walk::check(&stage));
-    let clips = clip::check(&stage, &found);
+    performed(&stage, &mut found);
+    (found, Some(stage))
+}
+
+/// The same checks on an existing performance, including a camera-only revision.
+pub fn lint_staged(stage: &Stage<'_>) -> Vec<Finding> {
+    let mut found = structural(stage.scene());
+    if !cannot_stage(&found) {
+        performed(stage, &mut found);
+    }
+    found
+}
+
+fn structural(scene: &Scene) -> Vec<Finding> {
+    let mut found = names::check(scene);
+    found.extend(moved::check(scene));
+    found.extend(rig::check(scene));
+    found
+}
+
+fn cannot_stage(found: &[Finding]) -> bool {
+    found.iter().any(|finding| matches!(finding.rule, Rule::CarriedInCircles | Rule::InvalidRig))
+}
+
+fn performed(stage: &Stage<'_>, found: &mut Vec<Finding>) {
+    let scene = stage.scene();
+    found.extend(motion::check(stage));
+    found.extend(rig::aims(stage));
+    found.extend(walk::check(stage));
+    let clips = clip::check(stage, found);
     found.extend(clips);
-    found.extend(touch::check(&stage));
-    found.extend(sight::check(&stage));
-    found.extend(cut::check(&stage));
-    found.extend(continuity::check(&stage));
-    found.extend(changes::check(&stage));
+    found.extend(touch::check(stage));
+    found.extend(sight::check(stage));
+    found.extend(cut::check(stage));
+    found.extend(continuity::check(stage));
+    found.extend(changes::check(stage));
     found.extend(acting::check(scene));
     found.extend(running::check(scene));
-    found.extend(copied::check(&stage));
-    found.extend(upright::check(&stage));
-    found.extend(weights::check(&stage));
-    found.extend(support::check(&stage));
-    found.extend(causes::check(&stage));
-    found.extend(chase::check(&stage));
-    let hard = action::check(&stage, &found);
+    found.extend(copied::check(stage));
+    found.extend(upright::check(stage));
+    found.extend(weights::check(stage));
+    found.extend(support::check(stage));
+    found.extend(causes::check(stage));
+    found.extend(chase::check(stage));
+    let hard = action::check(stage, found);
     found.extend(hard);
     found.extend(boxes::check(scene));
     found.extend(blanket::check(scene));
     found.extend(sound::check(scene));
-    found.extend(talk::check(&stage));
-    found.extend(direction::check(&stage));
-    found.extend(expect::check(&stage));
-    found
+    found.extend(talk::check(stage));
+    found.extend(direction::check(stage));
+    found.extend(expect::check(stage));
 }
 
 #[cfg(test)]

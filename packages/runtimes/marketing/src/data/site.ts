@@ -11,4 +11,4 @@ export const SENTENCE =
 /** What a visitor gives to their own agent. There is no release yet, so it builds from the source. */
 export const PROMPT = `Clone ${REPOSITORY} and build it with "cargo build --release". The command is then target/release/underpaint. Read README.agents.md before you write anything.
 
-Ask me what happens in my scene. Write it, and run "underpaint check" until it is quiet. Then show me the animatic. Do not pay for a video before I say so.`;
+Use "underpaint init film" and "underpaint sdk". Ask what changes for the viewer. Write the scene and run "underpaint suggest film/scene.ts --json". Fix errors and weigh optional advice against my brief. Show me the animatic. Use "underpaint next film --json" for production. Ask me before spending money.`;

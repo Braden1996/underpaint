@@ -89,7 +89,8 @@ enum Need {
 }
 
 fn demand(scene: &Scene, shot: &Shot, name: &str, time: f32) -> Need {
-    let mut need = if name == shot.of { Need::Show } else { Need::Other };
+    let partner = shot.rig.as_ref().is_some_and(|rig| rig.partners().iter().any(|id| id == name));
+    let mut need = if name == shot.of || partner { Need::Show } else { Need::Other };
     let person = scene.cast.iter().find(|p| p.id == name);
     if need == Need::Other && (person.is_some() || shot.over.as_deref() == Some(name)) {
         need = Need::Guard;
@@ -242,14 +243,15 @@ impl Subject {
         }
     }
 
+    fn height(&self, moment: &Moment, view: &View) -> Option<f32> {
+        let body = moment.people.iter().find(|p| p.id == self.name)?;
+        let depth = view.project(body.marks.waist).z;
+        (depth > 0.05).then(|| body.height * view.lens * view.aspect / (36.0 * depth))
+    }
+
     fn assess(&mut self, shot: &Shot, moment: &Moment, view: &View, grid: Grid<'_>, raster: &Measurement) {
-        if shot.size == Size::Full
-            && let Some(body) = moment.people.iter().find(|p| p.id == self.name)
-        {
-            let depth = view.project(body.marks.waist).z;
-            if depth > 0.05 {
-                self.whole_height = Some(body.height * view.lens * view.aspect / (36.0 * depth));
-            }
+        if shot.size == Size::Full {
+            self.whole_height = self.height(moment, view);
         }
         if self.need == Need::Hide && self.visible_pixels > 0 {
             self.risks.insert(Risk::Revealed);
@@ -265,7 +267,8 @@ impl Subject {
             self.risks.insert(Risk::Obscured);
         }
         let whole = matches!(shot.size, Size::Full | Size::Wide | Size::Establishing);
-        if self.name == shot.of && self.touches_border && whole {
+        let partner = shot.rig.as_ref().is_some_and(|rig| rig.partners().contains(&self.name));
+        if (self.name == shot.of || partner) && self.touches_border && whole {
             self.risks.insert(Risk::Cropped);
         }
         if self.name != shot.of && self.need != Need::Face {
@@ -302,12 +305,20 @@ impl Subject {
 
     /// A readable full body can replace an enlarged blob. Require both scale and visible area.
     pub(crate) fn keeps_readable(&self, old: &Self) -> bool {
-        let minimum =
-            if self.whole_height.is_some_and(|h| h >= 0.35) && self.need != Need::Face && self.visible_pixels >= 8 {
-                (old.frame_share * 0.45).min(0.008)
-            } else {
-                old.frame_share * 0.45
-            };
+        self.keeps_at_height(old, self.whole_height)
+    }
+
+    /// A wide view may be the only way to keep the pair on the original side of the line.
+    pub(crate) fn keeps_in_pair(&self, old: &Self, view: &Sample) -> bool {
+        self.keeps_at_height(old, self.height(&view.moment, &view.view))
+    }
+
+    fn keeps_at_height(&self, old: &Self, height: Option<f32>) -> bool {
+        let minimum = if height.is_some_and(|h| h >= 0.35) && self.need != Need::Face && self.visible_pixels >= 8 {
+            (old.frame_share * 0.45).min(0.008)
+        } else {
+            old.frame_share * 0.45
+        };
         self.keeps(old, minimum)
     }
 

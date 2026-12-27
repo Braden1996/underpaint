@@ -1,4 +1,4 @@
-import type { Form, Key, Material, Prop, Stand } from "./schema.ts";
+import type { CameraEase, Form, Key, Material, Prop, Stand } from "./schema.ts";
 import { nameOf, round } from "./stage.ts";
 import type { Named, Place } from "./stage.ts";
 
@@ -42,14 +42,61 @@ export function keys(from: number, to: number, pose: (time: number) => Omit<Key,
   return clock(from, to, step).map((time: number): Key => even({ time, ...pose(time) }));
 }
 
+type Point = Readonly<Stand["eye"]>;
+
+/** Where a shot starts and what changes by its end. Each point is [east, north, up] in metres. */
+export interface CameraPath {
+  /** Where the camera starts. */
+  eye: Point;
+  /** The point in the centre of the first picture. */
+  at: Point;
+  /** Move the camera, change its aim, or both. Omit to hold the starting composition. */
+  to?: { eye: Point; at?: Point } | { eye?: Point; at: Point };
+  /** Smooth by default, easing from 0.3 s before the cut to 0.3 s past the end. Choose linear to keep pace with a runner. */
+  ease?: CameraEase;
+}
+
+function point(value: unknown): value is Point {
+  return (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    Number.isFinite(value[0]) &&
+    Number.isFinite(value[1]) &&
+    Number.isFinite(value[2])
+  );
+}
+
+function along(a: Point, b: Point = a): (share: number) => Stand["eye"] {
+  if (!point(a) || !point(b)) throw new TypeError("Camera marks need three finite coordinates [east, north, up].");
+  return (k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+
+function follow(from: number, to: number, { eye, at, to: end, ease = "smooth" }: CameraPath) {
+  if (ease !== "smooth" && ease !== "linear") throw new TypeError("Choose smooth or linear for path.ease.");
+  if (end !== undefined && end?.eye === undefined && end?.at === undefined) {
+    throw new TypeError("Give path.to an eye or at point.");
+  }
+  const look = along(eye, end?.eye);
+  const aim = along(at, end?.at);
+  return (time: number) => {
+    // Ease past both cuts so the camera is already travelling on the first frame.
+    const k = ease === "linear" ? (time - from) / (to - from) : soft(time, from - 0.3, to + 0.3);
+    return { eye: look(k), at: aim(k) };
+  };
+}
+
 /** A camera that goes the way of a function: `path: way(0, 6, (t) => ({ eye: [0, 8 * t, 1], at: [0, 8 * t + 5, 1] }))`. */
 export function way(
   from: number,
   to: number,
-  stand: (time: number) => Omit<Stand, "time">,
-  step: number = STEP,
+  stand: CameraPath | ((time: number) => Omit<Stand, "time">),
+  step: number = typeof stand === "function" ? STEP : 1 / 6,
 ): Stand[] {
-  return clock(from, to, step).map((time: number): Stand => even({ time, ...stand(time) }));
+  if (!(Number.isFinite(from) && Number.isFinite(to) && from < to && Number.isFinite(step) && step > 0)) {
+    throw new RangeError("A camera path needs an increasing interval and a positive step in seconds.");
+  }
+  const pose = typeof stand === "function" ? stand : follow(from, to, stand);
+  return clock(from, to, step).map((time: number): Stand => even({ time, ...pose(time) }));
 }
 
 /** Something that sticks to a prop or a person: `part(goblin, "ear-left", { spot: "head", at: [-0.1, 0], … })`. */

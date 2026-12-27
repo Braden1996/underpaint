@@ -24,6 +24,10 @@ pub(crate) struct Posture {
     pub ride: f32,
     pub lie: f32,
     pub prone: f32,
+    /// How far the feet have turned with the hips for a change to or from prone.
+    pub brace: f32,
+    /// How far a walk has taken back the forefoot as the actor stands.
+    pub step: f32,
     /// How far down somebody is who hangs, and how far out from the edge.
     pub hang: f32,
     pub over: f32,
@@ -32,6 +36,13 @@ pub(crate) struct Posture {
     /// How much of a gesture they make with what they say, and the stress in the head.
     pub gesture: f32,
     pub stress: f32,
+}
+
+impl Posture {
+    /// The feet come underneath the hips and the knees point forward before the torso is upright.
+    pub(crate) fn legs_back(&self) -> f32 {
+        smooth((self.prone - 0.2) / 0.8)
+    }
 }
 
 /// Where one hand goes, and how completely it is there.
@@ -68,6 +79,8 @@ pub(crate) enum Goal<'a> {
 pub(crate) struct Contact<'a> {
     pub goal: Goal<'a>,
     pub hand: Hand,
+    /// A one-sided grip keeps the wrist it caught, even as the other wrist passes closer.
+    pub wrist: Option<Hand>,
     pub start: f32,
     pub end: f32,
     pub blow: bool,
@@ -146,7 +159,8 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
             }
             Action::Hold { prop, hand, start, .. } if *start > 0.0 => (Goal::Lying(prop), *hand, *start, *start, false),
             Action::Pose { pose: Pose::Hang, on: Some(on), start, end, .. } => {
-                let edge = |hand| Contact { goal: Goal::Edge(on), hand, start: *start, end: *end, blow: false };
+                let edge =
+                    |hand| Contact { goal: Goal::Edge(on), hand, wrist: None, start: *start, end: *end, blow: false };
                 found.extend([Hand::Left, Hand::Right].map(edge));
                 continue;
             }
@@ -160,7 +174,7 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
             | Action::Change { .. }
             | Action::Act { .. } => continue,
         };
-        found.push(Contact { goal, hand, start, end, blow });
+        found.push(Contact { goal, hand, wrist: None, start, end, blow });
     }
     for (giver, person) in cast.iter().enumerate().filter(|(giver, _)| *giver != index) {
         for action in &person.actions {
@@ -169,7 +183,7 @@ pub(crate) fn contacts<'a>(cast: &'a [Performer], index: usize, keeps: &[Keep<'a
                 && keeps.iter().any(|keep| keep.prop == prop && keep.person == index)
             {
                 let goal = Goal::Between(&cast[giver].id);
-                found.push(Contact { goal, hand: *hand, start: *start, end: *start, blow: false });
+                found.push(Contact { goal, hand: *hand, wrist: None, start: *start, end: *start, blow: false });
             }
         }
     }
@@ -219,6 +233,11 @@ pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
             if *pose == Pose::Prone {
                 // Down and up again over the knees, and not like a plank.
                 posture.crouch = posture.crouch.max(3.6 * share * (1.0 - share));
+                // Turn the feet before lying flat. Keep the brace through the rise,
+                // then ease back to the recorded step.
+                let down = smooth((time - start) / (0.5 * SETTLE));
+                let up = smooth((time - end - SETTLE) / (0.5 * SETTLE));
+                posture.brace = posture.brace.max(down * (1.0 - up));
             }
             if *pose == Pose::Ride {
                 posture.ride = posture.ride.max(share);
@@ -242,6 +261,10 @@ pub(crate) fn posture(person: &Performer, time: f32) -> Posture {
             posture.stress = beat * smooth(since / 0.2) * smooth((whole - since) / 0.2);
         }
     }
+    // Let the shoulders clear the lip before rolling onto the chest, even if
+    // the author starts the prone pose at the exact end of the hang.
+    posture.prone = posture.prone.min(1.0 - posture.hang);
+    posture.brace *= 1.0 - posture.over;
     posture
 }
 

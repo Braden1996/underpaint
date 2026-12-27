@@ -92,7 +92,52 @@ fn search_repairs_a_keyed_crop_without_changing_the_scene_or_its_other_camera() 
     original.shots[0].image = Some("plate.png".into());
     fs::write(&source, to_json(&original).unwrap()).unwrap();
     assert_eq!(run("plate").0["changed"], 0);
+    original.shots[0].image = None;
+    original.shots[0].path.clear();
+    original.shots[0].rig = Some(
+        serde_json::from_str(
+            r#"{"base":{"kind":"fixed","eye":[0,-2.1,0.5],"at":[0,0,0.5]},"cues":[{"kind":"roll","degrees":5}]}"#,
+        )
+        .unwrap(),
+    );
+    fs::write(&source, to_json(&original).unwrap()).unwrap();
+    let (report, candidate) = run("rig");
+    assert_eq!(report["shots"][0]["reason"], "timed rig cues require manual camera adjustment");
+    assert_eq!(candidate, original);
+    assert!(crate::horizon::level(&candidate, 0).is_none());
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_motion_concern_reports_the_rig_limitation_without_replacing_the_camera() {
+    let mut source = scene();
+    source.shots[0].path.clear();
+    source.shots[0].rig =
+        Some(serde_json::from_str(r#"{"base":{"kind":"subject"},"cues":[{"kind":"roll","degrees":65}]}"#).unwrap());
+    let options = crate::meter::Options::read(&source, &[], true).unwrap();
+    let mut before = crate::kinematics::Evidence::default();
+    before.sample(0, "case", crate::kinematics::Check::Roll, 3, 65.0);
+    let run = crate::motion::run_trials(&source, &options, &before, false).unwrap();
+    assert_eq!(run.changes, Vec::<String>::new());
+    assert_eq!(run.scene, source);
+    assert_eq!(run.trials[0]["rejected"], "timed rig cues require manual camera adjustment");
+}
+
+#[test]
+fn a_group_rig_measures_other_props_even_when_there_are_no_expectations() {
+    let mut source = scene();
+    source.expect.clear();
+    source.shots[0].path.clear();
+    source.shots[0].rig = Some(
+        serde_json::from_str(r#"{"base":{"kind":"group","targets":["secret"]},"cues":[{"kind":"pan","degrees":160}]}"#)
+            .unwrap(),
+    );
+    let stage = block_in_motion::Stage::new(&source);
+    let grid = crate::coverage::Grid::new(&source, block_in_draw::Guide::Plain, 160, &[]).unwrap();
+    let start = grid.sample(&stage, &source.shots[0], 0.0).unwrap().subjects;
+    assert!(start[1].visible_pixels > 0);
+    let end = grid.sample(&stage, &source.shots[0], 0.7).unwrap().subjects;
+    assert!(end[1].risks.contains(&crate::coverage::Risk::OutOfFrame));
 }
 
 #[test]

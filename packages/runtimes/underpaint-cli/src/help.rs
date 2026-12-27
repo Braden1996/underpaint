@@ -1,6 +1,10 @@
 //! Command reference.
 pub(crate) const HELP: &str = "\
-underpaint init <folder>                      typed helpers and a first scene, in TypeScript
+underpaint init <folder> [--refresh]          install the SDK and a first scene or refresh unedited helpers
+underpaint sdk [topic]                        offline pages and symbols, e.g. sdk camera.orbit, sdk Motion, sdk language
+underpaint suggest <scene> [--json] [--watch] [--types auto|required|off]
+                   [--beat <id>] [--explore [--preview <new-folder>]]
+                                              check types and staging, explain cuts and compare alternate coverage
 underpaint next <scene or folder> [--json] [--model <video model>]
                                               everything that can be done now, at once, and what of it costs money
 underpaint prepare <scene or folder> [--model <video model>] [--image-model <image model>]

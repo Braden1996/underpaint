@@ -4,6 +4,15 @@ To write a scene, read [README.agents.md](README.agents.md) instead.
 
 Read [docs/architecture.md](docs/architecture.md) before you add a file or a crate.
 
+Underpaint is previs written as code. Start with the shot an agent struggles to direct and what the viewer needs to understand.
+
+1. **Keep movement easy to write.** Poses, actions and timing alone should give a useful rehearsal. A more detailed preview
+   should work from that same script. Let the engine handle joints and physics automatically. Keep fine control optional.
+2. **Keep revision fast.** Let the agent check a change and try again quickly. Make expensive work optional and replay deterministic.
+   Leave creative choices to the director.
+3. **Test the benefit.** Compare with the simplest working version. Show what a person can judge better in the animatic or
+   what a video model follows better in the finished take. The [roadmap](docs/roadmap.md#how-far-to-take-physics) gives examples.
+
 Before you call a change finished:
 
 1. `mise install` once, for every tool at its pinned version. `git config core.hooksPath .githooks` once, so that a push runs the checks.

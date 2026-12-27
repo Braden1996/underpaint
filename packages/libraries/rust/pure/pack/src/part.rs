@@ -47,8 +47,13 @@ pub fn part(scene: &Scene, [from, to]: [f32; 2]) -> Scene {
             continue;
         }
         let mut own = shot.clone();
-        if own.path.is_empty() && last - first < shot.seconds {
-            (own.path, own.operator) = (way(scene, shot), Operator::Locked);
+        if last - first < shot.seconds {
+            if let Some(rig) = &mut own.rig {
+                // Keep the original progress, midpoint and smoothing window through nested slices.
+                rig.clock.get_or_insert([shot.from, shot.seconds]);
+            } else if own.path.is_empty() {
+                (own.path, own.operator) = (way(scene, shot), Operator::Locked);
+            }
         }
         (own.from, own.seconds) = (shot.from + first, last - first);
         own.events.retain(|event| (own.from..own.from + own.seconds).contains(&event.time));
@@ -229,6 +234,52 @@ mod tests {
 
     fn letter() -> Scene {
         from_json(&std::fs::read("../../../../../examples/letter.scene.json").unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_sliced_rig_keeps_every_frame_through_a_pole_and_a_full_turn() {
+        let scene = from_json(
+            br#"{
+            "version":1,"id":"loop","fps":24,"props":[{"id":"post","at":[0,0],"size":[1,1,2]}],
+            "shots":[{"id":"pole","from":3,"seconds":6,"of":"post","size":"wide","lens":36,
+            "operator":"handheld","rig":{"base":{"kind":"fixed","eye":[0,-4,1],"at":[0,0,1]},
+            "cues":[{"kind":"verticalArc","degrees":180},{"kind":"roll","degrees":540},
+            {"kind":"orbit","degrees":360},{"kind":"zoom","lens":55,"span":[0.45,0.9]}]}}]
+        }"#,
+        )
+        .unwrap();
+        let slice = part(&part(&scene, [1.0, 5.0]), [0.5, 3.5]);
+        let (first, second) = (Stage::new(&scene), Stage::new(&slice));
+        for frame in 0..72_u8 {
+            let time = 4.5 + f32::from(frame) / 24.0;
+            let a = view(&first, &scene.shots[0], time, 2.39).unwrap();
+            let b = view(&second, &slice.shots[0], time, 2.39).unwrap();
+            assert_eq!(a, b);
+        }
+        assert!(crate::prompt(&slice, Guide::Plain).contains("25.0–75.0%"));
+    }
+
+    #[test]
+    fn an_early_slice_keeps_the_original_performance_for_a_locked_subject_rig() {
+        let scene = from_json(
+            br#"{
+            "version":1,"id":"wait","fps":24,
+            "cast":[{"id":"red","at":[0,0],"height":1.7,"facing":0}],
+            "shots":[{"id":"pause","from":2,"seconds":12,"of":"red","size":"close","lens":65,
+            "operator":"locked","rig":{"base":{"kind":"subject"}}}]
+        }"#,
+        )
+        .unwrap();
+        let slice = part(&scene, [0.0, 1.0]);
+        let (whole, early) = (Stage::new(&scene), Stage::new(&slice));
+        // The locked camera takes its aim at 8 s, well after this one-second clip ends.
+        for frame in 0..24_u8 {
+            let time = 2.0 + f32::from(frame) / 24.0;
+            let a = view(&whole, &scene.shots[0], time, 2.39).unwrap();
+            let b = view(&early, &slice.shots[0], time, 2.39).unwrap();
+            assert_eq!(a, b);
+        }
+        assert!((whole.end() - early.end()).abs() < 1e-5);
     }
 
     #[test]

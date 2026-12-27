@@ -48,6 +48,9 @@ pub struct Desk {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Shown {
     pub id: String,
+    /// Solved camera controls, shared with the request.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rig: Option<String>,
     pub start: f32,
     pub end: f32,
     pub deeds: Vec<Told>,
@@ -136,6 +139,7 @@ pub fn desk(scene: &Scene) -> Desk {
         });
         shots.push(Shown {
             id: shot.id.clone(),
+            rig: shot.rig.as_ref().map(block_in_schema::CameraRig::summary),
             start: film,
             end: film + shot.seconds,
             deeds: told.collect(),

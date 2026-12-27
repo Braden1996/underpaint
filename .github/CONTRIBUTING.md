@@ -68,10 +68,14 @@ editor of the site changes, run `scripts/crossing.sh`. `scripts/opening.sh` puts
 A new rule for the linter needs three things: a scene that breaks it, a good scene that stays quiet, and a fix that
 settles the finding when somebody follows it word for word.
 
-After a change to the scene format, print its TypeScript types again, and then run `sgt fix`:
+After a change to the scene format, regenerate the TypeScript types. After changing types or helpers,
+format them before regenerating the reference. The SDK tests compare the installed pages with `docs/sdk`.
 
 ```console
-cargo run -p block_in_script --example types > packages/libraries/rust/pure/block-in-script/src/ts/schema.ts
+cargo run -p block_in_script --example types -- --write
+sgt fmt packages/libraries/rust/pure/block-in-script/src/ts
+cargo run -p block_in_script --example types -- --docs
+sgt fix
 ```
 
 A message between the desktop app and its pages is changed in `packages/libraries/rust/pure/bridge`. Then do the same:

@@ -32,6 +32,7 @@ block_in_draw.workspace = true
 block_in_facts.workspace = true
 underpaint_library.workspace = true
 block_in_lint.workspace = true
+block_in_language.workspace = true
 block_in_motion.workspace = true
 underpaint_pack.workspace = true
 block_in_schema.workspace = true

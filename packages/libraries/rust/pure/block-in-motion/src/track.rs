@@ -78,6 +78,7 @@ struct Turn {
 
 #[derive(Debug, Clone)]
 pub(crate) struct Track {
+    pub drag: crate::drag::Travel,
     at: Vec2,
     facing: f32,
     walks: Vec<Walk>,
@@ -102,11 +103,12 @@ impl Track {
         }
     }
 
-    pub(crate) fn new(person: &Performer) -> Self {
+    pub(crate) fn new(person: &Performer, cast: &[Performer]) -> Self {
         let mut from = Vec2::from(person.at);
         // Each turn: when it is meant to happen, how much of it comes before that, and where to.
         let mut turns: Vec<(f32, f32, f32)> = Vec::new();
         let mut track = Self {
+            drag: crate::drag::Travel::default(),
             at: from,
             facing: person.facing,
             walks: Vec::new(),
@@ -117,7 +119,13 @@ impl Track {
         for action in &person.actions {
             match action {
                 Action::Walk { to, pace, start, end, .. } => {
+                    let facing = turns.last().map_or(person.facing, |turn| turn.2);
                     from = track.goes(from, *to, *pace, (*start, *end), &mut turns);
+                    if turns.last().is_some_and(|turn| turn_between(facing, turn.2).abs() > 90.0)
+                        && crate::drag::backing(person, cast, *start)
+                    {
+                        turns.pop();
+                    }
                 }
                 // A roll comes out of a run and goes on into the next one.
                 Action::Stunt { stunt, to, start, end, .. } => {
@@ -195,6 +203,10 @@ impl Track {
     }
 
     pub(crate) fn place(&self, time: f32) -> Vec2 {
+        self.path(time) + self.drag.offset(time, &self.walks)
+    }
+
+    fn path(&self, time: f32) -> Vec2 {
         let corner = self.walks.windows(2).find_map(|pair| {
             let (before, after) = (pair.first()?, pair.last()?);
             let wide = before.rounded(after);

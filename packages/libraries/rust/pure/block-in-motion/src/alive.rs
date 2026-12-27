@@ -93,6 +93,60 @@ fn nobody_who_stands_is_frozen() {
 }
 
 #[test]
+fn prone_alone_gives_a_brace_and_clears_the_floor() {
+    for (height, facing) in [(1.2, 0), (1.8, 67), (2.2, 180)] {
+        let text = format!(
+            r#"{{"version":1,"id":"floor","fps":24,"cast":[{{"id":"a","height":{height},"at":[1,2],"facing":{facing},
+            "actions":[{{"kind":"pose","pose":"prone","start":1,"end":3}}]}}],
+            "shots":[{{"id":"s","from":0,"seconds":5,"of":"a","size":"wide","lens":35}}]}}"#
+        );
+        let scene = from_json(text.as_bytes()).unwrap();
+        let stage = Stage::new(&scene);
+        let rise = stage.at(3.6);
+        for frame in 0_u16..=420 {
+            let time = 1.0 + f32::from(frame) / 120.0;
+            let moment = stage.at(time);
+            let actor = &moment.people[0];
+            for foot in actor.bones.iter().filter(|b| b.part == Part::Foot) {
+                let gap = (foot.from.z - foot.from_radius).min(foot.to.z - foot.to_radius);
+                assert!(gap >= -0.005 * height, "{height} m at {time}: foot through floor by {} m", -gap);
+            }
+            for side in [0, 1] {
+                let (knee, ankle) = bone(actor, Part::Shin, side);
+                let length = knee.distance(ankle);
+                assert!((length - crate::limbs::LEG[1] * height).abs() < 0.001, "{time}: shin length {length}");
+            }
+        }
+        assert_eq!(stage.at(3.6), rise);
+    }
+}
+
+#[test]
+fn turning_away_from_a_ledge_keeps_each_heel_under_its_own_side() {
+    let scene = from_json(&std::fs::read("../../../../../examples/ledge.scene.json").unwrap()).unwrap();
+    let stage = Stage::new(&scene);
+    let mut last = stage.at(5.0);
+    for frame in 1_u16..=336 {
+        let time = 5.0 + f32::from(frame) / 120.0;
+        let now = stage.at(time);
+        let helper = &now.people[1];
+        let [left, right] = [0, 1].map(|side| bone(helper, Part::Thigh, side).0);
+        for (foot, hip) in [(0, left), (2, right)] {
+            let middle = left.midpoint(right);
+            let heel = bone(helper, Part::Foot, foot).0;
+            assert!((heel - middle).dot((hip - middle).with_z(0.0)) > 0.0, "{time}: heel crossed at {heel}");
+        }
+        for (actor, before) in now.people.iter().zip(&last.people) {
+            for (foot, old) in actor.bones.iter().zip(&before.bones).filter(|(b, _)| b.part == Part::Foot) {
+                let speed = foot.from.distance(old.from).max(foot.to.distance(old.to)) * 120.0;
+                assert!(speed < 9.0, "{} at {time}: foot turns at {speed} m/s", actor.id);
+            }
+        }
+        last = now;
+    }
+}
+
+#[test]
 fn no_joint_jumps() {
     for manner in ["plain", "heavy", "hurried", "old", "proud", "sad", "angry", "drunk", "limping"] {
         let all = figures(&scene(manner, "walk", 4.6), 0.0, 9.0);

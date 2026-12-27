@@ -20,7 +20,7 @@ pub(crate) fn check(stage: &Stage<'_>) -> Vec<Finding> {
         .flat_map(|(before, after)| {
             [
                 crosses(before, after)
-                    .filter(|_| before.path.is_empty() && after.path.is_empty())
+                    .filter(|_| before.automatic() && after.automatic())
                     .or_else(|| swaps(stage, before, after)),
                 repeats(before, after),
                 jumps(before, after),
@@ -89,7 +89,7 @@ const fn hand(side: Side) -> Option<i8> {
 }
 
 fn repeats(before: &Shot, after: &Shot) -> Option<Finding> {
-    if !before.path.is_empty() || !after.path.is_empty() {
+    if !before.automatic() || !after.automatic() {
         return None;
     }
     let ratio = (before.lens / after.lens).max(after.lens / before.lens);

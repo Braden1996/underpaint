@@ -10,7 +10,7 @@ pub enum Direction {
     Fixed { what: String, speed: f32 },
     /// A person must keep running right up to this cause.
     RunThrough { who: String, cause: String },
-    /// A helper bears the weight at the end of a hang on this edge.
+    /// The helper keeps a palm within 4 cm of a wrist throughout the grip spanning the end of this hang.
     Assist { who: String, by: String, edge: String },
     /// The waist stays above this surface throughout the interval.
     Support { who: String, on: String, start: f32, end: f32 },

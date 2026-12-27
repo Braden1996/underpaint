@@ -14,12 +14,15 @@ const CLEAR = 0.45;
 /** Metres between two people who hand something over or talk in confidence. */
 export const TALKING = 0.85;
 
+/** Round times and positions to three decimal places. */
 export const round = (value: number): number => Math.round(value * 1000) / 1000;
 
+/** Resolve a string or a reference to its id. */
 export function nameOf(one: Named): string {
   return typeof one === "string" ? one : one.id;
 }
 
+/** Resolve a ground position, an actor's latest mark or a prop's initial place. */
 export function placeOf(spot: Spot): Place {
   if (Array.isArray(spot)) return spot;
   return "place" in spot ? spot.place : [spot.at[0], spot.at[1]];
@@ -69,7 +72,9 @@ export function prop(id: string, how: Omit<Prop, "id">): Prop {
   return { id, ...how };
 }
 
-/** A thing that starts in a hand. It needs no place of its own. */
+/** A prop that starts in a hand. Use a hold action or actor.hold() to carry it.
+ * After release it drops unless given a body or a path. For a throw or flight, give only
+ * the subsequent positions in moves. Underpaint starts the path at the actual hand. */
 export function held(id: string, how: Omit<Prop, "id" | "at">): Prop {
   return { id, at: [0, 0], ...how };
 }
@@ -108,6 +113,96 @@ export interface Gap {
   door?: string;
   /** More about the door. */
   look?: Partial<Omit<Prop, "id" | "at" | "size" | "facing">>;
+}
+
+type Structure = Pick<Prop, "at" | "size" | "lift" | "facing" | "look">;
+
+/** A level floor between the middles of two opposite edges. */
+interface FloorOptions {
+  from: Place;
+  to: Place;
+  width: number;
+  thick: number;
+  /** Height of the walking surface. Defaults to the stage level. */
+  top?: number;
+  /** Number of equal slabs along the run. Without it, one solid floor. */
+  count?: number;
+  /** Clearance between slabs. Half a gap is left at each end. */
+  gap?: number;
+  look?: Prop["look"];
+}
+
+/** Set pieces in one material. All return ordinary props, measured from the stage. */
+export interface SetPieces {
+  /** One prop with the shared finish. */
+  block: (id: string, how: Omit<Prop, "id">) => Prop;
+  /** Two equal pieces named `id--1` and `id-1`, flanking a gap centred at `at`. Give the size of one piece. */
+  pair: (id: string, how: Structure & { gap: number }) => [Prop, Prop];
+  /** A centred opening in a wall of the given overall size. Measure top and sill from the stage. */
+  gate: (id: string, how: Structure & { opening: Required<Pick<Gap, "width" | "top">> & Pick<Gap, "sill"> }) => Prop[];
+  /** One floor named `id`, or a row of slabs named `id-0`, `id-1` and so on from the first edge. */
+  floor: (id: string, how: FloorOptions) => Prop[];
+}
+
+/**
+ * Reuse a finish across a set. A deck can be one floor or many independently movable slabs.
+ * `const stone = scenery({ material: "stone" })`
+ * `stone.floor("path", { from: [0, -8], to: [0, 0], width: 2, thick: 0.3, count: 4 })`
+ */
+export function scenery(finish: Pick<Prop, "material" | "colour"> = {}): SetPieces {
+  const block: SetPieces["block"] = (id, how) => {
+    const { at, size, lift = 0, facing = 0 } = how;
+    if (![...at, ...size, lift, facing].every(Number.isFinite) || size.some((side) => side <= 0)) {
+      throw new RangeError(`"${id}" needs a finite position and three positive dimensions`);
+    }
+    return prop(id, { ...finish, ...how, at: [...at], size: [...size] });
+  };
+  const pair: SetPieces["pair"] = (id, { at, size, gap, ...rest }) => {
+    if (!Number.isFinite(gap) || gap < 0) throw new RangeError(`"${id}" needs a nonnegative gap`);
+    const distance = (gap + size[0]) / 2;
+    const turn = ((rest.facing ?? 0) * Math.PI) / 180;
+    const side = (sign: number) =>
+      block(`${id}-${sign}`, {
+        ...rest,
+        at: [round(at[0] + sign * distance * Math.cos(turn)), round(at[1] - sign * distance * Math.sin(turn))],
+        size,
+      });
+    return [side(-1), side(1)];
+  };
+  const gate: SetPieces["gate"] = (id, { size: [wide, deep, high], opening, look, ...rest }) => {
+    const base = rest.lift ?? 0;
+    const { width, top, sill = base } = opening;
+    const side = round((wide - width) / 2);
+    const over = round(base + high - top);
+    if (!(width > 0 && side > 0 && base <= sill && sill < top && over >= 0)) {
+      throw new RangeError(`opening of "${id}" does not fit in the wall`);
+    }
+    const sides = pair(id, { ...rest, size: [side, deep, high], gap: width, ...(look && { look }) });
+    return [
+      ...sides,
+      ...(over > 0 ? [block(`${id}-over`, { ...rest, lift: top, size: [width, deep, over] })] : []),
+      ...(sill > base ? [block(`${id}-under`, { ...rest, size: [width, deep, round(sill - base)] })] : []),
+    ];
+  };
+  const floor: SetPieces["floor"] = (id, { from, to, width, thick, top = 0, count = 1, gap = 0, look }) => {
+    if (!Number.isSafeInteger(count) || count < 1) throw new RangeError(`"${id}" needs a positive whole slab count`);
+    const step = Math.hypot(to[0] - from[0], to[1] - from[1]) / count;
+    const depth = round(step - gap);
+    if (!(gap >= 0 && depth > 0 && Number.isFinite(step))) {
+      throw new RangeError(`"${id}" needs room for each slab and a nonnegative gap between them`);
+    }
+    const facing = bearing(from, to);
+    return Array.from({ length: count }, (_, i) =>
+      block(count === 1 ? id : `${id}-${i}`, {
+        at: toward(from, to, (i + 0.5) * step),
+        size: [width, depth, thick],
+        lift: round(top - thick),
+        ...(facing !== 0 && { facing }),
+        ...(look && { look }),
+      }),
+    );
+  };
+  return { block, pair, gate, floor };
 }
 
 /** What a wall is made of. */

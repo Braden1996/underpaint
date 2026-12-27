@@ -41,6 +41,8 @@ export interface Sight {
 
 export interface Shot {
   id: string;
+  /** Description from the same camera that draws the guide. */
+  rig?: string;
   start: number;
   end: number;
   deeds: Deed[];
@@ -83,6 +85,16 @@ interface Finding {
   at: number;
   message: string;
   fix: string;
+}
+
+/** Optional directing notes. Their intervals use the clock of the original performance. */
+interface Advice {
+  code: string;
+  beat: string;
+  sceneSeconds: [number, number];
+  reason: string;
+  try: string;
+  tradeoff: string;
 }
 
 /** What stands for somebody in the guide film: a box, one solid with a head, or a body with arms and legs. */
@@ -161,6 +173,7 @@ export interface Desk {
   handled: string[];
   air: Air;
   findings: Finding[];
+  advice?: Advice[];
   shown: Shown[];
   look: LookScore;
   prompt: string;

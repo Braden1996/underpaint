@@ -114,6 +114,8 @@ impl Search<'_> {
         let mut record = json!({"shot":shot.id,"before":summary(&base),"status":"unchanged"});
         let skip = if times.is_empty() {
             Some("no frames")
+        } else if shot.rig.is_some() {
+            Some("timed rig cues require manual camera adjustment")
         } else if shot.image.is_some() {
             Some("a painted plate depends on this camera")
         } else if !shot.allow.is_empty() {

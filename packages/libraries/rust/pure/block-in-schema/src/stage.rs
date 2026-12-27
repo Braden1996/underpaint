@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::cause::Body;
 use crate::change::Outfit;
-use crate::manner::{Hand, Manner, Pace, Pose};
+use crate::manner::{Grip, Hand, Manner, Pace, Pose};
 use crate::moved::{Build, Key};
 use crate::paint::{Colour, Glow, Material, Shape, Wears};
 use crate::sound::Voice;
@@ -111,6 +111,11 @@ fn level(tilt: &[f32; 2]) -> bool {
     tilt.iter().all(|degrees| *degrees == 0.0)
 }
 
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde passes every field by reference")]
+const fn zero(value: &f32) -> bool {
+    *value == 0.0
+}
+
 /// One person on the stage.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -120,13 +125,16 @@ pub struct Performer {
     pub height: f32,
     /// Where they stand when the scene starts.
     pub at: Ground,
+    /// Foot height in metres above ground or along the carrier's local up. Put a surface under their feet.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub lift: f32,
     /// The bearing they face when the scene starts.
     pub facing: f32,
-    /// How they carry themselves when they stand and walk.
-    /// The prop that carries them for the whole scene: a horse, a ship. `at`, `facing` and every walk are then measured
-    /// from the middle of its base, and their feet are level with that base. To ride, sit on a saddle that has the same `on`.
+    /// The prop that carries them for the whole scene. Measure `at`, `lift`, `facing` and every walk from the middle
+    /// of its base. To ride, sit on a saddle that has the same `on`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on: Option<String>,
+    /// How they carry themselves when they stand and walk.
     #[serde(default)]
     pub manner: Manner,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -200,7 +208,7 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         how: Option<String>,
     },
-    /// Keep a prop in one hand. A prop that lies somewhere is picked up at `start`, and falls at `end`.
+    /// Hold a prop until `end`. A free prop drops or follows later position keys from the hand.
     Hold {
         prop: String,
         hand: Hand,
@@ -352,21 +360,6 @@ impl Action {
     }
 }
 
-/// How a hand keeps a prop.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum Grip {
-    /// It hangs under the hand: a lantern, a bucket, a bag.
-    #[default]
-    Hang,
-    /// It points away from the hand by its base: a sword, a gun, a wand.
-    Point,
-    /// It stands upright: a staff, a torch, a cup.
-    Upright,
-    /// By its middle, in front of the hand: a shield, a book.
-    Middle,
-}
-
 /// Where the front of a held prop points.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -400,6 +393,6 @@ pub enum Spot {
     Waist,
     /// The nearer hand.
     Hand,
-    /// Closes the hand round the nearer wrist. When two people do this to each other, each holds the wrist of the other.
+    /// Keeps the wrist nearest at the catch. If both reach back, each holds the returning arm's wrist.
     Wrist,
 }

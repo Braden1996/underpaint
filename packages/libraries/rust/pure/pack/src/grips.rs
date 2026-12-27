@@ -17,10 +17,11 @@ const RIM: f32 = 0.2;
 /// Two people who hold each other are one sentence, told of the one who does not hang.
 pub(crate) fn grip(stage: &Stage<'_>, person: &Performer, at: &str, hand: Hand, time: f32) -> Option<String> {
     let moment = stage.at(time);
-    let find = |name: &str| moment.people.iter().find(|one| one.id == name);
-    let mine = find(&person.id)?.hands[usize::from(hand == Hand::Right)];
-    let [left, right] = find(at)?.hands.map(|other| other.distance_squared(mine));
-    let theirs = if left < right { Hand::Left } else { Hand::Right };
+    let theirs = stage
+        .hand_contacts(&moment, time)
+        .into_iter()
+        .find(|g| g.who == person.id && g.what == at && g.hand == hand)?
+        .wrist?;
     let other = stage.scene().cast.iter().find(|one| one.id == at)?;
     let back = holds(other, &person.id, time + BOTH) || holds(other, &person.id, time);
     let place = |name: &str| stage.scene().cast.iter().position(|one| one.id == name);

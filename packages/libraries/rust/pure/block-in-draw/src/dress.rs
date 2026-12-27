@@ -81,16 +81,9 @@ impl Mesh {
 /// Each centre lies midway between the two ends of the piece.
 pub fn eyes(figure: &Figure) -> [Piece; 3] {
     let tall = figure.skull;
-    let (side, at) = on_face(figure);
-    let eye = |sign: f32| {
-        let eye = at(0.0012, sign * 0.0185, 0.0);
-        let half = side * (0.0025 * tall);
-        limb(Skin::Eyes, eye - half, eye + half, 0.0058 * tall, 0.0058 * tall)
-    };
-    let lip = 0.0026 + 0.0065 * figure.jaw;
-    let down = -0.043 - 0.003 * figure.jaw;
-    let mouth = limb(Skin::Eyes, at(0.0022, -0.011, down), at(0.0022, 0.011, down), lip * tall, lip * tall);
-    [eye(-1.0), eye(1.0), mouth]
+    let [left, right, mouth] = figure.features();
+    let mark = |[a, b]: [Vec3; 2], radius: f32| limb(Skin::Eyes, a, b, radius * tall, radius * tall);
+    [mark(left, 0.0058), mark(right, 0.0058), mark(mouth, 0.0026 + 0.0065 * figure.jaw)]
 }
 
 /// Everything over the bare body but the skirt. The same person always wears the same number of pieces.
@@ -122,7 +115,7 @@ fn face(figure: &Figure, wears: Head) -> Vec<Piece> {
     let marks = &figure.marks;
     let tilt = (marks.crown - marks.chin).normalize_or(Vec3::Z);
     let face = tilt.cross(right_of(figure.gaze));
-    let (_, at) = on_face(figure);
+    let (_, at) = figure.on_face();
     let mut pieces = eyes(figure).to_vec();
     for sign in [-1.0, 1.0] {
         let (low, high) = (at(-0.044, sign * 0.048, -0.014), at(-0.047, sign * 0.051, 0.004));
@@ -182,14 +175,4 @@ pub fn skirt(figure: &Figure, cut: Cut) -> Vec<Hoop> {
         Cut::Robe => hoops.extend([round(*a, *b, 0.0, 0.112), round(*c, *d, -0.02, 0.135)]),
     }
     hoops
-}
-
-/// The way to the right of a face, and the places on it: ahead, aside and up from between the eyes.
-fn on_face(figure: &Figure) -> (Vec3, impl Fn(f32, f32, f32) -> Vec3 + use<>) {
-    let marks = figure.marks;
-    let tall = figure.skull;
-    let side = right_of(figure.gaze);
-    let tilt = (marks.crown - marks.chin).normalize_or(Vec3::Z);
-    let face = tilt.cross(side);
-    (side, move |ahead: f32, aside: f32, up: f32| marks.eyes + (face * ahead + side * aside + tilt * up) * tall)
 }

@@ -262,7 +262,7 @@ fn describe(stage: &Stage<'_>, shot: &Shot, number: usize, start: f32, image: Op
             shot.over.as_ref().map_or_else(String::new, |name| format!(" over the shoulder of {}", named(name))),
             if shot.path.is_empty() { height(shot.angle) } else { "" }
         ))];
-        if shot.path.is_empty() && !shot.moves.is_empty() {
+        if shot.rig.is_some() || (shot.automatic() && !shot.moves.is_empty()) {
             lines.push(Line::always(camera(scene, shot)));
         }
         lines.extend(turning::passing(scene, shot, start).into_iter().map(Line::always));

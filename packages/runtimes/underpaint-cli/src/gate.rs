@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use block_in_lint::{Finding, Rule, Severity, lint, unlit, unpictured};
+use block_in_lint::{Finding, Rule, Severity, unlit, unpictured};
 use block_in_schema::Scene;
 
 use crate::Fault;
@@ -45,7 +45,7 @@ pub(crate) fn painted(of: &Path) -> Option<PathBuf> {
 
 /// What stands between this scene and any payment.
 pub(crate) fn open(scene: &Scene) -> Vec<Finding> {
-    let mut found = lint(scene);
+    let mut found = crate::suggest::checked(scene);
     found
         .retain(|one| one.severity == Severity::Error || one.severity == Severity::Warning && one.rule.before_paying());
     found.extend(unlit(scene));

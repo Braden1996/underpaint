@@ -41,7 +41,38 @@ These thresholds are engineering choices for a review pass. They can miss mistak
 
 For foot checks each frame uses the worst relevant foot per person. Stance comes from the recording or generated sprint gait, independently of the repair. A single isolated contact beat is insufficient. A new step, a gap in the samples or a cut breaks the speed comparison. No planted-foot requirement is imposed during stunts, seated poses or hanging. The solver compares strengths over a complete step, keeps the hips and limb lengths and lets an unreachable anchor go. Rotating surfaces use the transform of the declared carrier, with its local base as the walk plane.
 
-The hand solver skips occupied hands and strikes. It uses the returning hand for reciprocal contacts and the nearer target for a one-sided reach. It does not model grip strength, fingers, load transfer or friction. The scene's existing interaction and near-miss checks still apply.
+Write the action once for the animatic and the guide. With a `prone` pose, the feet turn with the hips and the knees come forward as the actor rises. A climb into `prone` lets the legs trail over the rim. This happens even with every optional motion control off. Save a separate `crouch` for a deliberate pause low to the ground.
+
+The hand solver skips occupied hands and strikes. A one-sided wrist grip follows the wrist nearest at the catch through turns and cuts. A mutual grip follows the returning arm and fits both palms automatically. The optional `motion.hands` pass can refine other contacts. Both passes preserve segment lengths and bound how far elbows and knees fold and how far shoulders and hips turn back or inward. If the target lies outside that range the hand or foot can fall short.
+
+For an assisted climb, add `{ kind: "assist", who: "traveller", by: "alien", edge: "ledge" }` to `direction`. The wrist reach must span the end of the hang. From the catch during the hang until the helper lets go, `check` measures the best active palm at each sampled time. Either hand can take over. A missing grip or a gap above 4 cm gives `missing-grip`, even without a camera or `motion.hands`. Inspect the reported time. In [the rescue](../examples/rescue.ts) the helper stays prone until the traveller begins to rise. If their arms cannot span the distance, change their timing or move them closer.
+
+## Who takes the weight
+
+Use the same script for every guide. In the [rescue](../examples/rescue.ts) the ledge supports the traveller first. The helper shares the weight through a closed wrist grip. As the traveller clears the rim the chest takes over. Let go sooner and the weight returns to any remaining support.
+
+The floor can carry the weight while a hand still pulls someone across it. Start a helper's walk away while holding a wrist. Someone in a free `prone` or `lie` pose on the same floor follows automatically. Ending a hang in a free prone pose lands them at the rim. Give only the helper a route. The end of the reach is the release cue. An explicit walk or stunt on the person being pulled takes priority.
+
+The rehearsal checks the fitted hands along the walk. A miss cannot start a tow. A break or release leaves the traveller with their current speed, capped at 2 m/s, slowing at half local gravity. These are staging defaults. There is no surface tuning or simulation of cloth, grip failure under load or collisions along the route. The transfer report measures weight, so a level pull can register zero vertical load. With `assist`, `missing-grip` also catches a long prone walk following a helper who only starts backing away after release.
+
+```sh
+underpaint motion examples/rescue.ts target/lift --check-only
+```
+
+In `motion.json` or `sequence.json`, compare `support.before` and `support.after`. The engine never scores a scene higher for a stronger pull. Each row gives the shot, actor, peak frame in the whole edit (counting from zero) and scene time in seconds. Contact intervals include both endpoint frames. Shares use the actor's own weight plus any weight they carry.
+
+| Field         | What to look for                                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `edges`       | The share carried by the ledge through the hands.                                                                                                                         |
+| `transfers`   | Which helper and hand take the weight, the peak in `estimated_newtons` and the share at that instant. A reciprocal catch counts once.                                     |
+| `unsupported` | More than one percent of the load has no support during a settled hang. The first 0.6 seconds and deliberate stunts are exempt. Keep one hand on the lip until the catch. |
+| `responses`   | Peak movement of the pose motor in centimetres per actor and shot. The pose can limit how far the hips actually travel.                                                   |
+
+These are estimates for staging. Mass scales from a 70 kg stand-in at 1.75 m with the cube of height and the square of build width. Support comes from gravity, the feet and body in the local floor frame, the seat, the rim and closed wrist contacts. A grip takes up load over 0.2 seconds. A helper needs a route to support. A missed wrist, a strike or two airborne people gripping each other cannot hold a hang.
+
+The motor yields under a pull or a recorded prop hit and recovers toward the directed pose. Its travel is bounded to three percent of height. It preserves the action clock. A lost support can produce a finding without inventing a fall. Direct a fall if it belongs in the story. The estimates omit grip failure, finger pressure, friction, held prop weight and individual muscle forces.
+
+## Paths and roll
 
 The path pass is selective. It recognises the keyed locomotion created by `beast` and vertical keys on actor carriers. It leaves rigid-body simulation, flight height, limb animation, cue times and key times alone. It protects endpoints, flat holds and interpolation keys surrounding named causes. A single pass can shift a planar key by up to 14 cm and a height key by up to 7.5 cm. Acceleration is measured within each shot. This test cannot certify a wolf's paw contacts, a collision with furniture, impact forces or the trajectory of a projectile.
 
@@ -53,6 +84,6 @@ Read `protected_contacts` for interactions between simulated bodies and cast mem
 
 The original movement is the control. A trial must retain the same measurement keys and sampled frames. For each actor and check within a shot it cannot increase the flagged count, the excess above the threshold or the worst value beyond the prior peak or limit, apart from numerical tolerance. It must reduce a flagged count or cut an excessive peak by at least five percent. Flags may move in time. Review the reported intervals and the motion around them.
 
-The scene linter rejects any new or changed warning or error. The renderer checks the combined candidate at every native frame against the original using the [camera search visibility safeguards](measurements.md). If a combined change fails, it tries independent fixes against the original framing. This bounded search can miss a good combination. A default scene has no extra solves. Accepted foot and hand solves persist in the optional scene field `motion`, while path and camera edits live in the ordinary keys.
+The scene linter rejects any new or changed warning or error. The renderer checks the combined candidate at every native frame against the original using the [camera search visibility safeguards](measurements.md). If a combined change fails, it tries independent fixes against the original framing. This bounded search can miss a good combination. Accepted foot and hand refinements persist in the optional scene field `motion`, while path and camera edits live in the ordinary keys.
 
 Keep the snapshot beside its referenced media. It saves relative paths back to the original files. Transfer selected changes to the TypeScript master when you want to keep editing its calculations. Run the motion check after camera search, then regenerate plates and pack the selected scene with the same guide. Changing the camera, the action or the guide invalidates an earlier visual review.

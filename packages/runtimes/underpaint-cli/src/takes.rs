@@ -18,8 +18,6 @@ use crate::shelf::Shelf;
 use crate::tries;
 use crate::uploads::{REQUEST, complete};
 
-const SKILL: &str = "pack-and-review";
-
 /// Everything that can be done now between the key frames in `to` and the film. `good` are the seconds of the key frames that may
 /// go to the video model. Nothing when a pack is from another plan, or from other pictures.
 pub(crate) fn steps(
@@ -184,7 +182,7 @@ fn joined(films: &[PathBuf], goes_on: &[bool], to: &Path) -> String {
 }
 
 fn step(path: &str, what: &'static str, why: String, run: Vec<String>) -> Step {
-    Step::new(path, what, SKILL, why, run)
+    Step::new(path, what, crate::next::Action::Take, why, run)
 }
 
 fn newest(films: Vec<PathBuf>) -> Option<PathBuf> {

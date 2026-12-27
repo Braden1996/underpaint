@@ -44,7 +44,12 @@ fn balance(path: &[Stand], offsets: &[f32]) -> Vec<f32> {
 pub(crate) fn level(scene: &Scene, shot_index: usize) -> Option<Scene> {
     let shot = scene.shots.get(shot_index)?;
     let path = &shot.path;
-    if path.len() < 2 || shot.image.is_some() || !shot.allow.is_empty() || shot.operator == Operator::Locked {
+    if shot.rig.is_some()
+        || path.len() < 2
+        || shot.image.is_some()
+        || !shot.allow.is_empty()
+        || shot.operator == Operator::Locked
+    {
         return None;
     }
     let floor = scene.cast.iter().find(|person| person.id == shot.of)?.on.as_ref()?;
