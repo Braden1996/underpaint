@@ -7,6 +7,8 @@ import path from "node:path";
 const PATIENCE = 90_000;
 const ROOT = path.resolve(import.meta.dir, "../../../..");
 const BUILT = ".sergeant/out/underpaint";
+const WINDOWS = process.platform === "win32";
+const PROGRAM = WINDOWS ? "main/underpaint-main.exe" : "main/underpaint-main";
 
 /** Asks until there is an answer. */
 export const until = async <T>(
@@ -36,14 +38,16 @@ export interface Stage {
 
 /** Gives a test its place, and leaves nothing of it behind. */
 export const staged = async (test: (stage: Stage) => Promise<void>): Promise<void> => {
-  if (process.platform === "win32") throw new Error("this test knows Linux and macOS");
   const built = path.join(ROOT, BUILT);
-  if (!(await Bun.file(path.join(built, "main/underpaint-main")).exists())) throw new Error("run `sgt build` first");
+  if (!(await Bun.file(path.join(built, PROGRAM)).exists())) throw new Error("run `sgt build` first");
   const place = await realpath(await mkdtemp(path.join(tmpdir(), "underpaint-real-")));
   const home = path.join(place, "home");
   await mkdir(home);
   // What this person opened in their own app stays as it is.
-  const env = { ...process.env, HOME: home, XDG_DATA_HOME: home, XDG_CACHE_HOME: home, XDG_CONFIG_HOME: home };
+  const isolated = { ...process.env, HOME: home, XDG_DATA_HOME: home, XDG_CACHE_HOME: home, XDG_CONFIG_HOME: home };
+  const env = WINDOWS
+    ? { ...isolated, UNDERPAINT_TEST_PLACE: place, WEBVIEW2_USER_DATA_FOLDER: path.join(place, "webview") }
+    : isolated;
   const open: Bun.Subprocess[] = [];
 
   const files = (pattern: string): Promise<string[]> =>
@@ -66,9 +70,9 @@ export const staged = async (test: (stage: Stage) => Promise<void>): Promise<voi
         ),
       );
       await mkdir(path.join(whole, "examples"));
-      return { program: path.join(out, "main/underpaint-main"), renderer: path.join(out, "renderer") };
+      return { program: path.join(out, PROGRAM), renderer: path.join(out, "renderer") };
     },
-    start: (folder, program = path.join(built, "main/underpaint-main")) => {
+    start: (folder, program = path.join(built, PROGRAM)) => {
       const app = Bun.spawn([program, folder], { env, stdin: "ignore", stdout: "inherit", stderr: "pipe" });
       open.push(app);
       let said = "";
@@ -89,14 +93,36 @@ export const staged = async (test: (stage: Stage) => Promise<void>): Promise<voi
         const [[kept], posters] = await Promise.all([files("**/desk.json"), files("**/posters/*.png")]);
         if (kept === undefined || posters.length < folders.length) return undefined;
         const text = await Bun.file(kept).text();
-        return folders.every((folder) => text.includes(JSON.stringify(folder))) ? true : undefined;
+        // Rust's canonicalize records Windows folders with their verbatim path prefix.
+        return folders.every((folder) => text.includes(JSON.stringify(path.toNamespacedPath(folder))))
+          ? true
+          : undefined;
       });
     },
   };
   try {
     await test(stage);
   } finally {
-    for (const one of open) one.kill("SIGKILL");
-    await rm(place, { recursive: true, force: true });
+    for (const one of open) if (one.exitCode === null) one.kill("SIGKILL");
+    await Promise.all(open.map((one) => one.exited));
+    // WebView2 and the leashed commands can hold files briefly after their parent exits.
+    const deadline = performance.now() + 15_000;
+    await until(`release the test files in ${place}`, async () => {
+      try {
+        await rm(place, { recursive: true, force: true });
+        return true;
+      } catch (error) {
+        if (
+          WINDOWS &&
+          performance.now() < deadline &&
+          error instanceof Error &&
+          "code" in error &&
+          (error.code === "EPERM" || error.code === "EBUSY" || error.code === "ENOTEMPTY")
+        ) {
+          return undefined;
+        }
+        throw error;
+      }
+    });
   }
 };

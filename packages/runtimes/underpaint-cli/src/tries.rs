@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Fault;
 use crate::next::folder;
-use crate::print::fingerprint;
+use crate::print::{fingerprint, relative};
 use crate::stretch::split;
 
 const BOOK: &str = "tries.json";
@@ -86,7 +86,7 @@ pub(crate) fn all(of: &Path) -> Result<Vec<Try>, Fault> {
 fn beside(file: &Path, folder: &Path) -> String {
     let whole = |path: &Path| fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
     let (file, folder) = (whole(file), whole(folder));
-    file.strip_prefix(&folder).unwrap_or(&file).to_string_lossy().into_owned()
+    relative(&file, &folder)
 }
 
 /// The shape of everybody in every shot, and the blur that somebody chose.
@@ -123,7 +123,7 @@ pub(crate) fn record(
     let to = folder(path);
     let mut book = all(&to)?;
     let (file, name) = (beside(Path::new(file), &to), called(path));
-    let before = book.iter().position(|one| one.file == file).map(|index| book.remove(index));
+    let before = book.iter().position(|one| Path::new(&one.file) == Path::new(&file)).map(|index| book.remove(index));
     let before = before.as_ref();
     let one = Try {
         // A film that was judged before was made from the plan of then.
@@ -147,7 +147,7 @@ pub(crate) fn record(
 pub(crate) fn about(path: &str, file: &Path) -> Result<Option<Try>, Fault> {
     let to = folder(path);
     let file = beside(file, &to);
-    Ok(all(&to)?.into_iter().find(|one| one.file == file))
+    Ok(all(&to)?.into_iter().find(|one| Path::new(&one.file) == Path::new(&file)))
 }
 
 /// What was wrong before in the same scene, the newest first, for whoever is about to pay again.

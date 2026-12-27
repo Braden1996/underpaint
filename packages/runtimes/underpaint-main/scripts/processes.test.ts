@@ -14,3 +14,10 @@ test("only the commands that serve a movie from one place are found", () => {
     { id: 420, parent: 400, args: "/out/underpaint open /tmp/a/gate --app /out/renderer --leashed" },
   ]);
 });
+
+test("Windows lists a test movie beside an unrelated running app", () => {
+  const place = "C:\\My Movies\\underpaint-real-xyz";
+  const args = `"C:\\bin\\underpaint-cli.exe" open "${place}\\gate" --app renderer --leashed`;
+  const other = "underpaint-cli.exe open C:\\films\\mine --app renderer --leashed";
+  expect(serving(`420 400 ${args}\r\n421 401 ${other}\r\n`, place)).toEqual([{ id: 420, parent: 400, args }]);
+});

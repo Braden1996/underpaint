@@ -11,4 +11,4 @@ node = "24"
 "aqua:lycheeverse/lychee" = "0.24.2"
 # The newest version that `sgt doctor` can ask.
 "aqua:EmbarkStudios/cargo-deny" = "0.19.9"
-"aqua:bnjbvr/cargo-machete" = "0.10.1"
+"github:bnjbvr/cargo-machete" = "0.10.1"

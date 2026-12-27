@@ -1,6 +1,6 @@
 import crossing from "../../../../../examples/western/crossing.ts?raw";
 import standoff from "../../../../../examples/western/standoff.ts?raw";
-import street from "../../../../../examples/western/street.ts?raw";
+import streetSource from "../../../../../examples/western/street.ts?raw";
 import { highlight, type Piece } from "./highlight.ts";
 
 /** How many lines of a file the editor shows. */
@@ -33,7 +33,7 @@ async function fileOf(name: string, code: string, start: string): Promise<OpenFi
 export async function openFiles(): Promise<readonly OpenFile[]> {
   const files = await Promise.all([
     fileOf("crossing.ts", crossing, "/** Metres east"),
-    fileOf("street.ts", street, "/** A wooden house"),
+    fileOf("street.ts", streetSource, "/** A wooden house"),
     fileOf("standoff.ts", standoff, "// Coverage"),
   ]);
   return files;

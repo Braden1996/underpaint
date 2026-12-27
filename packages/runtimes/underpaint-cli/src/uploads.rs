@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::Fault;
 use crate::gate::{self, FRAMES, painted};
-use crate::print::{hash, keep};
+use crate::print::{hash, keep, relative};
 use crate::stretch::split;
 
 /// The files that no service has yet.
@@ -71,7 +71,7 @@ pub(crate) fn settle(work: &Path) -> Result<Vec<Due>, Fault> {
     let known = known(work)?;
     let mut hashes: BTreeMap<PathBuf, String> = BTreeMap::new();
     let mut due: BTreeMap<String, Due> = BTreeMap::new();
-    let within = |path: &Path| path.strip_prefix(work).unwrap_or(path).to_string_lossy().into_owned();
+    let within = |path: &Path| relative(path, work);
     for request in requests(work) {
         let mut told: Value = serde_json::from_slice(&fs::read(&request)?)?;
         let folder = request.parent().unwrap_or(work).to_owned();
