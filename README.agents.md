@@ -504,6 +504,34 @@ The grey film fixes places. Only words carry the acting, and a video model plays
 - Hands, sitting, kneeling, falling and blows are worked out, and look plainer than the walks.
 - Recordings of walking end near 1.5 m/s and of running near 3 m/s. Faster ways are stretched. A `sprint` is worked out, because no recording is that fast.
 
+## Direction
+
+For action and dialogue, use [the rescue](examples/rescue.ts) and the [directing guide](docs/directing.md). Keep people in `cast`, even if the plain guide uses boxes. Add `direction` to the scene as a list. Entries use the following fields. Times are seconds on the scene clock. A nonempty list selects compact direction in the prompt and requires a description or picture for every actor and fixed prop.
+
+| kind         | Fields                            | What is checked                                                                                                                              |
+| ------------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cast`       | `who, height`                     | Real actor with the expected height in metres. Size tolerance is 2%.                                                                         |
+| `fixed`      | `what, speed`                     | Prop dimensions at keys against the initial size and world travel at keys and frame times against the limit in m/s.                          |
+| `carry`      | `who, what, start, end, distance` | Maximum metres from chest to prop centre through release. Use a hold or explicit animation for the actual movement.                          |
+| `support`    | `who, on, start, end`             | Waist over the top footprint of a named solid within a height band. Use for a flat platform.                                                 |
+| `runThrough` | `who, cause`                      | A run reaches the named cause within a frame. A run starting at zero opens in stride and a run ending at the cause does not brake first.     |
+| `assist`     | `who, by, edge`                   | The helper's reach to the hanging actor's wrist spans the instant of the haul. Omit for a self-climb.                                        |
+| `onCamera`   | `who`                             | Check speaker angle and apparent head size at three points per intersection of line and shot, even without a recording. Omit for voice-over. |
+
+These commitments fail with `invalid-direction`, `scale-drift`, `position-jump`, `lost-carry`, `unsupported-body`, `early-stop`, `missing-grip`, `missing-look` or `unseen-mouth`. Correct the stage, camera, reference or timing before packing. Partial scans of a person's face or reach are proxies for legibility and contact. Inspect the rendered guide and the real performance.
+
+Run `underpaint pulse <scene> --clay <guide.mp4>` for a guide and `underpaint pulse <scene> <draft.mp4> <final.mp4>` for corresponding takes. The JSON is evidence for review. Successful decoding alone says nothing about approval. Use the matching scene and time range for every input.
+
+## Measure and improve the guide
+
+For a moving group, chase or rotating support, run `underpaint optimize <scene> <new-folder> --preview` before making plates. This includes the local contact and track pass, then searches whole performances and camera combinations. Inspect `sequence.json`, `index.html` and the exported `candidate.scene.json`. Use `--guide jointed` to see limbs and paw placements. Verify the intended guide independently. The scene stores solved runners in `motion.stride`, foot locks in `motion.feet` and supported beast roots in `motion.paws`. Keep the original and review timing, reveals and residual faults before packing. See [sequence optimization](docs/sequence.md).
+
+Before choosing cameras or making plates, run `underpaint motion <scene> <new-folder> --preview` on the whole performance. It tries contact, path and moving-floor repairs locally. Check `motion.json` for residual flags and rejected changes. Inspect the original and candidate in `index.html`. Run `motion` with `--check-only` for diagnostics alone. Use `--guide jointed` to inspect limbs, then verify the chosen production guide. Pass the chosen scene to `improve` and recheck motion after camera changes. See [motion rehearsal](docs/motion.md).
+
+Run `underpaint measure <scene> <new-folder> [--guide plain|jointed|empty] [--width pixels] [--shot id] [--watch name] [--maps]`. The manifest lists exact frame intervals for suspected problems. Read the matching rows of `frames.jsonl` for the visible surface, depth, occluder, camera and marks. Use native width for decisions. Optional raw maps take eight bytes per pixel per frame. All measurements precede blur and encoding.
+
+Run `underpaint improve <scene> <new-folder> [--guide plain|jointed] [--shot id] [--watch name] [--preview]` before painting plates or spending credits. Use the whole scene. Add `--watch` for each subject that must stay visible in the selected shot. Inspect `changes.json`, including remaining preflight findings and unchanged shots. With `--preview`, open `index.html` to step through the two guides. Recheck and pack `candidate.scene.json` with the same guide, or transfer the camera edits back to the source and remeasure. A candidate carries no approval. See [the measurement guide](docs/measurements.md).
+
 ## Expectations
 
 Write them from the story, not from what the scene already does. All are errors when they fail.

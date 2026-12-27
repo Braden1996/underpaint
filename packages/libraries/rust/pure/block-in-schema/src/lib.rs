@@ -10,6 +10,7 @@ mod blur;
 mod cause;
 mod change;
 mod detail;
+mod direction;
 mod expect;
 mod manner;
 mod moved;
@@ -25,6 +26,7 @@ pub use blur::Blur;
 pub use cause::{Body, Cause, Joint, Pull};
 pub use change::{Outfit, Scenery, Turning, Worn};
 pub use detail::{Detail, Likeness};
+pub use direction::Direction;
 pub use expect::{Expect, Way};
 pub use manner::{Hand, Manner, Pace, Pose};
 pub use moved::{Build, Key, Stand};
@@ -41,6 +43,33 @@ use serde::{Deserialize, Serialize};
 
 /// The version of the scene format that this crate reads and writes.
 pub const VERSION: u16 = 1;
+
+/// Optional contact solves. Empty settings leave every original pose untouched.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Motion {
+    /// Keep the balls of the named runners' feet planted during recorded stance.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub feet: Vec<String>,
+    /// Coordinate the running gait, pelvis and arm swing of these performers.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stride: Vec<String>,
+    /// Preserve the original human stride in each interval of scene seconds around impacts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub protect: Vec<[f32; 2]>,
+    /// Fit the four legs of these named beasts to their moving supports.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paws: Vec<String>,
+    /// Close small reachable gaps in scripted hand contacts.
+    #[serde(default)]
+    pub hands: bool,
+}
+
+impl Motion {
+    const fn empty(&self) -> bool {
+        self.feet.is_empty() && self.stride.is_empty() && self.paws.is_empty() && self.protect.is_empty() && !self.hands
+    }
+}
 
 /// One scene: a stage, the people on it, and the shots that film them.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -99,6 +128,12 @@ pub struct Scene {
     /// What must be true when the scene is filmed. `check` proves each one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expect: Vec<Expect>,
+    /// Physical and performance commitments for a directed scene.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub direction: Vec<Direction>,
+    /// Optional contact corrections measured by the motion rehearsal.
+    #[serde(default, skip_serializing_if = "Motion::empty")]
+    pub motion: Motion,
 }
 
 const fn wide_picture() -> [u16; 2] {

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Underpaint · Camera review</title>
+  <style>
+    :root{color-scheme:dark;--paper:#f0efe9;--muted:#acb0b3;--line:#3a4145;--accent:#a7e3ce;--warn:#f5b880}
+    *{box-sizing:border-box}
+    body{margin:auto;max-width:1680px;padding:clamp(16px,3.5vw,64px);background:#121618;color:var(--paper);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+    header,footer,section,.pair,.row,.bar,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    header,footer,.row{justify-content:space-between}
+    header{align-items:end;margin-bottom:24px}
+    small,.mono,output,.band{font:13px/1.5 ui-monospace,Consolas,monospace;color:var(--muted)}
+    small{color:var(--accent);letter-spacing:.12em}
+    h1,h2,h3,p{margin:0}
+    h1,h2{font:normal clamp(28px,4vw,55px)/1.18 Georgia,serif}
+    h2{font-size:29px}
+    h3{font-size:16px;font-weight:600}
+    a{color:var(--accent);text-underline-offset:4px}
+    button,select{font:inherit;padding:7px 12px;color:inherit;border:1px solid var(--line);border-radius:6px;background:#1c2225;cursor:pointer}
+    button:hover,select:hover{border-color:var(--accent)}
+    button:disabled{opacity:.45;cursor:default}
+    button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    #play,button[aria-current=true]{color:#102822;background:var(--accent);border-color:var(--accent)}
+    #play{min-width:6em;font-weight:600}
+    .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+    video{display:block;width:100%;background:#000;border-radius:5px;margin:10px 0}
+    .flag{font-size:14px;color:var(--muted)}
+    .warn{color:var(--warn)}
+    .ok{color:var(--accent)}
+    section{margin:16px 0}
+    .bar{justify-content:space-between}
+    output{color:var(--paper);font-size:15px}
+    input[type=range]{margin:0;width:100%;cursor:pointer;accent-color:var(--accent)}
+    .band{position:relative;width:100%;background:#282f33;height:8px;margin:4px 0;border-radius:2px;overflow:hidden}
+    .band span{position:absolute;height:100%;background:var(--warn);min-width:1px}
+    #strips{position:relative}
+    #needle{position:absolute;top:0;bottom:0;width:2px;background:white;pointer-events:none}
+    #shots{margin:18px 0;gap:6px}
+    #shots button{font-size:14px;text-align:left;max-width:100%}
+    #shots span{display:block;font-size:12px;opacity:.85}
+    article,footer{border-top:1px solid var(--line);padding-top:18px}
+    article .pair{margin:18px 0}
+    .info{color:var(--muted);margin-top:5px}
+    .note{margin-top:10px;padding:12px 14px;background:#1b2124;border-radius:6px}
+    .note button{margin:8px 6px 0 0;font:13px ui-monospace,Consolas,monospace}
+    details{margin-bottom:16px;color:var(--muted)}
+    summary{cursor:pointer;color:var(--paper)}
+    footer{margin-top:24px}
+    @media(max-width:700px){.pair{grid-template-columns:1fr}.bar{gap:6px}button,select{padding:6px 8px}}
+  </style>
+  <header>
+    <div>
+      <small>UNDERPAINT &nbsp; / &nbsp; CAMERA REVIEW</small>
+      <h1 id="scene"></h1>
+    </div>
+    <div>
+      <h3 id="summary"></h3>
+      <div class="mono" id="meta"></div>
+    </div>
+  </header>
+  <main>
+    <div class="pair">
+      <div>
+        <div class="row">
+          <h3>Original</h3>
+          <span class="mono">A</span>
+        </div>
+        <video id="original" aria-label="Original guide" src="before.mp4" preload="auto" muted playsinline></video>
+        <div class="flag" id="oldFlag"></div>
+      </div>
+      <div>
+        <div class="row">
+          <h3>Candidate</h3>
+          <span class="mono">B</span>
+        </div>
+        <video id="candidate" aria-label="Candidate guide" src="after.mp4" preload="auto" muted playsinline></video>
+        <div class="flag" id="newFlag"></div>
+      </div>
+    </div>
+    <p id="error" class="warn" role="alert"></p>
+    <section class="bar">
+      <nav aria-label="Playback">
+        <button id="play" disabled>Play both</button>
+        <button id="prev" aria-label="Previous frame">−1f</button>
+        <button id="next" aria-label="Next frame">+1f</button>
+        <select id="speed" aria-label="Playback speed">
+          <option>0.25</option>
+          <option>0.5</option>
+          <option selected value="1">1×</option>
+        </select>
+      </nav>
+      <output id="time"></output>
+      <nav aria-label="Flagged intervals">
+        <button id="back">← Previous flag</button><button id="forward">Next flag →</button>
+      </nav>
+    </section>
+    <input id="scrub" type="range" min="0" step="1" value="0" aria-label="Film frame" />
+    <div id="strips" aria-hidden="true">
+      <div class="band" id="old"></div>
+      <div class="band" id="new"></div>
+      <div id="needle"></div>
+    </div>
+    <div class="row mono"><span>Flagged intervals · A above / B below</span><span id="counts"></span></div>
+    <nav id="shots" aria-label="Shots"></nav>
+    <article>
+      <div class="row">
+        <h2 id="shot"></h2>
+        <button id="example">Jump to first improvement</button>
+      </div>
+      <p class="info" id="change"></p>
+      <div id="losses"></div>
+      <div class="pair">
+        <div>
+          <h3>Original flags</h3>
+          <div id="before"></div>
+        </div>
+        <div>
+          <h3>Remaining flags</h3>
+          <div id="after"></div>
+        </div>
+      </div>
+      <details id="options">
+        <summary id="tested"></summary>
+        <ul id="trials"></ul>
+      </details>
+      <div id="preflight"></div>
+    </article>
+  </main>
+  <footer>
+    <div class="mono">Flags measure framing. Review the performance and both sides of each cut.</div>
+    <nav><a href="changes.json">Measurements</a><a href="candidate.scene.json">Candidate scene</a></nav>
+  </footer>
+  <script>
+    "use strict";
+    const report = __REPORT__;
+    const byId = id => document.getElementById(id);
+    const a = byId("original"), b = byId("candidate"), slider = byId("scrub"), play = byId("play");
+    const {fps, timeline, shots, raster} = report;
+    const total = timeline.reduce((n,s) => n + s.frames, 0);
+    const entries = timeline.map(s => ({...s, result:shots.find(r => r.shot === s.shot)}));
+    const before = e => e.result?.before?.risks;
+    const after = e => e.result?.after?.risks ?? before(e);
+    const label = r => r.name + " · " + r.risk.replaceAll("_", " ");
+    const status = e => e.result?.status ?? "unmeasured";
+    const clock = f => (f/fps).toFixed(3) + " s";
+    function add(parent,tag,text,style=""){
+      const el=document.createElement(tag);
+      el.textContent=text;
+      el.className=style;
+      parent.append(el);
+      return el;
+    }
+    byId("scene").textContent=report.scene;
+    byId("summary").textContent=report.changed+" changed · "+(shots.length-report.changed)+" unchanged · "+(entries.length-shots.length)+" unmeasured";
+    byId("meta").textContent=[report.guide,raster.join(" × "),fps+" fps",total+" frames"].join("  /  ");
+    for(const video of [a,b]) video.style.aspectRatio=raster.join("/");
+    const starts=new Set();
+    function drawBand(id,get){
+      const frames=new Set();
+      for(const e of entries) for(const risk of get(e) ?? []) for(const [start,end] of risk.intervals){
+        const first=e.first_frame+start;
+        starts.add(first);
+        for(let i=start;i<end;i++) frames.add(e.first_frame+i);
+        const bar=add(byId(id),"span","");
+        bar.style.left=100*first/total+"%";
+        bar.style.width=100*(end-start)/total+"%";
+      }
+      return frames.size;
+    }
+    byId("counts").textContent=drawBand("old",before)+" → "+drawBand("new",after)+" flagged frames in measured shots";
+    const stops=Array.from(starts).sort((x,y)=>x-y);
+    byId("back").disabled=byId("forward").disabled=!stops.length;
+    for(const entry of entries){
+      const button=add(byId("shots"),"button",entry.shot);
+      const remaining=after(entry)?.length;
+      add(button,"span",status(entry)+(remaining?" · flags remain":""));
+      button.disabled=!entry.frames;
+      button.onclick=()=>seek(entry.first_frame);
+      entry.button=button;
+    }
+    function notes(id,e,list){
+      const box=byId(id);
+      box.replaceChildren();
+      if(!list?.length) add(box,"p",list?"No measured flags.":"Outside the selected shots.","info");
+      for(const risk of list ?? []){
+        const row=add(box,"div","","note");
+        add(row,"strong",label(risk)+" · "+risk.frames+" frames");
+        if(id==="after") add(row,"p",risk.suggestion,"info");
+        for(const [from,to] of risk.intervals){
+          const first=e.first_frame+from, last=e.first_frame+to-1;
+          add(row,"button","▶ f"+first+(last>first?"–"+last:"")).onclick=()=>seek(first);
+        }
+      }
+    }
+    function select(e){
+      const result=e.result;
+      for(const shot of entries) shot.button.setAttribute("aria-current",String(shot===e));
+      byId("shot").textContent=e.shot+" · "+status(e);
+      byId("change").textContent=result?.change ?? result?.reason ?? "This shot was outside the search.";
+      const losses=byId("losses");
+      losses.replaceChildren();
+      for(const loss of result?.lost_visibility ?? []){
+        const row=add(losses,"div","","note");
+        add(row,"p",loss.name+" drops out of view on "+loss.frames.length+" additional frames. Even a single visible pixel counts.","warn");
+        add(row,"button","Inspect first loss").onclick=()=>seek(e.first_frame+loss.frames[0]);
+      }
+      byId("example").hidden=!result?.example;
+      byId("example").onclick=()=>seek(e.first_frame+result.example.shot_frame);
+      notes("before",e,before(e));
+      notes("after",e,after(e));
+      byId("options").hidden=!result?.tested;
+      byId("tested").textContent=result?.tested+" camera alternatives · see finalists";
+      byId("trials").replaceChildren();
+      for(const trial of result?.finalists ?? []){
+        add(byId("trials"),"li",trial.change+" — "+(trial.rejected ?? (trial.change===result.change?"selected":"eligible")));
+      }
+    }
+    if(report.preflight?.length){
+      add(byId("preflight"),"h3","Scene checks to review","warn");
+      for(const issue of report.preflight) add(byId("preflight"),"p",issue.message ?? String(issue),"info");
+    }
+    function flags(id,list,local){
+      const el=byId(id);
+      const active=list?.filter(r=>r.intervals.some(([lo,hi])=>local>=lo&&local<hi));
+      el.textContent=active?.length?active.map(label).join(" / "):list?"No flag on this frame":"Unmeasured";
+      el.className="flag"+(active?.length?" warn":"");
+    }
+    let frame=0, current, playing=false, token=0;
+    slider.max=Math.max(0,total-1);
+    function show(n){
+      frame=Math.max(0,Math.min(total-1,n));
+      slider.value=frame;
+      byId("time").textContent="f"+frame+" / "+slider.max+" · "+clock(frame);
+      byId("needle").style.left=100*(frame+.5)/total+"%";
+      const entry=entries.find(s=>frame>=s.first_frame&&frame<s.first_frame+s.frames);
+      if(!entry) return;
+      if(entry!==current) {current=entry;select(entry)}
+      flags("oldFlag",before(entry),frame-entry.first_frame);
+      flags("newFlag",after(entry),frame-entry.first_frame);
+    }
+    function seek(n){
+      token++;
+      playing=false;
+      play.textContent="Play both";
+      show(n);
+      for(const video of [a,b]){
+        video.pause();
+        if(video.readyState) video.currentTime=(frame+.5)/fps;
+      }
+    }
+    function tick(id){
+      if(id!==token) return;
+      if(a.ended||b.ended) return seek(total-1);
+      const n=Math.floor(a.currentTime*fps);
+      if(n!==frame) show(n);
+      if(!b.seeking&&Math.abs(b.currentTime-a.currentTime)>1/fps) b.currentTime=a.currentTime;
+      requestAnimationFrame(()=>tick(id));
+    }
+    play.onclick=async()=>{
+      if(playing) return seek(frame);
+      if(frame===total-1) seek(0);
+      playing=true;
+      const id=++token;
+      play.textContent="Pause";
+      try {await Promise.all([a.play(),b.play()]);tick(id)}
+      catch {if(token===id){seek(frame);byId("error").textContent="Playback failed. Check that both videos open in your browser."}}
+    };
+    slider.oninput=()=>seek(Number(slider.value));
+    byId("speed").onchange=e=>{a.playbackRate=b.playbackRate=Number(e.target.value)};
+    byId("prev").onclick=()=>seek(frame-1);
+    byId("next").onclick=()=>seek(frame+1);
+    byId("back").onclick=()=>seek(stops.findLast(n=>n<frame)??stops.at(-1));
+    byId("forward").onclick=()=>seek(stops.find(n=>n>frame)??stops[0]);
+    const first=entries.find(e=>e.result?.example);
+    seek(first?first.first_frame+first.result.example.shot_frame:stops[0]??0);
+    function ready(){
+      if(a.error||b.error) byId("error").textContent="Keep before.mp4 and after.mp4 beside this page and open it in a browser with local video access.";
+      else if(!total) byId("error").textContent="This scene has no frames.";
+      else if(a.readyState&&b.readyState){seek(frame);play.disabled=false}
+    }
+    for(const video of [a,b]) {video.onloadedmetadata=ready;video.onerror=ready}
+    ready();
+  </script>
+</html>

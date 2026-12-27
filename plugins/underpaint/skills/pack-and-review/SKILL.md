@@ -7,9 +7,11 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 
 ## Before you pay
 
+Run `underpaint motion <chosen-scene> <new-folder> --check-only` with the intended guide. Inspect the remaining flags. If a fix is needed, rerun without `--check-only` and add `--preview`. Check the candidate before making fresh plates or packing a new take.
+
 1. `underpaint prepare <scene>` has packed every take, in `work/<scene>/pack`, or in a folder for each stretch of a scene that is too full for one: `work/<scene>/0-6/pack`. `underpaint next <scene>` lists each take as soon as its own pictures are good. **Send all that it lists in one call.** No take waits for another: each ends on the
    key frame that the next one begins on.
-2. **Pick the guide.** It is the grey film that the model sees.
+2. **Pick the guide.** It is the grey film that the model sees. Within `plain`, use `shows("all", { shape: "box", blur: 0 })` for sharp action, then override individual talking shots with `shape: "blob"` for a head. Keep all performers in the cast. Before packing, run `underpaint measure <scene> <new-folder>` for exact guide geometry. Try `improve` before the plates are painted. Use the same guide and scene for the chosen camera, preflight, prompts and pack. Check the real render with `underpaint pulse <scene> --clay <guide.mp4>`. A crop flag needs inspection. The colour estimate cannot distinguish a matching prop.
 
    | Guide     | Shows                                      | Use it                                                                                  |
    | --------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
@@ -20,6 +22,9 @@ description: Hand a checked Underpaint scene to a video model, and judge the vid
 3. **Pick the model.** `underpaint models` says what each one takes and what it is known for, and how often we saw that. Name it once, `underpaint prepare <scene> --model seedance_2_6`, with `--guide empty` or `--guide jointed` if you must. Read `prompt.txt` from start to end. Open `clay.mp4`, or a
    few of its frames, and compare: every sentence has to be true. `prepare` also lists what the words had no room for. When one of those lines matters, write it in
    the scene as an `act`: those are never left out.
+
+   Before comparing model tiers, hold duration, reference roles and shot plan constant. Run `underpaint pulse <scene> <draft.mp4> <final.mp4>` on matched files. Look at cuts, leaps and still intervals. Use `review` for uncertain frames. A different plan needs its own timing check. A cheap failure is evidence to investigate, never an automatic veto.
+
 4. Give the scene and each person an `image`, or take them from the library of `movie.ts` with `fill-the-library`: its chosen pictures then go along by themselves. Pictures keep the room and the faces the same in every shot. For the place, start from an
    empty `still` of your own scene, so that doors and fire stand where the scene has them.
    For a second angle on the same room, `underpaint plates` draws the empty place from every camera. Have each one painted with the picture of the place as its

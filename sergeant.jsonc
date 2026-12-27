@@ -60,19 +60,19 @@
     },
     "scenes": {
       "description": "Checks every example, and a first scene as somebody who starts gets it",
-      "run": ["scripts/scenes.sh"],
+      "run": ["bash", "scripts/scenes.sh"],
     },
     "docs": {
       "description": "Builds the documentation of the crates. A link that leads nowhere fails",
-      "run": ["scripts/docs.sh"],
+      "run": ["bash", "scripts/docs.sh"],
     },
     "dependencies": {
       "description": "Looks at licences, sources and known faults of every dependency",
-      "run": ["scripts/dependencies.sh"],
+      "run": ["bash", "scripts/dependencies.sh"],
     },
     "app": {
       "description": "Opens movies in the real desktop app, and looks that nothing stays behind when it dies. After `sgt build`",
-      "run": ["scripts/app.sh"],
+      "run": ["bash", "scripts/app.sh"],
     },
   },
   // A sealed test cannot follow what these load: a package with entry points of its own, the clock of a page, or a highlighter. They run every time.

@@ -57,7 +57,8 @@ pub struct Stage<'a> {
     pub(crate) scene: &'a Scene,
     pub(crate) tracks: Vec<Track>,
     /// The recorded movement of each person.
-    takes: Vec<Take>,
+    pub(crate) takes: Vec<Take>,
+    pub(crate) beasts: Vec<crate::paws::Gait>,
     pub(crate) keeps: Vec<Keep<'a>>,
     pub(crate) contacts: Vec<Vec<Contact<'a>>>,
     /// What has a weight, and where it goes because of it.
@@ -68,9 +69,30 @@ impl<'a> Stage<'a> {
     pub fn new(scene: &'a Scene) -> Self {
         let keeps = keeps(&scene.cast);
         let contacts = (0..scene.cast.len()).map(|index| contacts(&scene.cast, index, &keeps)).collect();
-        let tracks = scene.cast.iter().map(Track::new).collect();
-        let mut stage = Self { scene, tracks, takes: Vec::new(), keeps, contacts, falls: None };
+        let tracks = scene
+            .cast
+            .iter()
+            .map(|person| {
+                let mut track = Track::new(person);
+                for intent in &scene.direction {
+                    if let block_in_schema::Direction::RunThrough { who, cause } = intent
+                        && *who == person.id
+                        && let Some(event) = scene.causes.iter().find(|event| event.id == *cause)
+                    {
+                        track.through(event.at);
+                    }
+                }
+                track
+            })
+            .collect();
+        let mut stage =
+            Self { scene, tracks, takes: Vec::new(), beasts: crate::paws::gaits(scene), keeps, contacts, falls: None };
         stage.takes = (0..scene.cast.len()).map(|index| stage.take(index)).collect();
+        for (index, person) in scene.cast.iter().enumerate() {
+            if scene.motion.feet.contains(&person.id) {
+                stage.fit_steps(index);
+            }
+        }
         // People push things and are never pushed, so they are worked out first.
         stage.falls = Falls::of(&stage);
         stage
@@ -88,7 +110,14 @@ impl<'a> Stage<'a> {
             Beat { place: track.place(time), facing: self.attention(index, time).facing, runs, sprints }
         };
         let course = Course { beats: (0..=beats(self.end() + 1.0)).map(beat).collect(), tall: trunk(person) };
-        Take::new(&course, person.manner as u8, index)
+        Take::new(
+            &course,
+            person.manner as u8,
+            index,
+            self.scene.motion.stride.contains(&person.id),
+            &self.tracks[index],
+            &self.scene.motion.protect,
+        )
     }
 
     fn attention(&self, index: usize, time: f32) -> Attention {
@@ -141,7 +170,11 @@ impl<'a> Stage<'a> {
             });
             people = settled.collect();
         }
-        let props = self.solids(time, &people);
+        if self.scene.motion.hands {
+            self.settle_hands(time, &mut people);
+        }
+        let mut props = self.solids(time, &people);
+        self.settle_paws(time, &mut props);
         for (index, figure) in people.iter_mut().enumerate() {
             let at = |time: f32| self.figure(index, time, self.clings(index, time));
             figure.loose = room(self.scene, figure, (time, shot), &at);
@@ -189,12 +222,27 @@ impl<'a> Stage<'a> {
                     | Goal::Edge(name) => name,
                 };
                 let side = usize::from(contact.hand == Hand::Right);
+                // Reciprocal wrists move during a solve. Test the actual grip instead of its steering proxy.
+                let actual =
+                    self.scene.motion.hands.then(|| self.hand_contacts(&moment, contact.start)).and_then(|grips| {
+                        grips.into_iter().find(|grip| {
+                            !contact.blow
+                                && grip.who == person.id
+                                && grip.hand == contact.hand
+                                && grip.what == what
+                                && grip.kind != "edge"
+                        })
+                    });
+                let gap = actual.map_or_else(
+                    || person.hands[side].distance(self.short(contact, index, person, place)),
+                    |grip| grip.gap,
+                );
                 found.push(Meeting {
                     who: person.id.clone(),
                     what: what.to_owned(),
                     hand: contact.hand,
                     time: contact.start,
-                    gap: person.hands[side].distance(self.short(contact, index, person, place)),
+                    gap,
                     from: person.place.truncate(),
                     to: place.truncate(),
                 });
@@ -208,8 +256,8 @@ impl<'a> Stage<'a> {
         self.takes[index].at(time).feet.balls
     }
 
-    /// Somebody without the blurs of the scene.
-    pub(crate) fn figure(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
+    /// The local pose before contact correction, tumbling or travel on a platform.
+    pub(crate) fn uncarried(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
         let person = &self.scene.cast[index];
         let track = &self.tracks[index];
         let hit = jolt(&self.scene.cast, &person.id, time);
@@ -244,7 +292,16 @@ impl<'a> Stage<'a> {
             jolt: if hit > 0.0 { self.blow(index, time) * hit } else { Vec3::ZERO },
             index,
         };
-        let figure = body::pose(person, track.place(time), &self.takes[index].at(time), time, &cue);
+        body::pose(person, track.place(time), &self.takes[index].at(time), time, &cue)
+    }
+
+    /// Somebody without the blurs of the scene.
+    pub(crate) fn figure(&self, index: usize, time: f32, touches: [Option<Touch>; 2]) -> Figure {
+        let mut figure = self.uncarried(index, time, touches);
+        let tumble = self.tracks[index].tumble(time);
+        if self.scene.motion.feet.contains(&figure.id) {
+            self.plant_feet(index, time, &mut figure);
+        }
         let figure = match tumble {
             Some(tumble) => tumble.turn(figure, time),
             None => figure,

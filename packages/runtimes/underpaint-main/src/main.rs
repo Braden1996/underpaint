@@ -53,6 +53,23 @@ fn note(words: &str) {
 }
 
 fn run() -> Result<(), Fault> {
+    let mut context = tauri::generate_context!();
+    // Windows uses the app identifier for its single-instance mutex, and ignores HOME for app data.
+    // Both starts in one desktop test must share a window owner, separate from the person's running app.
+    if cfg!(windows)
+        && let Some(place) = env::var_os("UNDERPAINT_TEST_PLACE")
+    {
+        let place = PathBuf::from(place);
+        let id = place.file_name().and_then(|name| name.to_str()).ok_or("missing test name")?;
+        if !id.starts_with("underpaint-real-") || !place.is_absolute() || !place.join("home").is_dir() {
+            return Err("expected a desktop test folder".into());
+        }
+        let config = context.config_mut();
+        config.identifier.push('.');
+        config.identifier.push_str(id);
+        config.app.app_directories_override =
+            Some(tauri::utils::config::AppDirectoriesOverride::Root(place.join("home")));
+    }
     let builder = tauri::Builder::default();
     #[cfg(target_os = "macos")]
     let builder = builder.on_web_content_process_terminate(|page| {
@@ -82,7 +99,7 @@ fn run() -> Result<(), Fault> {
         .on_menu_event(|app, event| menu::chosen(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![commands::desk, commands::home, commands::opening, commands::page,])
         .setup(|app| prepare(app.handle()).map_err(|error| -> Box<dyn Error> { error }))
-        .build(tauri::generate_context!())?;
+        .build(context)?;
     app.run(|app, event| match event {
         // macOS leaves an app running without a window. A click on it in the Dock asks for one.
         #[cfg(target_os = "macos")]

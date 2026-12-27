@@ -11,6 +11,7 @@ mod hint;
 mod ink;
 mod lamp;
 mod material;
+mod measure;
 mod melt;
 mod mesh;
 mod num;
@@ -26,16 +27,18 @@ mod surface;
 
 pub use clay::{COLOURS, Guide, clay};
 pub use cutout::{Crop, Cutout, cutout};
-pub use dress::{Hoop, Piece, skirt, worn};
+pub use dress::{Hoop, Piece, eyes, skirt, worn};
 pub use frame::{Detail, frame, usual_top};
 pub use hint::hint;
 pub use material::usual;
+pub use measure::{Measurement, measure, measure_with_masks};
 pub use mesh::Skin;
 pub use picture::{DrawError, Picture};
 pub use plan::plan;
 pub use sheet::{Beside, Board, FRAME, Mark, TIMES, compare, sheet};
 pub use sky::Air;
 pub use slate::{Slate, slate, slate_height};
+pub use surface::NEAR;
 
 #[cfg(test)]
 mod tests {

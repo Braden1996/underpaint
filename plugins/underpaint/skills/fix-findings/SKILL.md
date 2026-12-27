@@ -5,6 +5,16 @@ description: Settle the errors, warnings and suggestions that underpaint check r
 
 # Fix findings
 
+Check a slide, missed grasp or floating runner with `underpaint motion <scene> <new-folder> --preview`. Compare peak frames, the approach and the release. Check what still failed in `motion.json`. A moving camera can change apparent tilt while contact stays the same. Preserve deliberate jumps and impacts.
+
+For a chase or moving support, run `underpaint optimize <scene> <new-folder> --preview`. Inspect `sequence.json` for stance sample counts, peak changes and camera rejections. Check all cuts in `index.html`. A floor seen end-on can make an upright runner look suspended even with perfect contact.
+
+For a suspect crop or obstruction, run `underpaint measure <scene> <new-folder> --shot <id> --watch <name>`. Use the owner's visible fraction and `blocked_by` in `frames.jsonl`. A null fraction means no isolated silhouette. Try `underpaint improve <scene> <another-new-folder> --shot <id> --preview` before changing the performance. Check unresolved risks and deliberate reveals.
+
+For directed scenes fix `invalid-direction` and `missing-look` first. Then fix `scale-drift` and `position-jump` in dimensions and keys,
+`lost-carry` at the release, `unsupported-body` over the supporting surface, `early-stop` at the cause and `missing-grip` at the hang's end.
+An `onCamera` speaker must pass `unseen-mouth` in every speaking shot even without audio. Inspect both sides of each cut.
+
 1. `underpaint check <file> --json`.
 2. Settle them in this order, because the first ones cause the later ones: `duplicate-name`, `unknown-name`, `carried-in-circles`, `keys-out-of-order`,
    `moves-without-cause`, `before-its-cause`, `nothing-holds-it`, `nothing-holds-them`, `stops-in-air`, `does-not-react`, `even-chase`,

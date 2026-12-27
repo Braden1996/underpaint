@@ -7,8 +7,21 @@ import { $ } from "bun";
 import { type Process, serving } from "./processes.ts";
 import { staged, until } from "./stage.ts";
 
+// Emit the same three columns as ps, including paths with spaces and non-ASCII characters.
+const list = [
+  "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)",
+  `Get-CimInstance Win32_Process -Filter "Name = 'underpaint-cli.exe'" |`,
+  "ForEach-Object { '{0} {1} {2}' -f $_.ProcessId, $_.ParentProcessId, $_.CommandLine }",
+].join("\n");
+
 await staged(async ({ place, movie, start, shown }) => {
-  const commands = async (): Promise<Process[]> => serving(await $`ps -A -ww -o pid=,ppid=,args=`.text(), place);
+  const commands = async (): Promise<Process[]> => {
+    const listed =
+      process.platform === "win32"
+        ? await $`powershell.exe -NoProfile -NonInteractive -Command ${list}`.text()
+        : await $`ps -A -ww -o pid=,ppid=,args=`.text();
+    return serving(listed, place);
+  };
   const [gate, letter] = await Promise.all([movie("gate"), movie("letter")]);
   const { app } = start(gate);
   await shown(gate);

@@ -11,6 +11,14 @@ use crate::Fault;
 /// Says which plan the picture or the film beside it was drawn from.
 pub(crate) const DRAWN: &str = "drawn.txt";
 
+/// Keep relative names in movie files portable, leaving external paths in their native form.
+pub(crate) fn relative(file: &Path, folder: &Path) -> String {
+    match file.strip_prefix(folder) {
+        Ok(name) => name.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/"),
+        Err(_) => file.to_string_lossy().into_owned(),
+    }
+}
+
 /// Another number for another plan. Pictures of people and things may still come after somebody has agreed.
 pub(crate) fn fingerprint(scene: &Scene) -> Result<String, Fault> {
     let mut plan = scene.clone();

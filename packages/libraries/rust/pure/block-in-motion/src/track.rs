@@ -88,6 +88,20 @@ pub(crate) struct Track {
 }
 
 impl Track {
+    /// Already in stride when the scene opens. Do not brake for a floor that has yet to fall.
+    pub(crate) fn through(&mut self, at: f32) {
+        for walk in &mut self.walks {
+            if walk.pace.runs() && walk.start < at && walk.end >= at {
+                if walk.start == 0.0 {
+                    walk.ramps[0] = 0.0;
+                }
+                if (walk.end - at).abs() < 0.001 {
+                    walk.ramps[1] = 0.0;
+                }
+            }
+        }
+    }
+
     pub(crate) fn new(person: &Performer) -> Self {
         let mut from = Vec2::from(person.at);
         // Each turn: when it is meant to happen, how much of it comes before that, and where to.

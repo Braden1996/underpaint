@@ -77,8 +77,9 @@ impl Mesh {
     }
 }
 
-/// Two eyes and a mouth.
-fn eyes(figure: &Figure) -> [Piece; 3] {
+/// Left eye, right eye and mouth as the jointed guide draws them in close-up.
+/// Each centre lies midway between the two ends of the piece.
+pub fn eyes(figure: &Figure) -> [Piece; 3] {
     let tall = figure.skull;
     let (side, at) = on_face(figure);
     let eye = |sign: f32| {

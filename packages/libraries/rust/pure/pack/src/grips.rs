@@ -28,6 +28,9 @@ pub(crate) fn grip(stage: &Stage<'_>, person: &Performer, at: &str, hand: Hand, 
     if back && rank(&person.id) > rank(at) {
         return None;
     }
+    if !stage.scene().direction.is_empty() && !back {
+        return Some(format!("a {}-hand grip on {}'s {} wrist", side(hand), named(at), side(theirs)));
+    }
     let back = if back { format!(", and {} holds on to the same arm", named(at)) } else { String::new() };
     Some(format!("the {} hand closed tight round the {} wrist of {}{back}", side(hand), side(theirs), named(at)))
 }
@@ -105,12 +108,15 @@ pub(crate) fn hauls<'a>(stage: &'a Stage<'_>, shot: &'a Shot) -> impl Iterator<I
         let hauler = cast.iter().find(|one| holds(one, &person.id, end));
         let edge = subject(stage.scene(), on);
         let on = if end < shot.from { "still " } else { "" };
-        let comes = if hauler.is_some() {
+        let comes = if hauler.is_some() && !stage.scene().direction.is_empty(){
+            format!("comes over {edge}, chest then knee")
+        } else if hauler.is_some() {
             format!("is {on}hauled up over the edge of {edge}, elbow first, then the chest, then one knee")
         } else {
             format!("{on}pulls themselves up over the edge of {edge}, the chest first, then one knee")
         };
-        let low = hauler.filter(|one| moment_low(&stage.at(end), &one.id));
+        let low = hauler.filter(|one| moment_low(&stage.at(end), &one.id) &&
+            !one.actions.iter().any(|action|matches!(action,Action::Pose{pose:Pose::Crouch,start,end:until,..} if *start<=end && end<*until)));
         let hauls = hauler.map(|one| {
             let body = if low.is_some() {
                 ", back arched and shoulders heaving, the hips and legs still flat on the floor"

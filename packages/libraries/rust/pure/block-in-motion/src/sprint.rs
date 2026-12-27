@@ -43,7 +43,7 @@ const ARM: [f32; 2] = [0.168, 0.15];
 
 impl Course {
     /// Heights that somebody goes in a second at this beat.
-    fn speed(&self, beat: usize) -> f32 {
+    pub(crate) fn speed(&self, beat: usize) -> f32 {
         let (from, to) = (beat.saturating_sub(2), beat + 2);
         let far = self.at(from).place.distance(self.at(to).place) / self.tall;
         far * RATE / whole(to - from)
@@ -113,18 +113,23 @@ fn posed(recorded: &Pose, stride: f32) -> Pose {
         // An arm goes with the other leg.
         let swing = -libm::sinf((stride + late + 0.13).fract() * std::f32::consts::TAU);
         let shoulder = recorded.pair(Joint::Shoulder, side) + up - Vec3::Y * (0.028 * swing);
-        let (sin, cos) = libm::sincosf(-lerp(-1.15, 0.6, swing.mul_add(0.5, 0.5)));
-        let elbow = shoulder + Vec3::new(sign * 0.12, -sin, -cos).normalize() * ARM[0];
-        // The elbow is closed in front and opens a little behind.
-        let (fore_sin, fore_cos) =
-            libm::sincosf(lerp(-1.15, 0.6, swing.mul_add(0.5, 0.5)) + lerp(1.35, 1.85, swing.mul_add(0.5, 0.5)));
-        let fore = Vec3::new(-sign * 0.12 * swing.max(0.0), fore_sin, -fore_cos).normalize();
-        pose.0[Joint::Shoulder as usize + side] = shoulder;
-        pose.0[Joint::Elbow as usize + side] = elbow;
-        pose.0[Joint::Wrist as usize + side] = elbow + fore * ARM[1];
-        pose.0[Joint::Fingers as usize + side] = fore;
+        drive(&mut pose, side, sign, shoulder, swing);
     }
     pose
+}
+
+/// An arm swings from the shoulder, closing the elbow in front and opening it behind.
+pub(crate) fn drive(pose: &mut Pose, side: usize, sign: f32, shoulder: Vec3, swing: f32) {
+    let share = swing.mul_add(0.5, 0.5);
+    let angle = lerp(-1.15, 0.6, share);
+    let (back, down) = libm::sincosf(-angle);
+    let elbow = shoulder + Vec3::new(sign * 0.12, -back, -down).normalize() * ARM[0];
+    let (fore_sin, fore_cos) = libm::sincosf(angle + lerp(1.35, 1.85, share));
+    let fore = Vec3::new(-sign * 0.12 * swing.max(0.0), fore_sin, -fore_cos).normalize();
+    pose.0[Joint::Shoulder as usize + side] = shoulder;
+    pose.0[Joint::Elbow as usize + side] = elbow;
+    pose.0[Joint::Wrist as usize + side] = elbow + fore * ARM[1];
+    pose.0[Joint::Fingers as usize + side] = fore;
 }
 
 /// A smooth line through the keys of the leg.

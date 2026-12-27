@@ -166,7 +166,7 @@ impl Take {
     }
 }
 
-fn size(scene: &Scene) -> [usize; 2] {
+pub(crate) fn size(scene: &Scene) -> [usize; 2] {
     [FRAME, FRAME * usize::from(scene.picture[1]) / usize::from(scene.picture[0].max(1))]
 }
 
@@ -194,7 +194,7 @@ pub(crate) fn watch(scene: &Scene, video: &str, mut see: impl FnMut(&[u8])) -> R
 }
 
 /// How much two frames differ, from 0 to 1.
-fn change(from: &[u8], to: &[u8]) -> f32 {
+pub(crate) fn change(from: &[u8], to: &[u8]) -> f32 {
     let pairs = from.iter().zip(to).step_by(SKIP);
     let (sum, count) = pairs.fold((0.0, 0.0), |(sum, count), (a, b)| (sum + f32::from(a.abs_diff(*b)), count + 1.0));
     if count > 0.0 { sum / count / 255.0 } else { 0.0 }

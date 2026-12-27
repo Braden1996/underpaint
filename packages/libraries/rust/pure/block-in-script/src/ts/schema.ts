@@ -243,6 +243,56 @@ export interface Detail {
   why?: string;
 }
 
+/** The camera and the model must see the same performance. Times are on the scene clock. */
+export type Direction =
+  /** Keep the dimensions fixed, and bound travel in metres per second, including through a cut. */
+  | {
+      kind: "fixed";
+      what: string;
+      speed: number;
+    }
+  /** A person must keep running right up to this cause. */
+  | {
+      kind: "runThrough";
+      who: string;
+      cause: string;
+    }
+  /** A helper bears the weight at the end of a hang on this edge. */
+  | {
+      kind: "assist";
+      who: string;
+      by: string;
+      edge: string;
+    }
+  /** The waist stays above this surface throughout the interval. */
+  | {
+      kind: "support";
+      who: string;
+      on: string;
+      start: number;
+      end: number;
+    }
+  /** The centre of a prop follows the carrier until release. Distance in metres from the chest. */
+  | {
+      kind: "carry";
+      who: string;
+      what: string;
+      start: number;
+      end: number;
+      distance: number;
+    }
+  /** The speaker must be visible even for a line with no recording. */
+  | {
+      kind: "onCamera";
+      who: string;
+    }
+  /** Require a named person at a particular standing height in metres. */
+  | {
+      kind: "cast";
+      who: string;
+      height: number;
+    };
+
 /** Something that happens at one moment of a shot and belongs to nobody in the cast: a door bursts, a wolf hits a wall. */
 export interface Event {
   /** The scene's clock. */
@@ -499,6 +549,20 @@ export type Material =
   | "leaves"
   /** Rows of tiles on a roof. */
   | "tiles";
+
+/** Optional contact solves. Empty settings leave every original pose untouched. */
+export interface Motion {
+  /** Keep the balls of the named runners' feet planted during recorded stance. */
+  feet?: string[];
+  /** Close small reachable gaps in scripted hand contacts. Without it: `false`. */
+  hands?: boolean;
+  /** Fit the four legs of these named beasts to their moving supports. */
+  paws?: string[];
+  /** Preserve the original human stride in each interval of scene seconds around impacts. */
+  protect?: [number, number][];
+  /** Coordinate the running gait, pelvis and arm swing of these performers. */
+  stride?: string[];
+}
 
 /** One camera move. A shot with no move is held still. */
 export type Move =
@@ -1111,6 +1175,8 @@ export interface Scene {
   cast?: Performer[];
   /** What makes things happen: gravity turns, a wedge is kicked out. A scene that has any is held to it: each thing that moves then needs a `body`, or a `movedBy` that says what moves it. */
   causes?: Cause[];
+  /** Physical and performance commitments for a directed scene. */
+  direction?: Direction[];
   /** What must be true when the scene is filmed. `check` proves each one. */
   expect?: Expect[];
   /** Without it: `{"material":"earth"}`. */
@@ -1123,6 +1189,8 @@ export interface Scene {
   light?: Light;
   /** How the finished film looks: the place, the light and the style. For the video model. */
   look?: string;
+  /** Optional contact corrections measured by the motion rehearsal. */
+  motion?: Motion;
   /** The width and height of the film in pixels. Both are even. Without it: `[1280,536]`. */
   picture?: [number, number];
   /** The set of the movie's library that the scene plays in, and its version: "shop" or "shop/night". */

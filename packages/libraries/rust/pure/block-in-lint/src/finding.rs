@@ -106,6 +106,15 @@ pub enum Rule {
     NeverHeard,
     /// A caption is too long to be read while the sound lasts.
     LongCaption,
+    /// A commitment in the direction is missing or cannot be measured.
+    InvalidDirection,
+    ScaleDrift,
+    PositionJump,
+    UnsupportedBody,
+    EarlyStop,
+    MissingGrip,
+    MissingLook,
+    LostCarry,
     /// Something that the scene says must be true is not.
     Unmet,
 }
@@ -187,6 +196,14 @@ impl Rule {
             Self::EvenChase => "even-chase",
             Self::NeverHeard => "never-heard",
             Self::LongCaption => "long-caption",
+            Self::InvalidDirection => "invalid-direction",
+            Self::ScaleDrift => "scale-drift",
+            Self::PositionJump => "position-jump",
+            Self::UnsupportedBody => "unsupported-body",
+            Self::EarlyStop => "early-stop",
+            Self::MissingGrip => "missing-grip",
+            Self::MissingLook => "missing-look",
+            Self::LostCarry => "lost-carry",
             Self::Unmet => "unmet",
         }
     }

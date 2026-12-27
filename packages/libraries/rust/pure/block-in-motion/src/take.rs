@@ -6,6 +6,7 @@ use glam::{Vec2, Vec3};
 use crate::choose::{HOLD, Moment, choose, whole};
 use crate::course::Course;
 use crate::joint::{forward, right_of};
+use crate::locomotion::Gait;
 use crate::plant::{Feet, plant};
 use crate::sprint::sprint;
 use crate::time::smooth;
@@ -16,8 +17,10 @@ const BLEND: usize = 9;
 /// The body at every beat, and where the feet are on the stage.
 #[derive(Debug, Clone)]
 pub(crate) struct Take {
+    pub(crate) plants: Vec<[Option<crate::stance::Plant>; 2]>,
     poses: Vec<Pose>,
     feet: Vec<Feet>,
+    gait: Option<Gait>,
     /// How far each chosen recording is from the way of the scene.
     astray: Vec<f32>,
 }
@@ -28,15 +31,43 @@ pub(crate) struct Recorded {
     /// As recorded: from the ground under the person and the way they face, as shares of the height.
     pub pose: Pose,
     pub feet: Feet,
+    /// Share of a solved stride in the blend with the recording.
+    pub stride: f32,
 }
 
 impl Take {
-    pub(crate) fn new(course: &Course, manner: u8, person: usize) -> Self {
-        let chosen = choose(course, manner, person);
+    pub(crate) fn new(
+        course: &Course,
+        manner: u8,
+        person: usize,
+        stride: bool,
+        track: &crate::track::Track,
+        protect: &[[f32; 2]],
+    ) -> Self {
+        let mut chosen = choose(course, manner, person);
         let (mut poses, mut down) = blend(&chosen, course.beats.len());
         sprint(course, person, &mut poses, &mut down);
-        let feet = plant(course, &poses, &down);
-        Self { poses, feet, astray: chosen.iter().map(|moment| moment.astray).collect() }
+        let mut feet = plant(course, &poses, &down);
+        let gait = stride.then(|| Gait::new(course, person, track, protect, &down));
+        if let Some(gait) = &gait {
+            // Keep the original recordings through stunts and stops. For the moving
+            // body, find a recording from which the new stride can take over.
+            if let Some(path) = gait.matching(course) {
+                let adapted = choose(&path, manner, person);
+                let (running, _) = blend(&adapted, course.beats.len());
+                for (i, (base, run)) in poses.iter_mut().zip(running).enumerate() {
+                    *base = gait.mix(i, base, &run);
+                }
+                for (i, (base, run)) in chosen.iter_mut().zip(adapted).enumerate() {
+                    if gait.active(i * HOLD) {
+                        *base = run;
+                    }
+                }
+            }
+            gait.solve(course, &mut poses, &mut down, &mut feet);
+        }
+        let plants = crate::stance::anchors(&feet, &down);
+        Self { poses, feet, plants, gait, astray: chosen.iter().map(|moment| moment.astray).collect() }
     }
 
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a time that is not negative")]
@@ -47,11 +78,21 @@ impl Take {
         let near = [index.saturating_sub(1), index, (index + 1).min(last), (index + 2).min(last)];
         let poses = near.map(|beat| &self.poses[beat]);
         let feet = near.map(|beat| &self.feet[beat]);
+        let progress = [0, 1].map(|side| self.gait.as_ref().map_or(share, |gait| gait.progress(index, side, share)));
+        let foot = |side: usize, points: [Vec3; 4]| {
+            // The air on either side cannot pull a planted foot off its anchor.
+            if self.gait.as_ref().is_some_and(|g| g.planted(index, side) && g.planted(index + 1, side)) {
+                points[1].lerp(points[2], share)
+            } else {
+                flat_curve(points, progress[side])
+            }
+        };
         Recorded {
+            stride: self.gait.as_ref().map_or(0.0, |gait| gait.weight(index, share)),
             pose: Pose(std::array::from_fn(|point| curve(poses.map(|pose| pose.0[point]), share))),
             feet: Feet {
-                ankles: [0, 1].map(|side| flat_curve(feet.map(|feet| feet.ankles[side]), share)),
-                balls: [0, 1].map(|side| flat_curve(feet.map(|feet| feet.balls[side]), share)),
+                ankles: [0, 1].map(|side| foot(side, feet.map(|feet| feet.ankles[side]))),
+                balls: [0, 1].map(|side| foot(side, feet.map(|feet| feet.balls[side]))),
             },
         }
     }
@@ -81,7 +122,7 @@ fn flat_curve(at: [Vec3; 4], share: f32) -> Vec3 {
     hermite(at[1], at[2], first, second, share)
 }
 
-fn hermite(from: Vec3, to: Vec3, first: Vec3, second: Vec3, x: f32) -> Vec3 {
+pub(crate) fn hermite(from: Vec3, to: Vec3, first: Vec3, second: Vec3, x: f32) -> Vec3 {
     let (x2, x3) = (x * x, x * x * x);
     from * (2.0 * x3 - 3.0 * x2 + 1.0) + to * (3.0 * x2 - 2.0 * x3) + first * (x3 - 2.0 * x2 + x) + second * (x3 - x2)
 }

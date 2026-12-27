@@ -57,7 +57,7 @@ pub(crate) fn write(scene: &Scene, json: bool, out: &mut impl io::Write) -> Resu
     Ok(())
 }
 
-fn record(one: &Impact) -> Value {
+pub(crate) fn record(one: &Impact) -> Value {
     let speeds: Vec<[f64; 2]> = one.speeds.iter().map(|two| two.map(short)).collect();
     json!({
         "kind": one.kind.name(), "time": short(one.start), "end": short(one.end), "what": one.what, "hits": one.with,
