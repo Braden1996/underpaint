@@ -50,7 +50,7 @@ const WINDOW = 0.05;
 const REACH = 0.012;
 
 /** Plays a sound faster or slower and keeps its pitch, by laying short windows of it over each other where they fit best. */
-export function stretched(sound: Stereo, speed: number): Stereo {
+function stretched(sound: Stereo, speed: number): Stereo {
   if (Math.abs(speed - 1) < 0.0005) {
     return sound;
   }

@@ -42,7 +42,7 @@ export const Gist = ({ of, lines = 1 }: { of: Shot; lines?: number }): ReactElem
 };
 
 /** A shot over its own seconds: who speaks when, and its key frames. */
-export const ShotBar = ({ scene, shot, about }: { scene: Scene; shot: Shot; about?: string }): ReactElement => {
+const ShotBar = ({ scene, shot, about }: { scene: Scene; shot: Shot; about?: string }): ReactElement => {
   const { movie } = useStudio();
   const share = (time: number): number => (time - shot.start) / (shot.end - shot.start);
   const hueOf = (name: string): number | undefined => movie.cast.find((one) => one.name === name)?.hue;

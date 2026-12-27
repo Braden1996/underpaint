@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 
-import { lasting } from "./echo.ts";
+import { echoOf } from "./echo.ts";
 import {
+  type Chase,
   checkSoundtrack,
   type Contact,
   contactsOf,
@@ -18,9 +19,9 @@ import {
   type Stereo,
 } from "./index.ts";
 import { bent, towards } from "./bend.ts";
-import { laid, stretched } from "./score.ts";
-import { hitOf, struck } from "./strike.ts";
-import { beatsOf } from "./tension.ts";
+import { laid, played } from "./score.ts";
+import { struck } from "./strike.ts";
+import { tensed } from "./tension.ts";
 import { loudest, part, passed, RATE, strength } from "./tone.ts";
 
 const HALL: Place = { name: "hall", from: 0, size: [3, 3, 12], walls: "wood", floor: "carpet" };
@@ -118,18 +119,23 @@ test("a heavier thing rings lower and longer, and a faster one is sharper", () =
   expect(ring(like({ mass: 20 * 3.375 }))).toBeCloseTo(400 / 1.5, -1.3);
   expect(like({ mass: 60 })[0].length).toBeGreaterThan(like({})[0].length);
   expect(loudest(like({ speed: 6 }))).toBeGreaterThan(loudest(like({ speed: 0.5 })));
-  expect(loudest(hitOf(ringing(400), take))).toBeCloseTo(1, 1);
+  expect(loudest(like({}))).toBeCloseTo(1, 1);
+});
+
+test("the crypt's echo lasts more than three times as long as the hall's", () => {
+  expect(echoOf(CRYPT)[0].length).toBeGreaterThan(3 * echoOf(HALL)[0].length);
 });
 
 test("a hit is heard at its second, from its side, and the crypt answers longer than the hall", () => {
-  const plan = { ...PLAN, places: [HALL, CRYPT], recordings: [door], contacts: [{ ...blow, side: 1 }] };
-  const { hits } = mix(plan, sounds);
+  const contacts = [
+    { ...blow, side: 1 },
+    { ...blow, at: 4.2 },
+  ];
+  const { hits } = mix({ ...PLAN, places: [HALL, CRYPT], recordings: [door], contacts }, sounds);
   expect(strength(part(hits, 0, count(1.98)))).toBe(0);
   const now = part(hits, count(2), count(2.2));
   expect(strength([now[1], now[1]])).toBeGreaterThan(2 * strength([now[0], now[0]]));
-  expect(lasting(CRYPT)[0]).toBeGreaterThan(3 * lasting(HALL)[0]);
-  const later = mix({ ...plan, contacts: [{ ...blow, at: 4.2 }] }, sounds).hits;
-  expect(tail(later, 4.2)).toBeGreaterThan(3 * tail(hits, 2));
+  expect(tail(hits, 4.2)).toBeGreaterThan(3 * tail(hits, 2));
 });
 
 test("the same plan gives the same samples", () => {
@@ -138,14 +144,18 @@ test("the same plan gives the same samples", () => {
 });
 
 test("music goes to the moments of the film and keeps its tone", () => {
-  const all = laid({ file: "music", key: "A minor", tempo: 120, first: 0, lands: [2.1, 4.2] }, 6);
+  const score = { file: "music", key: "A minor", tempo: 120, first: 0, lands: [2.1, 4.2] };
+  const all = laid(score, 6);
   expect(all.map(({ from, until }) => [from, until])).toEqual([
     [0, 2.1],
     [2.1, 4.2],
     [4.2, 6],
   ]);
   expect(all[1]?.speed).toBeCloseTo(4 / 2 / 2.1, 5);
-  const slower = stretched(tone(220, 3), 0.95);
+  // After two seconds at normal speed, stretch the last six beats of the recording.
+  const music = played(tone(220, 5), { ...score, lands: [2, 2 + 3 / 0.95] }, 6);
+  const end = music[0].findLastIndex((value) => value !== 0) + 1;
+  const slower = part(music, count(2), end);
   expect(slower[0].length / RATE).toBeCloseTo(3 / 0.95, 2);
   expect(toneOf(slower)).toBeCloseTo(220, -1);
 });
@@ -255,8 +265,7 @@ test("the silence before the words of a recording is no part of the line", () =>
   expect(checkSoundtrack(plan, () => 2).map(({ rule }) => rule)).toEqual(["broken-line"]);
 });
 
-const heard = (tension: SoundtrackPlan["tension"], from: number, until: number): number =>
-  strength(part(mix({ ...PLAN, tension }, sounds).tension, count(from), count(until)));
+const heard = (track: Stereo, from: number, until: number): number => strength(part(track, count(from), count(until)));
 
 test("the drone and the drum follow the danger, and a rise ends on its second", () => {
   const danger = [
@@ -265,18 +274,33 @@ test("the drone and the drum follow the danger, and a rise ends on its second", 
     [4, 1],
     [4.01, 0],
   ] as const;
-  const beats = beatsOf(danger, { from: 1, until: 4 });
+  // A one-sample drum makes each pair of taps visible in the rendered track.
+  const tap = Float32Array.of(1);
+  const starts = (chase: Chase): number[] => {
+    const tension = { danger, drum: ["tap"], chases: [chase] };
+    const [track] = tensed({ ...PLAN, tension }, () => [tap, tap]);
+    const taps: number[] = [];
+    for (const [index, value] of track.entries()) {
+      if (value !== 0) {
+        taps.push(index / RATE);
+      }
+    }
+    return taps.filter((_, index) => index % 2 === 0);
+  };
+  const beats = starts({ from: 1, until: 4 });
+  expect(beats[0]).toBe(1);
   const waits = beats.slice(1).map((at, index) => at - (beats[index] ?? 0));
   expect(waits.at(-1)).toBeLessThan(0.7 * (waits[0] ?? 0));
-  expect(beatsOf(danger, { from: 0, until: 3, every: [1, 0.5] }).at(1)).toBe(1);
+  expect(starts({ from: 0, until: 3, every: [1, 0.5] }).at(1)).toBe(1);
 
-  const low = { danger, drone: "rumble" };
+  const low = mix({ ...PLAN, tension: { danger, drone: "rumble" } }, sounds).tension;
   expect(heard(low, 3, 3.9)).toBeGreaterThan(2 * heard(low, 1, 1.5));
   expect(heard(low, 4.1, 6)).toBe(0);
-  const drum = { danger, drum: ["door", "low"], chases: [{ from: 1, until: 4 }] };
+  const tension = { danger, drum: ["door", "low"], chases: [{ from: 1, until: 4 }] };
+  const drum = mix({ ...PLAN, tension }, sounds).tension;
   expect(heard(drum, 0, 0.99)).toBe(0);
   expect(heard(drum, 3, 4)).toBeGreaterThan(2 * heard(drum, 1, 2));
-  const rise = { danger, riser: "late", rises: [[2, 3]] } as const;
+  const rise = mix({ ...PLAN, tension: { danger, riser: "late", rises: [[2, 3]] } }, sounds).tension;
   expect(heard(rise, 0, 1.95)).toBe(0);
   expect(heard(rise, 3.01, 6)).toBe(0);
 });

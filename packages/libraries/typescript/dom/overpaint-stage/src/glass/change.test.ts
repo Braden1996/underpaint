@@ -1,14 +1,15 @@
 import { expect, test } from "bun:test";
 
 import { lookOf, turn } from "./change.ts";
-import { type Kind, paint } from "./paint.ts";
+import { type Letter, paint } from "./paint.ts";
 
 const BROKEN = 'const red = actor("red", { at: [1.45, -3.9] });';
 const MENDED = 'const red = actor("red", { at: [0, -3.9] });';
 
 test("every letter of a line has one kind", () => {
   const letters = paint(BROKEN);
-  const of = (wanted: Kind): string => letters.map(({ text, kind }) => (kind === wanted ? text : "")).join("");
+  const of = (wanted: Letter["kind"]): string =>
+    letters.map(({ text, kind }) => (kind === wanted ? text : "")).join("");
   expect(letters.map(({ text }) => text).join("")).toBe(BROKEN);
   expect(of("number")).toBe("1.45-3.9");
   expect(of("name")).toBe("actor");

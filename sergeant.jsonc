@@ -103,8 +103,8 @@
       // `overpaint record` bundles these two for the pages that it opens.
       "packages/libraries/typescript/dom/overpaint-stage/src/screen/{clock.effect,play}.ts",
     ],
-    // A function may be exported so that its test can reach it.
-    "rules": { "testOnly": "off" },
+    // Exercise internal helpers through the functions that use them in production.
+    "rules": { "testOnly": "error" },
   },
   "rust": {
     "cache": "local",

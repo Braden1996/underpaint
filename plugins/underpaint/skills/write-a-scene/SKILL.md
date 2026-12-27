@@ -25,3 +25,5 @@ Run `underpaint init film` for a new project. Read `underpaint sdk` for the API 
 - Open the sheet and animatic before requesting approval. Run `underpaint next film --json` for the next actions. Ask before spending money.
 
 [Staging](../../references/write-a-scene.md) · [Performance](../../references/direct-the-acting.md) · [Coverage](../../references/direct-the-shots.md) · [Findings](../../references/fix-findings.md) · [Look](../../references/find-the-look.md)
+
+When changing Underpaint itself, `sgt unused` flags TypeScript exports used only by tests. Keep such helpers private and test the public operation that calls them.

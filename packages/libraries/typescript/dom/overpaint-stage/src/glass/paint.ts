@@ -1,5 +1,5 @@
 /** What a piece of code is, which decides its colour. */
-export type Kind = "comment" | "error" | "good" | "keyword" | "name" | "number" | "quiet" | "string" | "text";
+type Kind = "comment" | "error" | "good" | "keyword" | "name" | "number" | "quiet" | "string" | "text";
 
 export interface Letter {
   readonly text: string;

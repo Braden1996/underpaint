@@ -20,7 +20,7 @@ export function loudnessOf(contact: Contact): number {
 }
 
 /** One hit out of a recording that may hold several, as loud as every other one. */
-export function hitOf(sound: Stereo, { recording, hit }: Take): Stereo {
+function hitOf(sound: Stereo, { recording, hit }: Take): Stereo {
   const hits = recording.hits ?? [0];
   const [at, next] = [hits[hit] ?? 0, hits[hit + 1]];
   const long = next === undefined ? RINGS : Math.min(RINGS, next - at - BEFORE);

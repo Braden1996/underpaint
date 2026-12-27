@@ -14,6 +14,8 @@ Scene `motion` adjusts the performance. Film Language `motion` describes the int
 Fix errors, weigh creative advice against the brief and watch the result. No skill or paid service is required to direct a scene.
 People should read [README.md](README.md) instead. To change this repository's own code, read [AGENTS.md](AGENTS.md).
 
+When contributing to Underpaint, keep TypeScript helpers private if only tests import them. `sgt unused` flags these exports as `unused/test-only`. Test the public operation that uses the helper. This rule adds no steps to writing a scene.
+
 Underpaint is the whole system. **Block-in** is its 3D engine, which stages, checks and draws a scene: every `underpaint` command below uses it, and your scene imports it from `underpaint.ts`. **The cut** (`underpaint-cut`) makes one film of the
 finished takes. **The soundtrack** (`underpaint-soundtrack`) makes one sound for all of it. **Overpaint** (`overpaint`) lays captions, titles and effects over that film. None of the last three needs a scene.
 

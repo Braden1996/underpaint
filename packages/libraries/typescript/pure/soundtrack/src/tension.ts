@@ -50,7 +50,7 @@ const warm = (sound: Stereo, much: number): Stereo =>
   eachEar(sound, (one) => one.map((value) => Math.tanh(value * much) / Math.tanh(much)));
 
 /** The seconds on which the drum beats. */
-export function beatsOf(danger: Tension["danger"], { from, until, every }: Chase): readonly Second[] {
+function beatsOf(danger: Tension["danger"], { from, until, every }: Chase): readonly Second[] {
   const beats: Second[] = [];
   for (let at = from; at < until;) {
     beats.push(at);

@@ -9,7 +9,7 @@ const SPEED = 343;
 const AIR = 0.02;
 
 /** Seconds until an echo is a thousandth as strong, by Eyring's rule: from the size of the room and from what its walls give back. */
-export function lasting({ size, walls, floor }: Place): readonly [low: number, high: number] {
+function lasting({ size, walls, floor }: Place): readonly [low: number, high: number] {
   const [wide, tall, long] = size;
   const [ground, side] = [2 * wide * long, 2 * tall * (wide + long)];
   const around = natureOf(walls).back;

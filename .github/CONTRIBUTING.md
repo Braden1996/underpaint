@@ -61,6 +61,8 @@ Whoever loses the key can never update an installed app again, so keep a copy. N
 
 The rules for a change are in [AGENTS.md](../AGENTS.md). They are the same for people and for agents.
 
+`sgt unused` reports a TypeScript export reached only by tests as an error (`unused/test-only`). Keep the helper private and exercise it through the production entry point. For types, use a field of the public result where possible. The scene SDK installed by `underpaint init` is a production entry point.
+
 The site shows the western street as each department sees it, and four faults beside their repairs. After a change to
 `examples/western`, a rule or the renderer, run `scripts/studio.sh` and look at what changed. After a change to `examples/western/crossing.ts`, whose lane the
 editor of the site changes, run `scripts/crossing.sh`. `scripts/opening.sh` puts another film into the opening.
