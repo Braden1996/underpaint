@@ -131,10 +131,11 @@ pub fn unlit(scene: &Scene) -> Vec<Finding> {
         if seen.contains(&here) {
             continue;
         }
-        seen.push(here);
         if known(scene, shot, time).source || shot.allow.contains_key(Rule::NoLight.name()) {
             continue;
         }
+        // Only now: what is true of one shot settles nothing for the others in the same place.
+        seen.push(here);
         found.push(Finding {
             rule: Rule::NoLight,
             severity: Severity::Warning,
@@ -165,6 +166,9 @@ mod tests {
         scene.look = Some("A tavern with oak tables, clay cups, smoked beams and a stone floor".to_owned());
         let found = unlit(&scene);
         assert_eq!(found.len(), 1, "{found:?}");
+        // A reason for the first shot is none for the second.
+        scene.shots[0].allow.insert("no-light".to_owned(), "a trial".to_owned());
+        assert_eq!(unlit(&scene)[0].who, scene.shots[1].id);
         scene.image = Some("tavern.jpg".to_owned());
         assert_eq!(unlit(&scene), []);
     }
