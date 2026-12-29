@@ -32,7 +32,7 @@ export interface Studio extends Likes {
   /** The whole movie in words. */
   brief: () => Promise<string>;
   /** The picture with all sides of somebody or something. */
-  sheet: (drawn: { scene: string; sheet: string }, of: string) => Promise<string>;
+  sheet: (drawn: { scene: string; sheet: string }, of: string) => string | Promise<string>;
   /** Changes what the guide film shows of somebody. It is not there on a page that nobody can change. */
   choose: ((choice: Choice) => Promise<void>) | undefined;
   /** Tells the desk that something has happened. */

@@ -38,19 +38,21 @@
       "@types/node": "^24.0.0",
       "astro": "7.5.3",
       "shiki": "4.8.2",
+      "load-esm": "1.0.3",
       "playwright-core": "1.63.0"
     }
   },
   "devDependencies": {
-    "@sgt-build/oxfmt-config": "0.27.0",
-    "@sgt-build/oxlint-config": "0.27.0",
-    "@sgt-build/oxlint-config-react": "0.27.0",
-    "@sgt-build/syncpack-config": "0.27.0",
-    "@sgt-build/tsconfig": "0.27.0",
+    "@sgt-build/oxfmt-config": "0.34.1",
+    "@sgt-build/oxlint-config": "0.34.1",
+    "@sgt-build/oxlint-config-react": "0.34.1",
+    "@sgt-build/syncpack-config": "0.34.1",
+    "@sgt-build/tsconfig": "0.34.1",
     "@tauri-apps/cli": "catalog:",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
-    "syncpack": "15.6.0"
+    "syncpack": "15.6.0",
+    "typescript": "7.1.2"
   },
   "overrides": {
     "domutils": "4.1.2"

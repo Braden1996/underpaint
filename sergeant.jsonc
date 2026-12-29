@@ -17,13 +17,21 @@
     "secrets",
     "lychee",
   ],
-  "packages": [
-    "packages/libraries/rust/pure/*",
-    "packages/libraries/typescript/pure/*",
-    "packages/libraries/typescript/dom/*",
-    "packages/libraries/typescript/bun/*",
-    "packages/runtimes/*",
-  ],
+  "workspace": {
+    "packages": [
+      "packages/libraries/rust/pure/*",
+      "packages/libraries/typescript/pure/*",
+      "packages/libraries/typescript/dom/*",
+      "packages/libraries/typescript/bun/*",
+      "packages/runtimes/*",
+    ],
+    "outside": [
+      {
+        "files": ["examples/**/*.ts"],
+        "reason": "These user examples have a standalone strict TypeScript project. The scenes task also exercises the CLI.",
+      },
+    ],
+  },
   "ci": {
     "profiles": {
       // While you work: only what a change can reach.
@@ -43,6 +51,11 @@
     },
   },
   "check": {
+    "example-types": {
+      "description": "Typecheck every standalone example with the compiler used by scripts/scenes.sh",
+      "mode": "live",
+      "run": ["node", "node_modules/typescript/bin/tsc", "--project", "tsconfig.examples.json"],
+    },
     "machete": {
       "description": "Finds crates that a manifest names and no code uses",
       "mode": "live",
@@ -75,14 +88,20 @@
       "run": ["bash", "scripts/app.sh"],
     },
   },
-  // A sealed test cannot follow what these load: a package with entry points of its own, the clock of a page, or a highlighter. They run every time.
   "cache": {
-    // `overpaint` and `underpaint-cut` open the file that somebody names, so no file graph can know it.
-    "untrackable": "degrade",
     "uncached": [
-      "packages/runtimes/underpaint-renderer/src/machine.test.ts",
-      "packages/runtimes/underpaint-renderer/src/player.test.ts",
-      "packages/runtimes/underpaint-renderer/src/steps.test.ts",
+      {
+        "files": ["packages/runtimes/underpaint-renderer/src/machine.test.ts"],
+        "reason": "The desk uses a state machine with package entry points outside the tracked view.",
+      },
+      {
+        "files": ["packages/runtimes/underpaint-renderer/src/player.test.ts"],
+        "reason": "Playback tests replace the animation clock of the host page.",
+      },
+      {
+        "files": ["packages/runtimes/underpaint-renderer/src/steps.test.ts"],
+        "reason": "The step helpers import the React studio through a package with conditional entry points.",
+      },
     ],
   },
   "lint": { "warnings": "error" },
@@ -91,8 +110,6 @@
     // `underpaint init` writes these files beside a film, and the film imports them. The script that reads lines aloud is started by the command.
     "entries": [
       "packages/libraries/rust/pure/block-in-script/src/ts/*.ts",
-      "examples/*.ts",
-      "examples/*/*.ts",
       "**/*.effect.mjs",
       // Started by hand: the programs that make one film of takes, mix its sound and lay an overlay over it, and the overlays.
       "packages/runtimes/cut/src/main.effect.ts",
@@ -104,7 +121,7 @@
       "packages/libraries/typescript/dom/overpaint-stage/src/screen/{clock.effect,play}.ts",
     ],
     // Exercise internal helpers through the functions that use them in production.
-    "rules": { "testOnly": "error" },
+    "rules": { "dependencies": "error", "testOnly": "error", "devOnly": "error" },
   },
   "rust": {
     "cache": "local",

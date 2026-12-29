@@ -187,7 +187,12 @@ export class Actor {
    * The look says all of them again, because it takes the place of the first one.
    */
   wear(clothes: Omit<Outfit, "start" | "end" | "how">, seconds = 1.2, how?: string): this {
-    this.#outfits.push({ ...clothes, start: this.now, end: round(this.now + seconds), ...(how && { how }) });
+    this.#outfits.push({
+      ...clothes,
+      start: this.now,
+      end: round(this.now + seconds),
+      ...(how !== undefined && { how }),
+    });
     return this;
   }
 
@@ -220,7 +225,7 @@ export class Actor {
   grip(who: Named, hand: Hand, seconds: number, how?: string): this {
     const start = round(this.now + 0.6);
     const what = { kind: "reach", at: nameOf(who), spot: "wrist", hand } as const;
-    return this.#add({ ...what, start, end: round(start + seconds), ...(how && { how }) }, seconds + 0.6);
+    return this.#add({ ...what, start, end: round(start + seconds), ...(how !== undefined && { how }) }, seconds + 0.6);
   }
 
   /** Hits somebody or something. It lands 0.6 seconds from now, and `now` is then that moment. */
@@ -239,7 +244,10 @@ export class Actor {
   /** Takes a pose for some seconds. It takes one more to stand up again. */
   pose(pose: Of<"pose", never>["pose"], seconds: number, on?: Named): this {
     const end = round(this.now + seconds);
-    return this.#add({ kind: "pose", pose, ...(on && { on: nameOf(on) }), start: this.now, end }, seconds + 1);
+    return this.#add(
+      { kind: "pose", pose, ...(on !== undefined && { on: nameOf(on) }), start: this.now, end },
+      seconds + 1,
+    );
   }
 
   /**
@@ -259,7 +267,7 @@ export class Actor {
 
   /** Is in a pose when the scene starts, and stays in it until `end`: `nora.already("sit", 9, bench)`. */
   already(pose: Of<"pose", never>["pose"], end: number, on?: Named): this {
-    return this.#add({ kind: "pose", pose, ...(on && { on: nameOf(on) }), start: -3, end }, 0);
+    return this.#add({ kind: "pose", pose, ...(on !== undefined && { on: nameOf(on) }), start: -3, end }, 0);
   }
 
   /** What the scene file holds. */

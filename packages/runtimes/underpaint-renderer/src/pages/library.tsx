@@ -179,7 +179,7 @@ const ItemTile = ({ of }: { of: Item }): ReactElement => {
               </div>
             )
           }
-          icon={<Status of={missing === 0 ? "done" : cover?.chosen ? "going" : "waiting"} />}
+          icon={<Status of={missing === 0 ? "done" : cover?.chosen === true ? "going" : "waiting"} />}
           onClick={(event) => {
             press(studio, place, event);
           }}

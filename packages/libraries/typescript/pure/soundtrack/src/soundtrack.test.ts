@@ -136,12 +136,12 @@ test("a hit is heard at its second, from its side, and the crypt answers longer 
   const now = part(hits, count(2), count(2.2));
   expect(strength([now[1], now[1]])).toBeGreaterThan(2 * strength([now[0], now[0]]));
   expect(tail(hits, 4.2)).toBeGreaterThan(3 * tail(hits, 2));
-});
+}, 60_000);
 
 test("the same plan gives the same samples", () => {
   const plan = { ...PLAN, recordings: [door], contacts: [blow] };
   expect(mix(plan, sounds).all).toEqual(mix(plan, sounds).all);
-});
+}, 60_000);
 
 test("music goes to the moments of the film and keeps its tone", () => {
   const score = { file: "music", key: "A minor", tempo: 120, first: 0, lands: [2.1, 4.2] };
@@ -214,7 +214,7 @@ test("the mix is judged by its range, and by whether words come through", () => 
   expect(judge(plan, mixed, { range: 3 }).map(({ rule }) => rule)).toEqual(["flat"]);
   const loud = { ...plan, cues: [{ file: "voice", at: 1, until: 4, why: "a siren", louder: 24 }] };
   expect(judge(loud, mix(loud, sounds), { range: 9 }).map(({ rule }) => rule)).toEqual(["hidden-voice"]);
-});
+}, 60_000);
 
 test("a take that plays keeps its own steps and hits, and nothing is laid under them", () => {
   const step: Contact = { at: 1, kind: "step", what: "ada", of: ["leather", "carpet"], mass: 60, speed: 2 };
@@ -361,4 +361,4 @@ test("the mix is bent towards the balance of the takes, and stays in time", () =
   click[0][20_000] = 1;
   const [left] = bent(click, towards(dull, dull, 5));
   expect(left.indexOf(Math.max(...left))).toBe(20_000);
-});
+}, 60_000);

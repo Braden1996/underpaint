@@ -201,6 +201,8 @@ export const describe = ({ movie }: Pick<Studio, "movie">, place: Place): Descri
     case "library":
     case "problems":
       return { name: things[place.kind].name, icon: own, trail: undefined };
+    default:
+      throw new Error("Unknown place");
   }
 };
 

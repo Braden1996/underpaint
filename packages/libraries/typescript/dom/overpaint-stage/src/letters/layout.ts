@@ -69,7 +69,7 @@ export function layoutLetterParagraphs(
     }
     return { fontSize, words };
   }
-  throw Error("This letter is too long for one page");
+  throw new Error("This letter is too long for one page");
 }
 
 function wrapParagraphWords(
@@ -104,6 +104,6 @@ export function findDiveWordOrFallbackToLast(
     targetWordName === undefined
       ? words.at(-1)
       : words.find(({ text }) => stripPunctuation(text) === stripPunctuation(targetWordName));
-  if (!matched) throw Error("The letter does not say " + (targetWordName ?? "anything"));
+  if (!matched) throw new Error("The letter does not say " + (targetWordName ?? "anything"));
   return matched;
 }

@@ -187,7 +187,8 @@ export interface Desk {
 }
 
 /** What a sound is called: its caption, or what it is made of. */
-export const heardAs = ({ caption, like, file }: Heard): string => caption ?? (like.join(", ") || file) ?? "sound";
+export const heardAs = ({ caption, like, file }: Heard): string =>
+  caption ?? (like.length > 0 ? like.join(", ") : file) ?? "sound";
 
 /** "stone-cross" as a reader would write it. */
 export const named = (id: string): string => {

@@ -77,7 +77,10 @@ export interface Movie {
 }
 
 /** "01-inn" is called "Inn": the number is its place. */
-const nameOf = (id: string): string => named(id.replace(/^\d+[-_ ]*/u, "") || id);
+const nameOf = (id: string): string => {
+  const name = id.replace(/^\d+[-_ ]*/u, "");
+  return named(name === "" ? id : name);
+};
 
 const parts = (look: string | undefined): string[] =>
   (look ?? "")

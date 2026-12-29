@@ -51,6 +51,8 @@ export const alike = (movie: Movie, place: Windowed): Windowed[] => {
       const role = everything(movie).find(({ id }) => id === place.id)?.role;
       return everything(movie).flatMap((one) => (one.role === role ? [{ kind: place.kind, id: one.id }] : []));
     }
+    default:
+      throw new Error("Unknown place");
   }
 };
 

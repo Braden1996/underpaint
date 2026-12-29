@@ -64,7 +64,8 @@ export function drawWidescreenTitle(
     hexToRgbColor(BRASS_HEX),
   );
   drawLeftAligned(name, WIDESCREEN_TITLE_FACE, baselineY, IVORY_HEX);
-  if (under) drawLeftAligned(under.toUpperCase(), WIDESCREEN_SUBTITLE_LABEL_FACE, baselineY + 43, BRASS_HEX);
+  if (under !== undefined)
+    drawLeftAligned(under.toUpperCase(), WIDESCREEN_SUBTITLE_LABEL_FACE, baselineY + 43, BRASS_HEX);
 }
 
 export function drawWidescreenSubtitle(
@@ -77,7 +78,7 @@ export function drawWidescreenSubtitle(
   const rows = splitSentenceIntoBalancedLines(sentence, MAX_COMFORTABLE_SUBTITLE_WIDTH_PX, (segment) =>
     press.type.measure(segment, WIDESCREEN_SPOKEN_SUBTITLE_FACE),
   );
-  if (!rows || rows.length > 2) throw Error("Split this caption: " + sentence);
+  if (!rows || rows.length > 2) throw new Error("Split this caption: " + sentence);
   const rowWidths = rows.map((row) => press.type.measure(row, WIDESCREEN_SPOKEN_SUBTITLE_FACE));
   const bottomBaselineY = 990;
   const scrimHeight = 150 + rows.length * 70;

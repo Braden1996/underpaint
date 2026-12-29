@@ -90,6 +90,8 @@ export class Stage {
             }
           };
         }
+        default:
+          throw new Error("Unknown layer");
       }
     };
     stage.#lays = overlay.layers.map(layOf);
@@ -141,7 +143,7 @@ export class Stage {
 
   /** Draws one second over one picture of the film, four bytes for each pixel, from the top. */
   async draw(time: Second, film: Uint8Array): Promise<void> {
-    await Promise.all([this.#write(time), ...this.#draws.map((draw) => draw(time))]);
+    await Promise.all([this.#write(time), ...this.#draws.map(async (draw) => draw(time))]);
     const away = Math.max(0, ...this.#letters.map((letter) => behind(letter, time)));
     this.#glass.begin(film, (away * SOFT * Math.min(...this.#overlay.film.size)) / 1080);
     // Each layer goes over the one before it.

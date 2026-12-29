@@ -122,7 +122,15 @@ export function cut(...takes: Take[]): Shot[] {
       if (of.length < 2 || new Set(of.map(nameOf)).size !== of.length) {
         throw new RangeError(`shot "${rest.id}" needs at least two distinct subjects`);
       }
-      if (path || rest.rig || rest.move || over || toward || rest.side || (rest.size && rest.size !== "full")) {
+      if (
+        path ||
+        rest.rig ||
+        rest.move ||
+        over !== undefined ||
+        toward !== undefined ||
+        rest.side !== undefined ||
+        (rest.size !== undefined && rest.size !== "full")
+      ) {
         throw new TypeError(`shot "${rest.id}" frames the whole group. Use angle or set a separate camera.group rig`);
       }
     }
@@ -136,8 +144,8 @@ export function cut(...takes: Take[]): Shot[] {
       from,
       seconds: long,
       of: nameOf(shared ? of[0] : of),
-      ...(over && { over: nameOf(over) }),
-      ...(toward && { toward: nameOf(toward) }),
+      ...(over !== undefined && { over: nameOf(over) }),
+      ...(toward !== undefined && { toward: nameOf(toward) }),
       ...(without && { without: without.map(nameOf) }),
     });
   }
@@ -194,7 +202,7 @@ export function between(one: Named, other: Named, side: "left" | "right" = "righ
  */
 export function sound(caption: string, how: Omit<Sound, "caption" | "of"> & { of?: Named }): Sound {
   const { of, ...rest } = how;
-  return { caption, ...rest, ...(of && { of: nameOf(of) }) };
+  return { caption, ...rest, ...(of !== undefined && { of: nameOf(of) }) };
 }
 
 /**
@@ -289,7 +297,7 @@ export function scene(script: Script): Scene {
     version: 1,
     fps: 24,
     ...rest,
-    ...(set && { place: set }),
+    ...(set !== undefined && { place: set }),
     ...(motion && { motion: contacts(motion) }),
     cast,
     props: (script.props ?? []).flat(),

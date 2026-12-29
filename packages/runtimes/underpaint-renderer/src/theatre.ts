@@ -292,7 +292,7 @@ export class Theatre {
     if (!set || set.shot === "") return;
     const step = this.#glide?.at(performance.now());
     if (step) this.#stand(step.stand);
-    if (step?.isOver) this.#glide = undefined;
+    if (step?.isOver === true) this.#glide = undefined;
     if (this.#second) this.#copy(set, this.#second);
     this.#renderer.setViewport(0, 0, this.#wide, this.#high);
     this.#renderer.setScissorTest(false);

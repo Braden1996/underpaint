@@ -54,7 +54,7 @@ export const DirectingNotes = ({ scene, shot }: { scene: Scene; shot: Shot | und
   });
   return (
     <>
-      {shot?.rig && (
+      {shot?.rig !== undefined && (
         <Card.Root title="Camera rig">
           <div {...stylex.props(styles.notes)}>
             <Card.Body>
@@ -74,8 +74,8 @@ export const ShotFacts = ({ scene, shot }: { scene: Scene; shot: Shot }): ReactE
   const said = [
     ["size", named(plan?.size ?? "")],
     ["lens", `${plan?.lens ?? 35} mm`],
-    ["angle", plan?.path || shot.rig ? "" : named(plan?.angle ?? "")],
-    ["side", plan?.path || shot.rig ? "" : named(plan?.side ?? "")],
+    ["angle", plan?.path || shot.rig !== undefined ? "" : named(plan?.angle ?? "")],
+    ["side", plan?.path || shot.rig !== undefined ? "" : named(plan?.side ?? "")],
     ["path", plan?.path ? "Its own way" : ""],
     ["operator", named(plan?.operator ?? "tripod")],
   ] as const;

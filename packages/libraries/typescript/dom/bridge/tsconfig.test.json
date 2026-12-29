@@ -1,1 +1,3 @@
-{ "extends": "@sgt-build/tsconfig/bun-test" }
+{
+  "extends": "@sgt-build/tsconfig/bun-test"
+}

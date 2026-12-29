@@ -5,6 +5,11 @@ import { react } from "@sgt-build/oxlint-config-react";
 const config: ReturnType<typeof compose> = compose(base, react, {
   overrides: [
     {
+      // Vite supplies a default string export for ?raw, including modules with only named exports.
+      files: ["packages/runtimes/marketing/src/editor/files.ts"],
+      rules: { "import/default": "off" },
+    },
+    {
       // `local.rs` starts these scripts in a folder of the user's cache, where their packages are installed. There are no types for them here.
       files: ["packages/runtimes/underpaint-cli/src/{find-people,read-lines}.effect.mjs"],
       rules: {

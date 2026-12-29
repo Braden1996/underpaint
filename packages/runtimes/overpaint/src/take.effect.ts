@@ -109,7 +109,7 @@ async function projector(browser: Browser, take: Take, used: Used): Promise<Draw
   return async (index, picture) => {
     const { png, shape } = await used.see();
     const done = host.exchange(index, png);
-    await page.evaluate(([at, what, how]) => globalThis.overpaintScreen?.draw(at, what, how), [
+    await page.evaluate(async ([at, what, how]) => globalThis.overpaintScreen?.draw(at, what, how), [
       index,
       picture,
       shape,
@@ -139,7 +139,7 @@ export async function record(asked: Take, folder: string, isDraft: boolean): Pro
         await used.go(picture, 1000 / take.rate);
         const drawn = await draw(index, picture);
         let from = 0;
-        const parts = reels.map((reel) => {
+        const parts = reels.map(async (reel) => {
           const part = drawn.subarray(from, from + reel.bytes);
           from += reel.bytes;
           return reel.add(part);
@@ -147,7 +147,7 @@ export async function record(asked: Take, folder: string, isDraft: boolean): Pro
         await Promise.all(parts);
         index += 1;
       }
-      await Promise.all(reels.map((reel) => reel.end()));
+      await Promise.all(reels.map(async (reel) => reel.end()));
       return index / take.rate;
     });
   } finally {

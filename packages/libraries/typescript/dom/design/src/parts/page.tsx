@@ -167,7 +167,7 @@ export const Body = ({ rail, tooled = false, children }: BodyProps): ReactElemen
   <Lines value={tooled ? UNDER : ROUND}>
     <div {...stylex.props(styles.body)}>
       {children}
-      {rail ? (
+      {rail !== undefined && rail !== null && rail !== false ? (
         <aside {...stylex.props(styles.rail)}>
           <Scroll lines={tooled ? UNDER : ROUND}>
             <div {...stylex.props(styles.cards, tooled && styles.flush)}>{rail}</div>

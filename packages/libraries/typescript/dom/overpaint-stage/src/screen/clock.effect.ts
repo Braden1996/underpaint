@@ -44,7 +44,7 @@ const time = (): number => (isHeld ? now : real.now());
 
 const later = (wait: number, repeats: boolean, run: () => void): number => {
   handle += 1;
-  const long = Math.max(1, wait || 0);
+  const long = Math.max(1, Number.isNaN(wait) ? 0 : wait);
   timers.set(handle, { at: now + long, every: repeats ? long : undefined, run });
   return handle;
 };
@@ -245,14 +245,14 @@ function install(): void {
   const media = HTMLMediaElement.prototype;
   const playing = Object.getOwnPropertyDescriptor(media, "paused");
   const [play, pause] = [unbound(media, "play"), unbound(media, "pause")];
-  media.play = function begin(): Promise<void> {
+  media.play = async function begin(): Promise<void> {
     if (!isHeld) {
-      return play.call(this);
+      await play.call(this);
+      return;
     }
     films.add(this);
     this.dispatchEvent(new Event("play"));
     this.dispatchEvent(new Event("playing"));
-    return Promise.resolve();
   };
   media.pause = function halt(): void {
     pause.call(this);

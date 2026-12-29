@@ -2,7 +2,7 @@ import type { PlacedWord } from "./layout.ts";
 import { clamp, type Point, readNumber } from "./math.ts";
 
 const SUPERSAMPLE_SCALE = 3;
-const DIAGONAL_CHAMFER_COST = 1.414;
+const DIAGONAL_CHAMFER_COST = Math.round(Math.SQRT2 * 1000) / 1000;
 const PREVENT_SUBPIXEL_GLYPH_JITTER: CanvasTextRendering = "geometricPrecision";
 
 function computeTwoPassEdgeDistanceField(distanceField: Float32Array, width: number): void {
@@ -39,7 +39,7 @@ export function findWidestInkOpeningForCamera(
   ];
   Object.assign(canvas, { width, height });
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw Error("No canvas");
+  if (!context) throw new Error("No canvas");
   const [leftPadding, baselineY] = [10, fontSize * 1.1 * SUPERSAMPLE_SCALE];
   context.font = `${fontSize * SUPERSAMPLE_SCALE}px ${fontFamily}`;
   context.fillText(word.text, leftPadding, baselineY);
@@ -76,7 +76,7 @@ export class SharpWordMaskCanvas {
   constructor(width: number, height: number) {
     this.canvas = Object.assign(document.createElement("canvas"), { width, height });
     const context = this.canvas.getContext("2d");
-    if (!context) throw Error("No canvas");
+    if (!context) throw new Error("No canvas");
     this.#context = context;
   }
 

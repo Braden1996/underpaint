@@ -80,5 +80,7 @@ export function partsOf(layer: Layer | OwnLayer, film: Film): readonly Part[] {
           area: () => ({ left: 0, top: 0, width: 0, height: 0 }),
         },
       ];
+    default:
+      throw new Error("Unknown layer");
   }
 }

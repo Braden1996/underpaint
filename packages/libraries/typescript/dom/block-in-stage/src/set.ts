@@ -277,7 +277,7 @@ export class Set3D {
   /** Whether the guide film shows somebody with arms and legs in this shot. */
   #isBare(id: string, shot: string): boolean {
     const { guide = [] } = this.scene.scene;
-    return guide.some((one) => one.shape === "body" && one.shot === shot && one.of?.includes(id));
+    return guide.some((one) => one.shape === "body" && one.shot === shot && one.of?.includes(id) === true);
   }
 
   #members(): Member[] {
@@ -365,7 +365,7 @@ export class Set3D {
     ray.setFromCamera(new Vector2(across, up), camera);
     const [hit] = ray.intersectObjects(this.#people.flatMap(({ group }) => (group.visible ? [group] : [])));
     let at: Object3D | null = hit?.object ?? null;
-    while (at && !at.name) at = at.parent;
+    while (at && at.name === "") at = at.parent;
     return at?.name;
   }
 

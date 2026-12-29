@@ -137,7 +137,9 @@ function gait({ from, to, steps = 2, wings, does }: Beast): string {
   if (does !== undefined) return does;
   const most = typeof steps === "number" ? steps : Math.max(...clock(from, to, 0.25).map(steps));
   if (most === 0)
-    return wings ? "beats its wings with slow, heavy strokes, and its body sinks and rises" : "stands and breathes";
+    return wings !== undefined && wings !== 0
+      ? "beats its wings with slow, heavy strokes, and its body sinks and rises"
+      : "stands and breathes";
   if (most < 1.4) return "walks with loose, heavy steps";
   return most < 1.8 ? "trots" : "gallops with its whole weight, all four feet off the ground at each bound";
 }
@@ -159,15 +161,16 @@ function solids({ tall, neck = 0.1, wings, steps }: Beast, [wide, long, deep]: P
     size: sized(wide * 0.62, tall * 0.42, wide * 0.7),
     shape: "ball",
   };
-  const flat: Form[] = wings
-    ? [
-        {
-          at: [0, round(long * 0.05)],
-          lift: round(deep * 0.75),
-          size: sized(wings * 2, long * 0.55, 0.06),
-        },
-      ]
-    : [];
+  const flat: Form[] =
+    wings !== undefined && wings !== 0
+      ? [
+          {
+            at: [0, round(long * 0.05)],
+            lift: round(deep * 0.75),
+            size: sized(wings * 2, long * 0.55, 0.06),
+          },
+        ]
+      : [];
   return [body, front, ...flat];
 }
 
@@ -197,7 +200,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
     size: [wide, long, deep],
     shape: "ball",
     ...cloth,
-    ...(how.look && { look: how.look }),
+    ...(how.look !== undefined && { look: how.look }),
     does: gait(how),
     movedBy: "its own legs",
     guide: solids(how, [wide, long, deep]),
@@ -286,7 +289,7 @@ export function beast(id: string, how: Beast): { props: Prop[]; saddle: Prop; tr
     colour: how.mane ?? colour,
     moves: keys(from, to, (time) => ({ tilt: [-115 + 10 * wave(made(time) + 0.1), 0] })),
   });
-  const wings = how.wings ? [-1, 1].flatMap((side) => wing(trunk, side, how.wings ?? 0, how)) : [];
+  const wings = (how.wings ?? 0) !== 0 ? [-1, 1].flatMap((side) => wing(trunk, side, how.wings ?? 0, how)) : [];
   return { props: [trunk, saddle, ...legs, ...face, tail, ...wings], saddle, trunk };
 }
 

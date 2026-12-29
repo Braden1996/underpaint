@@ -10,7 +10,7 @@ const ALTERNATING_DIAGONAL_TRIANGLE_INDICES: readonly number[] = Array.from(
     const [col, row] = [cellIndex % (CLOTH_COLS - 1), Math.floor(cellIndex / (CLOTH_COLS - 1))];
     const topLeft = row * CLOTH_COLS + col;
     const [topRight, bottomLeft, bottomRight] = [topLeft + 1, topLeft + CLOTH_COLS, topLeft + CLOTH_COLS + 1];
-    return (col + row) % 2
+    return (col + row) % 2 !== 0
       ? [topLeft, bottomLeft, topRight, topRight, bottomLeft, bottomRight]
       : [topLeft, bottomLeft, bottomRight, topLeft, bottomRight, topRight];
   },
@@ -63,7 +63,8 @@ export class LitSheetMesh {
         const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
         return edge(offsetB, u) * edge(offsetC, v) - edge(offsetB, v) * edge(offsetC, u);
       });
-      const normalLength = Math.hypot(...faceNormal) || 1;
+      const normalLengthValue = Math.hypot(...faceNormal);
+      const normalLength = normalLengthValue === 0 ? 1 : normalLengthValue;
       for (const [axis, component] of faceNormal.entries()) {
         for (const cornerOffset of [offsetA, offsetB, offsetC])
           addAt(smoothVertexNormals, cornerOffset + axis, component);
@@ -77,7 +78,8 @@ export class LitSheetMesh {
     const interleaved = new Float32Array(ALTERNATING_DIAGONAL_TRIANGLE_INDICES.length * FLOATS_PER_VERTEX);
     for (const [vertexSlot, vertexIndex] of ALTERNATING_DIAGONAL_TRIANGLE_INDICES.entries()) {
       const positionOffset = vertexIndex * 3;
-      const smoothNormalLength = vectorLengthAt(smoothVertexNormals, positionOffset) || 1;
+      const smoothNormalLengthValue = vectorLengthAt(smoothVertexNormals, positionOffset);
+      const smoothNormalLength = smoothNormalLengthValue === 0 ? 1 : smoothNormalLengthValue;
       const triangleStartOffset = vertexSlot - (vertexSlot % 3);
       for (let axis = 0; axis < 3; axis++) {
         interleaved[vertexSlot * FLOATS_PER_VERTEX + axis] = readNumber(positions, positionOffset + axis);

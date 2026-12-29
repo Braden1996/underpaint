@@ -29,13 +29,13 @@ function thinMaskToCenterlineSkeleton(
     changed = false;
     for (const subIteration of [0, 1]) {
       const removable = strokePixels.filter((pixel) => {
-        if (!mask[pixel]) return false;
+        if (readAt(mask, pixel) === 0) return false;
         const ring = eightNeighbors.map((offset) => readAt(mask, pixel + offset));
         const neighborCount = ring.reduce((sum, bit) => sum + bit, 0);
-        const zeroToOneTransitions = ring.filter((bit, i) => !bit && ring[(i + 1) % 8]).length;
+        const zeroToOneTransitions = ring.filter((bit, i) => bit === 0 && ring[(i + 1) % 8] === 1).length;
         if (neighborCount < 2 || neighborCount > 6 || zeroToOneTransitions !== 1) return false;
         const [north = 0, , east = 0, , south = 0, , west = 0] = ring;
-        return subIteration ? !(north * west * (east + south)) : !(east * south * (north + west));
+        return subIteration !== 0 ? north * west * (east + south) === 0 : east * south * (north + west) === 0;
       });
       for (const pixel of removable) mask[pixel] = 0;
       changed ||= removable.length > 0;
@@ -51,14 +51,14 @@ function findConnectedStrokesLeftToRight(
   const visited = new Uint8Array(inkMask.length);
   const components: { leftmostX: number; pixels: number[] }[] = [];
   for (let start = 0; start < inkMask.length; start++) {
-    if (visited[start] || !inkMask[start]) continue;
+    if (readAt(visited, start) !== 0 || readAt(inkMask, start) === 0) continue;
     const pixels = [start];
     let leftmostX = start % width;
     visited[start] = 1;
     for (const current of pixels) {
       leftmostX = Math.min(leftmostX, current % width);
       for (const offset of eightNeighbors) {
-        if (visited[current + offset] || !inkMask[current + offset]) continue;
+        if (readAt(visited, current + offset) !== 0 || readAt(inkMask, current + offset) === 0) continue;
         visited[current + offset] = 1;
         pixels.push(current + offset);
       }
@@ -133,7 +133,7 @@ function propagateStrokeTimeToInkWidth(
   const frontier = [...strokeCenterline];
   for (const pixel of frontier)
     for (const offset of eightNeighbors) {
-      if (!inkMask[pixel + offset] || readAt(penTimeByPixel, pixel + offset) >= 0) continue;
+      if (readAt(inkMask, pixel + offset) === 0 || readAt(penTimeByPixel, pixel + offset) >= 0) continue;
       penTimeByPixel[pixel + offset] = readAt(penTimeByPixel, pixel);
       frontier.push(pixel + offset);
     }
@@ -175,7 +175,7 @@ export function page(
   const skeletonMask = Uint8Array.from(inkMask);
   const strokePaths = connectedStrokes.map((strokePixels) => {
     thinMaskToCenterlineSkeleton(skeletonMask, strokePixels, eightNeighbors);
-    const skeletonPoints = new Set(strokePixels.filter((pixel) => skeletonMask[pixel]));
+    const skeletonPoints = new Set(strokePixels.filter((pixel) => Boolean(skeletonMask[pixel])));
     return traceSkeletonLeftToRight(
       skeletonPoints.size > 0 ? skeletonPoints : new Set(strokePixels.slice(0, 1)),
       width,

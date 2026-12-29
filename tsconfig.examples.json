@@ -1,0 +1,15 @@
+{
+  "extends": "@sgt-build/tsconfig/base",
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "declaration": false,
+    "isolatedDeclarations": false,
+    "strict": true,
+    "types": []
+  },
+  "include": ["examples/**/*.ts"]
+}

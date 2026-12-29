@@ -15,7 +15,7 @@ export interface Source {
   /** The style, the settings, and the pictures of everybody and everything. */
   library: () => Promise<Library>;
   /** The picture with all sides of somebody or something. */
-  sheet: (drawn: { scene: string; sheet: string }, of: string) => Promise<string>;
+  sheet: (drawn: { scene: string; sheet: string }, of: string) => string | Promise<string>;
   /** Changes with every change to the folder. It is not there when nobody can change it. */
   revision?: () => Promise<string>;
   /** Writes a choice for the guide film beside the scenes. It is there where a change shows at once. */
@@ -63,12 +63,12 @@ const from = (): string => (import.meta.env.DEV ? underpaintCli() : ".");
 
 /** The scenes of a folder on this computer, straight from their scripts. */
 const served: Source = {
-  contents: () => read(`${from()}/api/scenes`),
+  contents: async () => read(`${from()}/api/scenes`),
   desk: async (scene) => under(await read(`${from()}/api/desk?scene=${encodeURIComponent(scene)}`), `${from()}/`),
-  tracks: (scene) => read(`${from()}/api/tracks?scene=${encodeURIComponent(scene)}`),
+  tracks: async (scene) => read(`${from()}/api/tracks?scene=${encodeURIComponent(scene)}`),
   brief: async () => (await asked(`${from()}/api/brief`)).text(),
   library: async () => reached(await read(`${from()}/api/library`), `${from()}/`),
-  sheet: ({ sheet }) => Promise.resolve(sheet),
+  sheet: ({ sheet }) => sheet,
   revision: async () => (await asked(`${from()}/api/revision`)).text(),
   choose: async (choice) => {
     const head = { "content-type": "application/json" };
@@ -79,12 +79,12 @@ const served: Source = {
 
 /** Scenes that `underpaint desk` wrote beside this page. */
 const written: Source = {
-  contents: () => read("./scenes.json"),
+  contents: async () => read("./scenes.json"),
   desk: async (scene) => {
     const folder = `./${encodeURIComponent(scene)}/`;
     return under(await read(`${folder}desk.json`), folder);
   },
-  tracks: (scene) => read(`./${encodeURIComponent(scene)}/tracks.json`),
+  tracks: async (scene) => read(`./${encodeURIComponent(scene)}/tracks.json`),
   brief: async () => (await asked("./brief.md")).text(),
   library: async () => reached(await read("./library.json"), "./"),
   sheet: async ({ sheet }, of) => {

@@ -11,6 +11,6 @@ export const deterministicRandom = (seed: number): number => {
 };
 
 export const hexToRgbColor = (hex: string): Color => {
-  const channel = (offset: number): number => parseInt(hex.slice(offset, offset + 2), 16) / 255;
+  const channel = (offset: number): number => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
   return [channel(1), channel(3), channel(5)];
 };

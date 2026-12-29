@@ -37,7 +37,8 @@ export function bearing(from: Spot, to: Spot): number {
 /** The place at some metres from `from`, on the straight line to `to`. */
 export function toward(from: Spot, to: Spot, metres: number): Place {
   const [a, b] = [placeOf(from), placeOf(to)];
-  const share = metres / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+  const distance = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const share = metres / (distance === 0 ? 1 : distance);
   return [round(a[0] + (b[0] - a[0]) * share), round(a[1] + (b[1] - a[1]) * share)];
 }
 
@@ -95,8 +96,8 @@ export function table(id: string, how: Omit<Prop, "id" | "shape" | "lift">): [Pr
     id,
     size: [wide, deep, thick],
     lift: round(high - thick),
-    ...(look && { look }),
-    ...(image && { image }),
+    ...(look !== undefined && { look }),
+    ...(image !== undefined && { image }),
   };
   return [top, leg("left", -1), leg("right", 1)];
 }
@@ -177,7 +178,7 @@ export function scenery(finish: Pick<Prop, "material" | "colour"> = {}): SetPiec
     if (!(width > 0 && side > 0 && base <= sill && sill < top && over >= 0)) {
       throw new RangeError(`opening of "${id}" does not fit in the wall`);
     }
-    const sides = pair(id, { ...rest, size: [side, deep, high], gap: width, ...(look && { look }) });
+    const sides = pair(id, { ...rest, size: [side, deep, high], gap: width, ...(look !== undefined && { look }) });
     return [
       ...sides,
       ...(over > 0 ? [block(`${id}-over`, { ...rest, lift: top, size: [width, deep, over] })] : []),
@@ -198,7 +199,7 @@ export function scenery(finish: Pick<Prop, "material" | "colour"> = {}): SetPiec
         size: [width, depth, thick],
         lift: round(top - thick),
         ...(facing !== 0 && { facing }),
-        ...(look && { look }),
+        ...(look !== undefined && { look }),
       }),
     );
   };
@@ -231,7 +232,7 @@ export function wall(id: string, from: Place, to: Place, how: Wall = {}): Prop[]
       piece(`${id}-${index + 1}`, done, start, 0, height);
       piece(`${id}-over-${index + 1}`, start, end, top, height);
       piece(`${id}-under-${index + 1}`, start, end, 0, sill);
-      if (door) {
+      if (door !== undefined) {
         const size: Prop["size"] = [width, Math.min(thick, 0.08), round(top - sill)];
         props.push({ material: "wood", ...look, id: door, at: toward(from, to, at), size, facing, lift: sill });
       }
@@ -259,7 +260,11 @@ export function room(
   const corner = (east: number, north: number): Place => [round(at[0] + east * x), round(at[1] + north * y)];
   const side = (name: "north" | "east" | "south" | "west", from: Place, to: Place): Prop[] => {
     const words = typeof look === "string" ? look : look?.[name];
-    return wall(`${id}-${name}`, from, to, { ...rest, gaps: gaps[name] ?? [], ...(words && { look: words }) });
+    return wall(`${id}-${name}`, from, to, {
+      ...rest,
+      gaps: gaps[name] ?? [],
+      ...(words !== undefined && { look: words }),
+    });
   };
   const top: Prop = { id: `${id}-ceiling`, at, size: [wide, deep, 0.1], lift: height, material: "wood" };
   return [

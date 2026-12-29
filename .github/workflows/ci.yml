@@ -35,7 +35,7 @@ jobs:
           shared-key: full
           save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: . -> .sergeant/work/cargo
-      - uses: Braden1996/sergeant-releases/actions/setup@5c32b41ff51a1c714007957d4c4d39690ce86236 # v0.31.0
+      - uses: Braden1996/sergeant-releases/actions/setup@539953271a8cb28e50e8303c4bb644a1407f8d19 # v0.34.1
         with:
           seal-sysctl: true
           github-cache: true
@@ -58,7 +58,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
         with:
-          install_args: bun node
+          install_args: bun node ffmpeg
       - name: What the desktop app is built against
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install --yes libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev xvfb xauth dbus-daemon
@@ -75,6 +75,7 @@ jobs:
 
   # One name for a branch rule to wait for, whatever jobs are added above.
   ci-ok:
+    name: ci-ok
     if: always()
     needs: [full, systems]
     runs-on: ubuntu-24.04

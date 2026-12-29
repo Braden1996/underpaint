@@ -71,8 +71,8 @@ export const Finished = ({ of, shape }: { of: Reference; shape: number }): React
   <Tile.Root>
     <Tile.Labelled
       picture={<Tile.Picture src={of.file} shape={shape} />}
-      icon={<Status of={of.chosen ? "done" : "waiting"} />}
-      end={of.chosen ? undefined : "a try"}
+      icon={<Status of={of.chosen === true ? "done" : "waiting"} />}
+      end={of.chosen === true ? undefined : "a try"}
       onClick={() => {
         open(of.file);
       }}

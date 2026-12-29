@@ -26,7 +26,7 @@ async function shot(
   const told: TakeFinding[] = [];
   const pictures = await Array.fromAsync(
     shoot(take({ ...setting, ...more }, ...actions), {
-      find: () => Promise.resolve(found),
+      find: () => found,
       tell: (finding) => {
         told.push(finding);
       },

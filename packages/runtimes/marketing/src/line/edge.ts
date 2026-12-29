@@ -34,7 +34,7 @@ async function read(): Promise<Wobble> {
 let loaded: Promise<Wobble> | undefined;
 
 /** The wobble of the line of light, to cut a picture of the page along it. It is the same as in `line.ts`. */
-export function loadWobble(): Promise<Wobble> {
+export async function loadWobble(): Promise<Wobble> {
   loaded ??= read();
   return loaded;
 }

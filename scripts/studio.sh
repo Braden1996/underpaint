@@ -63,7 +63,8 @@ sed 's/\.\.\.hat(ruth, "#4a3324"), \.\.\.hat(cole, "#15161a"), //' "$scenes/ambu
 still "$scenes/.studio-set.ts" 0.9 blockout --guide empty
 still "$scenes/ambush.ts" 0.9 dressed
 above='  shots: cut({ id: "above", until: 13, of: ruth, size: "wide", lens: 30, path: [{ time: 0, eye: [0.9, 4.4, 25], at: [0.9, 4.6, 0] }, { time: 13, eye: [0.9, 4.4, 25], at: [0.9, 4.6, 0] }] }),'
-sed -E "/^  shots: cut\(/,/^  \),/d; s/^  cast: \[ruth, cole\],/&\n$(sed 's/[&/\]/\\&/g' <<< "$above")/" "$scenes/ambush.ts" > "$scenes/.studio-above.ts"
+escaped=$(sed 's/[&/\]/\\&/g' <<< "$above")
+sed -E "/^  shots: cut\(/,/^  \),/d; s/^  cast: \[ruth, cole\],/&\n$escaped/" "$scenes/ambush.ts" > "$scenes/.studio-above.ts"
 still "$scenes/.studio-above.ts" 9 above
 for light in 'golden|sky: "golden", haze: 0.22, sun: [318, 27]' 'day|sky: "day", haze: 0.12, sun: [318, 58]' 'dusk|sky: "dusk", haze: 0.35' 'night|sky: "night", haze: 0.3'; do
   sed "s/^  light: .*/  light: { ${light#*|} },/" "$scenes/standoff.ts" > "$scenes/.studio-${light%%|*}.ts"

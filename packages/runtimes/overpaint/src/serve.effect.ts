@@ -81,11 +81,11 @@ export async function serve(page: string): Promise<Host> {
   });
   return {
     address: server.url.href,
-    exchange: (picture, pixels) => {
+    exchange: async (picture, pixels) => {
       const { promise, resolve: done } = Promise.withResolvers<Uint8Array>();
       waiting.set(String(picture), { pixels, done });
       return promise;
     },
-    stop: () => server.stop(true),
+    stop: async () => server.stop(true),
   };
 }

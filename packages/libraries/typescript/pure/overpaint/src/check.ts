@@ -291,6 +291,8 @@ function rulesOf(layer: Layer | OwnLayer, film: Film): readonly Finding[] {
     case "own":
     case "title":
       return [];
+    default:
+      throw new Error("Unknown layer");
   }
 }
 
