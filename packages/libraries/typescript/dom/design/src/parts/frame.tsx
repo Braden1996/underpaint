@@ -90,10 +90,11 @@ interface Props {
  * have a row over the sidebar, in one line with the strip.
  */
 export const Root = ({ side, fold, strip, width = WIDTH, onWidth, onFold, children }: Props): ReactElement => {
+  const hasSide = Boolean(side);
   const isMac = hello()?.system === "macos";
   return (
     <div {...stylex.props(styles.root)}>
-      {side ? (
+      {hasSide ? (
         <div {...stylex.props(styles.side(width), styles.column)}>
           {isMac ? (
             <div data-tauri-drag-region="deep" {...stylex.props(styles.strip, styles.buttons)}>
@@ -103,10 +104,10 @@ export const Root = ({ side, fold, strip, width = WIDTH, onWidth, onFold, childr
           <div {...stylex.props(styles.lists)}>{side}</div>
         </div>
       ) : undefined}
-      <div {...stylex.props(styles.main, !side && styles.alone)}>
-        {side && onWidth && onFold ? <Edge width={width} onWidth={onWidth} onFold={onFold} /> : undefined}
-        <div data-tauri-drag-region="deep" {...stylex.props(styles.strip, isMac && !side && styles.within)}>
-          {isMac && side ? undefined : fold}
+      <div {...stylex.props(styles.main, !hasSide && styles.alone)}>
+        {hasSide && onWidth && onFold ? <Edge width={width} onWidth={onWidth} onFold={onFold} /> : undefined}
+        <div data-tauri-drag-region="deep" {...stylex.props(styles.strip, isMac && !hasSide && styles.within)}>
+          {isMac && hasSide ? undefined : fold}
           {strip}
         </div>
         <main {...stylex.props(styles.page)}>{children}</main>

@@ -39,8 +39,8 @@ export function cause(id: string, about: About): Cause {
     at: round(time),
     ...rest,
     ...(after && { after: after.id }),
-    ...(by && { by: nameOf(by) }),
-    ...(of && { of: nameOf(of) }),
+    ...(by !== undefined && { by: nameOf(by) }),
+    ...(of !== undefined && { of: nameOf(of) }),
     ...(answers && { answers: answers.map(nameOf) }),
   };
 }
@@ -55,7 +55,8 @@ export function fallTime(metres: number, pull = 1): number {
  * the others stick to it, without the bodies they had. What only stands on it, a vase or a lamp, stays a thing of its own with a body of its own.
  */
 export function asOne(whole: Prop, parts: Prop[], body: Partial<Body> = {}): Prop[] {
-  if (whole.tilt?.some((lean) => lean !== 0)) throw new Error(`stand "${whole.id}" upright before you put parts on it`);
+  if (whole.tilt?.some((lean) => lean !== 0) === true)
+    throw new Error(`stand "${whole.id}" upright before you put parts on it`);
   const turn = ((whole.facing ?? 0) * Math.PI) / 180;
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
   const stuck = parts.map(({ body: _own, ...one }): Prop => {

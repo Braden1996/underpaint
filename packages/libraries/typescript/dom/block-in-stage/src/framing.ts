@@ -42,7 +42,8 @@ const plus = (one: Triple, other: Triple, by = 1): Triple => [
 ];
 const dot = (one: Triple, other: Triple): number => one[0] * other[0] + one[1] * other[1] + one[2] * other[2];
 const unit = (one: Triple): Triple => {
-  const long = Math.hypot(...one) || 1;
+  const longValue = Math.hypot(...one);
+  const long = longValue === 0 ? 1 : longValue;
   return [one[0] / long, one[1] / long, one[2] / long];
 };
 const RAD = Math.PI / 180;
@@ -170,6 +171,7 @@ export const frame = (subject: Subject, lens: Lens): View => {
   const [eye, way]: [Triple, Triple] = best ? [best.eye, best.basis.way] : [plus(camera, ahead, -3), ahead];
   // The view turns round the middle of the people.
   const weight = points.reduce((sum, one) => sum + one.weight, 0);
-  const depth = points.reduce((sum, one) => sum + one.weight * dot(plus(one.at, eye, -1), way), 0) / (weight || 1);
+  const depth =
+    points.reduce((sum, one) => sum + one.weight * dot(plus(one.at, eye, -1), way), 0) / (weight === 0 ? 1 : weight);
   return { eye, target: plus(eye, way, Math.max(0.5, depth)) };
 };

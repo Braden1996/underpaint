@@ -27,3 +27,5 @@ Run `underpaint init film` for a new project. Read `underpaint sdk` for the API 
 [Staging](../../references/write-a-scene.md) · [Performance](../../references/direct-the-acting.md) · [Coverage](../../references/direct-the-shots.md) · [Findings](../../references/fix-findings.md) · [Look](../../references/find-the-look.md)
 
 When changing Underpaint itself, `sgt unused` flags TypeScript exports used only by tests. Keep such helpers private and test the public operation that calls them.
+
+For repository changes, run `mise install` and `sgt install --frozen`. The full check includes `sgt run example-types` for all TypeScript examples. Declare each package where its code uses it and keep runtime imports out of devDependencies.

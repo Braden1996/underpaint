@@ -36,7 +36,8 @@ function covering(wide: number, high: number, at: DOMRect): readonly [number, nu
 
 /** Draws one element without what is in it: its ground, its edge, and its picture when it is one. */
 function surface(pen: CanvasRenderingContext2D, element: Element, look: CSSStyleDeclaration, at: DOMRect): void {
-  const round = Math.min(Number.parseFloat(look.borderTopLeftRadius) || 0, at.width / 2, at.height / 2);
+  const radius = Number.parseFloat(look.borderTopLeftRadius);
+  const round = Math.min(Number.isNaN(radius) ? 0 : radius, at.width / 2, at.height / 2);
   if (!CLEAR.test(look.backgroundColor)) {
     pen.beginPath();
     pen.roundRect(at.left, at.top, at.width, at.height, round);

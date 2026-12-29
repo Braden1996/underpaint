@@ -4,6 +4,7 @@ min_version = "2026.11.2"
 [tools]
 bun = "1.4.5"
 node = "24"
+ffmpeg = "8.1.1"
 "aqua:rhysd/actionlint" = "1.7.12"
 "aqua:zizmorcore/zizmor" = "1.33.1"
 "aqua:koalaman/shellcheck" = "0.11.0"
@@ -12,3 +13,21 @@ node = "24"
 # The newest version that `sgt doctor` can ask.
 "aqua:EmbarkStudios/cargo-deny" = "0.19.9"
 "github:bnjbvr/cargo-machete" = "0.10.1"
+
+# Rust launches ffmpeg.exe directly. On Windows the conda shim is a batch file.
+[env]
+_.path = { tools = true, path = "{% if tools.ffmpeg is defined %}{{ tools.ffmpeg.path }}/{% if os() == 'windows' %}Library/{% endif %}bin{% endif %}" }
+
+[settings]
+experimental = true
+
+[tools."http:sgt"]
+version = "0.34.1"
+bin_path = "."
+
+[tools."http:sgt".platforms]
+linux-x64 = { url = "https://github.com/Braden1996/sergeant-releases/releases/download/v{{version}}/sgt-x86_64-unknown-linux-musl.tar.gz" }
+linux-arm64 = { url = "https://github.com/Braden1996/sergeant-releases/releases/download/v{{version}}/sgt-aarch64-unknown-linux-musl.tar.gz" }
+macos-arm64 = { url = "https://github.com/Braden1996/sergeant-releases/releases/download/v{{version}}/sgt-aarch64-apple-darwin.tar.gz" }
+macos-x64 = { url = "https://github.com/Braden1996/sergeant-releases/releases/download/v{{version}}/sgt-x86_64-apple-darwin.tar.gz" }
+windows-x64 = { url = "https://github.com/Braden1996/sergeant-releases/releases/download/v{{version}}/sgt-x86_64-pc-windows-msvc.tar.gz" }

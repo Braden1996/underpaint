@@ -28,9 +28,8 @@ function balance(sound: Stereo): readonly number[] {
       power[line] = before + (real[line] ?? 0) ** 2 + (other[line] ?? 0) ** 2;
     }
   }
-  const between = (from: number, until: number): readonly number[] => [
-    ...power.filter((_, line) => hertzOf(line) >= from && hertzOf(line) < until),
-  ];
+  const between = (from: number, until: number): readonly number[] =>
+    Array.from(power.filter((_, line) => hertzOf(line) >= from && hertzOf(line) < until));
   const whole = Math.max(sum(between(30, 16_000)), 1e-30);
   return BANDS.map((middleOf) => {
     const lines = between(middleOf / WIDE, middleOf * WIDE);

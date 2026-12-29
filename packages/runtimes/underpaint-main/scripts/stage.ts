@@ -50,7 +50,7 @@ export const staged = async (test: (stage: Stage) => Promise<void>): Promise<voi
     : isolated;
   const open: Bun.Subprocess[] = [];
 
-  const files = (pattern: string): Promise<string[]> =>
+  const files = async (pattern: string): Promise<string[]> =>
     Array.fromAsync(new Bun.Glob(pattern).scan({ cwd: home, absolute: true }));
 
   const stage: Stage = {
@@ -65,7 +65,7 @@ export const staged = async (test: (stage: Stage) => Promise<void>): Promise<voi
       const whole = path.join(place, "app");
       const out = path.join(whole, BUILT);
       await Promise.all(
-        ["main", "cli", "renderer"].map((part) =>
+        ["main", "cli", "renderer"].map(async (part) =>
           cp(path.join(built, part), path.join(out, part), { recursive: true }),
         ),
       );
@@ -104,7 +104,7 @@ export const staged = async (test: (stage: Stage) => Promise<void>): Promise<voi
     await test(stage);
   } finally {
     for (const one of open) if (one.exitCode === null) one.kill("SIGKILL");
-    await Promise.all(open.map((one) => one.exited));
+    await Promise.all(open.map(async (one) => one.exited));
     // WebView2 and the leashed commands can hold files briefly after their parent exits.
     const deadline = performance.now() + 15_000;
     await until(`release the test files in ${place}`, async () => {

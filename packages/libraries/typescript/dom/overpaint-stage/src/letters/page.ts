@@ -23,7 +23,7 @@ const SINGLE_STAIN_COAT = 1;
 function createPageCanvasContext(): CanvasRenderingContext2D {
   const canvas = Object.assign(document.createElement("canvas"), { width: PAGE_WIDTH, height: PAGE_HEIGHT });
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw Error("No canvas");
+  if (!context) throw new Error("No canvas");
   return context;
 }
 
@@ -47,7 +47,7 @@ export function renderLetterPageTextures(gpu: LetterGpu, letter: Letter, picture
     inkCanvas.fillText(text, 0, 0);
     inkCanvas.restore();
   }
-  if (letter.head) {
+  if (letter.head !== undefined) {
     inkCanvas.font = `70px ${fontFamily}`;
     inkCanvas.textAlign = "center";
     inkCanvas.fillText(letter.head, PAGE_WIDTH / 2, PAGE_HEIGHT * 0.155, PAGE_WIDTH * 0.78);
@@ -70,7 +70,7 @@ export function renderLetterPageTextures(gpu: LetterGpu, letter: Letter, picture
 function compositeStainsPreservingPaperAlpha({ paper, marks = [] }: Letter, pictures: Pictures): ImageData {
   const requirePicture = (name: string): CanvasImageSource => {
     const picture = pictures[name];
-    if (!picture) throw Error("Missing picture " + name);
+    if (!picture) throw new Error("Missing picture " + name);
     return picture;
   };
   const canvas = createPageCanvasContext();
@@ -109,7 +109,7 @@ function encodeInkFeelingAndHaloTexture(
   const feelingMaskCanvas = createPageCanvasContext();
   const keyWordPadding = fontSize * 0.12;
   for (const { key, baselineX, baselineY, width: wordWidth } of words) {
-    if (!key) continue;
+    if (key === undefined) continue;
     feelingMaskCanvas.fillStyle = `rgb(${encodeFeelingInInkRedChannel(key)} 0 0)`;
     feelingMaskCanvas.fillRect(
       Math.floor(baselineX - keyWordPadding),

@@ -32,7 +32,7 @@ const readLine = async (model, { text, voice, pitch, seconds, file }) => {
 const readAll = async () => {
   const lines = JSON.parse(readFileSync(0, "utf8"));
   const model = await KokoroTTS.from_pretrained(MODEL, { dtype: "q8", device: "cpu" });
-  await lines.reduce((before, line) => before.then(() => readLine(model, line)), Promise.resolve());
+  await Array.fromAsync(lines, readLine.bind(undefined, model));
 };
 
 try {
@@ -40,6 +40,8 @@ try {
   // The model keeps threads of its own.
   process.exit(0);
 } catch (error) {
-  console.error(`Error: ${error.message}${error.cause ? ` (${error.cause.message || error.cause.code})` : ""}`);
+  console.error(
+    `Error: ${error.message}${error.cause !== undefined && error.cause !== null ? ` (${error.cause.message ?? error.cause.code})` : ""}`,
+  );
   process.exit(1);
 }

@@ -43,6 +43,8 @@ export const stillsOf = (scene: Scene, shot: Shot, count: number): number[] => {
 /** The second of the movie at a second of the scene. */
 export const filmed = (scene: Scene, time: number): number => {
   const plans = scene.scene.shots.map((plan, index) => ({ from: plan.from, shot: scene.shots.at(index) }));
-  const found = plans.find(({ from, shot }) => shot && time >= from && time <= from + shot.end - shot.start);
+  const found = plans.find(
+    ({ from, shot }) => shot !== undefined && time >= from && time <= from + shot.end - shot.start,
+  );
   return found?.shot ? time - found.from + found.shot.start : scene.start;
 };

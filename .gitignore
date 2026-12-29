@@ -8,3 +8,4 @@ node_modules/
 /packages/runtimes/underpaint-renderer/dist
 /packages/runtimes/underpaint-renderer/public
 .wrangler/
+/packages/runtimes/marketing/.astro/

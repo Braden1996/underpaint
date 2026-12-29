@@ -123,7 +123,7 @@ export function computeFireSpreadGrid(ignitionPoints: readonly IgnitionPoint[], 
 }
 
 export function buildKeyWordIgnitionPoints(words: readonly PlacedWord[], fontSize: number): IgnitionPoint[] {
-  const keyWords = words.filter((word) => word.key);
+  const keyWords = words.filter((word) => Boolean(word.key));
   return keyWords.flatMap((word, wordOrder) =>
     STROKE_IGNITION_FRACTIONS.map((fractionAcrossWord, strokeIndex) => {
       const pageX = word.baselineX + word.width * fractionAcrossWord;

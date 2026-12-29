@@ -24,7 +24,7 @@ interface ClosingHand {
 function createClosingHands(seed: number): ClosingHand[] {
   return Array.from({ length: CLOSING_HAND_COUNT }, (_, index) => {
     const angle = (index / CLOSING_HAND_COUNT) * 6.283 + deterministicRandom(index + seed) * 0.5;
-    const sideSign = index % 2 ? -1 : 1;
+    const sideSign = index % 2 !== 0 ? -1 : 1;
     return {
       x: Math.cos(angle) * 0.78,
       y: Math.sin(angle) * 0.837,
@@ -95,7 +95,7 @@ export function interpolateCrumpleAtProgress(
     segmentIndex++;
   }
   const [fromShape, toShape] = [keyframes[segmentIndex], keyframes[segmentIndex + 1]];
-  if (!fromShape || !toShape) throw Error("No shape");
+  if (!fromShape || !toShape) throw new Error("No shape");
   const segmentStart = readNumber(cumulativeVertexTravel, segmentIndex);
   const segmentEnd = readNumber(cumulativeVertexTravel, segmentIndex + 1);
   const blend = clamp((targetTravel - segmentStart) / (segmentEnd - segmentStart + 1e-9));
@@ -163,7 +163,8 @@ const matrix3x3Determinant = (matrix: readonly number[]): number =>
   );
 
 function nearestPureRotationByInverseTransposeAveraging(covariance: readonly number[]): number[] {
-  const scale = Math.cbrt(Math.abs(matrix3x3Determinant(covariance))) || 1;
+  const scaleValue = Math.cbrt(Math.abs(matrix3x3Determinant(covariance)));
+  const scale = scaleValue === 0 ? 1 : scaleValue;
   let rotation = covariance.map((value) => value / scale);
   for (let iteration = 0; iteration < POLAR_DECOMPOSITION_ITERATIONS; iteration++) {
     const determinant = matrix3x3Determinant(rotation);

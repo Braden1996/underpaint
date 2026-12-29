@@ -17,5 +17,10 @@
     "@underpaint/sounds",
   ],
   // Some draw the films of whole takes, without the speed of a release. One looks for people in a picture, and fetches the finder the first time.
-  "test": { "reads": ["//examples", "//plugins/underpaint/skills"], "network": true, "timeout": 600 },
+  "test": {
+    "programs": ["ffmpeg", "bun", "node"],
+    "reads": ["//examples", "//plugins/underpaint/skills"],
+    "network": true,
+    "timeout": 600,
+  },
 }

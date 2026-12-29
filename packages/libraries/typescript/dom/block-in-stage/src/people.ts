@@ -13,7 +13,17 @@ const [PART, HOOP] = [8, 5];
 const ROUND = 48;
 /** What a body has without its clothes and its face. */
 const LIMBS: ReadonlySet<string> = new Set([
-  ...["trunk", "neck", "head", "nose", "shoulder", "upperArm", "forearm", "hand", "thigh", "shin", "foot"],
+  "trunk",
+  "neck",
+  "head",
+  "nose",
+  "shoulder",
+  "upperArm",
+  "forearm",
+  "hand",
+  "thigh",
+  "shin",
+  "foot",
 ]);
 
 const three = (values: number[], at: number): Vector3 => new Vector3(values[at], values[at + 1], values[at + 2]);

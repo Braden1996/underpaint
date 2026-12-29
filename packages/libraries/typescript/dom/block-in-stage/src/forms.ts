@@ -105,6 +105,8 @@ export const form = (shape: Prop["shape"]): BufferGeometry => {
     case "block":
     case undefined:
       return new BoxGeometry(1, 1, 1);
+    default:
+      throw new Error("Unknown prop shape");
   }
 };
 

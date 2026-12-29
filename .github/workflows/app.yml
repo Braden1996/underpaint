@@ -40,7 +40,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install --yes libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev
       - run: rustup toolchain install
-      - uses: Braden1996/sergeant-releases/actions/setup@5c32b41ff51a1c714007957d4c4d39690ce86236 # v0.31.0
+      - uses: Braden1996/sergeant-releases/actions/setup@539953271a8cb28e50e8303c4bb644a1407f8d19 # v0.34.1
       - run: sgt install --frozen
       - run: sgt build
       - name: Pack

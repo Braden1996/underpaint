@@ -33,7 +33,7 @@ function layoutReelCaptionWords(
   ) {
     const faces = words.map((word) => ({
       ...NARRATOR_VOICE_FACE,
-      size: Math.round(fontSize * (word.mark ? REEL_CAPTION_STYLE.markedWordScale : 1)),
+      size: Math.round(fontSize * (word.mark !== undefined ? REEL_CAPTION_STYLE.markedWordScale : 1)),
     }));
     const widths = words.map((word, index) => press.type.measure(word.text, faces[index] ?? NARRATOR_VOICE_FACE));
     const spaceWidth = fontSize * 0.31;
@@ -63,7 +63,7 @@ function layoutReelCaptionWords(
     }
     return placed;
   }
-  throw Error("Split this caption: " + words.map((word) => word.text).join(" "));
+  throw new Error("Split this caption: " + words.map((word) => word.text).join(" "));
 }
 
 function emitMarkedWordEmbers(
@@ -139,13 +139,14 @@ export function drawReelCaption(press: SignPress, { words, age, left }: Caption,
       secondsSinceSpoken,
       spokenDurationSeconds,
       alpha,
-      scale: word.mark ? 1 + 0.05 * emphasisPunch : 1,
-      key: word.mark ? 0.75 : 0,
-      calm: word.mark ? 1 : 0.5,
-      hop: word.mark ? 24 : 13,
+      scale: word.mark !== undefined ? 1 + 0.05 * emphasisPunch : 1,
+      key: word.mark !== undefined ? 0.75 : 0,
+      calm: word.mark !== undefined ? 1 : 0.5,
+      hop: word.mark !== undefined ? 24 : 13,
       seed: (word.from * 1.37) % 50,
     };
-    if (word.mark) press.queueSparks(...emitMarkedWordEmbers(placed, secondsSinceSpoken, spokenDurationSeconds, alpha));
+    if (word.mark !== undefined)
+      press.queueSparks(...emitMarkedWordEmbers(placed, secondsSinceSpoken, spokenDurationSeconds, alpha));
     return { text: word.text, face, look };
   });
   press.drawLetteringGroupInThreePasses(wordBatch);

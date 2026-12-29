@@ -31,11 +31,11 @@ export async function artFor({ layers }: Overlay<Own>): Promise<Pictures> {
       ? [face("Texturina", texturina), face("Texturina Print", texturinaPrint)]
       : []),
     ...(has("letter") ? [face("Fell", fell)] : []),
-    ...[...document.fonts].map((known) => known.load()),
+    ...[...document.fonts].map(async (known) => known.load()),
   ];
   const papers = has("letter") ? Object.entries({ blood, ink, mug, old, royal, scrap }) : [];
   const [pictures] = await Promise.all([
-    Promise.all(papers.map(([name, address]) => picture(name, address))),
+    Promise.all(papers.map(async ([name, address]) => picture(name, address))),
     ...faces,
   ]);
   return Object.fromEntries(pictures);

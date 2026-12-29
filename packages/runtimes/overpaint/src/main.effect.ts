@@ -31,7 +31,10 @@ async function drawing<Result>(file: string, work: (draw: Draw) => Promise<Resul
     await Promise.race([ready, broken]);
     const draw: Draw = async (picture, pixels, time) => {
       const done = host.exchange(picture, pixels);
-      const drawn = page.evaluate(([at, second]) => globalThis.overpaint?.draw(at, second), [picture, time] as const);
+      const drawn = page.evaluate(async ([at, second]) => globalThis.overpaint?.draw(at, second), [
+        picture,
+        time,
+      ] as const);
       await Promise.race([drawn, broken]);
       return done;
     };
@@ -68,13 +71,13 @@ async function overlaid(
   const film = await filmOf(input, overlay.film.size);
   if (verb === "still") {
     // A picture of something wrong helps to mend it.
-    await drawing(file, (draw) => writeStill(film, { from, second: Number(last), output }, draw));
+    await drawing(file, async (draw) => writeStill(film, { from, second: Number(last), output }, draw));
     return 0;
   }
   if (!passes(check(overlay), false)) {
     return 1;
   }
-  await drawing(file, (draw) => writeFilm(film, { from, output }, draw));
+  await drawing(file, async (draw) => writeFilm(film, { from, output }, draw));
   return 0;
 }
 

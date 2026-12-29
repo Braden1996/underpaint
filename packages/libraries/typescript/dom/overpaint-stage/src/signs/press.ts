@@ -72,7 +72,7 @@ export class SignPress {
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: true, preserveDrawingBuffer: true, antialias: false });
-    if (!gl) throw Error("Signs need WebGL 2");
+    if (!gl) throw new Error("Signs need WebGL 2");
     this.#gl = gl;
     this.#portraitViewportTransform = [0, 0, 1];
     this.#programs = {
@@ -87,7 +87,7 @@ export class SignPress {
     gl.bufferData(gl.ARRAY_BUFFER, UNIT_QUAD_VERTICES, gl.STATIC_DRAW);
     const hdrTexture = this.#createLinearClampedTexture();
     const { width, height } = canvas;
-    if (!gl.getExtension("EXT_color_buffer_float")) throw Error("Signs need float targets");
+    if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("Signs need float targets");
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
     const framebuffer = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
@@ -105,15 +105,17 @@ export class SignPress {
       [gl.FRAGMENT_SHADER, fragmentSource],
     ] as const) {
       const shader = gl.createShader(shaderType);
-      if (!shader) throw Error("No shader");
+      if (!shader) throw new Error("No shader");
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader) ?? "Bad shader");
+      if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) !== true)
+        throw new Error(gl.getShaderInfoLog(shader) ?? "Bad shader");
       gl.attachShader(program, shader);
     }
     gl.bindAttribLocation(program, 0, "a");
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program) ?? "Bad program");
+    if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true)
+      throw new Error(gl.getProgramInfoLog(program) ?? "Bad program");
     const locations = new Map<string, WebGLUniformLocation>();
     const activeUniformCount = Number(gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS));
     for (let index = 0; index < activeUniformCount; index++) {

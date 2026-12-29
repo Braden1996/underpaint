@@ -31,8 +31,8 @@ export const lookOfPerson = ({ look, height, wears = {} }: Performer, top: strin
   words: look,
   form: [
     { name: "Height", value: metres(height) },
-    ...trait("Clothes", wears.cut && named(wears.cut)),
-    ...trait("Hair or hat", wears.head && named(wears.head)),
+    ...trait("Clothes", wears.cut === undefined ? undefined : named(wears.cut)),
+    ...trait("Hair or hat", wears.head === undefined ? undefined : named(wears.head)),
   ],
   colours: [
     ...colour("Top", wears.top ?? top),
@@ -47,7 +47,7 @@ export const lookOfProp = ({ look, size, shape = "block", material, colour: pain
   form: [
     { name: "Size", value: size.map(metres).join(" × ") },
     { name: "Shape", value: named(shape) },
-    ...trait("Material", material && named(material)),
+    ...trait("Material", material === undefined ? undefined : named(material)),
   ],
   colours: [
     { name: "Colour", colour: paintOf(material, paint) },

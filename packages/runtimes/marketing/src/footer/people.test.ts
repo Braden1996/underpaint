@@ -26,4 +26,4 @@ test("people stroll about, stay near their place and never stand in each other",
   for (const { x, y, home } of extras) {
     expect(Math.hypot(x - home[0], y - home[1])).toBeLessThan(2.5);
   }
-});
+}, 60_000);

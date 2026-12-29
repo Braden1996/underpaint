@@ -112,7 +112,7 @@ export const coverOf = ({ pictures, ways }: Item): Reference | undefined => {
   const all = [...ways.flatMap((way) => way.pictures), ...pictures];
   const best = (some: readonly Reference[]): Reference | undefined =>
     some.toSorted((one, other) => FIRST.indexOf(one.shows) - FIRST.indexOf(other.shows)).at(0);
-  return best(all.filter(({ chosen }) => chosen)) ?? best(all);
+  return best(all.filter(({ chosen }) => chosen === true)) ?? best(all);
 };
 
 /** Where the renderer has drawn it: the scene and its name there. A set is drawn as the first picture of its scene. */
@@ -153,6 +153,6 @@ export const stretches = (places: readonly Where[]): (Where & { scenes: string[]
     else all.push({ ...where, scenes: [where.scene] });
   }
   return all.filter(
-    ({ setting, style }) => wordsOf(setting).length > 0 || (setting.pictures ?? []).length > 0 || style,
+    ({ setting, style }) => wordsOf(setting).length > 0 || (setting.pictures ?? []).length > 0 || Boolean(style),
   );
 };

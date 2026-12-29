@@ -2,6 +2,10 @@
 # reads the draft and publishes it.
 name: release
 
+concurrency:
+  cancel-in-progress: false
+  group: release-${{ github.ref }}
+
 on:
   workflow_dispatch:
 
@@ -10,6 +14,7 @@ permissions:
 
 jobs:
   build:
+    name: Build for ${{ matrix.target }}
     if: github.ref_type == 'tag'
     strategy:
       matrix:
@@ -29,13 +34,15 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
+      - uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+        with:
+          install_args: bun node ffmpeg
       - run: rustup toolchain install && rustup target add "$TARGET"
       # The desktop app is released by itself, from a Mac.
       - run: cargo test --workspace --exclude underpaint_main --locked
       - run: cargo build --release --locked --package underpaint_cli --target "$TARGET"
       - name: Build the desk
         run: |
-          npm install --global bun@1.4.5
           bun install --frozen-lockfile
           cd packages/runtimes/underpaint-renderer && bunx vite build
       - name: Pack
@@ -52,11 +59,12 @@ jobs:
           path: out/*.tar.gz
 
   publish:
+    name: Draft release
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: write
+      contents: write # Create the draft release and upload archives.
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}

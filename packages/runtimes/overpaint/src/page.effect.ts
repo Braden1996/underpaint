@@ -59,14 +59,15 @@ async function find(page: Page, target: Target): Promise<Found> {
       if (seen === null || element.contains(seen) || seen.contains(element)) {
         return "";
       }
-      return seen.getAttribute("aria-label") ?? (seen.textContent.trim().slice(0, 40) || seen.tagName.toLowerCase());
+      const label = seen.textContent.trim().slice(0, 40);
+      return seen.getAttribute("aria-label") ?? (label === "" ? seen.tagName.toLowerCase() : label);
     },
     [x, y] as const,
   );
   return under === "" ? { count, area } : { count, area, under: `"${under}"` };
 }
 
-function act(page: Page, what: Act): Promise<void> {
+async function act(page: Page, what: Act): Promise<void> {
   switch (what.kind) {
     case "down":
       return page.mouse.down();
@@ -89,6 +90,8 @@ function act(page: Page, what: Act): Promise<void> {
         },
         [what.by] as const,
       );
+    default:
+      throw new Error("Unknown action");
   }
 }
 
@@ -107,14 +110,14 @@ export async function openPage(browser: Browser, take: Take, broken: (error: Err
   page.on("pageerror", broken);
   await page.goto(server?.url.href ?? take.page);
   await locate(page, take.ready).first().waitFor({ timeout: 60_000 });
-  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await page.evaluate(async () => document.fonts.ready.then(() => true));
   await page.mouse.move(take.home[0] * width, take.home[1] * height);
   await page.waitForTimeout(WARMS);
   await page.evaluate(() => globalThis.overpaintClock?.hold());
   const session = await context.newCDPSession(page);
   let at: readonly [number, number] = [take.home[0], take.home[1]];
   return {
-    find: (target) => find(page, target),
+    find: async (target) => find(page, target),
     go: async ({ moments, acts }, milliseconds) => {
       at = moments.at(0)?.hand ?? at;
       await page.mouse.move(...at);
@@ -122,7 +125,7 @@ export async function openPage(browser: Browser, take: Take, broken: (error: Err
         await before;
         await act(page, what);
       }, Promise.resolve());
-      await page.evaluate((long) => globalThis.overpaintClock?.step(long), milliseconds);
+      await page.evaluate(async (long) => globalThis.overpaintClock?.step(long), milliseconds);
     },
     see: async () => {
       const [{ data }, shape] = await Promise.all([

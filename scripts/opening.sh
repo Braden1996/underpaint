@@ -11,7 +11,7 @@ films=packages/runtimes/marketing/src/assets/films
 
 same="crop=iw:trunc(iw*536/1280/2)*2:0:0,scale=1280:536:flags=lanczos,setsar=1,fps=24"
 ffmpeg -loglevel error -y -i "$1" -i "$2" -i "$3" -filter_complex "
-[0:v]$same[finished];[1:v]$same[blobs];[2:v]$same[detailed];
+[0:v]${same}[finished];[1:v]${same}[blobs];[2:v]${same}[detailed];
 [finished][blobs][detailed]vstack=3:shortest=1,split[large][whole];[whole]scale=854:-2:flags=lanczos[small]" \
   -map "[large]" -an -c:v libx264 -preset slow -crf 29 -pix_fmt yuv420p -g 48 -movflags +faststart "$films/opening.mp4" \
   -map "[small]" -an -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p -g 48 -movflags +faststart "$films/opening-small.mp4"

@@ -4,7 +4,8 @@ set -euo pipefail
 
 scripts=packages/runtimes/underpaint-main/scripts
 screen=()
-if [ "$(uname)" = Linux ]; then
+system=$(uname)
+if [ "$system" = Linux ]; then
   # A screen that nobody sees, and a bus of its own, so that no other running copy of the app answers.
   export LIBGL_ALWAYS_SOFTWARE=1
   screen=(xvfb-run --auto-servernum dbus-run-session --)

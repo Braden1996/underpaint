@@ -36,8 +36,8 @@ export class LetterGpu {
 
   constructor(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: true, preserveDrawingBuffer: true, antialias: false });
-    if (!gl) throw Error("Letters need WebGL 2");
-    if (!gl.getExtension("EXT_color_buffer_float")) throw Error("Letters need float targets");
+    if (!gl) throw new Error("Letters need WebGL 2");
+    if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("Letters need float targets");
     gl.getExtension("OES_texture_float_linear");
     this.gl = gl;
     this.width = canvas.width;
@@ -53,14 +53,16 @@ export class LetterGpu {
       [gl.FRAGMENT_SHADER, fragmentSource],
     ] as const) {
       const shader = gl.createShader(shaderType);
-      if (!shader) throw Error("No shader");
+      if (!shader) throw new Error("No shader");
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader) ?? "Bad shader");
+      if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) !== true)
+        throw new Error(gl.getShaderInfoLog(shader) ?? "Bad shader");
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program) ?? "Bad program");
+    if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true)
+      throw new Error(gl.getProgramInfoLog(program) ?? "Bad program");
     const uniforms = new Map<string, UniformDescriptor>();
     const activeUniformCount = Number(gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS));
     for (let index = 0; index < activeUniformCount; index++) {

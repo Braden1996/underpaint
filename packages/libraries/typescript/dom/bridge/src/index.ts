@@ -76,8 +76,8 @@ const say = async (ask: PageAsk): Promise<void> => {
 };
 
 export const page = {
-  up: (): Promise<void> => say({ ask: "up" }),
-  broke: (words: string): Promise<void> => say({ ask: "broke", words }),
+  up: async (): Promise<void> => say({ ask: "up" }),
+  broke: async (words: string): Promise<void> => say({ ask: "broke", words }),
   /** Loads this page anew. A browser keeps to its own address, and the app gives the page a fresh one. */
   again: async (): Promise<void> => {
     if (hello() === undefined) {
@@ -90,7 +90,7 @@ export const page = {
       location.reload();
     }
   },
-  update: (): Promise<void> => say({ ask: "update" }),
+  update: async (): Promise<void> => say({ ask: "update" }),
 };
 
 export const home = {
@@ -99,18 +99,18 @@ export const home = {
     if (answer.answer !== "about") throw strange("about");
     return answer.about;
   },
-  open: (folder: string): Promise<void> => wish({ ask: "open", folder }),
-  pick: (): Promise<void> => wish({ ask: "pick" }),
-  create: (): Promise<void> => wish({ ask: "create" }),
-  example: (): Promise<void> => wish({ ask: "example" }),
-  forget: (folder: string): Promise<void> => wish({ ask: "forget", folder }),
-  copyWords: (): Promise<void> => wish({ ask: "copyWords" }),
-  install: (): Promise<void> => wish({ ask: "install" }),
+  open: async (folder: string): Promise<void> => wish({ ask: "open", folder }),
+  pick: async (): Promise<void> => wish({ ask: "pick" }),
+  create: async (): Promise<void> => wish({ ask: "create" }),
+  example: async (): Promise<void> => wish({ ask: "example" }),
+  forget: async (folder: string): Promise<void> => wish({ ask: "forget", folder }),
+  copyWords: async (): Promise<void> => wish({ ask: "copyWords" }),
+  install: async (): Promise<void> => wish({ ask: "install" }),
 };
 
 export const opening = {
   /** When the movie runs, the window goes to its desk. `asks` means that its scenes are programs from somebody new. */
-  begin: (trusted: boolean): Promise<OpeningAnswer["answer"]> => askOpening({ ask: "begin", trusted }),
+  begin: async (trusted: boolean): Promise<OpeningAnswer["answer"]> => askOpening({ ask: "begin", trusted }),
   leave: async (): Promise<void> => {
     await askOpening({ ask: "leave" });
   },

@@ -429,15 +429,16 @@ git clone https://github.com/Braden1996/underpaint && cd underpaint
 cargo run --release -- check examples/letter.scene.json
 cargo run --release -- animatic examples/letter.scene.json letter.mp4
 
-sgt check    # format, lints, types and crate layers
+mise install
+sgt install --frozen
+sgt check    # format, lints, types (including examples) and crate layers
 sgt test
 ```
 
 The desk is a React app that Vite builds, with a small Rust server behind it. Sergeant builds and runs both. It needs nothing but your own computer:
 
 ```console
-bun install
-sgt providers install --frozen
+sgt install --frozen
 
 # While you work on it: the page changes as you edit it, and the server starts again.
 UNDERPAINT_MOVIE=~/films/my-movie sgt dev underpaint-renderer

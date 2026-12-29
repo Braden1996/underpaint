@@ -18,7 +18,7 @@ const EACH = 85;
 const LEAST = 0.3;
 
 const fetchModel = async () => {
-  if (existsSync(FILE)) return;
+  if (existsSync(FILE) === true) return;
   const answer = await fetch(MODEL);
   if (!answer.ok) throw new Error(`the model could not be fetched, ${answer.status}`);
   const bytes = new Uint8Array(await answer.arrayBuffer());
@@ -92,6 +92,8 @@ try {
   const found = await Array.from({ length: count }, (_, index) => index).reduce(looked, Promise.resolve([]));
   process.stdout.write(JSON.stringify(found), () => process.exit(0));
 } catch (error) {
-  console.error(`Error: ${error.message}${error.cause ? ` (${error.cause.message || error.cause.code})` : ""}`);
+  console.error(
+    `Error: ${error.message}${error.cause !== undefined && error.cause !== null ? ` (${error.cause.message ?? error.cause.code})` : ""}`,
+  );
   process.exit(1);
 }

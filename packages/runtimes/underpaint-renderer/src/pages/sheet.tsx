@@ -80,7 +80,7 @@ export const Sheet = (): ReactElement => {
           narrow ? undefined : (
             <>
               {tools}
-              {cards ? (
+              {cards !== undefined && cards !== null && cards !== false ? (
                 <IconButton
                   icon="rail"
                   label={rail ? "Fold the details away" : "Show the details"}
@@ -97,7 +97,7 @@ export const Sheet = (): ReactElement => {
       >
         <Playing />
       </Page.Bar>
-      {tools && narrow ? <Page.Tools>{tools}</Page.Tools> : undefined}
+      {Boolean(tools) && narrow ? <Page.Tools>{tools}</Page.Tools> : undefined}
       <Page.Body tooled={tools !== undefined && narrow} rail={rail && !narrow ? cards : undefined}>
         {page}
       </Page.Body>

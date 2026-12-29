@@ -5,7 +5,7 @@ import { Tapes } from "./tapes.ts";
 const begin = (): { tapes: Tapes<string>; asked: string[]; broken: Set<string> } => {
   const asked: string[] = [];
   const broken = new Set<string>();
-  const tapes = new Tapes((file) => {
+  const tapes = new Tapes(async (file) => {
     asked.push(file);
     return broken.has(file) ? Promise.reject(new Error("gone")) : Promise.resolve(`sound of ${file}`);
   });
@@ -15,7 +15,7 @@ const begin = (): { tapes: Tapes<string>; asked: string[]; broken: Set<string> }
 describe("the sounds of the scenes", () => {
   test("stay while they play, however long ago they were read", async () => {
     const { tapes, asked } = begin();
-    await Promise.all(["one", "two", "three", "four", "five", "six"].map((file) => tapes.want(file)));
+    await Promise.all(["one", "two", "three", "four", "five", "six"].map(async (file) => tapes.want(file)));
     // Back in the first scene, whose next scene was never heard.
     await tapes.want("one");
     await tapes.want("new");

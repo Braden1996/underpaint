@@ -36,7 +36,7 @@ await mkdir(staged, { recursive: true });
 await $`cargo build --release --locked --package underpaint_cli ${all.flatMap((triple) => ["--target", triple])}`
   .cwd(root)
   .env(env);
-await Promise.all(all.map((triple) => $`cp ${command(work, triple)} ${sidecar(staged, triple)}`));
+await Promise.all(all.map(async (triple) => $`cp ${command(work, triple)} ${sidecar(staged, triple)}`));
 if (target === BOTH) {
   await $`lipo -create ${all.map((triple) => sidecar(staged, triple))} -output ${sidecar(staged, BOTH)}`;
 }

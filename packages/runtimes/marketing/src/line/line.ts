@@ -40,7 +40,7 @@ vec3 turned(vec3 from,vec3 to,vec2 p,float front,float lit,float high){
 let loaded: Promise<HTMLImageElement> | undefined;
 
 /** The wobble of the line. Every program that draws the line shares one copy. */
-export function loadWave(): Promise<HTMLImageElement> {
+export async function loadWave(): Promise<HTMLImageElement> {
   loaded ??= loadPicture(wave);
   return loaded;
 }

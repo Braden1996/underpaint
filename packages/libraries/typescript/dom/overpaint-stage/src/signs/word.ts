@@ -30,7 +30,7 @@ export class CachedWordTypesetter {
 
   #configureContext(face: Typeface): CanvasRenderingContext2D {
     const context = this.#scratchCanvas.getContext("2d", { willReadFrequently: true });
-    if (!context) throw Error("No canvas");
+    if (!context) throw new Error("No canvas");
     context.font = `${face.size}px "${face.font}"`;
     context.letterSpacing = `${face.track ?? 0}px`;
     return context;

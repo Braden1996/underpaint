@@ -17,7 +17,7 @@ export class Reel {
   }
 
   /** Gets the film, so that it can start at once later. */
-  load(): Promise<void> {
+  async load(): Promise<void> {
     this.#loading ??= loadFilm(this.#video, this.#address);
     return this.#loading;
   }

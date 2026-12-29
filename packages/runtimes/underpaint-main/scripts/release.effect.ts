@@ -59,7 +59,7 @@ await $`spctl --assess --type execute -v ${app}`;
 await $`xcrun stapler validate ${app}`;
 await Promise.all(
   ["underpaint_main", "underpaint"].map(
-    (name) => $`lipo ${path.join(app, "Contents/MacOS", name)} -verify_arch arm64 x86_64`,
+    async (name) => $`lipo ${path.join(app, "Contents/MacOS", name)} -verify_arch arm64 x86_64`,
   ),
 );
 

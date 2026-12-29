@@ -47,7 +47,7 @@ export interface Picture {
 
 /** The page on which a take plays. */
 export interface Stage {
-  readonly find: (target: Target) => Promise<Found>;
+  readonly find: (target: Target) => Found | Promise<Found>;
   readonly tell: (finding: TakeFinding) => void;
 }
 
@@ -208,7 +208,7 @@ class Shooting {
     return aims.map(({ view }) => view);
   }
 
-  #wholes(): Promise<readonly (View | undefined)[]> {
+  async #wholes(): Promise<readonly (View | undefined)[]> {
     const wholes = this.#take.formats.map(async ({ whole }, index) => {
       const area = whole && (await this.#area(whole.at, false));
       return area && this.#cameras[index]?.viewOf(area, whole.fill).view;
